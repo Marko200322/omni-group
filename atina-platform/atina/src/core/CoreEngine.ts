@@ -12,6 +12,7 @@ import { testRedisConnection } from '../queue/redis-health';
 import { config } from '../config';
 import logger from '../utils/logger';
 import { firstCommaSegment, headerFirst } from '../utils/http-headers';
+import { rateLimitKey } from '../utils/rate-limit-key';
 import { AppError } from '../utils/errors';
 import { sendError } from '../utils/response';
 import { validateBody, validateQuery } from '../api/middleware/validate.middleware';
@@ -240,24 +241,22 @@ export class CoreEngine {
       stream: { write: (msg: string) => logger.info(msg.trim()) },
     }));
 
-    // Rate limiting — key by bearer token when present so BFF traffic from the
-    // shared web container IP does not collapse all users into one bucket.
+    // Rate limiting — key by verified user when a valid bearer token is present so BFF
+    // traffic from the shared web container IP does not collapse all users into one bucket.
     const limiter = rateLimit({
       windowMs: config.rateLimit.windowMs,
       max: config.rateLimit.max,
       standardHeaders: true,
       legacyHeaders: false,
-      // Custom bearer key — disable IPv6 keyGenerator validation (v7).
+      // Custom user/IP key — disable IPv6 keyGenerator validation (v7).
       validate: false,
       skip: (req) =>
-        req.path === '/health' || req.path === '/api/v1/health' || req.path === '/metrics',
-      keyGenerator: (req) => {
-        const auth = req.get('authorization');
-        if (auth && auth.startsWith('Bearer ') && auth.length > 20) {
-          return `bearer:${auth.slice(7, 55)}`;
-        }
-        return req.ip || req.socket.remoteAddress || 'unknown';
-      },
+        req.path === '/health' ||
+        req.path === '/api/v1/health' ||
+        req.path === '/metrics' ||
+        process.env.RATE_LIMIT_DISABLED === 'true',
+      keyGenerator: (req) =>
+        rateLimitKey(req.get('authorization'), req.ip || req.socket.remoteAddress),
       message: { success: false, error: { code: 'RATE_LIMIT_EXCEEDED', message: 'Too many requests' } },
     });
     this.app.use(limiter);
