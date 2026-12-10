@@ -1,3 +1,4 @@
+import { config } from '../../../config';
 import { getAiClient, getCommsClient } from '../../../integrations';
 import { AppError, NotFoundError } from '../../../utils/errors';
 import { TitanisRepository } from '../repository/titanis.repository';
@@ -51,7 +52,7 @@ export class TitanisService {
     }
     const comms = getCommsClient();
     let commsDispatched = false;
-    if (comms.isConfigured() && dto.mode === 'follow-up') {
+    if (config.outreach.sendEnabled && comms.isConfigured() && dto.mode === 'follow-up') {
       await comms.request('POST', '/v1/outreach/dispatch', {
         systemId,
         channel: outreachChannel,

@@ -10,6 +10,7 @@ import {
   CreateOutreachDtoType,
   RunOutreachDtoType,
 } from '../dto/outreach.dto';
+import { config } from '../../../config';
 import { getCommsClient } from '../../../integrations';
 import { OutreachRepository } from '../repository/outreach.repository';
 
@@ -38,22 +39,31 @@ export class OutreachService {
     const execute = async () => {
       const estRevenue = Number(dto.revenueEstimate ?? 50);
       const volumeMultiplier = dto.mode === 'send' ? 1.2 : dto.mode === 'sequence' ? 1.0 : 0.85;
-      const messagesSent = Math.max(1, Math.round((dto.intensity / 10) * volumeMultiplier));
+      const messagesPlanned = Math.max(1, Math.round((dto.intensity / 10) * volumeMultiplier));
       const engagementScore = Math.min(100, 55 + Math.round(dto.intensity / 3));
       const comms = getCommsClient();
+      const wantsDispatch = dto.mode === 'send' || dto.mode === 'sequence';
       let commsDispatched = false;
-      if (comms.isConfigured() && (dto.mode === 'send' || dto.mode === 'sequence')) {
+      let sendBlockedReason: string | null = null;
+      if (wantsDispatch && !config.outreach.sendEnabled) {
+        sendBlockedReason = 'OUTREACH_SEND_ENABLED=false';
+      } else if (wantsDispatch && !comms.isConfigured()) {
+        sendBlockedReason = 'comms_not_configured';
+      } else if (wantsDispatch) {
         await comms.request('POST', '/v1/outreach/dispatch', {
           systemId,
           mode: dto.mode,
-          messagesSent,
+          messagesSent: messagesPlanned,
           intensity: dto.intensity,
         });
         commsDispatched = true;
       }
+      const messagesSent = commsDispatched ? messagesPlanned : 0;
 
       const outputPayload = {
         messagesSent,
+        messagesPlanned,
+        send_blocked_reason: sendBlockedReason,
         engagementScore,
         estimatedRevenue: estRevenue,
         mode: dto.mode,
