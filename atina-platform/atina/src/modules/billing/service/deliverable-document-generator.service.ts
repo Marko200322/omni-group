@@ -1,5 +1,6 @@
 import { getAiClient } from '../../../integrations';
 import { getDeliverable } from '../lib/deliverable-catalog';
+import { getPackageAnchorEur } from '../lib/package-delivery-spec';
 import { resolveVerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import { getIndustryCategory } from '../lib/category-pricing';
 import {
@@ -22,6 +23,22 @@ import {
   resolveIndustryDocumentSubstance,
   type IndustryDocumentSubstance,
 } from '../lib/industry-document-substance';
+
+const BILLING_LABELS: Record<string, string> = {
+  one_time: 'one-time',
+  monthly: 'per month',
+  yearly: 'per year',
+};
+
+/**
+ * Client documents quote the checkout list price — the amount the client is actually invoiced —
+ * not the internal market quote (calculateDeliverableQuote), which checkout never charges.
+ */
+function offerPriceLabel(deliverableId: string, billing: string): string {
+  const price = getPackageAnchorEur(deliverableId);
+  const cadence = BILLING_LABELS[billing] ?? billing.replace(/_/g, '-');
+  return price > 0 ? `€${price} ${cadence}` : cadence;
+}
 
 export type StructuredDeliverableDoc = {
   title: string;
@@ -161,7 +178,7 @@ function fallbackAudit(
           `For ${clientName} in ${industryLabel}, prioritize:`,
           bullets([
             `Modules: ${modules}`,
-            `Primary offers: ${pack.recommendedDeliverables.map((d) => `${d.name} (€${d.clientPriceEur})`).join('; ') || 'setup + audit follow-ons'}`,
+            `Primary offers: ${pack.recommendedDeliverables.map((d) => `${d.name} (${offerPriceLabel(d.id, d.billing)})`).join('; ') || 'setup + audit follow-ons'}`,
             `Keywords / positioning: ${pack.keywords.slice(0, 8).join(', ')}`,
             ...sub.integrationNotes.slice(0, 2),
           ]),
@@ -911,7 +928,7 @@ function fallbackSales(clientName: string, pack: VerticalPack): StructuredDelive
         body: [
           pack.recommendedDeliverables.length
             ? pack.recommendedDeliverables
-                .map((d) => `Q: What is ${d.name}?\nA: From €${d.clientPriceEur} (${d.billing}) — ${d.nameSr}.`)
+                .map((d) => `Q: What is ${d.name}?\nA: From ${offerPriceLabel(d.id, d.billing)}.`)
                 .join('\n\n')
             : 'Map packages from catalog: audit, setup, sales-enablement, retainers.',
           '',
@@ -1707,11 +1724,11 @@ ${
           body: [
             pack.recommendedDeliverables.length
               ? pack.recommendedDeliverables
-                  .map((d) => `• ${d.name} (€${d.clientPriceEur}, ${d.billing}) — ${d.nameSr}`)
+                  .map((d) => `• ${d.name} (${offerPriceLabel(d.id, d.billing)})`)
                   .join('\n')
               : '• setup-full, audit, vertical-package (see catalog)',
             '',
-            `Package quote reference (vertical): €${pack.verticalPackageQuoteEur}`,
+            `Package quote reference (vertical): ${offerPriceLabel('vertical-package', 'monthly')}`,
             '',
             'Sequencing guidance:',
             numbered([
