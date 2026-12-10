@@ -885,6 +885,38 @@ describe('PaymentsService', () => {
   });
 
   describe('PayPal', () => {
+    const paypalCfg = config as unknown as { paypal: { clientId: string; clientSecret: string } };
+    let prevPaypal: { clientId: string; clientSecret: string };
+    beforeEach(() => {
+      prevPaypal = { ...paypalCfg.paypal };
+      paypalCfg.paypal.clientId = 'pp-client';
+      paypalCfg.paypal.clientSecret = 'pp-secret';
+    });
+    afterEach(() => {
+      paypalCfg.paypal.clientId = prevPaypal.clientId;
+      paypalCfg.paypal.clientSecret = prevPaypal.clientSecret;
+    });
+
+    it('createPayPalOrder fails with a clean PaymentError and no outbound call when PayPal keys are missing', async () => {
+      paypalCfg.paypal.clientId = '';
+      paypalCfg.paypal.clientSecret = '';
+      mockQuery.mockResolvedValue({ rows: [], rowCount: 0 } as never);
+
+      await expect(service.createPayPalOrder('u1', 'pro', 'monthly')).rejects.toThrow('PayPal is not configured');
+      expect(mockAxios.post).not.toHaveBeenCalled();
+    });
+
+    it('capturePayPalOrder fails cleanly without PayPal keys', async () => {
+      paypalCfg.paypal.clientId = '';
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ user_id: 'u1', metadata: { planSlug: 'pro', billingCycle: 'monthly' } }],
+        rowCount: 1,
+      } as never);
+
+      await expect(service.capturePayPalOrder('ORD_1', 'u1')).rejects.toBeInstanceOf(PaymentError);
+      expect(mockAxios.post).not.toHaveBeenCalled();
+    });
+
     it('createPayPalOrder stores pending payment', async () => {
       mockAxios.post
         .mockResolvedValueOnce({ data: { access_token: 'tok' } } as never)

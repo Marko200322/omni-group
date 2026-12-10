@@ -909,6 +909,9 @@ export class PaymentsService {
   // ========================
 
   private async getPayPalToken(): Promise<string> {
+    if (!config.paypal.clientId?.trim() || !config.paypal.clientSecret?.trim()) {
+      throw new PaymentError('PayPal is not configured. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET or use manual payment.');
+    }
     const base = config.paypal.mode === 'live'
       ? 'https://api-m.paypal.com'
       : 'https://api-m.sandbox.paypal.com';
