@@ -462,7 +462,7 @@ export class DeliverableFulfillmentService {
           publicUrl: result.publicUrl,
           artifactCount: result.artifacts.length,
         },
-      });
+      }, { enforcePlanLimit: false });
     } catch (err) {
       logger.warn('Fulfillment audit task skipped', {
         error: err instanceof Error ? err.message : String(err),

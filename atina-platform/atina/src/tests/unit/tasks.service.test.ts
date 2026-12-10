@@ -84,6 +84,23 @@ describe('TasksService', () => {
       await expect(service.createTask('u1', { type: 't', name: 'n' })).rejects.toBeInstanceOf(PlanLimitError);
     });
 
+    it('creates fulfillment tasks without consulting the plan quota when enforcePlanLimit is false', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [taskRow()], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
+
+      const t = await service.createTask(
+        'u1',
+        { type: 'support_ticket', name: 'Kickoff — support-dedicated' },
+        { enforcePlanLimit: false },
+      );
+
+      expect(t.id).toBe('task-1');
+      expect(mockQuery).toHaveBeenCalledTimes(2);
+      expect(String(mockQuery.mock.calls[0][0])).toMatch(/INSERT INTO tasks/i);
+      expect(mockAddJob).toHaveBeenCalled();
+    });
+
     it('uses zero cap when tasks_per_month missing in limits object', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [{ limits: { other: 1 } }], rowCount: 1 } as never)

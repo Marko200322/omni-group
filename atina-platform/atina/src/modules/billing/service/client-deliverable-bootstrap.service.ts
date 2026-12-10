@@ -259,7 +259,7 @@ export class ClientDeliverableBootstrapService {
           name: `CRM — ${stage} stage active`,
           description: `${pack.displayName} pipeline seeded with sample ${stage} records.`,
           payload: { stage, verticalSlug: pack.verticalSlug, automated: true },
-        });
+        }, { enforcePlanLimit: false });
       } catch {
         /* plan limits — non-fatal */
       }
@@ -360,7 +360,7 @@ export class ClientDeliverableBootstrapService {
             entitlementSource: 'user_modules+org',
             taskTheaterOnly: false,
           },
-        });
+        }, { enforcePlanLimit: false });
       } catch {
         /* plan limits — non-fatal; entitlement already in user_modules */
       }
@@ -588,7 +588,7 @@ export class ClientDeliverableBootstrapService {
           name: t.name,
           description: t.description,
           payload: { ...t.payload, automated: true, clientVisible: true, actionable: true },
-        });
+        }, { enforcePlanLimit: false });
         const id = (task as { id?: string })?.id;
         if (id) created.push(id);
       } catch {
@@ -1109,7 +1109,7 @@ ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
             actionable: true,
             industryCategory: industry,
           },
-        });
+        }, { enforcePlanLimit: false });
         const id = (task as { id?: string })?.id;
         if (id) created.push(id);
       } catch {
@@ -1164,7 +1164,7 @@ ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
             ticketCategories,
             channel: input.deliverableId === 'support-dedicated' ? 'portal+email+slack' : 'email',
           },
-        });
+        }, { enforcePlanLimit: false });
       } catch {
         /* plan limits */
       }
@@ -1223,7 +1223,7 @@ ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
           automated: true,
           clientVisible: true,
         },
-      });
+      }, { enforcePlanLimit: false });
       return (task as { id?: string })?.id;
     } catch {
       return undefined;
@@ -1387,7 +1387,7 @@ ${faqs.map(([q, a], i) => `## ${i + 1}. ${q}\n${a}`).join('\n\n')}
         name: `${days}-day included support`,
         description: `Post-onboarding support window for ${input.clientName} — SLA 24 business hours.`,
         payload: { days, automated: true, endsAt: new Date(Date.now() + days * 86400000).toISOString() },
-      });
+      }, { enforcePlanLimit: false });
     } catch {
       /* plan limits */
     }
@@ -1600,7 +1600,7 @@ ${faqEntries.map((f, i) => `### ${i + 1}. ${f.q}\n${f.a}`).join('\n\n')}
           name: t.name,
           description: t.description,
           payload: { ...t.payload, automated: true, clientVisible: true },
-        });
+        }, { enforcePlanLimit: false });
       } catch {
         /* plan limits */
       }
