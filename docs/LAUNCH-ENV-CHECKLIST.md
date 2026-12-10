@@ -180,6 +180,8 @@ prices do not change silently when another flag changes.
 
 ## 4. Pre-launch verification
 
+Step-by-step fresh-server procedure (Serbian): [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md).
+
 1. API boots with `NODE_ENV=production` (boot guards cover JWT, DB, and admin secrets and the manual-payment flag).
 2. `GET /api/v1/payments/methods` lists `manual` as available (IBAN + account name set).
 3. Register → login → manual checkout → admin confirm → delivery completes → client downloads artifacts

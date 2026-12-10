@@ -91,7 +91,7 @@ Dokaz: [`evidence/ultimatrix-FULL-20261020.txt`](./evidence/ultimatrix-FULL-2026
 | P1-07 | **Git commit + push** svih P1 izmena | DONE | JA | — | `c9f32d9` → origin |
 | P1-08 | **Deploy** na prod | DONE | JA | — | SafeDeploy + migrate rebuild (stari server) |
 | P1-09 | Launch fixes PR #27 (security, fulfillment, migracija `050`, E2E 23/23) | DONE | JA | — | merge 2026-12-10 · CI 6/6 |
-| P1-10 | Novi server: deploy + migracije kroz **`050`** + checklist §4 smoke | BLOCKED | JA + Ti | lansiranje | čeka server (F-01) i DNS (F-02) |
+| P1-10 | Novi server: deploy + migracije kroz **`050`** + checklist §4 smoke | BLOCKED | JA + Ti | lansiranje | čeka server (F-01) i DNS (F-02) · runbook [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md) |
 
 **P1 progress:** 9 / 10 DONE (P1-10 čeka server)
 

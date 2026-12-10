@@ -98,7 +98,7 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 |----|----------|-------|-------------|
 | **F-01** | Zakupi novi server (preporuka Contabo VPS 8 / 24 GB, §E) | Marko | IP poznat, SSH radi |
 | **F-02** | DNS A `@` + `www` + `api` → novi IP; **obriši stare AAAA** zapise (lome Let's Encrypt) | Marko | `dig` vraća samo novi IP; HTTPS 200 na sva 3 hosta |
-| **F-03** | Deploy `feat/phase10-outreach-send-enabled` + migracije kroz **`050`** + 3 prod `.env` po `LAUNCH-ENV-CHECKLIST.md` | Agent/Marko | `/health` 200, `/api/v1/payments/methods` pokazuje `manual` |
+| **F-03** | Deploy `feat/phase10-outreach-send-enabled` + migracije kroz **`050`** + 3 prod `.env` po `LAUNCH-ENV-CHECKLIST.md` — runbook [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md) | Agent/Marko | `/health` 200, `/api/v1/payments/methods` pokazuje `manual` |
 | **F-04** | Mystery shopper na novom serveru (register → IBAN → admin confirm → isporuka → download) | Agent | evidence fajl u `docs/evidence/` |
 | **F-05** | Ultimatrix posle DNS/HTTPS (ne pre) | Agent | nov `ultimatrix-FULL-*` PASS |
 
@@ -168,7 +168,7 @@ Runbook: [`MARKO-P2-FINISH.md`](./MARKO-P2-FINISH.md) · `.\scripts\marko-p2-fin
 | VPS 12+ | više | volume kasnije |
 
 Stack: Caddy + web + atina-api + Postgres + Redis.  
-Kad zakupis: `vpsHost` u deploy.config + DNS.
+Izmereno 2026-12-10: ~1 GB u radu, ~5 GB vrh tokom build-a — obrazloženje i ceo postupak u [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md).
 
 ---
 

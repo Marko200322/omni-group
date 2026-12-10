@@ -1,0 +1,468 @@
+# Deploy na novi server (od nule)
+
+Runbook za podizanje produkcije Omni Group na **novom** serveru, korak po korak. Stari `164.68.127.15` je ugašen;
+ovaj dokument ne pretpostavlja ništa sa njega.
+
+- Grana koja se deployuje: **`feat/phase10-outreach-send-enabled`** (ne `main` — zastareo je, OMNI-FACTORY F-18).
+- Sve komande su za Ubuntu 24.04 LTS i pokreću se **na serveru** (bash). Windows skripte su opisane u §15.
+- Spisak env promenljivih: [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md). Status: [`OMNI-FACTORY.md`](./OMNI-FACTORY.md) §B1 (F-01…F-05).
+- Stack iz `docker-compose.prod.yml`: `postgres`, `redis`, `atina-api`, `web`, `caddy` (profil `tls`) + jednokratni
+  `migrate` i `seed` (profil `setup`).
+
+---
+
+## 0. Šta ti treba pre početka
+
+- [ ] Zakupljen server (§1), IP adresa i root pristup.
+- [ ] Pristup DNS panelu za `omnigrouptech.com` (Spaceship).
+- [ ] Tvoj SSH javni ključ (`~/.ssh/id_ed25519.pub`; ako ga nemaš: `ssh-keygen -t ed25519`).
+- [ ] Podaci za env: IBAN, SWIFT, naziv računa i banke, podaci firme (naziv, PIB/MB, adresa), Resend API ključ i
+      verifikovan domen pošiljaoca, Telegram bot token + chat id, AI ključ (OpenRouter).
+- [ ] Odluka o datumu lansiranja (za `DELIVERABLE_INTRO_START_ISO`).
+
+---
+
+## 1. Provajder i veličina servera
+
+**Preporuka: Contabo, 8 vCPU / 24 GB RAM** (u OMNI-FACTORY §E: „VPS 8 · 24 GB“). Contabo povremeno menja imena
+planova („Cloud VPS 10/20/30“…) — biraj po specifikaciji, ne po imenu. Lokacija: EU (Nemačka), zbog DSGVO i latencije.
+Proveri aktuelnu cenu na contabo.com; budžet za VPS + domen u [`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md) je ~€50/mes.
+
+### Zašto toliko RAM-a (izmereno 2026-12-10 na lokalnom stack-u, isti kod)
+
+| Proces | Izmereno | Napomena |
+| --- | ---: | --- |
+| Postgres | ~160 MB | prazna/test baza; raste sa podacima (shared_buffers + cache) |
+| Redis | ~8 MB | u compose-u ograničen na `REDIS_MAXMEMORY=512mb` |
+| Atina API | ~300 MB | izmereno u dev modu (ts-node-dev) — gornja granica; autonomy scheduler (glavni potrošač RAM-a) je OFF na lansiranju |
+| Web (Next.js standalone) | ~155 MB | posle 15 renderovanja stranica; heap ograničen na 512 MB, `mem_limit: 1536m` |
+| Caddy | ~30–50 MB | procena |
+| **Ukupno u radu** | **~0,7–1 GB** | |
+| `next build` (web image) | **2,3 GB vrh** | izmereno (`npm run build`, 4 jezgra) |
+| `tsc` build (atina image) | **0,9 GB vrh** | izmereno |
+| **Vrh tokom deploy-a** | **~5 GB** | oba build-a paralelno + stack koji radi + Docker/BuildKit + OS |
+
+Zaključak:
+- **8 GB** radi, ali je tesno tokom build-a (bez swap-a rizik od OOM-a).
+- **12 GB** je razuman minimum.
+- **24 GB** (preporuka) daje prostor za rast baze, rebuild bez gašenja servisa i kasnije paljenje autonomy/scraper
+  modula, a razlika u ceni je mala. Disk: najmanje 100 GB (Docker image-i + backup-i 14 dana).
+
+---
+
+## 2. Prvo logovanje i osnovno podešavanje
+
+```bash
+ssh root@NOVI_IP
+
+apt-get update && apt-get -y upgrade
+apt-get install -y ca-certificates curl git ufw fail2ban unattended-upgrades rsync dnsutils
+timedatectl set-timezone Europe/Belgrade
+hostnamectl set-hostname omni-prod
+
+# Swap 4 GB — osiguranje za build vrhove (i na 24 GB ne smeta)
+fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+# Automatske bezbednosne zakrpe
+dpkg-reconfigure -plow unattended-upgrades
+```
+
+---
+
+## 3. SSH hardening i firewall
+
+Napravi korisnika `omni` sa sudo pravom i tvojim ključem, pa tek onda isključi root i lozinke.
+
+```bash
+adduser --disabled-password --gecos "" omni
+usermod -aG sudo omni
+mkdir -p /home/omni/.ssh
+cp /root/.ssh/authorized_keys /home/omni/.ssh/authorized_keys   # ili nalepi svoj .pub ključ
+chown -R omni:omni /home/omni/.ssh && chmod 700 /home/omni/.ssh && chmod 600 /home/omni/.ssh/authorized_keys
+echo 'omni ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/omni && chmod 440 /etc/sudoers.d/omni
+```
+
+**U drugom terminalu proveri** da `ssh omni@NOVI_IP` radi. Tek onda:
+
+```bash
+cat > /etc/ssh/sshd_config.d/99-hardening.conf <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+MaxAuthTries 3
+EOF
+sshd -t && systemctl restart ssh
+
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 22/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw --force enable
+ufw status verbose
+
+systemctl enable --now fail2ban
+```
+
+> **Važno — Docker zaobilazi ufw.** Port koji Docker objavi (`ports:` u compose-u) je dostupan sa interneta čak i
+> kad ga ufw ne dozvoljava. Zato u §6 `ATINA_PORT` i `WEB_PORT` vezujemo na `127.0.0.1`, pa su spolja otvoreni samo
+> 80/443 (Caddy). Ovo je bitno i za tačan IP posetioca u rate limit-u (`TRUST_PROXY` / `BFF_FORWARD_CLIENT_IP`).
+
+---
+
+## 4. Instalacija Docker-a
+
+```bash
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker omni
+systemctl enable --now docker
+docker --version && docker compose version
+```
+
+Odjavi se i prijavi kao `omni` (da grupa `docker` važi). Sve dalje radi kao `omni`.
+
+---
+
+## 5. Kloniranje repozitorijuma
+
+Folder **mora** biti `/opt/omni-group`: imena kontejnera (`omni-group-postgres-1`, …) dolaze iz imena foldera, a
+backup skripte (`scripts/vps-atina-pg-backup.sh`, `scripts/vps-atina-restore-drill.sh`) računaju na njih.
+
+```bash
+sudo mkdir -p /opt/omni-group && sudo chown omni:omni /opt/omni-group
+git clone --branch feat/phase10-outreach-send-enabled https://github.com/Marko200322/omni-group.git /opt/omni-group
+cd /opt/omni-group
+git log --oneline -1     # zapiši SHA — treba za rollback (§13)
+chmod +x scripts/*.sh
+```
+
+---
+
+## 6. Env fajlovi (tri fajla, nikad u git)
+
+| Fajl | Za šta | Polazni primer |
+| --- | --- | --- |
+| `/opt/omni-group/.env.docker.prod` | compose promenljive: baza, domeni, portovi, **build argumenti weba** (`NEXT_PUBLIC_*`) | `.env.docker.prod.example` |
+| `/opt/omni-group/atina-platform/atina/.env.docker.prod` | Atina API (tajne, plaćanje, email, Telegram, firma, AI) | `atina-platform/atina/.env.docker.prod.example` |
+| `/opt/omni-group/apps/omnigroup-web/.env.production` | Web (sesija, BFF, kontakt, firma za footer/impressum) | `apps/omnigroup-web/.env.production.example` |
+
+Značenje svake promenljive i šta je obavezno: [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md).
+
+```bash
+cd /opt/omni-group
+cp .env.docker.prod.example .env.docker.prod
+cp atina-platform/atina/.env.docker.prod.example atina-platform/atina/.env.docker.prod
+cp apps/omnigroup-web/.env.production.example apps/omnigroup-web/.env.production
+chmod 600 .env.docker.prod atina-platform/atina/.env.docker.prod apps/omnigroup-web/.env.production
+
+# Jake tajne (pokreni više puta, za svaku tajnu posebno)
+openssl rand -base64 48 | tr -d '\n=/+' ; echo
+```
+
+### 6.1 Root `.env.docker.prod` (minimum)
+
+```dotenv
+DB_NAME=atina_saas_db
+DB_USER=atina_user
+DB_PASSWORD=<jaka-lozinka — ISTA kao u atina .env.docker.prod>
+SITE_DOMAIN=omnigrouptech.com
+API_DOMAIN=api.omnigrouptech.com
+ATINA_PORT=127.0.0.1:3000
+WEB_PORT=127.0.0.1:3010
+AUTONOMY_ENABLED=false
+AUTONOMY_AUTO_START_SCHEDULER=false
+
+# Build argumenti weba. Compose ih prosleđuje kao ARG i oni POBEĐUJU vrednosti iz .env.production
+# (podrazumevano je M3 i registracija zatvorena!). Moraju biti ovde.
+NEXT_PUBLIC_FACTORY_PHASE=M6
+NEXT_PUBLIC_REGISTRATION_ENABLED=true
+NEXT_PUBLIC_SITE_URL=https://omnigrouptech.com
+NEXT_PUBLIC_ATINA_API_BASE=https://api.omnigrouptech.com
+NEXT_PUBLIC_MONTHLY_BUDGET_EUR=550
+NEXT_PUBLIC_PROD_MODE=full
+```
+
+### 6.2 Atina `atina-platform/atina/.env.docker.prod` (ključne stavke)
+
+```dotenv
+NODE_ENV=production
+APP_URL=https://api.omnigrouptech.com
+WEB_APP_URL=https://omnigrouptech.com
+DB_HOST=postgres
+DB_PASSWORD=<isto kao root DB_PASSWORD>
+REDIS_HOST=redis
+JWT_SECRET=<≥32 znaka>
+JWT_REFRESH_SECRET=<≥32 znaka, različit>
+ADMIN_EMAIL=<tvoj admin email>
+ADMIN_PASSWORD=<jaka lozinka>
+
+PAYMENTS_MODE=manual
+ALLOW_MANUAL_PAYMENTS_IN_PRODUCTION=true
+MANUAL_PAYMENT_ACCOUNT_NAME=<naziv računa>
+MANUAL_PAYMENT_IBAN=<IBAN>
+MANUAL_PAYMENT_BANK=<banka>
+MANUAL_PAYMENT_SWIFT=<SWIFT/BIC>
+COMPANY_LEGAL_NAME=<pun naziv firme>
+COMPANY_TAX_ID=<PIB / MB>
+COMPANY_ADDRESS=<registrovana adresa>
+
+REGISTRATION_ENABLED=true
+FACTORY_PHASE=M6
+DELIVERABLE_INTRO_START_ISO=<datum lansiranja, npr. 2027-01-15T00:00:00Z>
+DELIVERABLE_FULFILLMENT_REQUIRE_QA=true
+
+RESEND_API_KEY=<ključ>
+CONTACT_EMAIL_FROM=<noreply@verifikovan-domen>
+TELEGRAM_BOT_TOKEN=<token>
+TELEGRAM_CHAT_ID=<chat id>
+ADMIN_TELEGRAM_NOTIFY=true
+AI_URL=https://openrouter.ai/api/v1
+AI_KEY=<ključ>
+
+# Ostaje ISKLJUČENO na lansiranju (vidi §14)
+OUTREACH_SEND_ENABLED=false
+LEAD_LIVE_HARVEST_ON_KICKOFF=false
+AUTONOMY_ENABLED=false
+```
+
+`TRUST_PROXY` ne treba postavljati — podrazumevana vrednost (`loopback, linklocal, uniquelocal`) je tačna za ovaj compose.
+
+### 6.3 Web `apps/omnigroup-web/.env.production` (ključne stavke)
+
+```dotenv
+NODE_ENV=production
+NEXT_PUBLIC_SITE_URL=https://omnigrouptech.com
+NEXT_PUBLIC_ATINA_API_BASE=https://api.omnigrouptech.com
+ATINA_API_BASE=http://atina-api:3000
+BFF_FORWARD_CLIENT_IP=true
+SESSION_SECRET=<≥32 znaka>
+COOKIE_SECURE=true
+REGISTRATION_ENABLED=true
+NEXT_PUBLIC_REGISTRATION_ENABLED=true
+NEXT_PUBLIC_FACTORY_PHASE=M6
+NEXT_PUBLIC_COMPANY_LEGAL_NAME=<isto kao COMPANY_LEGAL_NAME>
+NEXT_PUBLIC_COMPANY_TAX_ID=<isto kao COMPANY_TAX_ID>
+NEXT_PUBLIC_COMPANY_ADDRESS=<isto kao COMPANY_ADDRESS>
+NEXT_PUBLIC_SUPPORT_EMAIL=<support adresa>
+RESEND_API_KEY=<ključ>
+CONTACT_EMAIL_FROM=<noreply@verifikovan-domen>
+CONTACT_EMAIL_TO=<tvoj inbox>
+TELEGRAM_BOT_TOKEN=<token>
+TELEGRAM_CHAT_ID=<chat id>
+```
+
+`NEXT_PUBLIC_*` vrednosti se „peku“ u web image pri build-u — posle izmene uradi rebuild weba (§8).
+`ALLOW_DEMO_AUTH` mora ostati prazno.
+
+---
+
+## 7. DNS (Spaceship)
+
+| Tip | Host | Vrednost | TTL |
+| --- | --- | --- | --- |
+| A | `@` | NOVI_IP | 300 |
+| A | `www` | NOVI_IP | 300 |
+| A | `api` | NOVI_IP | 300 |
+
+> **Obriši sve stare AAAA zapise** (`@`, `www`, `api`). Stari setup je imao AAAA za apex koji je pokazivao na
+> mrtvu IPv6 adresu: Let's Encrypt tada pokušava IPv6, ne uspe i Caddy ne dobije sertifikat, a posetioci sa IPv6
+> dobijaju „cold start“/timeout (to je bio uzrok iz komentara u `docker-compose.prod.yml`). AAAA dodaj samo ako
+> server ima IPv6 i Caddy na njemu stvarno odgovara.
+
+Ne diraj MX, SPF/DKIM (`send.`, Resend) i `_dmarc` zapise — oni služe za email.
+
+Provera (sa svog računara ili sa servera), pre §8:
+
+```bash
+for h in omnigrouptech.com www.omnigrouptech.com api.omnigrouptech.com; do
+  echo "== $h"; dig +short A $h @1.1.1.1; dig +short AAAA $h @1.1.1.1
+done
+# Očekivano: A = NOVI_IP za sva tri, AAAA prazno
+```
+
+---
+
+## 8. Build i pokretanje
+
+```bash
+cd /opt/omni-group
+C="docker compose -f docker-compose.prod.yml --env-file .env.docker.prod"
+
+$C config --quiet && echo "compose OK"
+$C build atina-api web
+$C up -d postgres redis
+$C run --rm --user root --no-deps atina-api sh -c "mkdir -p /var/omni/forge && chown -R atina:atina /var/omni/forge"
+```
+
+Zatim §9 (migracije + seed), pa:
+
+```bash
+$C --profile tls up -d
+$C ps
+$C logs --tail=50 caddy      # traži "certificate obtained successfully" za sva 3 hosta
+$C logs atina-api | grep "trust proxy"
+```
+
+`--profile tls` je obavezan: bez njega Caddy (jedini HTTPS ulaz) ne startuje.
+
+---
+
+## 9. Migracije (kroz `050`) i admin nalog
+
+`migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
+(tabela `schema_migrations`). Na novoj bazi to je `001` … `050`.
+
+```bash
+$C --profile setup run --rm migrate
+$C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
+# Očekivano: max = 050_reinvestment_audit_actor_no_fk_cascade, count = 52
+
+$C --profile setup run --rm seed
+```
+
+`seed` upisuje planove, module i **admin nalog** iz `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Pokreni ga **samo prvi put**:
+ponovni seed vraća admin lozinku na vrednost iz env-a.
+
+---
+
+## 10. Verifikacija (checklist)
+
+Zapiši rezultat u `docs/evidence/` (to zatvara OMNI-FACTORY F-03/F-04).
+
+```bash
+curl -fsS https://api.omnigrouptech.com/health
+curl -fsS https://omnigrouptech.com/health
+curl -fsS https://omnigrouptech.com/api/health
+curl -sSI https://www.omnigrouptech.com | head -3          # 301 → https://omnigrouptech.com
+curl -fsS https://api.omnigrouptech.com/api/v1/payments/methods   # "manual" mora biti dostupan
+curl -sSI http://NOVI_IP:3000/health --max-time 5           # mora PASTI (port nije javan)
+```
+
+- [ ] `/health` 200 na API-ju i na sajtu; `/api/health` 200 (web).
+- [ ] HTTPS bez upozorenja na `omnigrouptech.com`, `www.omnigrouptech.com` (redirect), `api.omnigrouptech.com`.
+- [ ] Portovi 3000/3010 nisu dostupni spolja.
+- [ ] Registracija novog klijenta radi (`/register`), login radi.
+- [ ] Zaboravljena lozinka: stiže email, a HTTP odgovor **ne sadrži** token.
+- [ ] Test kupovina preko IBAN-a: klijent izabere paket (npr. `setup-quick`) → predračun sa IBAN/SWIFT i firmom →
+      klijent klikne da je uplatio (mark-sent) → **Telegram poruka „payment pending“** → admin u `/admin` potvrdi
+      uplatu → isporuka se generiše (sa `DELIVERABLE_FULFILLMENT_REQUIRE_QA=true` čeka tvoje odobrenje) → klijent
+      preuzme fajlove u portalu → stigne email isporuke.
+- [ ] Cene na sajtu = iznos na predračunu (`FACTORY_PHASE=M6` na oba mesta, intro −18%).
+- [ ] Faktura prikazuje podatke firme (a za stranog B2B kupca i reverse-charge napomenu).
+- [ ] Posle toga: Ultimatrix (`node scripts/test-ultimatrix.mjs`) i mystery shopper (OMNI-FACTORY F-04/F-05).
+
+Test kupovina pravi pravi zapis u bazi — označi je u adminu kao test ili koristi sopstveni nalog.
+
+---
+
+## 11. Backup (svaki dan + van servera)
+
+Skripte iz repoa prave dump Postgres-a, Forge vault-a, Redis-a i upload-a, sa sha256 i čuvanjem 14 dana.
+Nedeljni restore drill proverava da se dump može vratiti.
+
+```bash
+cd /opt/omni-group
+sed -i 's/\r$//' scripts/vps-atina-pg-backup.sh scripts/vps-atina-restore-drill.sh scripts/keep-warm-prod.sh
+mkdir -p backups/postgres
+sudo touch /var/log/omni-backup.log /var/log/omni-restore-drill.log /var/log/keep-warm-prod.log
+sudo chown omni:omni /var/log/omni-*.log /var/log/keep-warm-prod.log
+
+# Probni backup odmah
+ROOT=/opt/omni-group bash scripts/vps-atina-pg-backup.sh     # mora da ispiše BACKUP_OK
+
+( crontab -l 2>/dev/null | grep -v -E 'vps-atina-pg-backup|vps-atina-restore-drill|keep-warm-prod'
+  echo '15 3 * * * ROOT=/opt/omni-group bash /opt/omni-group/scripts/vps-atina-pg-backup.sh >> /var/log/omni-backup.log 2>&1'
+  echo '15 4 * * 0 ROOT=/opt/omni-group bash /opt/omni-group/scripts/vps-atina-restore-drill.sh >> /var/log/omni-restore-drill.log 2>&1'
+  echo '*/5 * * * * KEEP_WARM_SITE_URL=https://omnigrouptech.com KEEP_WARM_API_URL=https://api.omnigrouptech.com bash /opt/omni-group/scripts/keep-warm-prod.sh >> /var/log/keep-warm-prod.log 2>&1'
+) | crontab -
+crontab -l
+```
+
+**Offsite (obavezno — backup na istom serveru ne pomaže ako server nestane).** Primer sa `rclone` na Backblaze B2
+ili Contabo Object Storage (S3):
+
+```bash
+sudo apt-get install -y rclone
+rclone config            # napravi remote "offsite" (B2 ili S3) — ključeve unosiš ovde, ne u git
+rclone mkdir offsite:omni-backups
+( crontab -l; echo '45 3 * * * rclone copy /opt/omni-group/backups/postgres offsite:omni-backups --max-age 48h >> /var/log/omni-backup.log 2>&1' ) | crontab -
+```
+
+Jednom mesečno preuzmi jedan dump na svoj računar i proveri da se otvara (`pg_restore -l fajl.dump`).
+
+---
+
+## 12. Kasniji deploy (ažuriranje koda)
+
+```bash
+cd /opt/omni-group
+C="docker compose -f docker-compose.prod.yml --env-file .env.docker.prod"
+ROOT=/opt/omni-group bash scripts/vps-atina-pg-backup.sh        # backup PRE svake promene
+git rev-parse HEAD > /opt/omni-group/backups/last-good-sha       # za rollback
+git fetch origin feat/phase10-outreach-send-enabled
+git checkout feat/phase10-outreach-send-enabled && git pull --ff-only
+$C build atina-api web
+$C --profile setup run --rm migrate                              # bezbedno: preskače primenjene
+$C up -d --no-deps --force-recreate atina-api web
+$C ps && curl -fsS https://api.omnigrouptech.com/health
+```
+
+---
+
+## 13. Rollback
+
+Kod (najčešći slučaj):
+
+```bash
+cd /opt/omni-group
+C="docker compose -f docker-compose.prod.yml --env-file .env.docker.prod"
+git checkout "$(cat backups/last-good-sha)"
+$C build atina-api web
+$C up -d --no-deps --force-recreate atina-api web
+```
+
+Migracije su samo „napred“ (nema down skripti). Ako nova migracija pokvari podatke, vrati bazu iz poslednjeg dump-a:
+
+```bash
+$C stop atina-api web
+DUMP=$(ls -t backups/postgres/atina-*.dump | head -1); echo "$DUMP"
+docker cp "$DUMP" omni-group-postgres-1:/tmp/restore.dump
+$C exec postgres pg_restore -U atina_user -d atina_saas_db --clean --if-exists /tmp/restore.dump
+$C exec postgres rm -f /tmp/restore.dump
+$C up -d atina-api web
+```
+
+Sve uplate/porudžbine posle tog dump-a se gube — zato backup pre svakog deploy-a (§12).
+
+---
+
+## 14. Šta NE uključivati na lansiranju
+
+| Promenljiva / funkcija | Vrednost | Zašto |
+| --- | --- | --- |
+| `OUTREACH_SEND_ENABLED` | `false` | cold email: nema unsubscribe/suppression liste; za DE važi UWG §7 (i B2B) — prvo pravnik |
+| `LEAD_LIVE_HARVEST_ON_KICKOFF`, `LEAD_DATABASE_ENABLED` | `false` | harvester ne vadi prave firme (beleži job board); košta po upitu |
+| `AUTONOMY_ENABLED`, `AUTONOMY_AUTO_START_SCHEDULER` | `false` | najveći potrošač RAM-a; nije deo lansiranja |
+| `MARKETING_ADS_LIVE_SYNC`, ads ključevi | prazno | nema budžeta za oglase pre prve uplate |
+| Stripe ključevi | prazno | Stripe ne onboarduje RS firme |
+| `RATE_LIMIT_DISABLED`, `AUTH_EXPOSE_RESET_TOKEN*`, `ALLOW_DEMO_AUTH` | **neprazno = greška** | samo za lokalni razvoj/E2E |
+| `TRUST_PROXY=true` | ne | dozvoljava lažni IP; podrazumevana vrednost je ispravna |
+| `NEXT_PUBLIC_DE_MARKET_ENABLED` | `false` dok pravnik ne potvrdi Impressum/Datenschutz | nemačke stranice |
+
+---
+
+## 15. Postojeće PowerShell skripte
+
+- `scripts/deploy-to-vps.ps1` nema zakucanu IP adresu (`5.189.184.103` je samo u primeru) — radi sa
+  `-VpsHost NOVI_IP -SiteDomain omnigrouptech.com`. Ali: pokreće se sa **Windows** računara, šalje **lokalnu radnu
+  kopiju** (tar), očekuje pripremljene `.env.vps.prod` fajlove iz `scripts/prepare-vps-prod.ps1` +
+  `deploy-secrets.local/deploy.config.json`, a podrazumevani `-FactoryPhase` je `M0`. Za prvi deploy koristi bash
+  korake iz ovog dokumenta (§5–§11); oni rade isto što i skripta (build → forge chown → migrate → seed → up → caddy →
+  cron), samo direktno iz git-a na serveru.
+- Ako ipak koristiš skriptu: u `deploy.config.json` postavi `vpsHost` na novi IP i `factoryPhase` na `M6`, pa
+  `.\scripts\deploy-to-vps.ps1 -SafeDeploy` za kasnije deploy-e.
+- `scripts/deploy-soft.ps1` je za stari deljeni server (host nginx, `-SkipTls`, portovi 8080/3000 javni) — **ne
+  koristi** ga za novi server.
+- `scripts/vps-bootstrap.sh` je kraća verzija §2–§4 (Docker + ufw), bez SSH hardening-a.
