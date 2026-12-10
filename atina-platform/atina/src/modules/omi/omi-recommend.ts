@@ -1,4 +1,4 @@
-import { getDeliverable, listDeliverables } from '../billing/lib/deliverable-catalog';
+import { getDeliverable, listBaseDeliverables, listDeliverables } from '../billing/lib/deliverable-catalog';
 import { getPackageDeliverySpec } from '../billing/lib/package-delivery-spec';
 import {
   capabilityClusterFor,
@@ -17,10 +17,18 @@ import {
 } from './omi-consult';
 import {
   classifyOmiProblems,
+  isOmiPackageNamedInMessage,
   mappingWhyForSku,
+  normalizeOmiProblemText,
   rankOmiPackages,
   skusForCapabilities,
+  type OmiProblemClassification,
 } from './omi-problem-model';
+import { omiCheckoutListPriceEur, quoteOmiPackage, type OmiCommerceFacts } from './omi-commerce-facts';
+import { formatOmiCommerceFactsBlock } from './omi-commerce-facts';
+import type { OmiReplyLanguage } from './omi-extras';
+import { omiToLatin } from './omi-script';
+import { composeOmiVisitorReply } from './omi-visitor-reply';
 
 /** Public SaaS book — keep in sync with apps/omnigroup-web/src/lib/saas-plans.ts */
 export const OMI_SAAS_PLANS = [
@@ -32,7 +40,12 @@ export const OMI_SAAS_PLANS = [
 export type OmiProductCard = {
   id: string;
   name: string;
+  /** Checkout list (regular) price — `getPackageAnchorEur`, the number checkout discounts from. */
   priceEur: number;
+  /** What checkout charges now (intro promo applied while slots remain). Set when commerce facts are known. */
+  chargeEur?: number;
+  introApplied?: boolean;
+  discountPct?: number;
   billing: string;
   description: string;
   exclusions?: string;
@@ -48,6 +61,8 @@ export type OmiRecommendInput = {
   productId?: string;
   budgetEur?: number;
   pagePath?: string;
+  /** Live checkout pricing + payment facts; without them cards carry list prices only. */
+  commerce?: OmiCommerceFacts | null;
 };
 
 export type OmiRecommendResult = {
@@ -63,6 +78,10 @@ export type OmiRecommendResult = {
   catalogFocus?: boolean;
   consultStage?: OmiConsultStage;
   conversation?: OmiConversationState;
+  /** Industry, problem, named package, or page product — anything beyond loose keyword hits. */
+  strongSignal?: boolean;
+  /** Package the visitor named in the message or is viewing. */
+  focusedId?: string;
 };
 
 export function isOmiSaasSurface(path?: string): boolean {
@@ -92,7 +111,10 @@ export function formatOmiSaasPageReply(): string {
   ).join(', ')} monthly. Yearly is 10× monthly. Expert services are a separate catalog on /products.`;
 }
 
-export function formatOmiAfterPaymentReply(): string {
+export function formatOmiAfterPaymentReply(opts: { bankTransferOnly?: boolean } = {}): string {
+  if (opts.bankTransferOnly) {
+    return 'Your order starts once we confirm your bank transfer — we check the funds manually after they arrive (usually 1–3 business days); the success page alone is not a confirmation. Then we turn on the portal and send the setup guide. Expert packages deliver into that portal after the same confirmation.';
+  }
   return 'Access starts after Stripe confirms the payment — the webhook, not the success page, is the source of truth. Then we turn on the portal and send the setup guide. Expert packages deliver into that portal only after the same confirmation.';
 }
 
@@ -117,7 +139,7 @@ function cardFor(id: string, why?: string): OmiProductCard | null {
   return {
     id: d.id,
     name: d.name,
-    priceEur: d.anchorEur,
+    priceEur: omiCheckoutListPriceEur(d.id),
     billing: d.billing,
     description: d.description,
     exclusions: spec?.excludes?.slice(0, 2).join('; '),
@@ -244,8 +266,10 @@ export function recommendOmiProducts(input: OmiRecommendInput): OmiRecommendResu
   const focused = input.productId ? cardFor(input.productId) : null;
   const priced =
     exactPrice != null
-      ? listDeliverables()
-          .filter((d) => d.anchorEur === exactPrice)
+      ? listDeliverables(undefined, { includeBase: true })
+          .filter((d) =>
+            d.id.includes('__') ? d.anchorEur === exactPrice : omiCheckoutListPriceEur(d.id) === exactPrice,
+          )
           .map((d) => cardFor(d.id, 'Listed catalog price matches the amount you asked about.'))
           .filter((c): c is OmiProductCard => Boolean(c))
       : [];
@@ -296,8 +320,28 @@ export function recommendOmiProducts(input: OmiRecommendInput): OmiRecommendResu
     budgetEur: budget,
     pinnedId: focused?.id,
   });
+  const named = pageFocus || focused ? undefined : namedBasePackage(lastMessage);
+  if (named && !products.some((p) => p.id === named)) {
+    const card = cardFor(named);
+    if (card) products = [card, ...products];
+  } else if (named) {
+    products = [...products.filter((p) => p.id === named), ...products.filter((p) => p.id !== named)];
+  }
+  const profile = pageFocus || focused || named ? null : matchOmiNeedProfile(searchText, classified, inferred);
+  if (profile) {
+    const profileCards = profile
+      .filter((id) => {
+        const banned = FORBIDDEN_SKU_CLUSTERS[id];
+        return !banned || !inferred || !banned.includes(inferred);
+      })
+      .map((id) => merged.get(id) ?? cardFor(id, CLUSTER_SKUS[cluster].find((r) => r.id === id)?.why))
+      .filter((c): c is OmiProductCard => Boolean(c));
+    const ids = new Set(profileCards.map((c) => c.id));
+    products = [...profileCards, ...products.filter((p) => !ids.has(p.id))];
+  }
+  products = products.map((p) => withCheckoutQuote(p, input.commerce));
   if (budget != null && budget > 0) {
-    products = products.filter((p) => p.priceEur <= budget);
+    products = products.filter((p) => (p.chargeEur ?? p.priceEur) <= budget);
   }
 
   const saas =
@@ -331,12 +375,114 @@ export function recommendOmiProducts(input: OmiRecommendInput): OmiRecommendResu
     saasFocus,
     catalogFocus,
     conversation,
+    strongSignal: Boolean(!pageFocus && (inferred || focused || named || priced.length || problems.length)),
+    focusedId: focused?.id ?? named,
   };
   draft.consultStage = resolveOmiConsultStage(lastMessage, draft);
   return draft;
 }
 
-export function formatOmiVerifiedBlock(result: OmiRecommendResult): string {
+/** Base package the visitor names explicitly ("Quick setup", "seo-audit"); longest id wins over e.g. "audit". */
+function namedBasePackage(message: string): string | undefined {
+  return listBaseDeliverables()
+    .slice()
+    .sort((a, b) => b.id.length - a.id.length)
+    .find(
+      (d) =>
+        isOmiPackageNamedInMessage(message, d.id, d.name) ||
+        (Boolean(d.nameSr) &&
+          d.nameSr !== d.name &&
+          normalizeOmiProblemText(message).includes(normalizeOmiProblemText(d.nameSr))),
+    )?.id;
+}
+
+function withCheckoutQuote(card: OmiProductCard, commerce?: OmiCommerceFacts | null): OmiProductCard {
+  if (!commerce) return card;
+  const q = quoteOmiPackage(card.id, commerce);
+  if (!q) return card;
+  return { ...card, priceEur: q.listPriceEur, chargeEur: q.chargeEur, introApplied: q.introApplied, discountPct: q.discountPct };
+}
+
+const NEED_WEB =
+  /\b(websites?|web ?site|landing|homepage|sajt\w*|web ?sajt\w*|veb ?sajt\w*|(web|internet) stranic\w*|webseite\w*|internetseite\w*|internetauftritt)\b/;
+const NEED_BOOKING =
+  /\b(reservations?|bookings?|book (a )?table|appoint\w*|rezervac\w*|rezervis\w*|zakaz\w*|termin\w*|buchung\w*|reservier\w*)\b/;
+const NEED_INQUIRIES =
+  /\b(more (inquiries|enquiries|leads|customers|clients|requests|calls)|anfrage\w*|mehr kunden|vise (upita|klijenata|kupaca|poziva)|upit\w*)\b/;
+const NEED_PRACTICE =
+  /\b(dentists?|dental|clinics?|doctors?|physio\w*|zubar\w*|stomatolo\w*|ordinacij\w*|klinik\w*|zahnarzt\w*|arztpraxis|praxis)\b/;
+/** Problems a specialist SKU answers better than a web/portal starter set. */
+const SPECIALIST_CONCEPTS = new Set([
+  'REPETITIVE_MANUAL_WORK',
+  'SYSTEMS_NOT_CONNECTED',
+  'TRAFFIC_WITHOUT_CONVERSION',
+  'POOR_REPORTING',
+  'WEAK_REPUTATION',
+  'MISSED_INQUIRIES',
+  'REPETITIVE_CUSTOMER_QUESTIONS',
+]);
+
+/**
+ * Obvious visitor needs → catalog SKUs in a fixed order (only real catalog ids; none of them claims
+ * an online booking engine — the reply says so when bookings come up).
+ */
+export function matchOmiNeedProfile(
+  text: string,
+  classified: OmiProblemClassification,
+  cluster: CapabilityCluster | null,
+): string[] | null {
+  if (classified.concepts.some((c) => SPECIALIST_CONCEPTS.has(c))) return null;
+  const n = normalizeOmiProblemText(omiToLatin(text));
+  const web = NEED_WEB.test(n);
+  const booking = NEED_BOOKING.test(n);
+  if ((web && booking) || (booking && cluster === 'local_services')) {
+    return ['landing', 'website-business', 'bundle-portal-presence'];
+  }
+  if (web && NEED_INQUIRIES.test(n)) return ['landing', 'seo-audit', 'website-business'];
+  if (NEED_PRACTICE.test(n)) {
+    return web ? ['landing', 'website-business', 'setup-quick'] : ['setup-quick', 'landing', 'vertical-package'];
+  }
+  if (web) return ['landing', 'website-business', 'seo-audit'];
+  return null;
+}
+
+export type OmiReplyOptions = {
+  /** Current visitor message (original script). */
+  message?: string;
+  lang?: OmiReplyLanguage;
+  cyrillic?: boolean;
+  commerce?: OmiCommerceFacts | null;
+};
+
+/** Deterministic visitor reply: localized direct answers first, legacy English consult flow otherwise. */
+export function composeOmiReplyForResult(result: OmiRecommendResult, opts: OmiReplyOptions = {}): string {
+  const message = opts.message ?? result.conversation?.lastMessage ?? result.understood ?? '';
+  const direct = composeOmiVisitorReply({
+    message,
+    lang: opts.lang ?? 'en',
+    cyrillic: opts.cyrillic,
+    commerce: opts.commerce,
+    products: result.products.map((p) => ({ id: p.id, name: p.name, href: p.href })),
+    concepts: result.conversation?.classified.concepts ?? [],
+    consultStage: result.consultStage,
+    intent: result.conversation?.intent,
+    noSuitable: result.noSuitable,
+    focusedId: result.focusedId,
+    hasSignal: Boolean(result.strongSignal),
+    topicDropped: result.conversation?.topicDropped,
+  });
+  if (direct != null) return direct;
+  return formatOmiConsultVisitorReply(result, result.sourceMessage || result.understood || '');
+}
+
+function priceLine(p: OmiProductCard): string {
+  if (p.introApplied && p.chargeEur != null && p.chargeEur !== p.priceEur) {
+    return `€${p.chargeEur} ${p.billing} now (intro price), regular €${p.priceEur}`;
+  }
+  return `€${p.chargeEur ?? p.priceEur} ${p.billing}`;
+}
+
+export function formatOmiVerifiedBlock(result: OmiRecommendResult, opts: OmiReplyOptions = {}): string {
   const lines = [
     'VERIFIED Omni catalog (do not invent other SKUs or prices):',
     `Confidence: ${result.confidence}.`,
@@ -385,15 +531,20 @@ export function formatOmiVerifiedBlock(result: OmiRecommendResult): string {
         .filter(Boolean)
         .join(' ');
       lines.push(
-        `- ${p.name} (${p.id}) €${p.priceEur} ${p.billing} — ${p.description} ${extra} Link: ${p.href}`,
+        `- ${p.name} (${p.id}) ${priceLine(p)} — ${p.description} ${extra} Link: ${p.href}`,
       );
     }
   }
+  const commerceBlock = formatOmiCommerceFactsBlock(
+    opts.commerce,
+    result.products.map((p) => p.id),
+  );
+  if (commerceBlock) lines.push(commerceBlock);
   lines.push(
-    'If asked for something not listed: "I don\'t have verified information for that." Never invent discounts, guarantees, employees, or invoices.',
+    'If asked for something not listed: "I don\'t have verified information for that." Never invent discounts (only the intro price above), guarantees, employees, or invoices.',
   );
   if (!result.saasFocus && !result.catalogFocus) {
-    const visitor = formatOmiConsultVisitorReply(result, result.sourceMessage || result.understood || '');
+    const visitor = composeOmiReplyForResult(result, opts);
     if (visitor) {
       lines.push('Visitor reply:');
       lines.push(visitor);
@@ -403,7 +554,7 @@ export function formatOmiVerifiedBlock(result: OmiRecommendResult): string {
   return lines.join('\n');
 }
 
-export function formatOmiAdvisorReply(result: OmiRecommendResult): string {
+export function formatOmiAdvisorReply(result: OmiRecommendResult, opts: OmiReplyOptions = {}): string {
   if (result.saasFocus) {
     const parts: string[] = [];
     if (result.understood) parts.push(`What I understood: ${result.understood}`);
@@ -418,7 +569,7 @@ export function formatOmiAdvisorReply(result: OmiRecommendResult): string {
     parts.push(formatOmiCatalogPageReply());
     return parts.join(' ');
   }
-  return formatOmiConsultVisitorReply(result, result.sourceMessage || result.understood || '');
+  return composeOmiReplyForResult(result, opts);
 }
 
 export function formatOmiAdvisorReplyFromVerified(block: string): string | null {
@@ -429,11 +580,11 @@ export function formatOmiAdvisorReplyFromVerified(block: string): string | null 
   if (/Page focus: expert catalog on \/products/i.test(block)) {
     return formatOmiCatalogPageReply();
   }
+  const visitor = block.match(/Visitor reply:\n([\s\S]+?)\nConsult footer:/);
+  if (visitor?.[1]?.trim()) return visitor[1].trim();
   if (/No verified Omni package/.test(block) || /Consult stage: unavailable/i.test(block)) {
     return 'Omni does not currently have a verified solution for that requirement. I will not force a nearby package. Use /contact if you want a human to review it.';
   }
-  const visitor = block.match(/Visitor reply:\n([\s\S]+?)\nConsult footer:/);
-  if (visitor?.[1]?.trim()) return visitor[1].trim();
 
   const problems = block.match(/Identified problems: ([^\n]+)/);
   const confidence = block.match(/Confidence: (high|medium|low)/);

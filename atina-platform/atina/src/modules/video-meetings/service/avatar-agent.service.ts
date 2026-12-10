@@ -25,6 +25,7 @@ import { getAiClient } from '../../../integrations';
 import { buildOmiConsultPacket, sanitizeOmiPageContext } from '../../omi/omi-page-context';
 import type { OmiResponseMeta } from '../../omi/omi-extras';
 import { summarizeOmiConversation } from '../../omi/omi-extras';
+import { loadOmiCommerceFacts, type OmiCommerceFacts, type OmiCommerceSource } from '../../omi/omi-commerce-facts';
 import {
   admitOmiChatTurn,
   recordOmiAiUsage,
@@ -128,6 +129,21 @@ function presentAgent(
 export class AvatarAgentService {
   private readonly repo = new AvatarSessionsRepository();
   private readonly clientMemory = new AvatarClientMemoryProvider();
+  private commerceSource: OmiCommerceSource | null = null;
+
+  /** Checkout pricing + payment methods for Omi; chat still answers (list prices only) if this fails. */
+  private async omiCommerceFacts(): Promise<OmiCommerceFacts | null> {
+    try {
+      if (!this.commerceSource) {
+        const { PaymentsService } = await import('../../payments/service/payments.service');
+        this.commerceSource = new PaymentsService();
+      }
+      return await loadOmiCommerceFacts(this.commerceSource);
+    } catch (err) {
+      logger.warn('omi.commerce.load_failed', { error: err instanceof Error ? err.message : String(err) });
+      return null;
+    }
+  }
 
   mediaStack() {
     return listAvatarMediaStackStatus();
@@ -381,6 +397,7 @@ export class AvatarAgentService {
       sanitizeOmiPageContext(pageContext),
       history.filter((h) => h.role === 'user').map((h) => h.content),
       history.length,
+      await this.omiCommerceFacts(),
     );
     logger.info('omi.recommend', {
       audience: 'public',
@@ -526,6 +543,7 @@ export class AvatarAgentService {
       sanitizeOmiPageContext(pageContext),
       history.filter((h) => h.role === 'user').map((h) => h.content),
       history.length,
+      await this.omiCommerceFacts(),
     );
     logger.info('omi.recommend', {
       audience: 'portal',

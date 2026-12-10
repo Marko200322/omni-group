@@ -8,6 +8,8 @@ import {
   type OmiCommerceFacts,
   type OmiPaymentMethodsSnapshot,
 } from '../../modules/omi/omi-commerce-facts';
+import { buildOmiConsultPacket } from '../../modules/omi/omi-page-context';
+import { generateAgentReply } from '../../modules/video-meetings/providers/avatar-ai-chat.provider';
 
 jest.mock('../../integrations', () => ({
   getAiClient: () => ({ isConfigured: () => false }),
@@ -23,6 +25,20 @@ const BANK_ONLY: OmiPaymentMethodsSnapshot = {
 
 function facts(redeemed: number | null = 0, payments: OmiPaymentMethodsSnapshot | null = BANK_ONLY): OmiCommerceFacts {
   return buildOmiCommerceFacts({ introRedeemed: redeemed, payments, env: {}, reverseChargeEnabled: true });
+}
+
+async function ask(message: string, commerce: OmiCommerceFacts | null = facts(), prior: string[] = []) {
+  const packet = buildOmiConsultPacket(message, {}, prior, prior.length, commerce);
+  const reply = await generateAgentReply({
+    agentType: 'support',
+    systemPersona: '',
+    history: prior.map((content) => ({ role: 'user' as const, content })),
+    userMessage: message,
+    audience: 'public',
+    verifiedContext: packet.context,
+    allowAi: false,
+  });
+  return { packet, reply, text: reply.content };
 }
 
 describe('Omi chat price equals checkout price', () => {
@@ -87,5 +103,35 @@ describe('Omi chat price equals checkout price', () => {
     for (const redeemed of [50, null]) {
       expect(quoteOmiPackage('setup-quick', facts(redeemed))).toMatchObject({ chargeEur: 690, introApplied: false });
     }
+  });
+
+  it('loads facts from the same checkout source and quotes them in the reply + AI context', async () => {
+    resetOmiCommerceFactsCache();
+    const service = await checkoutService(7);
+    const loaded = await loadOmiCommerceFacts({
+      getDeliverableIntroPromoStatus: async () => ({ redeemed: 7 }),
+      getPaymentMethods: () => BANK_ONLY,
+    });
+    const { text, packet } = await ask('How much does Quick setup cost?', loaded);
+    const checkout = await service.resolveDeliverableCheckoutPrice(getPackageAnchorEur('setup-quick'));
+    expect(text).toContain(`€${checkout.chargeEur} one-time`);
+    expect(text).toContain(`regular price €${checkout.listPriceEur}`);
+    expect(text).toMatch(/43 of 50 intro slots are left/);
+    expect(packet.context).toContain(`setup-quick: checkout charges €${checkout.chargeEur} one-time now (intro), regular €${checkout.listPriceEur}`);
+    expect(packet.context).toMatch(/Card payment is NOT available yet/);
+    expect(packet.meta.recommendReasons[0]).toMatchObject({ skuId: 'setup-quick', chargeEur: checkout.chargeEur });
+    resetOmiCommerceFactsCache();
+  });
+
+  it('quotes the regular price once the intro slots are gone', async () => {
+    const { text } = await ask('How much does Quick setup cost?', facts(50));
+    expect(text).toMatch(/€690 one-time/);
+    expect(text).not.toMatch(/intro/i);
+  });
+
+  it('never claims an intro price when the redeemed count is unknown', async () => {
+    const { text } = await ask('How much does Quick setup cost?', facts(null));
+    expect(text).toMatch(/€690 one-time/);
+    expect(text).not.toMatch(/intro/i);
   });
 });

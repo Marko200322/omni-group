@@ -1,10 +1,11 @@
 import { getDeliverable } from '../billing/lib/deliverable-catalog';
+import { omiCheckoutListPriceEur } from './omi-commerce-facts';
 import type { OmiRecommendResult } from './omi-recommend';
 
 /** Prompt / persona contract version (bump when PUBLIC_SITE_* rules change). */
-export const OMI_PROMPT_VERSION = 'omi-prompt-2026-09-30';
+export const OMI_PROMPT_VERSION = 'omi-prompt-2026-12-10';
 /** Deterministic recommend + consult mapping version. */
-export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-09-30';
+export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-12-10';
 /** Cheap A/B scaffolding only — not a full experiment platform. */
 export const OMI_AB_VERSION = 'omi-ab-control';
 
@@ -12,6 +13,9 @@ export type OmiRecommendReason = {
   skuId: string;
   name: string;
   priceEur: number;
+  /** What checkout charges now (intro promo applied while slots remain). */
+  chargeEur?: number;
+  introApplied?: boolean;
   why: string;
   confidence: OmiRecommendResult['confidence'];
   consultStage?: OmiRecommendResult['consultStage'];
@@ -125,6 +129,7 @@ export function buildOmiRecommendReasons(result: OmiRecommendResult): OmiRecomme
     skuId: p.id,
     name: p.name,
     priceEur: p.priceEur,
+    ...(p.chargeEur != null ? { chargeEur: p.chargeEur, introApplied: Boolean(p.introApplied) } : {}),
     why: p.why?.trim() || 'Matched verified catalog capabilities for the stated problem.',
     confidence: result.confidence,
     consultStage: result.consultStage,
@@ -136,7 +141,7 @@ export function validateOmiCatalogSourceOfTruth(result: OmiRecommendResult): boo
   if (result.noSuitable && result.products.length === 0) return true;
   return result.products.every((p) => {
     const d = getDeliverable(p.id);
-    return Boolean(d && d.anchorEur === p.priceEur && d.name === p.name);
+    return Boolean(d && omiCheckoutListPriceEur(d.id) === p.priceEur && d.name === p.name);
   });
 }
 

@@ -1,9 +1,15 @@
+import { buildOmiCommerceFacts } from '../../modules/omi/omi-commerce-facts';
 import { buildOmiResponseMeta, detectOmiReplyLanguage, omiLanguageInstruction } from '../../modules/omi/omi-extras';
+import { buildOmiConsultPacket } from '../../modules/omi/omi-page-context';
 import { omiFinalizeScript, omiKeepLatin, omiToLatin } from '../../modules/omi/omi-script';
 
 jest.mock('../../integrations', () => ({
   getAiClient: () => ({ isConfigured: () => false }),
 }));
+
+function facts() {
+  return buildOmiCommerceFacts({ introRedeemed: 0, payments: null, env: {}, reverseChargeEnabled: true });
+}
 
 describe('Omi reply language detection', () => {
   it.each([
@@ -27,7 +33,7 @@ describe('Omi reply language detection', () => {
     expect(detectOmiReplyLanguage('👍', ['Imam mali restoran u Novom Sadu.'])).toBe('sr');
   });
 
-  it('marks Cyrillic Serbian in response metadata', () => {
+  it('marks Cyrillic Serbian in response metadata (unit)', () => {
     const empty = { products: [], noSuitable: true, confidence: 'low' } as unknown as Parameters<typeof buildOmiResponseMeta>[0];
     expect(buildOmiResponseMeta(empty, 'Здраво, колико кошта сајт за ресторан?')).toMatchObject({
       replyLanguage: 'sr',
@@ -41,6 +47,18 @@ describe('Omi reply language detection', () => {
     expect(omiLanguageInstruction('de')).toMatch(/German.*formal "Sie"/);
     expect(omiLanguageInstruction('sr')).toMatch(/same language and script/);
     expect(omiLanguageInstruction('en')).toMatch(/English/);
+  });
+
+  it('marks Cyrillic Serbian in response metadata', () => {
+    const packet = buildOmiConsultPacket('Здраво, колико кошта сајт за ресторан?', {}, [], 0, facts());
+    expect(packet.meta.replyLanguage).toBe('sr');
+    expect(packet.meta.replyScript).toBe('cyrillic');
+    expect(packet.context).toMatch(/Reply in Serbian \(same language and script/);
+  });
+
+  it('tells the AI to use formal German', () => {
+    const packet = buildOmiConsultPacket('Was kostet eine Website für meinen Betrieb?', {}, [], 0, facts());
+    expect(packet.context).toMatch(/Reply in German.*formal "Sie"/);
   });
 });
 
