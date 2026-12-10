@@ -15,7 +15,6 @@ import type { OutreachChannelStatus } from './lead-gen-ops-pack';
 import { resolveVerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import type { LeadRecord } from '../../../integrations/lead-databases/types';
 import type { LeadDatabaseStatus } from '../../../integrations/lead-database.service';
-import { resolveLeadPhaseCapabilities } from '../../../integrations/lead-databases/phased-rollout';
 
 export const LEAD_MACHINE_BASE_PACKAGE = 'lead-gen-retainer' as const;
 
@@ -219,11 +218,10 @@ export function buildLeadMachineStatus(input: {
   state: LeadMachineState;
   enrichmentConfigured: boolean;
 }): LeadMachineStatus {
-  const caps = resolveLeadPhaseCapabilities();
   const { runnable, stalledReason } = resolveLeadMachineRunnable({
     config: input.config,
     leadDbEnabled: input.leadDb.enabled,
-    enrichOnHunt: caps.enrichOnHunt,
+    enrichOnHunt: input.leadDb.enrichOnHunt,
     enrichmentConfigured: input.enrichmentConfigured,
   });
   return {
