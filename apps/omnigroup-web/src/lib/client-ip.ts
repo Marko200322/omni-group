@@ -23,6 +23,18 @@ export function pickClientIp(forwardedFor: string | null | undefined): string | 
   return isPlausibleIp(bare) ? bare : null;
 }
 
+/**
+ * Rate-limit key for BFF routes. Uses the same right-most `X-Forwarded-For` entry as
+ * {@link pickClientIp}: the left-most entries are whatever the client sent, so keying on them lets
+ * anyone reset their bucket by rotating a fake prefix.
+ */
+export function rateLimitClientIp(headers: { get(name: string): string | null }): string {
+  const fromProxy = pickClientIp(headers.get('x-forwarded-for'));
+  if (fromProxy) return fromProxy;
+  const realIp = headers.get('x-real-ip')?.trim();
+  return realIp && isPlausibleIp(realIp) ? realIp : 'unknown';
+}
+
 /** Forwarding is opt-in: only safe when the web container is reachable solely through Caddy. */
 export function isClientIpForwardingEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return (env.BFF_FORWARD_CLIENT_IP ?? '').trim().toLowerCase() === 'true';

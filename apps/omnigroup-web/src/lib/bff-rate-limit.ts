@@ -1,3 +1,5 @@
+import { rateLimitClientIp } from '@/lib/client-ip';
+
 type Bucket = { count: number; resetAt: number };
 
 const buckets = new Map<string, Bucket>();
@@ -21,7 +23,5 @@ export function checkRateLimit(
 }
 
 export function clientIpFromRequest(req: Request): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]?.trim() || 'unknown';
-  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+  return rateLimitClientIp(req.headers);
 }
