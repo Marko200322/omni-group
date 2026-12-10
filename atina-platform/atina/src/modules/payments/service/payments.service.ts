@@ -1187,7 +1187,8 @@ export class PaymentsService {
       if (!deliverable) throw new NotFoundError('Deliverable metadata');
 
       await this.db.runInTransaction(async (client) => {
-        await this.db.markPaymentCompleted(client, paymentId);
+        const claimed = await this.db.markPaymentCompleted(client, paymentId);
+        if (!claimed.rowCount) throw new PaymentError('Payment is already confirmed');
       });
 
       const { rows: userRows } = await this.db.getUserById(rows[0].user_id);
@@ -1281,7 +1282,8 @@ export class PaymentsService {
     const plan = await billingService.getPlanBySlug(planSlug);
 
     const activation = await this.db.runInTransaction(async (client) => {
-      await this.db.markPaymentCompleted(client, paymentId);
+      const claimed = await this.db.markPaymentCompleted(client, paymentId);
+      if (!claimed.rowCount) throw new PaymentError('Payment is already confirmed');
 
       const subscription = await this.activateLocalSubscription(
         client,
