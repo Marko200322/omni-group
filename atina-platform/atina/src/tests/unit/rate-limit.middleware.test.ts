@@ -194,6 +194,27 @@ describe('rate-limit middleware security hardening', () => {
     await request(app).post('/pay').send({ x: 1 }).expect(429);
   });
 
+  it('paymentsLimiter buckets verified users separately; forged tokens share the IP bucket', async () => {
+    process.env.PAYMENTS_RATE_LIMIT_WINDOW_MS = '60000';
+    process.env.PAYMENTS_RATE_LIMIT_MAX = '1';
+    const jwt = (await import('jsonwebtoken')).default;
+    const { config } = await import('../../config');
+    const { paymentsLimiter } = await import('../../api/middleware/rate-limit.middleware');
+    const bearer = (userId: string, secret = config.jwt.secret) =>
+      `Bearer ${jwt.sign({ userId, email: `${userId}@x.test`, role: 'user' }, secret)}`;
+
+    const app = express();
+    app.use(express.json());
+    app.post('/pay', paymentsLimiter, (_req, res) => res.status(200).json({ ok: true }));
+
+    await request(app).post('/pay').set('authorization', bearer('user-a')).send({}).expect(200);
+    await request(app).post('/pay').set('authorization', bearer('user-b')).send({}).expect(200);
+    await request(app).post('/pay').set('authorization', bearer('user-a')).send({}).expect(429);
+
+    await request(app).post('/pay').set('authorization', bearer('forged-1', 'wrong-secret')).send({}).expect(200);
+    await request(app).post('/pay').set('authorization', bearer('forged-2', 'wrong-secret')).send({}).expect(429);
+  });
+
   it('passwordResetLimiter shares auth-style keying', async () => {
     process.env.PASSWORD_RESET_WINDOW_MS = '60000';
     process.env.PASSWORD_RESET_MAX = '1';

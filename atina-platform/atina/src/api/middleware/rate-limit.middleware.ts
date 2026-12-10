@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { config } from '../../config';
+import { rateLimitKey } from '../../utils/rate-limit-key';
 
 const toInt = (value: unknown, fallback: number): number => {
   const parsed = Number(value);
@@ -57,13 +58,17 @@ export const passwordResetLimiter = rateLimit({
   skip: skipRateLimit,
 });
 
+/**
+ * Runs before `authenticate`, and BFF traffic shares the web container IP — so key by the
+ * verified bearer user, otherwise one client could exhaust checkout for everyone.
+ */
 export const paymentsLimiter = rateLimit({
   windowMs: toInt(process.env.PAYMENTS_RATE_LIMIT_WINDOW_MS, 10 * 60 * 1000),
   max: toInt(process.env.PAYMENTS_RATE_LIMIT_MAX, 30),
   standardHeaders: true,
   legacyHeaders: false,
   handler: rateLimitHandler,
-  keyGenerator: clientKey,
+  keyGenerator: (req) => rateLimitKey(req.get('authorization'), clientKey(req)),
   skip: skipRateLimit,
 });
 
