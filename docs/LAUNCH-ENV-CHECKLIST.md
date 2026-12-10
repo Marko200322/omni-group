@@ -23,7 +23,7 @@ optional = safe default or feature stays off.
 | `WEB_APP_URL` | Public web URL; used in emails (reset links, delivery links, portal paths). | REQUIRED |
 | `JWT_SECRET` | Access-token signing; ≥32 chars, not the placeholder (API refuses to boot otherwise). Also verifies rate-limit user keys. | REQUIRED |
 | `JWT_REFRESH_SECRET` | Refresh-token signing; ≥32 chars, different from `JWT_SECRET`. | REQUIRED |
-| `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` | Token lifetimes. | optional (`7d` / `30d`) |
+| `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` | Token lifetimes. Access tokens are stateless: logout, password change and 2FA enable do not revoke them, so a leaked token works until it expires. The web BFF refreshes on 401, so a short access lifetime costs nothing. | recommended `15m` / `30d` (code default `7d` / `30d`) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | Seeded admin account; password must not be the dev default (boot guard). | REQUIRED |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_SSL` | Postgres connection; `DB_PASSWORD` must not be the dev default (boot guard). | REQUIRED |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | Redis (queues, health). | REQUIRED |
