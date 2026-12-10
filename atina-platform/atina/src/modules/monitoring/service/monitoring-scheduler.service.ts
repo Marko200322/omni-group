@@ -11,7 +11,7 @@ let lastOverall: string | null = null;
 let lastError: string | null = null;
 let tickCount = 0;
 
-const SYSTEM_ACTOR = { userId: '00000000-0000-0000-0000-000000000001', role: 'admin' };
+const SYSTEM_ACTOR = { userId: null, role: 'system' };
 
 /**
  * Periodic probe suite so admin Monitoring never goes stale (`no_recent_check`).

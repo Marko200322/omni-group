@@ -11,7 +11,8 @@ import { runAllProbes, type ProbeResult } from '../lib/probes';
 import { redactSecrets } from '../lib/redact';
 import { MonitoringRepository } from '../repository/monitoring.repository';
 
-type Actor = { userId: string; role: string };
+/** `userId` is null for the background scheduler (no users row to reference). */
+type Actor = { userId: string | null; role: string };
 
 const OPEN_INCIDENT_STATUSES = new Set([
   'detected',
@@ -39,7 +40,7 @@ export class MonitoringService {
   async ensureCatalogServices(): Promise<void> {
     const seeds: Array<{ code: string; name: string; layer: string; isCritical: boolean }> = [
       { code: 'marketing', name: 'Marketing engine', layer: 'business', isCritical: false },
-      { code: 'monitoring', name: 'Monitoring self', layer: 'platform', isCritical: true },
+      { code: 'monitoring', name: 'Monitoring self', layer: 'monitoring', isCritical: true },
     ];
     for (const s of seeds) {
       try {

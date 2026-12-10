@@ -1,10 +1,13 @@
 import axios from 'axios';
 import type { ScraperJobPayload } from './scrape-types';
+import { assertPublicHttpUrl, publicDestinationAxiosConfig } from '../utils/ssrf-guard';
 
 export async function scrapeWithAxiosDirect(
   payload: ScraperJobPayload
 ): Promise<Record<string, unknown>> {
+  assertPublicHttpUrl(payload.url);
   const response = await axios.get(payload.url, {
+    ...publicDestinationAxiosConfig(),
     timeout: 20000,
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; ATINA-Bot/1.0)',

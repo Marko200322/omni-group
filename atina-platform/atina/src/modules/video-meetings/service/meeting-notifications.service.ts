@@ -44,7 +44,7 @@ export class MeetingNotificationsService {
     agentName: string;
   }): Promise<void> {
     const subject = `New support session — ${input.topic}`;
-    const adminUrl = `${config.app.url.replace(/\/+$/, '')}/admin`;
+    const adminUrl = `${(config.app.webUrl || config.app.url).replace(/\/+$/, '')}/admin`;
 
     const html = `
       <div style="font-family:system-ui,sans-serif;max-width:560px;color:#111">

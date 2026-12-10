@@ -56,14 +56,16 @@ jest.mock('../../modules/forge/service/titan-forge.service', () => ({
 }));
 
 let authEnabled = true;
+let authRole = 'admin';
 jest.mock('../../api/middleware/auth.middleware', () => ({
+  requireAdmin: jest.requireActual('../../api/middleware/auth.middleware').requireAdmin,
   authenticate: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
     if (!authEnabled) {
       throw new AuthenticationError('No authentication token provided');
     }
     (req as express.Request & { user?: { userId: string; role: string; email: string } }).user = {
       userId: 'u1',
-      role: 'user',
+      role: authRole,
       email: 'u@test.com',
     };
     next();
@@ -111,6 +113,7 @@ describe('ForgeModule HTTP routes', () => {
 
   beforeEach(() => {
     authEnabled = true;
+    authRole = 'admin';
     jest.clearAllMocks();
     forgeRepo.listByUser.mockResolvedValue({ rows: [{ id: 'f1' }] });
     forgeRepo.create.mockResolvedValue({ rows: [{ id: 'new-f' }] });
@@ -122,6 +125,21 @@ describe('ForgeModule HTTP routes', () => {
     });
     forgeRepo.createRun.mockResolvedValue({ rows: [{ id: 'run-http' }] });
     forgeRepo.updateAfterRun.mockResolvedValue({ rows: [], rowCount: 1 });
+  });
+
+  it('client role cannot read the global forge ledger or spend the shared forge budget', async () => {
+    authRole = 'user';
+    const status = await request(server).get('/forge/status');
+    expect(status.status).toBe(403);
+    const run = await request(server).post('/forge/sid/run').send({ mode: 'deploy', intensity: 100 });
+    expect(run.status).toBe(403);
+    expect(forgeRepo.getOwned).not.toHaveBeenCalled();
+    expect(forgeRepo.createRunAndUpdateWithIdempotency).not.toHaveBeenCalled();
+
+    const list = await request(server).get('/forge');
+    expect(list.status).toBe(200);
+    const created = await request(server).post('/forge').send({ name: 'Client forge', budgetAllocated: 0 });
+    expect(created.status).toBe(201);
   });
 
   it('GET /forge lists workspaces', async () => {
