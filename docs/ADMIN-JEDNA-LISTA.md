@@ -1,5 +1,8 @@
 # Admin — jedna lista (kratko)
 
+> **Zastarelo (snapshot iz oktobra 2026).** Stanje 2026-12-10: produkcija je **ugašena** (novi server čeka), budžet €600/mes,
+> Stripe izbačen (IBAN na lansiranju), prva prava uplata još nije stigla. Važeći status: [`OMNI-FACTORY.md`](./OMNI-FACTORY.md) · [`STATUS-KANON.md`](./STATUS-KANON.md).
+
 **Kanonski status (puna lista):** [`STATUS-KANON.md`](./STATUS-KANON.md)  
 **Live snapshot:** [`REPO-STATUS-NOW.md`](./REPO-STATUS-NOW.md)  
 **Gap audit:** [`evidence/PROJECT-GAP-AUDIT-20261007.md`](./evidence/PROJECT-GAP-AUDIT-20261007.md)  

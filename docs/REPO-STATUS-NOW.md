@@ -1,5 +1,8 @@
 # Repo status — NOW (verified snapshot)
 
+> **Zastarelo (snapshot iz 2026-10-09).** Stanje 2026-12-10: produkcija je **ugašena** (novi server čeka), budžet €600/mes,
+> Stripe izbačen (IBAN na lansiranju), prva prava uplata još nije stigla. Važeći status: [`OMNI-FACTORY.md`](./OMNI-FACTORY.md) · [`STATUS-KANON.md`](./STATUS-KANON.md).
+
 **Datum:** 2026-10-09  
 **Kanonska lista (P0–P3):** [`STATUS-KANON.md`](./STATUS-KANON.md)  
 **Finish doc:** [`evidence/DONE-EXCEPT-MARKO-P2-20261009.md`](./evidence/DONE-EXCEPT-MARKO-P2-20261009.md)  

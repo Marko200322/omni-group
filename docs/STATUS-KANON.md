@@ -1,12 +1,20 @@
 ﻿# STATUS-KANON — jedna lista za ceo projekat
 
-**Datum:** 2026-10-20 (Ultimatrix PASS 20261020; fulfillment HARD 1150/1150; GTM CONDITIONAL — soft home 164.68.127.15)  
-**Pravilo vlasnika:** firma + Stripe **live** + PayPal/Wise/Kriptoman = **P2 (NA KRAJU)**. Sve ostalo ispod.
+**Datum:** 2026-12-10 (PR #27 merge-ovan, CI 6/6 zeleno, lokalni E2E 23/23; **produkcija ugašena** — novi server čeka)  
+**Pravilo vlasnika:** lansiranje = ručna **IBAN** uplata; firma (RS) podaci u env + PayPal/Wise = **P2**. Stripe izbačen (ne onboarduje RS firme). Sve ostalo ispod.
+
+**Realnost 2026-12-10:**
+- Produkcija: **nema**. `164.68.127.15` je namerno ugašen; novi server nije zakupljen (preporuka Contabo VPS 8 / 24 GB — [`OMNI-FACTORY.md`](./OMNI-FACTORY.md) §E). F-01…F-05 se ponovo dokazuju.
+- Kod: `feat/phase10-outreach-send-enabled` (PR #27 merge-ovan 2026-12-10). CI 6/6 zeleno, lokalni E2E 23/23 paketa. `main` zastareo.
+- Migracije: `049`–`050` **nisu** puštene na prod (prod baza ne postoji dok nema servera) — idu kroz prvi deploy.
+- Novac: prva prava uplata **nije** stigla (M0 gate otvoren). Budžet **€600/mes** ([`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md)).
+- Nemačka: outreach izgrađen (2026-06), **nikad izvršen**; cold send ostaje OFF.
+- Env za lansiranje: [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md).
 
 **Održavanje:** posle svake sesije ažuriraj ovaj fajl + `node scripts/test-ultimatrix.mjs` + `.\scripts\audit-empty-keys.ps1` + `.\scripts\audit-prod-autonomous.ps1`.  
 **Agent rule:** `.cursor/rules/ultimatrix-evidence.mdc` — nema PASS bez `docs/evidence/ultimatrix-LATEST.txt` + sha256.
 
-**Komercijalna istina (2026-10-09):** Ultimatrix **PASS** · GTM **CONDITIONAL** (Stripe **TEST**) · Intro **−18%** first 50 → full list · M6 “more for less” prices live ([`GROK47-PRICING-APPLIED-20261009.md`](./evidence/GROK47-PRICING-APPLIED-20261009.md)) · SERVICE + DOCS on `/pricing` · **23** base paketa × 50 industrija = **1150** SKU.  
+**Komercijalna istina (2026-10-09, istorijski — pre gašenja servera):** Ultimatrix **PASS** · GTM **CONDITIONAL** (Stripe **TEST**) · Intro **−18%** first 50 → full list · M6 “more for less” prices live ([`GROK47-PRICING-APPLIED-20261009.md`](./evidence/GROK47-PRICING-APPLIED-20261009.md)) · SERVICE + DOCS on `/pricing` · **23** base paketa × 50 industrija = **1150** SKU.  
 Dokaz: [`evidence/ultimatrix-FULL-20261020.txt`](./evidence/ultimatrix-FULL-20261020.txt) · [`evidence/ultimatrix-LATEST.txt`](./evidence/ultimatrix-LATEST.txt) · [`evidence/DONE-EXCEPT-MARKO-P2-20261009.md`](./evidence/DONE-EXCEPT-MARKO-P2-20261009.md) · [`evidence/_thousand-quality-rerun2-20261020.txt`](./evidence/_thousand-quality-rerun2-20261020.txt).
 
 **Indeks (ne dupliraj stavke drugde):**
@@ -31,9 +39,9 @@ Dokaz: [`evidence/ultimatrix-FULL-20261020.txt`](./evidence/ultimatrix-FULL-2026
 
 | ID | Šta | Dokaz |
 |----|-----|-------|
-| LIVE-01 | Site + API · M6 · full | **staging** `164.68.127.15:8080/:3000` UP (2026-10-19); omnigrouptech.com DNS flip pending (Marko F-02) |
+| LIVE-01 | Site + API · M6 · full | **OFF (2026-12-10)** — `164.68.127.15` namerno ugašen; novi server + DNS = OMNI-FACTORY F-01/F-02 |
 | LIVE-02 | Fulfillment **1150/1150 HARD PASS** (23 pkg × 50 industries, all `checklistScore=100`) | [`evidence/_thousand-quality-rerun2-20261020.txt`](./evidence/_thousand-quality-rerun2-20261020.txt) · CSV `fulfillment-matrix-prod-20x50-HARD-20261006.csv` · verdict [`FULL-REPO-PASS-VERDICT-20261007.md`](./evidence/FULL-REPO-PASS-VERDICT-20261007.md) |
-| LIVE-03 | Stripe **TEST** + prices + webhook (**ne LIVE**) | prod VPS · GTM CONDITIONAL — vidi P2-02 |
+| LIVE-03 | Stripe **TEST** + prices + webhook (**ne LIVE**) | istorijski; Stripe izbačen iz plana (RS) — vidi P2-02 |
 | LIVE-04 | Instantly + Resend + Hunter + OpenRouter + Apify | SET |
 | LIVE-05 | Apollo · NeverBounce · ZeroBounce · Snov · D-ID · HeyGen · Cartesia | SET |
 | LIVE-06 | SMTP enabled · invoice PDF path | Resend attach + SMTP fallback |
@@ -81,9 +89,11 @@ Dokaz: [`evidence/ultimatrix-FULL-20261020.txt`](./evidence/ultimatrix-FULL-2026
 | P1-05 | **Problem Hunter** modul (API MVP) | DONE | JA | — | `/api/v1/problem-hunter/*` |
 | P1-06 | Migracija **`037`–`042`** na prod VPS | DONE | JA | — | 037 applied 2026-09-17; 038–042 applied 2026-09-24 |
 | P1-07 | **Git commit + push** svih P1 izmena | DONE | JA | — | `c9f32d9` → origin |
-| P1-08 | **Deploy** na prod | DONE | JA | — | SafeDeploy + migrate rebuild |
+| P1-08 | **Deploy** na prod | DONE | JA | — | SafeDeploy + migrate rebuild (stari server) |
+| P1-09 | Launch fixes PR #27 (security, fulfillment, migracija `050`, E2E 23/23) | DONE | JA | — | merge 2026-12-10 · CI 6/6 |
+| P1-10 | Novi server: deploy + migracije kroz **`050`** + checklist §4 smoke | BLOCKED | JA + Ti | lansiranje | čeka server (F-01) i DNS (F-02) |
 
-**P1 progress:** 8 / 8 DONE
+**P1 progress:** 9 / 10 DONE (P1-10 čeka server)
 
 **Dashboard:** https://omnigrouptech.com/dev/status (admin login)
 
@@ -93,14 +103,14 @@ Dokaz: [`evidence/ultimatrix-FULL-20261020.txt`](./evidence/ultimatrix-FULL-2026
 
 | ID | Stavka | Status | Owner | Napomena |
 |----|--------|--------|-------|----------|
-| P2-01 | LLC / firma — `companyLegalName`, TaxId, Address | DEFERRED | Ti | deploy.config — vidi [`MARKO-P2-FINISH.md`](./MARKO-P2-FINISH.md) |
-| P2-02 | Stripe **LIVE** + kartica smoke | DEFERRED | Ti | test SET; LIVE path + SafeDeploy gate spremni |
-| P2-03 | PayPal API | DEFERRED | Ti | ključevi prazni |
-| P2-04 | Wise API | DEFERRED | Ti | ključevi prazni |
+| P2-01 | Firma (registrovana u RS) — `COMPANY_LEGAL_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS` (+ `NEXT_PUBLIC_*`) | TI | Ti | bez toga fakture su `payment_receipt`; vidi [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md) |
+| P2-02 | Stripe **LIVE** + kartica smoke | CANCELLED | — | Stripe ne onboarduje RS firme |
+| P2-03 | PayPal Business | TI | Ti | prvi online kanal posle IBAN-a; ključevi prazni |
+| P2-04 | Wise Business | TI | Ti | EUR prijem / SEPA; ključevi prazni |
 | P2-05 | Kriptoman API | DEFERRED | Ti | ključevi prazni |
 | P2-06 | `FINANCE_URL` aggregator | N/A | — | namerno prazan |
 
-**Redosled P2:** P2-01 → P2-02 → P2-03..05  
+**Redosled P2:** P2-01 → P2-03/P2-04 → P2-05 (opciono)  
 **Marko tool:** `.\scripts\marko-p2-finish.ps1` → exit 0 → `.\scripts\deploy-from-local-secrets.ps1 -SafeDeploy`  
 **Zaštita:** SafeDeploy **blokira** `sk_live_` bez firme + `pk_live_` + `whsec_`.
 
@@ -172,8 +182,8 @@ Clay · Salesforge · Intercom · Sierra · Make · n8n API · Ramp · Vic.ai ·
 
 | Lock | Vrednost |
 |------|----------|
-| Stripe mode | **test** (LIVE = P2-02 — **nije** urađeno) |
-| Cold outbound send | Prod readiness **sendEnabled=true** + warmup complete (2026-10-09). Instantly vendor plan may still 402 (P0-03 / P3-A04). |
+| Stripe mode | N/A — Stripe izbačen (P2-02 CANCELLED); `PAYMENTS_MODE=manual` na lansiranju |
+| Cold outbound send | Novi server: `OUTREACH_SEND_ENABLED=false` (ne paliti). Stari prod je imao `sendEnabled=true` (2026-10-09), ali bez dokaza o poslatim mejlovima; Instantly 402. |
 | `factoryPhaseAuto` | **false** |
 | `AUTONOMY_AUTO_DEPLOY` | **false** |
 | `PHASE` | **v2** (ne K8s) |
@@ -185,9 +195,9 @@ Clay · Salesforge · Intercom · Sierra · Make · n8n API · Ramp · Vic.ai ·
 ## Brzi redosled rada
 
 ```
-Fulfillment HARD 1150/1150 DONE  →  GTM CONDITIONAL (Marko: firma + Stripe LIVE)
-Lead: analysis→hunt shipped; harvest flag OFF dok Marko ne uključi
-P2 (firma + live plaćanja)  →  P3 paralelno
+Novi server (F-01) → DNS (F-02) → deploy + migracije do 050 (F-03) → mystery shopper (F-04) → Ultimatrix (F-05)
+→ prva prava IBAN uplata (M0) → PayPal/Wise (P2-03/04)
+Lead harvest / outreach / DE cold mejl: OFF dok nema prve uplate i pravnog mišljenja
 ```
 
 **Engineering audit:** Phases 1–9 → `docs/engineering/master-audit.md` (fix faza tek posle odobrenja).  
@@ -210,4 +220,4 @@ Istorijski checkboxi mogu biti zastareli. **Kanonski status = ovaj fajl.**
 
 ---
 
-*Poslednja izmena: 2026-10-20 — Ultimatrix PASS 20261020; 23 base paketa x50 industrija = 1150/1150 PASS; soft home 164.68.127.15 UP.*
+*Poslednja izmena: 2026-12-10 — produkcija ugašena (novi server čeka); PR #27 merge-ovan, CI 6/6, E2E 23/23; migracija 050 čeka prod; budžet €600; Stripe izbačen.*

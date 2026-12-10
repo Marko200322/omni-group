@@ -18,16 +18,21 @@ export type KanonSection = {
   items: KanonItem[];
 };
 
-export const STATUS_KANON_UPDATED = '2026-10-07';
+export const STATUS_KANON_UPDATED = '2026-12-10';
 
 export const KANON_SECTIONS: KanonSection[] = [
   {
     id: 'live',
     title: 'LIVE — potvrđeno',
     subtitle:
-      'Catalog 23×50=1150 · historical HARD 20×50=1000 · GTM CONDITIONAL (Stripe TEST) — sync docs/STATUS-KANON.md',
+      'Catalog 23×50=1150 · prod OFF (novi server čeka) · IBAN launch, Stripe izbačen — sync docs/STATUS-KANON.md',
     items: [
-      { id: 'LIVE-01', title: 'Site + API · M6 · soft €200', status: 'DONE', link: 'https://omnigrouptech.com' },
+      {
+        id: 'LIVE-01',
+        title: 'Site + API · M6 · budžet €600',
+        status: 'BLOCKED',
+        note: '164.68.127.15 ugašen 2026-12 — novi server + DNS (OMNI-FACTORY F-01/F-02)',
+      },
       {
         id: 'LIVE-02',
         title: 'Fulfillment HARD PASS (historical 20×50=1000; catalog now 23×50=1150)',
@@ -38,8 +43,8 @@ export const KANON_SECTIONS: KanonSection[] = [
       {
         id: 'LIVE-03',
         title: 'Stripe TEST + prices + webhook (not LIVE)',
-        status: 'DONE',
-        note: 'GTM CONDITIONAL — P2-02 Marko',
+        status: 'N/A',
+        note: 'Stripe ne onboarduje RS firme — IBAN na lansiranju (P2-02 CANCELLED)',
       },
       { id: 'LIVE-04', title: 'Instantly + Resend + Hunter + OpenRouter + Apify', status: 'DONE' },
       { id: 'LIVE-05', title: 'Apollo · NB · ZB · Snov · D-ID · HeyGen · Cartesia', status: 'DONE' },
@@ -93,18 +98,20 @@ export const KANON_SECTIONS: KanonSection[] = [
       { id: 'P1-05', title: 'Problem Hunter modul (API MVP)', status: 'DONE', owner: 'Agent' },
       { id: 'P1-06', title: 'Migracija 037–042 na prod', status: 'DONE', owner: 'Agent', note: '038–042 applied 2026-09-24' },
       { id: 'P1-07', title: 'Git commit + push P1 izmena', status: 'DONE', owner: 'Agent', note: 'c9f32d9' },
-      { id: 'P1-08', title: 'Deploy na prod (SafeDeploy)', status: 'DONE', owner: 'Agent' },
+      { id: 'P1-08', title: 'Deploy na prod (SafeDeploy)', status: 'DONE', owner: 'Agent', note: 'stari server' },
+      { id: 'P1-09', title: 'Launch fixes PR #27 (security, fulfillment, migracija 050, E2E 23/23)', status: 'DONE', owner: 'Agent', note: 'merge 2026-12-10 · CI 6/6' },
+      { id: 'P1-10', title: 'Novi server: deploy + migracije do 050 + smoke', status: 'BLOCKED', owner: 'Agent + Ti', note: 'čeka server (F-01) i DNS (F-02)' },
     ],
   },
   {
     id: 'p2',
     title: 'P2 — NA KRAJU',
-    subtitle: 'Posle P0 + P1 — firma i live plaćanja',
+    subtitle: 'Firma (RS) podaci u env + online plaćanja posle IBAN-a',
     items: [
-      { id: 'P2-01', title: 'LLC / firma (legal polja)', status: 'DEFERRED', owner: 'Ti' },
-      { id: 'P2-02', title: 'Stripe LIVE + kartica smoke', status: 'DEFERRED', owner: 'Ti' },
-      { id: 'P2-03', title: 'PayPal API', status: 'DEFERRED', owner: 'Ti' },
-      { id: 'P2-04', title: 'Wise API', status: 'DEFERRED', owner: 'Ti' },
+      { id: 'P2-01', title: 'Firma (RS) — COMPANY_* u prod env', status: 'TI', owner: 'Ti', note: 'bez toga fakture = payment_receipt' },
+      { id: 'P2-02', title: 'Stripe LIVE + kartica smoke', status: 'CANCELLED', note: 'Stripe ne onboarduje RS firme' },
+      { id: 'P2-03', title: 'PayPal Business', status: 'TI', owner: 'Ti' },
+      { id: 'P2-04', title: 'Wise Business', status: 'TI', owner: 'Ti' },
       { id: 'P2-05', title: 'Kriptoman API', status: 'DEFERRED', owner: 'Ti' },
       { id: 'P2-06', title: 'FINANCE_URL aggregator', status: 'N/A', note: 'Namerno prazan' },
     ],

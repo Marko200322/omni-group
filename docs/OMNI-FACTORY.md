@@ -7,14 +7,18 @@ Ako je **§C MARKO** — agent ne zatvara.
 
 | | |
 |--|--|
-| **Poslednji update** | 2026-10-27 (control center / monitoring / F-17 KPI honesty) |
+| **Poslednji update** | 2026-12-10 (stanje posle PR #27; produkcija ugašena, novi server čeka) |
 | **Katalog** | **23** base paketa × 50 industrija ≈ **1150** SKU (bilo 20 → +seo/email/reputation) |
-| **Ops budžet soft** | **€200/mes** (`monthlyBudgetEur`) |
+| **Budžet** | **€600/mes ukupno** (€550 operativa + ~€50 VPS/domen) — [`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md). Stari „€200 soft“ više ne važi. |
+| **Kod / deploy grana** | `feat/phase10-outreach-send-enabled` — PR #27 merge-ovan 2026-12-10; CI **6/6 zeleno** (run `48510753472`); lokalni E2E **23/23** paketa (QA 100). `main` je zastareo (F-18). |
 | **Lokalni gate** | Ultimatrix **PASS** `docs/evidence/ultimatrix-FULL-20261026.*` (exit=0, 61/61) — prior also `…20261024.*` |
-| **Live gate (F-05)** | Ultimatrix **PASS** + live HTTPS catalog 23/50/1150 · soft IBAN |
-| **Live Omni VPS (stari)** | **DOWN** `5.189.184.103` — ne koristi |
-| **Live (sada)** | `164.68.127.15` — `omnigrouptech.com` + `api.omnigrouptech.com` **HTTPS 200** ✅. DNS OK, cert OK, svi marketing routovi 200. Redeploy: `.\scripts\deploy-soft.ps1`. |
-| **GTM label** | **SOFT_START_PASS** (IBAN) — kartice/firma = P2 Marko · evidence `_factory-soft-green-20261026.*` |
+| **Produkcija** | **NEMA** — `164.68.127.15` je **namerno ugašen** (Marko); stari `5.189.184.103` **DOWN**. Novi server **nije još zakupljen** (preporuka Contabo VPS 8 / 24 GB, §E). |
+| **Prod baza** | Ne postoji dok se ne podigne novi server; migracije kroz **`050`** se puštaju na novom serveru (049–050 nikad nisu išle na prod). |
+| **Live gate (F-05)** | Bio PASS na `164.68.127.15` (2026-10-20) — **mora ponovo** na novom serveru (§B1). |
+| **Plaćanja** | Lansiranje: **ručna IBAN uplata** (`PAYMENTS_MODE=manual`). Stripe ne onboarduje RS firme → izbačen iz plana; kasnije PayPal / Wise. |
+| **Prva prava uplata** | **NIJE** — M0 gate otvoren (130 uplata / €112k u starim KPI = IBAN test burst-ovi, ne klijenti). |
+| **Nemačka** | Outreach kod (job-board „hunter“, DE mejl) napravljen 2026-06, **nikad izvršen** (0 poslatih, 0 leadova). Ne paliti — UWG §7 / DSGVO rizik. |
+| **GTM label** | Istorijski **SOFT_START_PASS** (IBAN, 2026-10-26) — važi za kod; **live ponovo dokazati** na novom serveru |
 | **Kanonska lista ID-jeva** | [`STATUS-KANON.md`](./STATUS-KANON.md) — ovaj fajl = **fabrika + šta fali**, bez duplog jurnjavanja |
 
 ---
@@ -23,6 +27,7 @@ Ako je **§C MARKO** — agent ne zatvara.
 
 Dokaz postoji. **Ne radi “proveri da li fulfillment radi” od nule** — citiraj evidence.  
 Ponovo otvori **samo** ako: VPS opet up + deploy + nova mystery shopper / nova Ultimatrix fail.
+Napomena 2026-12-10: live dokazi u §A (HTTPS 200, live probe) odnose se na ugašeni `164.68.127.15`; kod je isti, ali live deo se ponovo dokazuje kroz §B1.
 
 ### A1 · Fabrika / paketi / kvalitet
 
@@ -65,6 +70,7 @@ Ponovo otvori **samo** ako: VPS opet up + deploy + nova mystery shopper / nova U
 | Mystery shopper E2E (istorija) | **DONE 2026-10-09** | `_tmp-mystery-shopper-e2e-20261009.txt` |
 | Staging mystery shopper (SkipTls) | **DONE 2026-10-19** | `_tmp-mystery-shopper-staging-20261019.txt` — audit → confirm → fulfillment completed, 3 artifacts |
 | Staging deploy SkipTls (nexora coexist) | **DONE 2026-10-19** | web `:8080` + api `:3000` healthy; nginx 80/443 netaknut |
+| Launch fixes (PR #27): reset-token leak, rate limiter, refresh `jwtid`, fulfillment, migracija `050`, lokalni E2E 23/23, env checklist, plan finansiranja | **DONE (2026-12-10)** | PR #27 · CI 6/6 (run `48510753472`) · [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md) · [`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md) |
 
 ### A2 · Šta soft start **namerno NE radi** (nije bug)
 
@@ -72,7 +78,7 @@ Ponovo otvori **samo** ako: VPS opet up + deploy + nova mystery shopper / nova U
 |--------|-----------------|
 | Apollo live harvest | Flag OFF — CONFIGURATION REQUIRED; analysis pack OK |
 | Cold outreach send | `OUTREACH_SEND_ENABLED=false`; Instantly plan bio **402 expired** |
-| Stripe LIVE charges | P2 Marko; TEST path zatvoren |
+| Stripe LIVE charges | Izbačeno — Stripe ne onboarduje RS firme; IBAN sada, PayPal/Wise kasnije |
 | Formalna eFaktura / VAT invoice | Bez `companyLegalName`+TaxId = **payment_receipt** — by design |
 | Ads LinkedIn/Google live | MARKETING_ADS_LIVE_SYNC off |
 | Staging VPS / K8s Faza 6 | P3 — ne blokira soft start |
@@ -84,15 +90,17 @@ Ponovo otvori **samo** ako: VPS opet up + deploy + nova mystery shopper / nova U
 
 Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 
-### B1 · Blokira soft start na novom serveru
+### B1 · Blokira lansiranje na novom serveru (ponovo otvoreno 2026-12-10)
+
+`164.68.127.15` je ugašen, pa se F-01…F-05 ponovo dokazuju na novom serveru. Istorijski PASS (2026-10-19/20) ostaje u §A kao dokaz da kod radi.
 
 | ID | Šta fali | Owner | Kad je DONE |
 |----|----------|-------|-------------|
-| **F-01** | *(opciono)* Dedicated Omni-only Contabo — soft home već UP na `164.68.127.15` | Marko | kupi samo ako treba izolacija |
-| ~~**F-02**~~ | ~~DNS A `@` + `api` → `164.68.127.15`~~ | ~~Marko~~ | **DONE** — DNS OK, HTTPS 200 (potvrđeno 2026-10-23) |
-| ~~**F-03**~~ | ~~Soft deploy DONE~~ | ~~Agent~~ | **DONE** — deploy radi, `deploy-soft.ps1` aktivan |
-| ~~**F-04**~~ | ~~Mystery shopper staging PASS~~ | — | **DONE 2026-10-19** — `_tmp-mystery-shopper-staging-20261019.txt` |
-| ~~**F-05**~~ | ~~Ultimatrix posle DNS/HTTPS (ne pre)~~ | ~~Agent~~ | **DONE 2026-10-20** — vidi §A |
+| **F-01** | Zakupi novi server (preporuka Contabo VPS 8 / 24 GB, §E) | Marko | IP poznat, SSH radi |
+| **F-02** | DNS A `@` + `www` + `api` → novi IP; **obriši stare AAAA** zapise (lome Let's Encrypt) | Marko | `dig` vraća samo novi IP; HTTPS 200 na sva 3 hosta |
+| **F-03** | Deploy `feat/phase10-outreach-send-enabled` + migracije kroz **`050`** + 3 prod `.env` po `LAUNCH-ENV-CHECKLIST.md` | Agent/Marko | `/health` 200, `/api/v1/payments/methods` pokazuje `manual` |
+| **F-04** | Mystery shopper na novom serveru (register → IBAN → admin confirm → isporuka → download) | Agent | evidence fajl u `docs/evidence/` |
+| **F-05** | Ultimatrix posle DNS/HTTPS (ne pre) | Agent | nov `ultimatrix-FULL-*` PASS |
 
 ### B2 · Poznato, ne blokira IBAN soft start (ne mešaj sa F-01)
 
@@ -107,18 +115,20 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 | ~~**F-16**~~ | ~~Retainer scheduler bez email/reputation/vertical monthly~~ | ~~Agent~~ | **FIXED 2026-10-24** — monthly ops pulse za email-marketing, reputation-management, vertical-package; seo-audit preimenovan u one-time “90-day roadmap” (ne lažni monthly SEO) |
 | ~~**F-17**~~ | ~~Dashboard SIM + analytics UI~~ | ~~Agent~~ | **FIXED 2026-10-27** — bruto=alokacija; SIM badge; analytics overview panel; monitoring scheduler BFF/UI |
 | **F-18** | `origin/main` daleko iza feat grane | Marko git | Prod = feat SafeDeploy; ne deployuj sa stale main |
-| **F-19** | Live hot harvest sa `LEAD_LIVE_HARVEST_ON_KICKOFF=true` **neproven** | Marko flag + agent | Gap audit P1-03 — **ne pali** na €200 soft |
-| **F-20** | Instantly 402 / cold send | Marko upgrade | P3 — ne soft start |
+| **F-19** | Live hot harvest sa `LEAD_LIVE_HARVEST_ON_KICKOFF=true` **neproven** | Marko flag + agent | Gap audit P1-03 — **ne pali** pre prve prave uplate; harvester beleži job board kao „klijenta“ |
+| **F-20** | Instantly 402 / cold send | Marko upgrade | P3 — ne soft start. DE cold mejl **ne slati** bez pravnika (UWG §7(2) Nr. 3 važi i za B2B) |
 | ~~**F-21**~~ | ~~Per-client package uniqueness (ne deljeni sablon)~~ | ~~Agent~~ | **DONE 2026-10-24** — uniquenessBrief + stricter AI prompt + orderBoundInDoc substance gate; marketing landings i dalje formula (WARN) |
 
 ### B3 · Stale tvrdnje (ne veruj slepo STATUS LIVE-01)
 
-| Tvrdnja | Realnost 2026-10-19 |
+| Tvrdnja | Realnost 2026-12-10 |
 |---------|---------------------|
-| “Site + API live” (LIVE-01) | Stari Omni IP **down**; **staging** `164.68.127.15:8080/:3000` **UP** 2026-10-19 |
-| “Budget €250” u starim doc | Sada soft **€200** |
+| “Site + API live” (LIVE-01) / “live na 164.68.127.15” | **Nema produkcije** — `164.68.127.15` namerno ugašen, novi server čeka (F-01) |
+| “Budget €200 / €250” u starim doc | **€600/mes ukupno** (PLAN-FINANSIRANJA) |
+| “Stripe LIVE = P2 put” | Stripe izbačen (RS firma); IBAN sada, PayPal/Wise kasnije |
 | “20 base packages” | Sada **23** |
-| “DONE except Marko P2” (10-09) | Važi za **kod** kad je VPS bio up; **ponovi F-01…F-05** posle novog servera |
+| “DONE except Marko P2” (10-09) | Važi za **kod**; **ponovi F-01…F-05** na novom serveru |
+| €112k / 130 uplata u KPI | IBAN test burst-ovi — **0 pravih klijenata** |
 
 ---
 
@@ -126,17 +136,18 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 
 | ID | Stavka | Status |
 |----|--------|--------|
-| P2-01 | Firma / VAT / adresa (`companyLegalName`, TaxId, Address) | DEFERRED |
-| P2-02 | Stripe **LIVE** + kartica smoke | DEFERRED (TEST path OK) |
-| P2-03…05 | PayPal / Wise / Kriptoman | DEFERRED / keys empty |
-| P0-07 | Legal counsel sign-off | TI |
+| P2-01 | Firma registrovana u Srbiji — upiši `COMPANY_*` (API + `NEXT_PUBLIC_*`) u prod env; bez toga fakture su samo `payment_receipt` | TI (sada bitno) |
+| P2-02 | Stripe **LIVE** | CANCELLED — Stripe ne onboarduje RS firme |
+| P2-03…05 | PayPal Business / Wise Business (Kriptoman opciono) | TI — sledeći realni online put |
+| P0-07 | Legal counsel sign-off (+ pitanje za DE: UWG/DSGVO) | TI |
+| Knjigovođa | PDV, izvoz usluga, reverse-charge napomena na fakturi | TI |
 | Opcija | `LEAD_LIVE_HARVEST_ON_KICKOFF` | Ostaje OFF dok ne kažeš |
 
 Runbook: [`MARKO-P2-FINISH.md`](./MARKO-P2-FINISH.md) · `.\scripts\marko-p2-finish.ps1`
 
 ---
 
-## §D — Soft start ON/OFF (€200)
+## §D — Soft start ON/OFF (€600 ukupno)
 
 | ON | OFF |
 |----|-----|
@@ -184,6 +195,9 @@ Lead/Apollo/send = **opciono kasnije**, ne deo soft start DONE.
 ---
 
 ## §H — Changelog
+
+### 2026-12-10
+- **Status reset (realnost):** produkcija `164.68.127.15` namerno ugašena, novi server nije zakupljen → F-01…F-05 ponovo otvoreni u §B1. PR #27 merge-ovan (CI 6/6 zeleno, lokalni E2E 23/23); migracije 049–050 čekaju prvi deploy. Budžet €600/mes (PLAN-FINANSIRANJA). Plaćanje: IBAN manual; Stripe izbačen (RS). Prva prava uplata: nije. Nemačka: outreach napravljen 2026-06, nikad izvršen. `trust proxy` (env `TRUST_PROXY`) + BFF prosleđivanje IP posetioca — u grani `cursor/launch-prep-proxy-docs-vat-8538`.
 
 ### 2026-10-27
 - **Control center / monitoring / F-17:** Fixed KPI bruto (€0 SaaS vs €112k allocation) → bruto from allocation/recorded + separate SaaS tile; Factory revenue on overview; SIM labeled + no auto-run; analytics overview admin UI; monitoring scheduler BFF + UI strip + ensure marketing service on every probe run; Marketing/Autonomy silent-fail honesty. Evidence: `_control-center-fix-20261027.md`. F-17 → §A.
