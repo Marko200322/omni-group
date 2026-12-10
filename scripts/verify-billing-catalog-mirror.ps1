@@ -1,17 +1,18 @@
 #Requires -Version 5.1
 <#
-  Ensures web + Atina deliverable-catalog.ts stay identical on anchorEur + slug set.
+  Ensures web deliverable-catalog.ts + Atina base-deliverable-catalog.ts stay identical on anchorEur + slug set.
   Run before deploy when changing prices: .\scripts\verify-billing-catalog-mirror.ps1
 #>
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $web = Join-Path $repo 'apps\omnigroup-web\src\lib\deliverable-catalog.ts'
-$atina = Join-Path $repo 'atina-platform\atina\src\modules\billing\lib\deliverable-catalog.ts'
+$atina = Join-Path $repo 'atina-platform\atina\src\modules\billing\lib\base-deliverable-catalog.ts'
 
 function Get-CatalogAnchors([string]$Path) {
   $text = Get-Content $Path -Raw
   $map = @{}
-  [regex]::Matches($text, "id:\s*'([^']+)'[^}]*?anchorEur:\s*(\d+)") | ForEach-Object {
+  # Scan up to the next `id:` rather than the next `}` — descriptions may contain braces (e.g. /sites/{slug}).
+  [regex]::Matches($text, "\bid:\s*'([^']+)'(?:(?!\bid:\s*')[\s\S])*?anchorEur:\s*(\d+)") | ForEach-Object {
     $map[$_.Groups[1].Value] = [int]$_.Groups[2].Value
   }
   return $map
