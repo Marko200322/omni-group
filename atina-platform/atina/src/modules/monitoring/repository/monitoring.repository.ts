@@ -1,5 +1,5 @@
 import { query } from '../../../database/connection';
-import { MONITORING_ENGINE_VERSION } from '../lib/constants';
+import { MONITORING_ENGINE_VERSION, type MonitoringLayer } from '../lib/constants';
 
 export type MonitoringServiceRow = {
   id: string;
@@ -94,7 +94,7 @@ export class MonitoringRepository {
   ensureService(input: {
     code: string;
     name: string;
-    layer: string;
+    layer: MonitoringLayer;
     isCritical?: boolean;
   }) {
     return query(

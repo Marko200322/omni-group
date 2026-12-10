@@ -3,7 +3,7 @@ import { config } from '../../../config';
 import { NotFoundError, ValidationError } from '../../../utils/errors';
 import logger from '../../../utils/logger';
 import { AlertSystemRepository } from '../../alert-system/repository/alert-system.repository';
-import { MONITORING_ENGINE_VERSION, type IncidentStatus } from '../lib/constants';
+import { MONITORING_ENGINE_VERSION, type IncidentStatus, type MonitoringLayer } from '../lib/constants';
 import { rankAttentionItems, type AttentionItem } from '../lib/attention';
 import { buildDedupeKey, shouldSuppress } from '../lib/dedupe';
 import { computeOverallState } from '../lib/health-score';
@@ -37,9 +37,9 @@ export class MonitoringService {
   private readonly alertsRepo = new AlertSystemRepository();
 
   async ensureCatalogServices(): Promise<void> {
-    const seeds: Array<{ code: string; name: string; layer: string; isCritical: boolean }> = [
+    const seeds: Array<{ code: string; name: string; layer: MonitoringLayer; isCritical: boolean }> = [
       { code: 'marketing', name: 'Marketing engine', layer: 'business', isCritical: false },
-      { code: 'monitoring', name: 'Monitoring self', layer: 'platform', isCritical: true },
+      { code: 'monitoring', name: 'Monitoring self', layer: 'monitoring', isCritical: true },
     ];
     for (const s of seeds) {
       try {
