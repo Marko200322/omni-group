@@ -53,6 +53,7 @@ import {
   trainingOutlineDoc,
 } from '../../modules/billing/lib/deliverable-handlers/artifact-helpers';
 import { getAcceptanceContract } from '../../modules/billing/lib/deliverable-acceptance-contract';
+import { buildOrderIdentity } from '../../modules/billing/lib/order-identity';
 import { runFulfillmentQualityChecklist } from '../../modules/billing/lib/fulfillment-quality-checklist';
 import { withCommercialDeliveryProof } from './helpers/commercial-delivery-proof';
 import type { FulfillmentArtifact, FulfillmentContext } from '../../modules/billing/lib/deliverable-handlers/types';
@@ -80,6 +81,7 @@ function ctx(deliverableId: string): FulfillmentContext {
     clientEmail: 'ops@acme.test',
     industryCategory: 'legal-services',
     purchaseType: 'deliverable',
+    generationHints: { orderIdentity: buildOrderIdentity(`pay-${deliverableId}`, 'job-1') },
   };
 }
 
