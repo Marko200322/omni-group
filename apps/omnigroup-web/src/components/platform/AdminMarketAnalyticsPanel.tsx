@@ -22,11 +22,6 @@ type Props = {
   initialKpi?: LiveMarketKpi | null;
 };
 
-function pct(n: number | null | undefined): string {
-  if (n == null || Number.isNaN(n)) return '—';
-  return `${n.toFixed(1)}%`;
-}
-
 export function AdminMarketAnalyticsPanel({ disabled, initialKpi = null }: Props) {
   const [kpi, setKpi] = useState<LiveMarketKpi | null>(initialKpi);
   const [kpiLoading, setKpiLoading] = useState(false);
