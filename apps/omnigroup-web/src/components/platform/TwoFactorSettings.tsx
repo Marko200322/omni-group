@@ -177,6 +177,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
             value={disablePassword}
             onChange={(e) => setDisablePassword(e.target.value)}
             placeholder="Current password"
+            aria-label="Current password"
             className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
           />
           <input
@@ -187,6 +188,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
             value={disableCode}
             onChange={(e) => setDisableCode(e.target.value)}
             placeholder="Authenticator or backup code"
+            aria-label="Authenticator or backup code"
             className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
           />
           <button type="submit" disabled={busy} className="btn-glass text-sm disabled:opacity-60">
@@ -243,6 +245,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
                   value={confirmCode}
                   onChange={(e) => setConfirmCode(e.target.value)}
                   placeholder="6-digit code"
+                  aria-label="6-digit authenticator code"
                   className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
                 />
                 <button type="submit" disabled={busy} className="btn-primary text-sm disabled:opacity-60">
