@@ -142,14 +142,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Real env files hold secrets and are not in git; CI-only placeholders (copied from *.example or empty).
+      # The compose files still require them, so a missing env file keeps failing on the server.
+      - name: Create placeholder env files for every compose env_file
+        run: >-
+          python3 scripts/ci-compose-placeholder-envs.py
+          docker-compose.atina.yml docker-compose.nest-port-3001.yml docker-compose.yml
+          atina-platform/atina/docker-compose.yml docker-compose.prod.yml
       - name: Validate Nest stack compose (atina + port 3001 override)
         run: docker compose -f docker-compose.atina.yml -f docker-compose.nest-port-3001.yml config --quiet
       - name: Validate root Python stack compose
         run: docker compose -f docker-compose.yml config --quiet
       - name: Validate Atina Node SaaS compose (atina-platform/atina)
-        run: |
-          cp atina-platform/atina/.env.example atina-platform/atina/.env
-          docker compose -f atina-platform/atina/docker-compose.yml config --quiet
+        run: docker compose -f atina-platform/atina/docker-compose.yml config --quiet
       - name: Validate production compose including TLS entrypoint
         env:
           DB_PASSWORD: ci-compose-placeholder
