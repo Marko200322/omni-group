@@ -1,5 +1,6 @@
 import * as db from '../../database/connection';
-import { executeTaskByType } from '../../modules/tasks/execute-task-by-type';
+import { RECORD_ONLY_TASK_TYPES, executeTaskByType } from '../../modules/tasks/execute-task-by-type';
+import logger from '../../utils/logger';
 
 jest.mock('../../database/connection');
 jest.mock('../../modules/phase-launch/middleware/phase-activation.middleware', () => ({
@@ -45,6 +46,14 @@ describe('executeTaskByType', () => {
     expect(result.executed).toBe(true);
     expect(result.stage).toBe('prospect');
     expect(result.verticalSlug).toBe('marketing');
+  });
+
+  it.each([...RECORD_ONLY_TASK_TYPES])('record-only fulfillment task %s completes without an unknown-type warning', async (type) => {
+    const warn = jest.spyOn(logger, 'warn');
+    const result = await executeTaskByType(type, { paymentId: 'p1' });
+    expect(result).toEqual({ executed: true, type, recordOnly: true });
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Unknown task type'));
+    warn.mockRestore();
   });
 
   it('unknown type returns generic executed payload', async () => {
