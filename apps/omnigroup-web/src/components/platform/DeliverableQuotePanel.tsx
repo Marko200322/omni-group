@@ -23,6 +23,7 @@ import {
   type DeliverablePriceQuote,
 } from '@/lib/deliverable-intro-promo-public';
 import { parseIndustryPackageId } from '@/lib/thousand-package-catalog';
+import { transferInstructionRows } from '@/lib/transfer-instructions';
 import { isLeanProdMode } from '@/lib/prod-mode';
 import { formatBillingLabel } from '@/lib/dynamic-pricing';
 
@@ -531,13 +532,11 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             <li>
               Amount: {Number(checkout.amount).toFixed(2)} {checkout.currency}
             </li>
-            {Object.entries(checkout.instructions).map(([k, v]) =>
-              v ? (
-                <li key={k}>
-                  {k}: {v}
-                </li>
-              ) : null,
-            )}
+            {transferInstructionRows(checkout.instructions).map((row) => (
+              <li key={row.key}>
+                {row.label}: {row.value}
+              </li>
+            ))}
           </ul>
           {!sent ? (
             <button
