@@ -1,0 +1,188 @@
+# Launch env checklist (production)
+
+Names, purpose, and whether each variable is required for launch. **No values here** — real values
+live only in the VPS `.env` files (`atina-platform/atina/.env.docker.prod`, `apps/omnigroup-web/.env.production`,
+root `.env.docker.prod`), which are never committed.
+
+Sources: `.env.docker.prod.example`, `atina-platform/atina/.env.example`, `atina-platform/atina/.env.docker.prod.example`,
+`apps/omnigroup-web/.env.production.example`, `apps/omnigroup-web/.env.example`, plus the actual reads in
+`atina-platform/atina/src/config/index.ts` and `process.env.*` in Atina and web code (phase-10 branch).
+
+Legend: **REQUIRED** = launch blocker if missing/wrong · **REQUIRED\*** = required for the stated feature to work ·
+optional = safe default or feature stays off.
+
+## 1. Atina API (`atina-platform/atina/.env.docker.prod`)
+
+### Core runtime and secrets
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `NODE_ENV` | Must be `production` (enables prod guards, hides dev reset tokens). | REQUIRED |
+| `PORT` | API port inside the container (compose maps it). | optional (3000) |
+| `APP_URL` | Public API base URL (`https://api.<domain>`), used in links. | REQUIRED |
+| `WEB_APP_URL` | Public web URL; used in emails (reset links, delivery links, portal paths). | REQUIRED |
+| `JWT_SECRET` | Access-token signing; ≥32 chars, not the placeholder (API refuses to boot otherwise). Also verifies rate-limit user keys. | REQUIRED |
+| `JWT_REFRESH_SECRET` | Refresh-token signing; ≥32 chars, different from `JWT_SECRET`. | REQUIRED |
+| `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` | Token lifetimes. | optional (`7d` / `30d`) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | Seeded admin account; password must not be the dev default (boot guard). | REQUIRED |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_SSL` | Postgres connection; `DB_PASSWORD` must not be the dev default (boot guard). | REQUIRED |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | Redis (queues, health). | REQUIRED |
+| `OAUTH_BRIDGE_SECRET` | Shared secret for web → API OAuth login bridge (falls back to `JWT_SECRET`). Must match the web value. | REQUIRED\* (OAuth) |
+| (2FA) | No extra variable: 2FA challenge tokens and the AES key for stored TOTP secrets are derived from `JWT_SECRET`. **Rotating `JWT_SECRET` makes every enrolled 2FA secret undecryptable** — users would need 2FA reset by an admin. | — |
+
+### Payments (Serbian company — plan for manual IBAN first)
+
+Stripe does **not** onboard Serbian (RS) companies directly (verify at stripe.com/global before relying on it).
+For launch, manual IBAN transfer is the primary path; PayPal and Wise are the realistic card/online options.
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `PAYMENTS_MODE` | `manual` for IBAN-only launch (`sandbox`/`live` only with a working card provider). | REQUIRED |
+| `ALLOW_MANUAL_PAYMENTS_IN_PRODUCTION` | Must be `true` when `PAYMENTS_MODE=manual` in production, or the API refuses to boot. | REQUIRED |
+| `MANUAL_PAYMENT_ACCOUNT_NAME` | Account holder shown on proforma; checkout returns 402 "Manual bank transfer is not enabled" without it. | REQUIRED |
+| `MANUAL_PAYMENT_IBAN` | IBAN shown on proforma; required together with the account name. | REQUIRED |
+| `MANUAL_PAYMENT_BANK` / `MANUAL_PAYMENT_SWIFT` | Bank name and SWIFT/BIC for foreign (EUR) clients. | REQUIRED (SWIFT for non-RS clients) |
+| `MANUAL_PAYMENT_CURRENCY` | Invoice currency. | optional (`EUR`) |
+| `MANUAL_PAYMENT_REFERENCE_PREFIX` | Transfer reference prefix (poziv na broj). | optional (`ATINA`) |
+| `MANUAL_PAYMENT_NOTE` | Extra note on payment instructions. | optional |
+| `PAYMENTS_MANUAL_ENABLED` | Set `false` only to hide the manual method. | optional |
+| `COMPANY_LEGAL_NAME` / `COMPANY_TAX_ID` / `COMPANY_ADDRESS` | Issuer block on proforma and invoices (PIB/MB, registered address). | REQUIRED (legal invoices) |
+| `PAYMENT_NOTIFY_EMAIL` | Where "payment pending review" mails go (falls back to `ADMIN_EMAIL`). | optional |
+| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_MODE` | PayPal checkout (`PAYPAL_MODE=live` for real money). | REQUIRED\* (PayPal) |
+| `WISE_API_KEY` / `WISE_PROFILE_ID` | Wise payment instructions / reconciliation. | REQUIRED\* (Wise) |
+| `FINANCE_KEY` or `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY` | Stripe card checkout + webhook verification. Leave unset unless a Stripe account exists for the legal entity. | optional (likely unavailable for RS) |
+| `STARTER_PRICE_ID` … `ENTERPRISE_YEARLY_PRICE_ID`, `FOUNDING_STRIPE_COUPON_ID` | Stripe price/coupon ids for platform plans. | optional (Stripe only) |
+| `KRIPTOMAN_*` | Crypto checkout. | optional (off) |
+| `PRICING_FEE_*_RATE` / `PRICING_FEE_*_FIXED_EUR` | Provider fee assumptions used in margin math. | optional |
+
+### Email (Resend) and notifications
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `RESEND_API_KEY` | Transactional email: password reset, proforma/receipt, delivery email with PDF attachments. Without it (and without SMTP) clients get **no** reset links or delivery emails; deliveries still complete and are downloadable in the portal. | REQUIRED |
+| `CONTACT_EMAIL_FROM` / `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender address/name; the domain must be verified in Resend. | REQUIRED |
+| `RESEND_WEBHOOK_SECRET` | Verifies Resend delivery/bounce webhooks. | optional |
+| `SMTP_ENABLED` / `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASSWORD` | SMTP fallback when Resend fails. | optional (recommended fallback) |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Owner alerts: payment pending (confirm in admin), fulfillment failed, delivery email failed, QA. Without them the owner may miss bank transfers waiting for confirmation. | REQUIRED (operationally) |
+| `ADMIN_TELEGRAM_NOTIFY` | Set `false` to mute admin Telegram alerts. | optional |
+| `AUTONOMY_TELEGRAM_NOTIFY` | Autonomy-loop Telegram messages. | optional |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web push notifications. | optional |
+| `SUPPORT_NOTIFY_EMAIL` | Support ticket notifications. | optional |
+
+### AI (document generation, OMI assistant)
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `AI_URL` | OpenAI-compatible endpoint (e.g. OpenRouter). Without AI, packages use deterministic templates (still pass QA, less tailored). | REQUIRED (quality) |
+| `AI_KEY` (or `OPENROUTER_API_KEY`) | Key for `AI_URL`. | REQUIRED (quality) |
+| `AI_MODEL` | Default model id. | optional (`openrouter/auto`) |
+| `OMI_API_URL` / `OMI_API_KEY` | Separate key for the OMI chat assistant (falls back to `AI_*`). | optional |
+| `OMI_SIMPLE_MODEL` / `OMI_PRIMARY_MODEL` / `OMI_EXPERT_MODEL` | OMI model routing. | optional |
+| `OMI_DAILY_BUDGET_USD` / `OMI_MONTHLY_BUDGET_USD` / `OMI_*_MESSAGES` / `OMI_IP_PER_*` | OMI spend and abuse guards. | optional (set budgets before launch) |
+| `TAVILY_API_KEY` | Web search for research-heavy packages. | optional |
+
+### Factory phase, pricing, intro promo
+
+Production currently runs `FACTORY_PHASE=M6` (docs/FACTORY-MACHINE-JA-CLOSEOUT.md). Without it, phase is inferred:
+`AUTONOMY_ENABLED=false` + `ENABLE_SCRAPER=false` → M0 (budget ≤ €250) or M1; otherwise M6. **Set it explicitly** so
+prices do not change silently when another flag changes.
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `FACTORY_PHASE` (and web `NEXT_PUBLIC_FACTORY_PHASE`) | Price/feature phase `M0`–`M6` (or `AUTO`); API and web must match. | REQUIRED |
+| `FACTORY_PHASE_AUTO` / `FACTORY_PHASE_AUTO_STATE_PATH` | Auto-advance phase from revenue. | optional (off) |
+| `OWNER_MONTHLY_BUDGET_EUR` (web `NEXT_PUBLIC_MONTHLY_BUDGET_EUR`) | Owner budget; influences inferred phase and lean mode. | REQUIRED (set to the real budget, e.g. 550–600) |
+| `OWNER_TAX_RESERVE_RATE` | Tax reserve share in revenue allocation (e.g. `0.25`). | optional (0) |
+| `DELIVERABLE_INTRO_PROMO` | First-N clients intro discount on packages (default ON). | optional (default on) |
+| `DELIVERABLE_INTRO_DISCOUNT_PCT` | Intro discount % (default 18). | optional |
+| `DELIVERABLE_INTRO_MAX_SLOTS` | Number of intro clients (default 50). | optional |
+| `DELIVERABLE_INTRO_START_ISO` | Only payments after this date count toward the slots (default 2026-10-09). Set to launch day so test payments do not consume slots. | REQUIRED (set to launch date) |
+| `FOUNDING_CLIENT_PROMO` / `NEXT_PUBLIC_FOUNDING_CLIENT_*` | Platform-plan founding promo. | optional |
+| `ANCHOR_MULTIPLIER` / `NEXT_PUBLIC_ANCHOR_MULTIPLIER` | Global anchor price multiplier; API and web must match. | optional (1) |
+| `PHASE` | Legacy product phase label (`v2`). | optional |
+
+### Fulfillment, monitoring, schedulers
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `DELIVERABLE_FULFILLMENT_ENABLED` | Automated delivery after payment confirmation. | optional (true) |
+| `DELIVERABLE_FULFILLMENT_REQUIRE_QA` | Hold deliveries for admin approval before the client sees them. Recommended `true` for the first clients. | optional (false) |
+| `DELIVERABLE_FULFILLMENT_AUTO_CHECKLIST` / `_BLOCK_UNTIL_CHECKLIST` / `_MAX_CHECKLIST_RETRIES` / `_MAX_RETRY_ATTEMPTS` / `_LEARNING_LOOP` / `_MEMORY_NAMESPACE` | Quality-gate behaviour. | optional (safe defaults) |
+| `MONITORING_ENABLED` / `MONITORING_SCHEDULER_ENABLED` / `MONITORING_SCHEDULER_INTERVAL_MS` | Health probes + admin Monitoring panel (compose passes the interval). | optional (on, 300000) |
+| `RETAINER_SCHEDULER_ENABLED` / `RETAINER_SCHEDULER_INTERVAL_MS` | Monthly retainer deliverable refresh (does not charge). | optional (on, daily) |
+| `UPLOAD_STORAGE` / `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Client document uploads (needs the upload volume). | optional |
+| `FORGE_VAULT_PATH` | Titan Forge SQLite vault path; must not be set to an empty string. | optional |
+| `LOG_LEVEL` / `LOG_FILE` | Logging. | optional |
+
+### Autonomy, outreach, lead machine (keep OFF at launch unless budgeted)
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `AUTONOMY_ENABLED` / `AUTONOMY_AUTO_START_SCHEDULER` / `AUTONOMY_EVOLUTION_CODE_EDIT` | Autonomy loop; keep `false`. | optional (off) |
+| `ENABLE_SCRAPER` | Scraper feature (default true; affects inferred phase). | optional |
+| `OUTREACH_SEND_ENABLED` / `OUTREACH_EMAIL_PROVIDER` / `OUTREACH_DAILY_CAP` / `OUTREACH_WARMUP_MODE` / `OUTREACH_DOMAIN_WARMUP_COMPLETE` / `INSTANTLY_*` | Cold outreach sending; only after domain warm-up and with a separate sending domain. | optional |
+| `LEAD_DATABASE_ENABLED` / `LEAD_DATABASE_ROLLOUT_PHASE` / `APOLLO_API_KEY` / `HUNTER_API_KEY` / `SNOV_*` / `LEAD_MACHINE_*` | Lead enrichment / continuous lead machine (costs money per lookup). | optional (off) |
+| `MARKETING_ENGINE_ENABLED` / `MARKETING_ADS_LIVE_SYNC` / `GOOGLE_ADS_*` / `META_ADS_*` / `LINKEDIN_*` | Marketing engine and ads sync. | optional (off) |
+| `REINVESTMENT_ENABLED` / `REINVESTMENT_BANK_PROVIDER` | Reinvestment engine. | optional (off) |
+| `LIVE_CALL_AVATAR_*`, `HEYGEN_*`, `DID_*`, `ELEVENLABS_*`, `CARTESIA_*`, `DEEPGRAM_API_KEY`, `RECALL_*` | Live-call / avatar providers. | optional (off) |
+
+### Rate limits and auth safety (must NOT be set in production)
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `RATE_LIMIT_DISABLED` | Disables every limiter — local E2E only. | must be **unset** |
+| `AUTH_EXPOSE_RESET_TOKEN` / `AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL` | Return reset tokens in HTTP responses — dev only; ignored when `NODE_ENV=production`. | must be **unset** |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_*`, `PAYMENTS_RATE_LIMIT_*`, `PASSWORD_RESET_*`, `PUBLIC_CHAT_RATE_LIMIT_*` | Limiter tuning. | optional |
+
+## 2. Web (`apps/omnigroup-web/.env.production`)
+
+`NEXT_PUBLIC_*` values are baked in at **build** time — rebuild the image after changing them.
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `NODE_ENV` | `production`. | REQUIRED |
+| `NEXT_PUBLIC_SITE_URL` | Canonical site URL (SEO, links). | REQUIRED |
+| `NEXT_PUBLIC_ATINA_API_BASE` | Public API URL for browser calls. | REQUIRED |
+| `ATINA_API_BASE` | Server-side BFF → API URL inside Docker (`http://atina-api:3000`). | REQUIRED |
+| `SESSION_SECRET` (or `AUTH_SESSION_SECRET`) | Session cookie signing; the web throws in production without it. | REQUIRED |
+| `COOKIE_SECURE` | `true` on HTTPS. | REQUIRED |
+| `REGISTRATION_ENABLED` / `NEXT_PUBLIC_REGISTRATION_ENABLED` | Self-serve registration; in production it is **closed unless `true`** — required for self-serve purchases. | REQUIRED |
+| `NEXT_PUBLIC_PROD_MODE` | `lean` (minimal API spend) or `full`. | optional (`lean`) |
+| `NEXT_PUBLIC_FACTORY_PHASE` / `NEXT_PUBLIC_FACTORY_PHASE_AUTO` | Must match the API phase so displayed prices equal charged prices. | REQUIRED |
+| `NEXT_PUBLIC_MONTHLY_BUDGET_EUR` | Mirrors `OWNER_MONTHLY_BUDGET_EUR`. | optional |
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME` / `NEXT_PUBLIC_COMPANY_TAX_ID` / `NEXT_PUBLIC_COMPANY_ADDRESS` | Legal footer / imprint. | REQUIRED (legal) |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Support address shown on the site. | REQUIRED |
+| `RESEND_API_KEY` / `CONTACT_EMAIL_FROM` / `CONTACT_EMAIL_TO` | Contact-form email. | REQUIRED |
+| `CONTACT_CRM_INGRESS_EMAIL` / `CONTACT_CRM_INGRESS_PASSWORD` / `CONTACT_SLACK_WEBHOOK_URL` | Fallback lead capture when Resend is down (at least one recommended). | optional |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `ADMIN_TELEGRAM_NOTIFY` | Telegram ping on new contact. | optional (recommended) |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | Google sign-in (button appears only when both set). | optional |
+| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` | GitHub sign-in. | optional |
+| `OAUTH_BRIDGE_SECRET` | Must equal the API value when OAuth is on. | REQUIRED\* (OAuth) |
+| `ATINA_JWT_SECRET` / `JWT_SECRET` | Optional local verification of API tokens. | optional |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` / `STRIPE_SECRET_KEY` | Stripe on the web side (shop). | optional (Stripe only) |
+| `NEXT_PUBLIC_DELIVERABLE_INTRO_*` / `NEXT_PUBLIC_FOUNDING_CLIENT_*` / `NEXT_PUBLIC_ANCHOR_MULTIPLIER` | Must mirror the API promo/anchor settings. | optional |
+| `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` / `NEXT_PUBLIC_GTM_ID` / `NEXT_PUBLIC_GOOGLE_ADS_ID` / `NEXT_PUBLIC_META_PIXEL_ID` | Analytics / ads pixels (cookie consent applies). | optional |
+| `UPLOAD_STORAGE` / `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Document uploads via BFF. | optional |
+| `BFF_AUTH_RATE_LIMIT_MAX` / `BFF_CONTACT_RATE_LIMIT_MAX` | BFF limiter tuning. | optional |
+| `ALLOW_DEMO_AUTH` | Demo login — must be unset in production. | must be **unset** |
+
+## 3. Root compose (`.env.docker.prod`)
+
+| Variable | Purpose | Status |
+| --- | --- | --- |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Postgres container credentials (must match the Atina values). | REQUIRED |
+| `ATINA_PORT` / `WEB_PORT` | Host ports behind nginx. | REQUIRED |
+| `SITE_DOMAIN` / `API_DOMAIN` | Caddy TLS profile domains (only if using Caddy instead of host nginx). | REQUIRED\* (Caddy) |
+| `AUTONOMY_ENABLED` / `AUTONOMY_AUTO_START_SCHEDULER` | Keep `false`. | optional |
+| `MONITORING_SCHEDULER_INTERVAL_MS` | Passed to `atina-api`. | optional |
+
+## 4. Pre-launch verification
+
+1. API boots with `NODE_ENV=production` (boot guards cover JWT, DB, and admin secrets and the manual-payment flag).
+2. `GET /api/v1/payments/methods` lists `manual` as available (IBAN + account name set).
+3. Register → login → manual checkout → admin confirm → delivery completes → client downloads artifacts
+   (`python3 scripts/e2e-fulfillment-all-packages.py --web-base https://<domain> --ids setup-quick`, run with a
+   throw-away client against production only if you accept a real fulfillment record).
+4. Forgot-password sends an email (Resend domain verified) and the HTTP response contains **no** token.
+5. Telegram receives "payment pending" when a client marks a transfer as sent.
+6. Web prices match API checkout amounts (same `FACTORY_PHASE`, intro promo and anchor settings).
