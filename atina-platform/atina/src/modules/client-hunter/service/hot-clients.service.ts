@@ -2,7 +2,7 @@ import type { JobBoardPlatform } from '../data/job-board-catalog';
 import { getJobBoardPlatform } from '../data/job-board-catalog';
 import { config } from '../../../config';
 import { extractHotClientContactEmail, passesHotClientPersistGate } from '../lib/company-email';
-import { isPlatformSelf } from '../lib/job-posting-extract';
+import { isJobBoardOperator, isPlatformSelf } from '../lib/job-posting-extract';
 import { HotClientsRepository, type InsertHotClientInput } from '../repository/hot-clients.repository';
 
 export type HotClientHeatInput = {
@@ -60,6 +60,10 @@ export class HotClientsService {
     if (platform && isPlatformSelf(input.companyName, null, platform)) {
       return null;
     }
+    const hiringCompanyUrl = typeof input.metadata?.hiring_company_url === 'string' ? input.metadata.hiring_company_url : null;
+    if (isJobBoardOperator(input.companyName, hiringCompanyUrl)) {
+      return null;
+    }
     if (!platform && !input.companyName?.trim()) {
       return null;
     }
@@ -79,6 +83,16 @@ export class HotClientsService {
       )
     ) {
       return null;
+    }
+
+    if (input.companyName?.trim()) {
+      const { rows: existing } = await this.repo.findExisting({
+        userId: input.userId,
+        companyName: input.companyName,
+        jobUrl: input.jobUrl,
+        roleTitle: input.roleTitle,
+      });
+      if (existing[0]) return { ...existing[0], deduplicated: true as const };
     }
 
     const heatInput: HotClientHeatInput = {

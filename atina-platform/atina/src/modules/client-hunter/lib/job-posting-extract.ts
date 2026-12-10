@@ -3,7 +3,7 @@
  * The board itself is never a lead: only `hiringOrganization` from schema.org JobPosting data counts.
  */
 
-import type { JobBoardPlatform } from '../data/job-board-catalog';
+import { JOB_BOARD_PLATFORMS, type JobBoardPlatform } from '../data/job-board-catalog';
 
 export type ExtractedJobPosting = {
   title: string | null;
@@ -19,7 +19,7 @@ export type ExtractedJobPosting = {
 
 export type HiringCompanyResolution = {
   postings: ExtractedJobPosting[];
-  skipped: Array<{ reason: 'no_company' | 'platform_self' | 'duplicate'; companyName?: string | null }>;
+  skipped: Array<{ reason: 'no_company' | 'platform_self' | 'job_board_operator' | 'duplicate'; companyName?: string | null }>;
 };
 
 const ASSET_EXT = /\.(js|mjs|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|map|json|xml)(\?|#|$)/i;
@@ -162,6 +162,44 @@ export function isPlatformSelf(
   return false;
 }
 
+const COMPANY_NOISE_WORDS = new Set([
+  ...PLATFORM_NAME_STOPWORDS,
+  'gmbh', 'mbh', 'ag', 'se', 'kg', 'co', 'ug', 'ltd', 'limited', 'inc', 'llc', 'plc', 'corp', 'corporation',
+  'company', 'unlimited', 'sa', 'sas', 'sarl', 'bv', 'nv', 'ab', 'as', 'oy', 'spa', 'srl', 'doo', 'group',
+  'holding', 'worldwide', 'international', 'europe', 'deutschland', 'osterreich', 'schweiz', 'jobb', 'board',
+  'usa', 'canada', 'mexico', 'brazil', 'australia', 'india', 'singapore', 'japan', 'belgium', 'sweden',
+  'norway', 'denmark', 'netherlands', 'spain', 'italy', 'poland', 'romania', 'ireland', 'com', 'net',
+]);
+
+function coreBrand(name: string): string {
+  return normalizeName(name.replace(/\(.*?\)/g, ' '))
+    .split(' ')
+    .filter((t) => t && !COMPANY_NOISE_WORDS.has(t))
+    .join(' ');
+}
+
+const rootDomain = (h: string) => h.split('.').slice(-2).join('.');
+
+/**
+ * True when the company is the operator of ANY catalog job board (e.g. StepStone GmbH advertising on Indeed).
+ * Stricter than isPlatformSelf (exact core brand or same root domain) so ordinary employers whose names
+ * share a word with a board ("Next", "Lever", "Greenhouse") are kept.
+ */
+export function isJobBoardOperator(
+  companyName: string | null | undefined,
+  companyUrl: string | null | undefined,
+  platforms: ReadonlyArray<Pick<JobBoardPlatform, 'name' | 'seedUrl'>> = JOB_BOARD_PLATFORMS,
+): boolean {
+  const core = companyName ? coreBrand(companyName) : '';
+  const companyHost = hostOf(companyUrl);
+  return platforms.some((p) => {
+    const pCore = coreBrand(p.name);
+    if (core && pCore.length >= 4 && core === pCore) return true;
+    const pHost = hostOf(p.seedUrl);
+    return Boolean(companyHost && pHost && rootDomain(companyHost) === rootDomain(pHost));
+  });
+}
+
 /** Normalize scrape output from the gateway (`jobPostings`) or raw `html` into hiring companies only. */
 export function resolveHiringCompanies(
   scrape: Record<string, unknown> | null | undefined,
@@ -203,6 +241,10 @@ export function resolveHiringCompanies(
   for (const p of candidates) {
     if (isPlatformSelf(p.companyName, p.companyUrl, platform)) {
       result.skipped.push({ reason: 'platform_self', companyName: p.companyName });
+      continue;
+    }
+    if (isJobBoardOperator(p.companyName, p.companyUrl)) {
+      result.skipped.push({ reason: 'job_board_operator', companyName: p.companyName });
       continue;
     }
     const key = normalizeName(p.companyName);

@@ -3,6 +3,7 @@ import { join } from 'path';
 import {
   extractJobPostingsFromHtml,
   isAssetUrl,
+  isJobBoardOperator,
   isPlatformSelf,
   resolveHiringCompanies,
 } from '../../modules/client-hunter/lib/job-posting-extract';
@@ -77,6 +78,26 @@ describe('job-posting-extract', () => {
     expect(isPlatformSelf('Recruiting Team', 'https://de.indeed.com/cmp/x', indeed)).toBe(true);
     expect(isPlatformSelf('', null, indeed)).toBe(true);
     expect(isPlatformSelf('Müller Logistik GmbH', 'https://mueller-logistik.example', indeed)).toBe(false);
+  });
+
+  it('treats the operator of any catalog board as a non-client, without matching ordinary employers', () => {
+    expect(isJobBoardOperator('StepStone GmbH', null)).toBe(true);
+    expect(isJobBoardOperator('Indeed Deutschland GmbH', null)).toBe(true);
+    expect(isJobBoardOperator('XING SE', null)).toBe(true);
+    expect(isJobBoardOperator('Recruiting Team', 'https://www.stepstone.de/karriere')).toBe(true);
+    expect(isJobBoardOperator('Next Level Logistik GmbH', null)).toBe(false);
+    expect(isJobBoardOperator('Greenhouse Gartenbau GmbH', null)).toBe(false);
+    expect(isJobBoardOperator('Reed Elektrotechnik KG', null)).toBe(false);
+    expect(isJobBoardOperator('Müller Logistik GmbH', 'https://www.mueller-logistik.example')).toBe(false);
+  });
+
+  it('skips a board operator advertising its own vacancy on another board', () => {
+    const indeed = getJobBoardPlatform('indeed_de')!;
+    const res = resolveHiringCompanies({ html, url: indeed.seedUrl }, indeed);
+    expect(res.postings.map((p) => p.companyName)).toEqual(['Müller Logistik GmbH', 'Rheinwerk Steuerberatung PartG']);
+    expect(res.skipped).toEqual(
+      expect.arrayContaining([{ reason: 'job_board_operator', companyName: 'StepStone GmbH' }]),
+    );
   });
 
   it('flags static asset URLs', () => {

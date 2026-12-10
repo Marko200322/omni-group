@@ -120,4 +120,17 @@ describe('ClientHunterService scraper hunt', () => {
     expect(payload.sample_links).toEqual(['https://www.stepstone.de/stellenangebote--1.html']);
     expect(payload.hiring_companies_found).toBe(1);
   });
+
+  it('counts postings already stored as deduplicated, not as new hiring companies', async () => {
+    mockScraper.scrape.mockResolvedValueOnce({
+      jobPostings: [{ title: 'Buchhalter (m/w/d)', companyName: 'Rheinwerk Steuerberatung PartG', url: 'https://www.stepstone.de/stellenangebote--2.html' }],
+    });
+    mockRecordFromHunt.mockResolvedValue({ id: 'hot-1', deduplicated: true });
+
+    await new ClientHunterService().run('h1', 'u1', { mode: 'hunt', intensity: 50, platforms: ['stepstone_de'] });
+
+    const payload = hunterRepo.createRun.mock.calls[0][2] as { hiring_companies_found: number; hot_clients_deduplicated: number };
+    expect(payload.hiring_companies_found).toBe(0);
+    expect(payload.hot_clients_deduplicated).toBe(1);
+  });
 });

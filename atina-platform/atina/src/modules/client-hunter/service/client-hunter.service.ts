@@ -84,6 +84,7 @@ export class ClientHunterService {
       const sampleLinks: string[] = [];
       const hotClientsSkipped: string[] = [];
       const hiringCompanies: string[] = [];
+      let hotClientsDeduplicated = 0;
 
       if (dto.mode === 'hunt') {
         const scraper = getScraperClient();
@@ -139,7 +140,9 @@ export class ClientHunterService {
                         date_posted: posting.datePosted,
                       },
                     });
-                    if (hotRow) {
+                    if (hotRow && 'deduplicated' in hotRow) {
+                      hotClientsDeduplicated += 1;
+                    } else if (hotRow) {
                       hiringCompanies.push(posting.companyName);
                     } else {
                       hotClientsSkipped.push(`${platform.slug}:${posting.companyName}`);
@@ -166,6 +169,7 @@ export class ClientHunterService {
         scraper_configured: getScraperClient().isConfigured() || config.features.scraper,
         idempotency_key: idempotencyKey || null,
         hiring_companies_found: hiringCompanies.length,
+        hot_clients_deduplicated: hotClientsDeduplicated,
         ...(hotClientsSkipped.length ? { hot_clients_skipped: hotClientsSkipped } : {}),
       };
 

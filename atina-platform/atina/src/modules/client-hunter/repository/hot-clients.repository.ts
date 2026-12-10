@@ -83,6 +83,22 @@ export class HotClientsRepository {
     );
   }
 
+  /** Same company + same posting (URL, or role title when no URL) already recorded for this user. */
+  async findExisting(input: { userId: string; companyName: string; jobUrl?: string | null; roleTitle?: string | null }) {
+    return query<HotClientRow>(
+      `SELECT * FROM hot_clients
+        WHERE user_id = $1
+          AND LOWER(TRIM(company_name)) = LOWER(TRIM($2))
+          AND (
+            ($3::text IS NOT NULL AND job_url = $3)
+            OR LOWER(TRIM(COALESCE(role_title, ''))) = LOWER(TRIM(COALESCE($4::text, '')))
+          )
+        ORDER BY discovered_at ASC
+        LIMIT 1`,
+      [input.userId, input.companyName, input.jobUrl ?? null, input.roleTitle ?? null],
+    );
+  }
+
   async listByUser(userId: string, opts?: { limit?: number; minHeat?: number; status?: string }) {
     const limit = Math.min(200, Math.max(1, opts?.limit ?? 50));
     const params: unknown[] = [userId];
