@@ -384,13 +384,20 @@ export class AuthService {
       });
     }
 
+    // The token is returned to whoever submitted the email (and the web shows it), so exposing it
+    // lets anyone reset any account. Never allowed in production, whatever the flags say.
+    const isProduction = (process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
     const exposeFlag = (process.env.AUTH_EXPOSE_RESET_TOKEN || '').trim().toLowerCase();
-    const exposeOnFail = (process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL || 'true').trim().toLowerCase();
+    const exposeOnFail = (process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL || '').trim().toLowerCase();
+    if (isProduction && (exposeFlag === 'true' || exposeFlag === '1')) {
+      logger.warn('AUTH_EXPOSE_RESET_TOKEN is ignored in production');
+    }
     const expose =
-      config.app.isDev ||
-      exposeFlag === 'true' ||
-      exposeFlag === '1' ||
-      (!emailSent && (exposeOnFail === 'true' || exposeOnFail === '1'));
+      !isProduction &&
+      (config.app.isDev ||
+        exposeFlag === 'true' ||
+        exposeFlag === '1' ||
+        (!emailSent && (exposeOnFail === 'true' || exposeOnFail === '1')));
 
     return {
       message: generic,

@@ -707,6 +707,48 @@ describe('AuthService', () => {
   });
 
   describe('forgotPassword', () => {
+    const resetUser = () => ({
+      id: 'u1',
+      email: 'a@b.com',
+      password_hash: 'p',
+      name: 'A',
+      role: 'user',
+      plan_id: null,
+      is_active: true,
+      is_email_verified: true,
+      email_verification_token: null,
+      password_reset_token: null,
+      password_reset_expires: null,
+      last_login_at: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+
+    const RESET_ENV_KEYS = ['NODE_ENV', 'AUTH_EXPOSE_RESET_TOKEN', 'AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL'] as const;
+
+    async function withResetEnv<T>(
+      env: { isDev: boolean } & Partial<Record<(typeof RESET_ENV_KEYS)[number], string>>,
+      fn: () => Promise<T>,
+    ): Promise<T> {
+      const { config } = await import('../../config');
+      const prevDev = config.app.isDev;
+      const prev = Object.fromEntries(RESET_ENV_KEYS.map((k) => [k, process.env[k]]));
+      config.app.isDev = env.isDev;
+      for (const k of RESET_ENV_KEYS) {
+        if (env[k] === undefined) delete process.env[k];
+        else process.env[k] = env[k];
+      }
+      try {
+        return await fn();
+      } finally {
+        config.app.isDev = prevDev;
+        for (const k of RESET_ENV_KEYS) {
+          if (prev[k] === undefined) delete process.env[k];
+          else process.env[k] = prev[k];
+        }
+      }
+    }
+
     it('returns generic message when user missing', async () => {
       mockRepo.findUserByEmail.mockResolvedValue(null);
       const result = await service.forgotPassword('none@x.com');
@@ -738,12 +780,41 @@ describe('AuthService', () => {
         updated_at: new Date(),
       });
       mockRepo.setPasswordResetToken.mockResolvedValue(undefined);
-      // Email delivery fails → token exposed (AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL default).
       notificationsMock.sendEmail.mockRejectedValueOnce(new Error('smtp_down'));
-      const result = await service.forgotPassword('a@b.com');
+      const result = await withResetEnv(
+        { isDev: false, NODE_ENV: 'test', AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL: 'true' },
+        () => service.forgotPassword('a@b.com'),
+      );
       expect(result.message).toContain('If this email exists');
       expect(result.resetToken).toBeDefined();
       expect(result.resetToken!.length).toBeGreaterThan(10);
+      expect(mockRepo.setPasswordResetToken).toHaveBeenCalled();
+    });
+
+    it('does not expose the token on email failure unless explicitly opted in', async () => {
+      mockRepo.findUserByEmail.mockResolvedValue(resetUser());
+      mockRepo.setPasswordResetToken.mockResolvedValue(undefined);
+      notificationsMock.sendEmail.mockRejectedValueOnce(new Error('smtp_down'));
+      const result = await withResetEnv({ isDev: false, NODE_ENV: 'test' }, () =>
+        service.forgotPassword('a@b.com'),
+      );
+      expect(result.resetToken).toBeUndefined();
+    });
+
+    it('never exposes the token in production, even with expose flags set', async () => {
+      mockRepo.findUserByEmail.mockResolvedValue(resetUser());
+      mockRepo.setPasswordResetToken.mockResolvedValue(undefined);
+      notificationsMock.sendEmail.mockRejectedValueOnce(new Error('smtp_down'));
+      const result = await withResetEnv(
+        {
+          isDev: true,
+          NODE_ENV: 'production',
+          AUTH_EXPOSE_RESET_TOKEN: 'true',
+          AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL: 'true',
+        },
+        () => service.forgotPassword('a@b.com'),
+      );
+      expect(result.resetToken).toBeUndefined();
       expect(mockRepo.setPasswordResetToken).toHaveBeenCalled();
     });
 
