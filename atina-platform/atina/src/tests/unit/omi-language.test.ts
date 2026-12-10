@@ -1,0 +1,57 @@
+import { buildOmiResponseMeta, detectOmiReplyLanguage, omiLanguageInstruction } from '../../modules/omi/omi-extras';
+import { omiFinalizeScript, omiKeepLatin, omiToLatin } from '../../modules/omi/omi-script';
+
+jest.mock('../../integrations', () => ({
+  getAiClient: () => ({ isConfigured: () => false }),
+}));
+
+describe('Omi reply language detection', () => {
+  it.each([
+    ['Hi, I run a small dental clinic in Belgrade. Which Omni package should I buy?', 'en'],
+    ['Zdravo, imam mali restoran u Novom Sadu. Šta mi preporučujete?', 'sr'],
+    ['Zdravo, imam mali restoran i treba mi sajt, koliko kosta?', 'sr'],
+    ['Здраво, имамо фризерски салон. Колико кошта сајт?', 'sr'],
+    ['Guten Tag, welches Paket empfehlen Sie für mehr Anfragen über die Website?', 'de'],
+    ['Wie lange dauert die Lieferung und kann ich per Überweisung zahlen?', 'de'],
+    ['Can I pay by card or bank transfer?', 'en'],
+  ])('%s → %s', (message, lang) => {
+    expect(detectOmiReplyLanguage(message)).toBe(lang);
+  });
+
+  it('does not mistake German "Paket" for Serbian', () => {
+    expect(detectOmiReplyLanguage('Welches Paket empfehlen Sie, und was kostet es?')).toBe('de');
+  });
+
+  it('keeps the previous language for short turns that carry no signal', () => {
+    expect(detectOmiReplyLanguage('OK', ['Guten Tag, wir sind ein Handwerksbetrieb.'])).toBe('de');
+    expect(detectOmiReplyLanguage('👍', ['Imam mali restoran u Novom Sadu.'])).toBe('sr');
+  });
+
+  it('marks Cyrillic Serbian in response metadata', () => {
+    const empty = { products: [], noSuitable: true, confidence: 'low' } as unknown as Parameters<typeof buildOmiResponseMeta>[0];
+    expect(buildOmiResponseMeta(empty, 'Здраво, колико кошта сајт за ресторан?')).toMatchObject({
+      replyLanguage: 'sr',
+      replyScript: 'cyrillic',
+    });
+    expect(buildOmiResponseMeta(empty, 'Zdravo, koliko košta sajt?').replyScript).toBeUndefined();
+    expect(buildOmiResponseMeta(empty, 'OK', 1, ['Guten Tag, was kostet das?']).replyLanguage).toBe('de');
+  });
+
+  it('gives the AI a per-language instruction (formal German, same Serbian script)', () => {
+    expect(omiLanguageInstruction('de')).toMatch(/German.*formal "Sie"/);
+    expect(omiLanguageInstruction('sr')).toMatch(/same language and script/);
+    expect(omiLanguageInstruction('en')).toMatch(/English/);
+  });
+});
+
+describe('Omi Serbian script conversion', () => {
+  it('round-trips Cyrillic ⇄ Latin including digraphs', () => {
+    expect(omiToLatin('Љубљана, њива, џеп, ђак')).toBe('Ljubljana, njiva, džep, đak');
+    expect(omiFinalizeScript('Ljubljana, njiva, džep, đak', true)).toBe('Љубљана, њива, џеп, ђак');
+  });
+
+  it('keeps protected names, URLs and SKU ids in Latin', () => {
+    const out = omiFinalizeScript(`Paket ${omiKeepLatin('Landing + copy')} je na /products#landing (seo-audit).`, true);
+    expect(out).toBe('Пакет Landing + copy је на /products#landing (seo-audit).');
+  });
+});
