@@ -18,6 +18,15 @@ export function getSiteCompany() {
     legalName: process.env.NEXT_PUBLIC_COMPANY_LEGAL_NAME?.trim() || '',
     taxId: process.env.NEXT_PUBLIC_COMPANY_TAX_ID?.trim() || '',
     address: process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim() || '',
+    /** Serbian matični broj (MB) — register number at APR. */
+    registrationNumber: process.env.NEXT_PUBLIC_COMPANY_REGISTRATION_NUMBER?.trim() || '',
+    /** Person authorised to represent the company (direktor / Geschäftsführer). */
+    representative: process.env.NEXT_PUBLIC_COMPANY_REPRESENTATIVE?.trim() || '',
+    register: process.env.NEXT_PUBLIC_COMPANY_REGISTER?.trim() || '',
+    phone: process.env.NEXT_PUBLIC_COMPANY_PHONE?.trim() || '',
+    hostingProvider: process.env.NEXT_PUBLIC_HOSTING_PROVIDER?.trim() || '',
+    /** GDPR Art. 27 EU representative, if one is designated. */
+    euRepresentative: process.env.NEXT_PUBLIC_GDPR_EU_REPRESENTATIVE?.trim() || '',
     supportEmail,
     siteUrl,
     impressumLine(): string {

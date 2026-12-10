@@ -1,0 +1,195 @@
+/**
+ * German market pages (/de, /de/impressum, /de/datenschutz).
+ * Gated by NEXT_PUBLIC_DE_MARKET_ENABLED (inlined at `next build`, set in .env.production).
+ * Standalone on purpose (no imports) so scripts/test-de-market.mjs can load it directly.
+ */
+
+export function isDeMarketEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_DE_MARKET_ENABLED?.trim().toLowerCase() === 'true';
+}
+
+export type DeCategory = 'implementation' | 'consulting' | 'retainer' | 'growth' | 'vertical';
+
+export const DE_CATEGORY_ORDER: readonly DeCategory[] = [
+  'implementation',
+  'consulting',
+  'growth',
+  'retainer',
+  'vertical',
+];
+
+export const DE_CATEGORY_LABELS: Record<DeCategory, string> = {
+  implementation: 'Einrichtung & Umsetzung',
+  consulting: 'Beratung & Audits',
+  retainer: 'Monatlicher Support',
+  growth: 'Wachstum & Marketing',
+  vertical: 'Branchenlösungen',
+};
+
+export type DePackageCopy = { title: string; description: string };
+
+/**
+ * German copy for the 23 base packages in deliverable-catalog.ts — same scope as the English descriptions,
+ * including their limits. Prices are never stored here; they come from getPublicListPriceEur.
+ */
+export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
+  'setup-quick': {
+    title: 'Schnelleinrichtung',
+    description:
+      'Kundenportal mit Benachrichtigungen, Abrechnung, CRM-Ansicht und Aufgaben, Onboarding-Aufgaben und Einrichtungs-PDF – automatisiert innerhalb von 24–48 Stunden. Externe Automationen sind nicht angebunden.',
+  },
+  'setup-full': {
+    title: 'Komplettes Onboarding',
+    description:
+      'CRM mit gekennzeichneten Demo- bzw. Branchen-Vorlagenkontakten, aktiviertes Automationsmodul (externe Automationen nicht angebunden), Migrations-CSV, Schulungsübersicht und 30 Tage Support.',
+  },
+  'setup-custom': {
+    title: 'Produktions-Runbook',
+    description:
+      'Von Ihrem Team ausführbares Runbook für den Produktivbetrieb (DNS, SSL, Backup und Monitoring als offene Punkte markiert), CRM-Grunddaten, Berechtigungen und Einrichtungs-PDF. Den Go-live führt Ihr IT-Team durch.',
+  },
+  audit: {
+    title: 'Technisches Audit',
+    description:
+      'Workspace, Kickoff-Ticket, Rechnung, Angebotsunterlagen und ein KI-gestützter Audit-Bericht als PDF. Kein Penetrationstest.',
+  },
+  integration: {
+    title: 'Individuelle Integration',
+    description:
+      'Kickoff und Workspace, dokumentierte Integrationskonfiguration (integration-config.json, nicht live geschaltet) und Leitfaden-PDF. Ihre Tools werden nicht vorab verbunden.',
+  },
+  'workflow-design': {
+    title: 'Workflow-Design',
+    description:
+      'Kickoff-Ticket, Workspace und Rechnung sowie Workflow- und SOP-Dokumentation als PDF, begleitend zum Projekt.',
+  },
+  'support-priority': {
+    title: 'Priority-Support',
+    description:
+      'Monatlicher Support mit Willkommens-PDF, SLA- und Onboarding-Paket, Support-Queue mit Antwortziel von 24 Stunden, Kickoff-Ticket und Portalmodulen. Antworten erfolgen durch unser Team.',
+  },
+  'support-dedicated': {
+    title: 'Dedizierter Support',
+    description:
+      'Antwortziel von 8 Stunden, SLA-Paket, Kickoff-Ticket, Videomeeting-Modul und monatlicher Health-Check; Slack-Benachrichtigung, sofern eingerichtet.',
+  },
+  landing: {
+    title: 'Landingpage mit Texten',
+    description:
+      'Live-Landingpage in Ihrem Branding unter /sites/{slug} mit branchenspezifischen Verkaufstexten (KI-gestützt erstellt).',
+  },
+  'website-business': {
+    title: 'Unternehmenswebsite',
+    description:
+      'Mehrseitige Website in Ihrem Branding (mindestens 5 Seiten), live unter /sites/{slug}, mit Kickoff-Ticket, Lieferunterlagen sowie Abrechnung und Aufgaben im Portal.',
+  },
+  'website-ecommerce': {
+    title: 'E-Commerce-Shop',
+    description:
+      'Live-Shop in Ihrem Branding unter /sites/{slug} mit Branchenkatalog (mindestens 4 Produkte), Warenkorb, Lagerbestand je Artikel, konfigurierbaren Steuern und Versandkosten sowie Bestellablauf per Banküberweisung. Kartenzahlungen im Live-Betrieb erfordern eine separate Einrichtung.',
+  },
+  'white-label-setup': {
+    title: 'White-Label-Paket',
+    description: 'White-Label-Markenunterlagen als PDF und eine Live-Partner-Landingpage in Ihrem Branding.',
+  },
+  'sales-enablement': {
+    title: 'Sales Enablement',
+    description:
+      'Kickoff-Ticket, Workspace und Rechnung sowie Verkaufsskripte, FAQ und Abschluss-Checkliste als PDF.',
+  },
+  'vertical-package': {
+    title: 'Branchenlösung',
+    description:
+      'Monatlich: Branchen-Briefing als PDF, CRM-Grunddaten, SLA- und Onboarding-Paket, Workspace-Projekt sowie CRM-, Automations- und Abrechnungsmodule für Ihre Branche.',
+  },
+  'lead-gen-retainer': {
+    title: 'Lead-Generierung (monatlich)',
+    description:
+      'CRM-Pipeline-Stufen, Sequenzvorlagen, Wochenplan und Kanal-Board. Werbekonten und Live-Recherche von Kontakten nur nach separater Anbindung – ohne diese werden keine Leads erzeugt.',
+  },
+  'ai-support-retainer': {
+    title: 'KI-Support (monatlich)',
+    description:
+      'Einrichtungs-PDF, Wissensbasis für den KI-Assistenten, SLA- und Onboarding-Paket und Workspace-Projekt. Video-Avatare (HeyGen/D-ID) erst nach Hinterlegung Ihrer eigenen Zugangsschlüssel.',
+  },
+  'custom-software': {
+    title: 'Software-Starterkit',
+    description:
+      'Herunterladbares Grundgerüst (Node-API und Single-Page-App, tar.gz) mit README, .env.example, Smoke-Tests und Übergabe-PDF. Kein fertiges Individualprodukt und keine unbegrenzten Entwicklungsstunden.',
+  },
+  'bundle-portal-presence': {
+    title: 'Paket Portal + Präsenz',
+    description:
+      'Schnelles Kundenportal (Login, Abrechnung, CRM-Ansicht, Aufgaben, Einrichtungs-PDF) plus Live-Landingpage – günstiger als beide Leistungen einzeln.',
+  },
+  'bundle-sales-launch': {
+    title: 'Paket Vertriebsstart',
+    description: 'Live-Landingpage plus Sales Enablement (Begleitservice und PDF) – Vertrieb und Marketing gemeinsam starten.',
+  },
+  'bundle-ops-clarity': {
+    title: 'Paket Prozessklarheit',
+    description: 'Audit- und Workflow-Dokumentation als PDF mit Kickoff, Begleitservice und Rechnung.',
+  },
+  'seo-audit': {
+    title: 'SEO-Audit mit 90-Tage-Plan',
+    description:
+      'Technischer SEO-Crawl, Core Web Vitals, Keyword-Lückenanalyse, Wettbewerbsvergleich und 90-Tage-Roadmap als PDF (einmalig). Änderungen in Ihrem CMS erst nach Freigabe des Zugangs.',
+  },
+  'email-marketing': {
+    title: 'E-Mail- & SMS-Marketing',
+    description:
+      'Kampagnenstrategie, 4 E-Mail-Sequenzen, 2 SMS-Vorlagen, Zielgruppensegmentierung und Compliance-Checkliste. Für den Versand muss ein Versanddienst eingerichtet werden.',
+  },
+  'reputation-management': {
+    title: 'Bewertungs- & Reputationsmanagement',
+    description:
+      'Konzept für Bewertungsanfragen, Antwortvorlagen, Prüfung Ihres Google-Unternehmensprofils und Monitoring-Dashboard. Automatisierte Bewertungsanfragen erfordern die Anbindung der jeweiligen Plattform.',
+  },
+};
+
+export function deBillingLabel(billing: string): string {
+  if (billing === 'monthly') return 'pro Monat';
+  if (billing === 'yearly') return 'pro Jahr';
+  return 'einmalig';
+}
+
+export function deSaleStatusLabel(saleStatus: string): string {
+  if (saleStatus === 'READY_TO_BUY') return 'Sofort buchbar';
+  if (saleStatus === 'REQUEST_QUOTE') return 'Auf Anfrage';
+  return 'Demnächst verfügbar';
+}
+
+export function formatEurDe(amount: number): string {
+  return new Intl.NumberFormat('de-DE', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+export type DeImpressumFields = {
+  legalName: string;
+  address: string;
+  taxId: string;
+  registrationNumber: string;
+  representative: string;
+  supportEmail: string;
+};
+
+/** § 5 DDG minimum the env must provide before NEXT_PUBLIC_DE_MARKET_ENABLED is switched on. */
+export function deImpressumMissing(fields: DeImpressumFields): string[] {
+  const missing: string[] = [];
+  if (!fields.legalName) missing.push('NEXT_PUBLIC_COMPANY_LEGAL_NAME');
+  if (!fields.address) missing.push('NEXT_PUBLIC_COMPANY_ADDRESS');
+  if (!fields.representative) missing.push('NEXT_PUBLIC_COMPANY_REPRESENTATIVE');
+  if (!fields.registrationNumber) missing.push('NEXT_PUBLIC_COMPANY_REGISTRATION_NUMBER');
+  if (!fields.taxId) missing.push('NEXT_PUBLIC_COMPANY_TAX_ID');
+  if (!fields.supportEmail) missing.push('NEXT_PUBLIC_SUPPORT_EMAIL');
+  return missing;
+}
+
+export const DE_ROUTES = {
+  landing: '/de',
+  impressum: '/de/impressum',
+  datenschutz: '/de/datenschutz',
+} as const;

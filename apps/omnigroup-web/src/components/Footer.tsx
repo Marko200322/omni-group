@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
 import { formatPlanMoney, getSaaSPlanPrice } from '@/lib/saas-plans';
+import { DE_ROUTES, isDeMarketEnabled } from '@/lib/de-market';
 
 type FooterProps = {
   impressum?: string;
@@ -23,6 +24,7 @@ function publicSupportEmail(value?: string): string {
 
 export function Footer({ impressum, supportEmail = PUBLIC_SUPPORT_EMAIL }: FooterProps) {
   supportEmail = publicSupportEmail(supportEmail);
+  const deMarket = isDeMarketEnabled();
   return (
     <motion.footer
       initial={{ opacity: 0 }}
@@ -100,6 +102,12 @@ export function Footer({ impressum, supportEmail = PUBLIC_SUPPORT_EMAIL }: Foote
               { href: '/legal/cookies', label: 'Cookie Policy' },
               { href: '/legal/refund', label: 'Refund Policy' },
               { href: '/legal/impressum', label: 'Impressum' },
+              ...(deMarket
+                ? [
+                    { href: DE_ROUTES.impressum, label: 'Impressum (Deutsch)' },
+                    { href: DE_ROUTES.datenschutz, label: 'Datenschutz (Deutsch)' },
+                  ]
+                : []),
               { href: '/contact', label: 'Contact' },
             ].map(({ href, label }) => (
               <motion.div key={href} whileHover={{ x: 4 }}>
@@ -115,6 +123,7 @@ export function Footer({ impressum, supportEmail = PUBLIC_SUPPORT_EMAIL }: Foote
               { href: '/solutions', label: 'Industry solutions' },
               { href: '/services', label: 'Implementation' },
               { href: '/pricing#plans', label: 'SaaS plans' },
+              ...(deMarket ? [{ href: DE_ROUTES.landing, label: 'Deutschland (Deutsch)' }] : []),
             ].map(({ href, label }) => (
               <motion.div key={href} whileHover={{ x: 4 }}>
                 <Link href={href} className="text-slate-400 transition hover:text-white">

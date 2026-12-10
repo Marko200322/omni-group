@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getGeneratedVerticalsIndex, listOnlineVerticalSlugs } from '@/lib/generated-verticals';
 import { isPublicRegistrationOpen } from '@/lib/registration-public';
 import { resolveAtinaApiBase } from '@/lib/atina-api-base';
+import { DE_ROUTES, isDeMarketEnabled } from '@/lib/de-market';
 
 const PUBLIC_ROUTES = [
   '',
@@ -57,7 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = base.replace(/\/$/, '');
   const now = new Date();
 
-  const staticPaths = isPublicRegistrationOpen() ? [...PUBLIC_ROUTES, '/register'] : [...PUBLIC_ROUTES];
+  const staticPaths: string[] = isPublicRegistrationOpen() ? [...PUBLIC_ROUTES, '/register'] : [...PUBLIC_ROUTES];
+  if (isDeMarketEnabled()) staticPaths.push(DE_ROUTES.landing, DE_ROUTES.impressum, DE_ROUTES.datenschutz);
 
   const staticEntries: MetadataRoute.Sitemap = staticPaths.map((path, index) => ({
     url: `${origin}${path}`,

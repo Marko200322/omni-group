@@ -156,6 +156,10 @@ prices do not change silently when another flag changes.
 | `NEXT_PUBLIC_FACTORY_PHASE` / `NEXT_PUBLIC_FACTORY_PHASE_AUTO` | Must match the API phase so displayed prices equal charged prices. | REQUIRED |
 | `NEXT_PUBLIC_MONTHLY_BUDGET_EUR` | Mirrors `OWNER_MONTHLY_BUDGET_EUR`. | optional |
 | `NEXT_PUBLIC_COMPANY_LEGAL_NAME` / `NEXT_PUBLIC_COMPANY_TAX_ID` / `NEXT_PUBLIC_COMPANY_ADDRESS` | Legal footer / imprint. | REQUIRED (legal) |
+| `NEXT_PUBLIC_COMPANY_REGISTRATION_NUMBER` / `NEXT_PUBLIC_COMPANY_REPRESENTATIVE` | MB and the authorised representative (direktor) — required by the German Impressum (§ 5 DDG, § 18 Abs. 2 MStV). | REQUIRED\* (DE market) |
+| `NEXT_PUBLIC_COMPANY_REGISTER` / `NEXT_PUBLIC_COMPANY_PHONE` | Register name (empty → "Agentur für Wirtschaftsregister der Republik Serbien (APR)") and optional phone on the Impressum. | optional |
+| `NEXT_PUBLIC_HOSTING_PROVIDER` / `NEXT_PUBLIC_GDPR_EU_REPRESENTATIVE` | Hosting provider (name + address) and GDPR Art. 27 EU representative, shown in `/de/datenschutz` when set. | REQUIRED\* (DE market: hosting) / open question (Art. 27) |
+| `NEXT_PUBLIC_DE_MARKET_ENABLED` | `true` publishes `/de`, `/de/impressum`, `/de/datenschutz`, the DE footer links and sitemap entries; otherwise those routes 404. Baked at `next build`. **TODO (lawyer): review Impressum + Datenschutz before enabling.** The Impressum shows an "incomplete" notice while any § 5 DDG field above is empty. | optional (`false`) |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Support address shown on the site. | REQUIRED |
 | `RESEND_API_KEY` / `CONTACT_EMAIL_FROM` / `CONTACT_EMAIL_TO` | Contact-form email. | REQUIRED |
 | `CONTACT_CRM_INGRESS_EMAIL` / `CONTACT_CRM_INGRESS_PASSWORD` / `CONTACT_SLACK_WEBHOOK_URL` | Fallback lead capture when Resend is down (at least one recommended). | optional |

@@ -71,6 +71,7 @@ function Build-DeployConfigKeyLookup([object]$Config) {
   & $set 'COMPANY_LEGAL_NAME' (Get-DeployConfigTrim $Config 'companyLegalName')
   & $set 'COMPANY_TAX_ID' (Get-DeployConfigTrim $Config 'companyTaxId')
   & $set 'COMPANY_ADDRESS' (Get-DeployConfigTrim $Config 'companyAddress')
+  & $set 'COMPANY_REGISTRATION_NUMBER' (Get-DeployConfigTrim $Config 'companyRegistrationNumber')
   & $set 'SUPPORT_GOOGLE_MEET_URL' (Get-DeployConfigTrim $Config 'supportGoogleMeetUrl')
   & $set 'SALES_GOOGLE_MEET_URL' (Get-DeployConfigTrim $Config 'salesGoogleMeetUrl')
   & $set 'MARKETING_GOOGLE_MEET_URL' (Get-DeployConfigTrim $Config 'marketingGoogleMeetUrl')
@@ -308,6 +309,9 @@ function Get-DeployConfigWebEnvPatches([object]$Config, [string]$SiteDomain) {
   }
   if ($lookup.ContainsKey('COMPANY_ADDRESS')) {
     $patches['NEXT_PUBLIC_COMPANY_ADDRESS'] = $lookup['COMPANY_ADDRESS']
+  }
+  if ($lookup.ContainsKey('COMPANY_REGISTRATION_NUMBER')) {
+    $patches['NEXT_PUBLIC_COMPANY_REGISTRATION_NUMBER'] = $lookup['COMPANY_REGISTRATION_NUMBER']
   }
   $personalInbox = '@(gmail|googlemail|outlook|hotmail|yahoo)\.com$'
   $noreplyInbox = '^(noreply|no-reply)@'
