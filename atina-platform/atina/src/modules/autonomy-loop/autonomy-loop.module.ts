@@ -8,6 +8,7 @@ import { config } from '../../config';
 import logger from '../../utils/logger';
 import { AutonomyLoopController } from './controller/autonomy-loop.controller';
 import {
+  AddOutreachSuppressionDto,
   CategoryBatchDto,
   CategoryParamDto,
   CategoryRolloutDto,
@@ -178,6 +179,24 @@ export class AutonomyLoopModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.outboundStats
+    );
+
+    this.router.get(
+      '/outbound/suppressions',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.listSuppressions
+    );
+
+    this.router.post(
+      '/outbound/suppressions',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AddOutreachSuppressionDto),
+      this.controller.addSuppression
     );
 
     this.router.post(

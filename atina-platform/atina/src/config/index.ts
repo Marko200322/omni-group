@@ -544,6 +544,30 @@ export const config = {
     devSendToFallback: optionalBool('OUTREACH_DEV_SEND_TO_FALLBACK', false),
     /** resend = direct SMTP/Resend send · instantly = push leads to Instantly campaign */
     emailProvider: optional('OUTREACH_EMAIL_PROVIDER', 'resend'),
+    /** Cold outbound From (use a separate, warmed sending domain — never the transactional one). */
+    fromEmail: optional('OUTREACH_FROM_EMAIL', ''),
+    fromName: optional('OUTREACH_FROM_NAME', ''),
+    /** Public HTTPS endpoint of GET/POST /api/v1/outreach/unsubscribe — required before any cold send. */
+    unsubscribeBaseUrl: optional('OUTREACH_UNSUBSCRIBE_BASE_URL', ''),
+    /** Optional mailto for List-Unsubscribe (in addition to the one-click URL). */
+    unsubscribeMailto: optional('OUTREACH_UNSUBSCRIBE_MAILTO', ''),
+    /** HMAC secret for unsubscribe tokens. Empty → JWT_SECRET. */
+    unsubscribeSecret: optional('OUTREACH_UNSUBSCRIBE_SECRET', ''),
+    /** Max cold emails per recipient domain per UTC day. */
+    perDomainDailyCap: optionalNumber('OUTREACH_PER_DOMAIN_DAILY_CAP', 1),
+    /** Require a NeverBounce/ZeroBounce `valid` result before each cold send (no verifier → nothing is sent). */
+    requireVerifiedEmail: optionalBool('OUTREACH_REQUIRE_VERIFIED_EMAIL', true),
+    /** Accept catch-all verification results (higher bounce risk). */
+    allowCatchAll: optionalBool('OUTREACH_ALLOW_CATCH_ALL', false),
+    /** Comma list of allowed role local-parts (info, kontakt, …). Empty → built-in list. */
+    allowedRoleLocalParts: optional('OUTREACH_ALLOWED_ROLE_LOCALPARTS', ''),
+    /** Lawful basis recorded on drafts whose source does not set one. */
+    defaultLawfulBasis: optional('OUTREACH_DEFAULT_LAWFUL_BASIS', 'legitimate_interest_b2b'),
+    /**
+     * DE/AT/CH: UWG §7(2) Nr. 3 requires prior consent for advertising email, B2B included.
+     * Keep false unless counsel signs off; then only consent/existing_customer leads are sent there.
+     */
+    dachAllowLegitimateInterest: optionalBool('OUTREACH_DACH_ALLOW_LEGITIMATE_INTEREST', false),
   },
   instantly: {
     apiKey: optional('INSTANTLY_API_KEY', ''),

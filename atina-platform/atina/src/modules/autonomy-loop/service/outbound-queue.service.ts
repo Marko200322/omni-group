@@ -1,8 +1,8 @@
 import { config } from '../../../config';
-import { AuthorizationError } from '../../../utils/errors';
+import { AuthorizationError, ValidationError } from '../../../utils/errors';
 import { assertFactoryModule } from '../../billing/lib/factory-phase-guard';
-import { getAiClient } from '../../../integrations';
-import type { LeadRecord } from '../../../integrations/lead-databases/types';
+import { getAiClient, getLeadDatabaseService } from '../../../integrations';
+import type { EmailVerifyResult, LeadRecord } from '../../../integrations/lead-databases/types';
 import { NotificationsService } from '../../notifications/service/notifications.service';
 import { resolveVerticalDeliveryPack } from '../lib/vertical-delivery-resolver';
 import { renderOutreachEmailMarkdown } from '../templates/vertical-templates';
@@ -15,6 +15,24 @@ import {
 } from '../../client-hunter/lib/job-hunt-copy';
 import { getInstantlyClient } from '../../../integrations/instantly-client';
 import { isCompanyEmail } from '../../client-hunter/lib/company-email';
+import {
+  buildListUnsubscribeHeaders,
+  buildUnsubscribeToken,
+  buildUnsubscribeUrl,
+  classifyRecipientAddress,
+  evaluateLawfulBasis,
+  isDachRecipient,
+  normalizeLawfulBasis,
+  parseRoleLocalParts,
+  renderComplianceFooter,
+  resolveSenderIdentity,
+  verifyUnsubscribeToken,
+  type SenderIdentityInput,
+} from '../lib/outbound-compliance';
+import {
+  OutreachSuppressionRepository,
+  type SuppressionReason,
+} from '../repository/outreach-suppression.repository';
 
 function splitLeadName(full?: string | null): { firstName?: string; lastName?: string } {
   const parts = (full ?? '').trim().split(/\s+/).filter(Boolean);
@@ -33,6 +51,14 @@ export type OutboundQueueStats = {
   sentToday: number;
   remainingToday: number;
   byStatus: Record<string, number>;
+  compliance: {
+    ready: boolean;
+    missing: string[];
+    perDomainDailyCap: number;
+    requireVerifiedEmail: boolean;
+    verifierConfigured: boolean;
+    dachAllowLegitimateInterest: boolean;
+  };
 };
 
 function parseOutreachMarkdown(md: string): { subject: string; bodyText: string; bodyHtml: string } {
@@ -52,9 +78,98 @@ function parseOutreachMarkdown(md: string): { subject: string; bodyText: string;
   return { subject, bodyText, bodyHtml };
 }
 
+export type OutboundSendResult = {
+  processed: number;
+  sent: number;
+  blocked: number;
+  deferred: number;
+  failed: number;
+};
+
+export type RecipientGateResult =
+  | { action: 'send'; verification: EmailVerifyResult | null }
+  | { action: 'block'; reason: string }
+  | { action: 'defer'; reason: string };
+
+type OutboundComplianceContext = {
+  identity: SenderIdentityInput;
+  unsubscribeBaseUrl: string;
+  unsubscribeSecret: string;
+};
+
+function resolveUnsubscribeSecret(): string {
+  return config.outreach.unsubscribeSecret.trim() || config.jwt.secret;
+}
+
+/** Fail closed: no cold send without sender identification and a working public unsubscribe endpoint. */
+export function resolveOutboundComplianceContext(): OutboundComplianceContext {
+  const company = config.payments.manual;
+  const identity = resolveSenderIdentity({
+    legalName: company.companyLegalName,
+    address: company.companyAddress,
+    taxId: company.companyTaxId,
+    registrationNumber: company.companyRegistrationNumber,
+    contactEmail: config.outreach.fromEmail,
+  });
+  const missing = identity.ok ? [] : [...identity.missing];
+  const unsubscribeBaseUrl = config.outreach.unsubscribeBaseUrl.trim();
+  const isProd = config.app.env === 'production';
+  if (!unsubscribeBaseUrl || (isProd && !unsubscribeBaseUrl.startsWith('https://'))) {
+    missing.push('OUTREACH_UNSUBSCRIBE_BASE_URL (public https URL of /api/v1/outreach/unsubscribe)');
+  }
+  const secret = resolveUnsubscribeSecret();
+  if (isProd && (!secret || secret === 'change-me-in-production')) {
+    missing.push('OUTREACH_UNSUBSCRIBE_SECRET');
+  }
+  if (!identity.ok || missing.length) {
+    throw new ValidationError(`Outbound send blocked — compliance config missing: ${missing.join(', ')}`, {
+      missing,
+    });
+  }
+  return { identity, unsubscribeBaseUrl, unsubscribeSecret: secret };
+}
+
+function describeComplianceReadiness(): OutboundQueueStats['compliance'] {
+  let missing: string[] = [];
+  try {
+    resolveOutboundComplianceContext();
+  } catch (err) {
+    const details = (err as { details?: { missing?: string[] } }).details;
+    missing = details?.missing ?? [err instanceof Error ? err.message : String(err)];
+  }
+  const verifierConfigured = getLeadDatabaseService().getStatus().verifyEmailsAvailable;
+  if (config.outreach.requireVerifiedEmail && !verifierConfigured) {
+    missing.push('NEVERBOUNCE_API_KEY or ZEROBOUNCE_API_KEY (+ lead database verify phase)');
+  }
+  return {
+    ready: missing.length === 0,
+    missing,
+    perDomainDailyCap: config.outreach.perDomainDailyCap,
+    requireVerifiedEmail: config.outreach.requireVerifiedEmail,
+    verifierConfigured,
+    dachAllowLegitimateInterest: config.outreach.dachAllowLegitimateInterest,
+  };
+}
+
+function messageLawfulBasis(msg: OutboundMessageRow): string | null {
+  const fromMeta = msg.metadata?.lawful_basis;
+  return msg.lawful_basis ?? (typeof fromMeta === 'string' ? fromMeta : null);
+}
+
+function messageSourceUrl(msg: OutboundMessageRow): string | null {
+  const fromMeta = msg.metadata?.source_url;
+  return msg.source_url ?? (typeof fromMeta === 'string' ? fromMeta : null);
+}
+
+function messageLocale(msg: OutboundMessageRow): string | null {
+  const v = msg.metadata?.locale;
+  return typeof v === 'string' ? v : null;
+}
+
 export class OutboundQueueService {
   private readonly repo = new OutboundQueueRepository();
   private readonly notifications = new NotificationsService();
+  private readonly suppressions = new OutreachSuppressionRepository();
 
   async getStats(): Promise<OutboundQueueStats> {
     const sentTodayResult = await this.repo.countSentToday();
@@ -76,6 +191,7 @@ export class OutboundQueueService {
       sentToday,
       remainingToday: Math.max(0, dailyCap - sentToday),
       byStatus,
+      compliance: describeComplianceReadiness(),
     };
   }
 
@@ -90,6 +206,10 @@ export class OutboundQueueService {
     leadCompany?: string | null;
     source?: string;
     scrapeContext?: Record<string, unknown>;
+    /** Where the address was found (public page / provider) — logged per lead. */
+    sourceUrl?: string | null;
+    lawfulBasis?: string | null;
+    locale?: string | null;
   }): Promise<OutboundMessageRow> {
     const pack = resolveVerticalDeliveryPack({
       slug: input.verticalSlug,
@@ -138,7 +258,10 @@ export class OutboundQueueService {
       bodyText: parsed.bodyText,
       status: initialStatus,
       source: input.source ?? 'vertical_delivery',
+      lawfulBasis: normalizeLawfulBasis(input.lawfulBasis) ?? normalizeLawfulBasis(config.outreach.defaultLawfulBasis),
+      sourceUrl: input.sourceUrl?.trim() || null,
       metadata: {
+        ...(input.locale ? { locale: input.locale } : {}),
         warmup_blocked: !config.outreach.domainWarmupComplete,
         subtype: pack.subtype,
         vertical_package_eur: pack.verticalPackageQuoteEur,
@@ -155,13 +278,37 @@ export class OutboundQueueService {
     verticalName: string;
     leads: LeadRecord[];
     source?: string;
-  }): Promise<{ created: number; ids: string[] }> {
+    locale?: string | null;
+  }): Promise<{ created: number; ids: string[]; skipped: Array<{ email: string | null; reason: string }> }> {
     const ids: string[] = [];
+    const skipped: Array<{ email: string | null; reason: string }> = [];
     const companyOnly = config.hunt.companyEmailsOnly !== false;
-    const leads = input.leads.filter((lead) =>
-      companyOnly ? isCompanyEmail(lead.email) : Boolean(lead.email?.trim()),
-    );
-    for (const lead of leads.slice(0, 5)) {
+    const roleParts = parseRoleLocalParts(config.outreach.allowedRoleLocalParts);
+    const eligible: LeadRecord[] = [];
+    for (const lead of input.leads) {
+      if (!(companyOnly ? isCompanyEmail(lead.email) : Boolean(lead.email?.trim()))) {
+        skipped.push({ email: lead.email, reason: 'not_company_email' });
+        continue;
+      }
+      const role = classifyRecipientAddress(lead.email, roleParts);
+      if (!role.ok) {
+        skipped.push({ email: lead.email, reason: role.reason });
+        continue;
+      }
+      const { rows: suppressed } = await this.suppressions.findMatch(lead.email!);
+      if (suppressed[0]) {
+        skipped.push({ email: lead.email, reason: 'suppressed' });
+        continue;
+      }
+      eligible.push(lead);
+    }
+    for (const lead of eligible.slice(0, 5)) {
+      const raw = (lead.raw ?? {}) as Record<string, unknown>;
+      const sourceUrl =
+        (typeof raw.source_url === 'string' && raw.source_url) ||
+        lead.linkedinUrl ||
+        (lead.companyDomain ? `https://${lead.companyDomain}` : null) ||
+        `lead-database:${lead.provider}`;
       const row = await this.createDraftFromVertical({
         userId: input.userId,
         verticalSlug: input.verticalSlug,
@@ -171,6 +318,9 @@ export class OutboundQueueService {
         leadEmail: lead.email,
         leadName: [lead.firstName, lead.lastName].filter(Boolean).join(' ') || null,
         leadCompany: lead.company,
+        sourceUrl,
+        lawfulBasis: typeof raw.lawful_basis === 'string' ? raw.lawful_basis : null,
+        locale: input.locale ?? null,
         scrapeContext: {
           provider: lead.provider,
           title: lead.title,
@@ -180,10 +330,10 @@ export class OutboundQueueService {
       });
       ids.push(row.id);
     }
-    return { created: ids.length, ids };
+    return { created: ids.length, ids, skipped };
   }
 
-  async processSendQueue(): Promise<{ processed: number; sent: number; blocked: number; failed: number }> {
+  async processSendQueue(): Promise<OutboundSendResult> {
     if (!config.outreach.sendEnabled) {
       throw new AuthorizationError(
         'Outbound send is disabled (OUTREACH_SEND_ENABLED=false). Enable only after P3-A04 go-live.',
@@ -198,15 +348,18 @@ export class OutboundQueueService {
       config.outreach.emailProvider === 'instantly' &&
       getInstantlyClient().isConfigured() &&
       !devFallback;
+    const empty: OutboundSendResult = { processed: 0, sent: 0, blocked: 0, deferred: 0, failed: 0 };
 
     if (!config.outreach.domainWarmupComplete && !devFallback && !instantlyMode) {
-      return { processed: 0, sent: 0, blocked: 0, failed: 0 };
+      return empty;
     }
+
+    const compliance = devFallback ? null : resolveOutboundComplianceContext();
 
     const stats = await this.getStats();
     const slots = stats.remainingToday;
     if (slots <= 0) {
-      return { processed: 0, sent: 0, blocked: 0, failed: 0 };
+      return empty;
     }
 
     const { rows: queued } = devFallback
@@ -214,6 +367,8 @@ export class OutboundQueueService {
       : await this.repo.listQueued(slots);
     let sent = 0;
     let failed = 0;
+    let blocked = 0;
+    let deferred = 0;
 
     for (const msg of queued) {
       const to = devFallback
@@ -226,15 +381,47 @@ export class OutboundQueueService {
         failed += 1;
         continue;
       }
-      // Skip free-mail / gov / test — commercial outbound only.
-      if (!devFallback && !isCompanyEmail(to)) {
-        await this.repo.updateStatus(msg.id, 'dead_letter', {
-          metadata: { error: 'blocked_recipient_policy', to },
+
+      const subject = msg.subject;
+      let html = msg.body_html;
+      let text = msg.body_text ?? '';
+      let headers: Record<string, string> = {};
+      let verification: EmailVerifyResult | null = null;
+
+      if (compliance) {
+        const gate = await this.evaluateRecipientGate(msg, to);
+        if (gate.action === 'block') {
+          await this.repo.updateStatus(msg.id, 'blocked', {
+            metadata: { blocked_reason: gate.reason, blocked_at: new Date().toISOString(), to },
+          });
+          blocked += 1;
+          continue;
+        }
+        if (gate.action === 'defer') {
+          await this.repo.updateStatus(msg.id, 'queued', {
+            metadata: { deferred_reason: gate.reason, deferred_at: new Date().toISOString() },
+          });
+          deferred += 1;
+          continue;
+        }
+        verification = gate.verification;
+        const unsubscribeUrl = buildUnsubscribeUrl(
+          compliance.unsubscribeBaseUrl,
+          buildUnsubscribeToken(to, compliance.unsubscribeSecret),
+        );
+        const footer = renderComplianceFooter({
+          identity: compliance.identity,
+          unsubscribeUrl,
+          sourceUrl: messageSourceUrl(msg),
+          locale: messageLocale(msg) ?? (isDachRecipient(to) ? 'de' : null),
         });
-        failed += 1;
-        continue;
+        html = `${html}${footer.html}`;
+        text = `${text}${footer.text}`;
+        headers = buildListUnsubscribeHeaders(unsubscribeUrl, config.outreach.unsubscribeMailto);
       }
+
       try {
+        let provider: string;
         if (instantlyMode) {
           const name = splitLeadName(msg.lead_name);
           await getInstantlyClient().addLeadsToCampaign([
@@ -243,21 +430,47 @@ export class OutboundQueueService {
               firstName: name.firstName ?? null,
               lastName: name.lastName ?? null,
               companyName: msg.lead_company,
-              personalization: msg.body_text?.slice(0, 2000) ?? null,
+              personalization: text.slice(0, 2000) || null,
               customVariables: {
-                subject: msg.subject,
-                body_html: msg.body_html,
+                subject,
+                body_html: html,
                 outbound_id: msg.id,
                 vertical_slug: msg.vertical_slug ?? '',
               },
             },
           ]);
+          provider = 'instantly';
+        } else if (compliance) {
+          const result = await this.notifications.sendOutboundEmail({
+            to,
+            subject,
+            html,
+            text,
+            from: compliance.identity.contactEmail,
+            fromName: config.outreach.fromName.trim() || compliance.identity.legalName,
+            headers,
+          });
+          provider = result.provider;
         } else {
-          await this.notifications.sendEmail(to, msg.subject, msg.body_html, msg.body_text ?? undefined);
+          await this.notifications.sendEmail(to, subject, html, text || undefined);
+          provider = 'dev_fallback';
         }
         await this.repo.updateStatus(msg.id, 'sent', {
           sentAt: new Date(),
-          metadata: instantlyMode ? { provider: 'instantly' } : { provider: 'resend' },
+          metadata: {
+            provider,
+            ...(compliance
+              ? {
+                  compliance: {
+                    footer: true,
+                    list_unsubscribe: Boolean(headers['List-Unsubscribe']),
+                    lawful_basis: messageLawfulBasis(msg),
+                    source_url: messageSourceUrl(msg),
+                    verification: verification ? verification.status : null,
+                  },
+                }
+              : {}),
+          },
         });
         sent += 1;
       } catch (err) {
@@ -269,7 +482,61 @@ export class OutboundQueueService {
       }
     }
 
-    return { processed: queued.length, sent, blocked: 0, failed };
+    return { processed: queued.length, sent, blocked, deferred, failed };
+  }
+
+  /** Every cold message passes these gates in order; cheap checks first, paid verification last. */
+  async evaluateRecipientGate(msg: OutboundMessageRow, to: string): Promise<RecipientGateResult> {
+    if (!isCompanyEmail(to)) return { action: 'block', reason: 'blocked_recipient_policy' };
+    const role = classifyRecipientAddress(to, parseRoleLocalParts(config.outreach.allowedRoleLocalParts));
+    if (!role.ok) return { action: 'block', reason: role.reason };
+    const { rows: suppressed } = await this.suppressions.findMatch(to);
+    if (suppressed[0]) return { action: 'block', reason: `suppressed:${suppressed[0].reason}` };
+    const basis = evaluateLawfulBasis({
+      lawfulBasis: messageLawfulBasis(msg),
+      sourceUrl: messageSourceUrl(msg),
+      dach: isDachRecipient(to, messageLocale(msg)),
+      dachAllowLegitimateInterest: config.outreach.dachAllowLegitimateInterest,
+    });
+    if (!basis.ok) return { action: 'block', reason: basis.reason };
+    const { rows: domainRows } = await this.repo.countSentTodayToDomain(role.domain);
+    if (parseInt(domainRows[0]?.count ?? '0', 10) >= Math.max(0, config.outreach.perDomainDailyCap)) {
+      return { action: 'defer', reason: 'per_domain_daily_cap' };
+    }
+    if (!config.outreach.requireVerifiedEmail) return { action: 'send', verification: null };
+    const verification = await getLeadDatabaseService().verifyEmail(to);
+    if (!verification) return { action: 'defer', reason: 'verification_unavailable' };
+    const accepted =
+      verification.status === 'valid' ||
+      (verification.status === 'catch_all' && config.outreach.allowCatchAll);
+    if (!accepted) return { action: 'block', reason: `verification_${verification.status}` };
+    return { action: 'send', verification };
+  }
+
+  /** One-click / link unsubscribe — idempotent; unknown or forged tokens are rejected. */
+  async unsubscribeByToken(token: string | null | undefined, source = 'unsubscribe_link'): Promise<{ email: string }> {
+    const email = verifyUnsubscribeToken(token, resolveUnsubscribeSecret());
+    if (!email) throw new ValidationError('Invalid unsubscribe link');
+    await this.suppressions.addEmail(email, 'unsubscribe', source);
+    return { email };
+  }
+
+  async addSuppression(input: { email?: string; domain?: string; reason?: SuppressionReason; note?: string }) {
+    const reason = input.reason ?? 'manual';
+    if (input.email?.trim()) {
+      const { rows } = await this.suppressions.addEmail(input.email, reason, 'admin', input.note);
+      return { created: rows.length > 0, email: input.email.trim().toLowerCase() };
+    }
+    if (input.domain?.trim()) {
+      const { rows } = await this.suppressions.addDomain(input.domain, reason, 'admin', input.note);
+      return { created: rows.length > 0, domain: input.domain.trim().toLowerCase() };
+    }
+    throw new ValidationError('email or domain is required');
+  }
+
+  async listSuppressions(limit = 200) {
+    const { rows } = await this.suppressions.list(limit);
+    return rows;
   }
 
   async queueDraftsForWarmupComplete(): Promise<{ queued: number }> {

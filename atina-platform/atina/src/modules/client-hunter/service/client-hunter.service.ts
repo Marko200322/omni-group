@@ -201,6 +201,7 @@ export class ClientHunterService {
                 verticalName,
                 leads: enrichedLeads,
                 source: 'client_hunter_lead_db',
+                locale: dto.locale ?? null,
               })
             : { created: 0, ids: [] as string[] };
         if (!enrichedLeads.length) {

@@ -35,3 +35,9 @@ export const OutreachStatusDto = z.object({
 export type CreateOutreachDtoType = z.infer<typeof CreateOutreachDto>;
 export type RunOutreachDtoType = z.infer<typeof RunOutreachDto>;
 export type OutreachStatusDtoType = z.infer<typeof OutreachStatusDto>;
+
+export const OutreachUnsubscribeQueryDto = z
+  .object({
+    token: z.string().trim().min(10).max(600),
+  })
+  .strict();

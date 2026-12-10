@@ -5,6 +5,8 @@ import 'express-async-errors';
 import { OutreachModule } from '../../../../modules/outreach/outreach.module';
 import { sendError } from '../../../../utils/response';
 import { AppError, AuthenticationError } from '../../../../utils/errors';
+import { config } from '../../../../config';
+import { buildUnsubscribeToken } from '../../../../modules/autonomy-loop/lib/outbound-compliance';
 
 // eslint-disable-next-line no-var
 var outreachRepo: {
@@ -28,6 +30,11 @@ jest.mock('../../../../modules/outreach/repository/outreach.repository', () => {
   };
 });
 
+const mockAddSuppressionEmail = jest.fn().mockResolvedValue({ rows: [{ id: 's1' }] });
+jest.mock('../../../../modules/autonomy-loop/repository/outreach-suppression.repository', () => ({
+  OutreachSuppressionRepository: jest.fn().mockImplementation(() => ({ addEmail: mockAddSuppressionEmail })),
+}));
+
 jest.mock('../../../../integrations', () => ({
   getCommsClient: () => ({ isConfigured: () => false, request: jest.fn() }),
 }));
@@ -35,6 +42,7 @@ jest.mock('../../../../integrations', () => ({
 let authEnabled = true;
 jest.mock('../../../../api/middleware/rate-limit.middleware', () => ({
   authSessionLimiter: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+  outreachUnsubscribeLimiter: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
 }));
 
 jest.mock('../../../../api/middleware/auth.middleware', () => ({
@@ -106,6 +114,35 @@ describe('OutreachModule HTTP routes — modules/outreach', () => {
     outreachRepo.getOwned.mockResolvedValue({ rows: [{ id: 'sid' }], rowCount: 1 });
     outreachRepo.createRun.mockResolvedValue({ rows: [{ id: 'run-http' }] });
     outreachRepo.updateAfterRun.mockResolvedValue({ rows: [], rowCount: 1 });
+  });
+
+  it('GET /unsubscribe (footer link) suppresses the address without authentication', async () => {
+    authEnabled = false;
+    const token = buildUnsubscribeToken('info@firma.de', config.outreach.unsubscribeSecret || config.jwt.secret);
+    const res = await request(server).get('/outreach/unsubscribe').query({ token });
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Abgemeldet');
+    expect(mockAddSuppressionEmail).toHaveBeenCalledWith('info@firma.de', 'unsubscribe', 'unsubscribe_link');
+  });
+
+  it('POST /unsubscribe handles RFC 8058 one-click form posts', async () => {
+    authEnabled = false;
+    const token = buildUnsubscribeToken('kontakt@firma.de', config.outreach.unsubscribeSecret || config.jwt.secret);
+    const res = await request(server)
+      .post(`/outreach/unsubscribe?token=${encodeURIComponent(token)}`)
+      .type('form')
+      .send('List-Unsubscribe=One-Click');
+    expect(res.status).toBe(200);
+    expect(mockAddSuppressionEmail).toHaveBeenCalledWith('kontakt@firma.de', 'unsubscribe', 'one_click');
+  });
+
+  it('GET /unsubscribe rejects forged tokens', async () => {
+    authEnabled = false;
+    const token = buildUnsubscribeToken('info@firma.de', 'not-the-secret');
+    const res = await request(server).get('/outreach/unsubscribe').query({ token });
+    expect(res.status).toBe(400);
+    expect(res.text).toContain('ungültig');
+    expect(mockAddSuppressionEmail).not.toHaveBeenCalled();
   });
 
   it('GET lists workspaces', async () => {
