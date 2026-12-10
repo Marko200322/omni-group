@@ -124,6 +124,7 @@ prices do not change silently when another flag changes.
 | --- | --- | --- |
 | `AUTONOMY_ENABLED` / `AUTONOMY_AUTO_START_SCHEDULER` / `AUTONOMY_EVOLUTION_CODE_EDIT` | Autonomy loop; keep `false`. | optional (off) |
 | `ENABLE_SCRAPER` | Scraper feature (default true; affects inferred phase). | optional |
+| `SCRAPER_ALLOW_PRIVATE_HOSTS` | `true` lets the scraper / URL preview fetch loopback, private and link-local addresses. Local development only — **never set in production** (SSRF into Postgres/Redis/Astra/metadata). | leave unset |
 | `OUTREACH_SEND_ENABLED` / `OUTREACH_EMAIL_PROVIDER` / `OUTREACH_DAILY_CAP` / `OUTREACH_WARMUP_MODE` / `OUTREACH_DOMAIN_WARMUP_COMPLETE` / `INSTANTLY_*` | Cold outreach sending; only after domain warm-up and with a separate sending domain. | optional |
 | `LEAD_DATABASE_ENABLED` / `LEAD_DATABASE_ROLLOUT_PHASE` / `APOLLO_API_KEY` / `HUNTER_API_KEY` / `SNOV_*` / `LEAD_MACHINE_*` | Lead enrichment / continuous lead machine (costs money per lookup). | optional (off) |
 | `MARKETING_ENGINE_ENABLED` / `MARKETING_ADS_LIVE_SYNC` / `GOOGLE_ADS_*` / `META_ADS_*` / `LINKEDIN_*` | Marketing engine and ads sync. | optional (off) |
