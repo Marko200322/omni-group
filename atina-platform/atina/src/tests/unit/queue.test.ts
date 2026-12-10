@@ -108,6 +108,22 @@ describe('queue (Bull mocked)', () => {
     expect((q as unknown as { add: jest.Mock }).add).toHaveBeenCalledWith(payload, { priority: 1 });
   });
 
+  it('addJob fails fast when Redis never acknowledges the add (offline queue)', async () => {
+    const saved = process.env.QUEUE_ADD_TIMEOUT_MS;
+    process.env.QUEUE_ADD_TIMEOUT_MS = '50';
+    try {
+      const { getQueue, addJob } = loadQueueModuleFresh();
+      const q = getQueue('tasks') as unknown as { add: jest.Mock };
+      q.add.mockReturnValueOnce(new Promise(() => {}));
+      const started = Date.now();
+      await expect(addJob('tasks', { taskId: 't1' })).rejects.toThrow('Queue tasks did not accept the job within 50ms');
+      expect(Date.now() - started).toBeLessThan(2000);
+    } finally {
+      if (saved === undefined) delete process.env.QUEUE_ADD_TIMEOUT_MS;
+      else process.env.QUEUE_ADD_TIMEOUT_MS = saved;
+    }
+  });
+
   it('closeAllQueues closes each created queue and logs', async () => {
     const { getQueue, closeAllQueues } = loadQueueModuleFresh();
     getQueue('tasks');
