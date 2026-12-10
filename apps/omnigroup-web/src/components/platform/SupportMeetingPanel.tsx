@@ -1,7 +1,7 @@
 'use client';
 import { csrfFetch } from '@/lib/csrf-fetch';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Video, Calendar } from 'lucide-react';
 import { ConversationalAvatarPanel } from '@/components/platform/ConversationalAvatarPanel';
@@ -138,6 +138,7 @@ type Props = {
 };
 
 export function SupportMeetingPanel({ disabled }: Props) {
+  const fieldId = useId();
   const [methods, setMethods] = useState<MeetingMethod[]>([]);
   const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   const [topic, setTopic] = useState('');
@@ -240,8 +241,9 @@ export function SupportMeetingPanel({ disabled }: Props) {
         <p className="mt-1 text-sm text-slate-500">Zoom, Google Meet, or manual scheduling — alongside the AI avatar.</p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div className="space-y-3">
-            <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">Call topic</label>
+            <label htmlFor={`${fieldId}-topic`} className="block text-xs font-medium uppercase tracking-wide text-slate-500">Call topic</label>
             <input
+              id={`${fieldId}-topic`}
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
@@ -249,8 +251,9 @@ export function SupportMeetingPanel({ disabled }: Props) {
               disabled={disabled || loading}
               className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500"
             />
-            <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">Description (optional)</label>
+            <label htmlFor={`${fieldId}-description`} className="block text-xs font-medium uppercase tracking-wide text-slate-500">Description (optional)</label>
             <textarea
+              id={`${fieldId}-description`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -260,8 +263,9 @@ export function SupportMeetingPanel({ disabled }: Props) {
             />
             {methods.length > 0 && (
               <>
-                <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">Host</label>
+                <label htmlFor={`${fieldId}-host`} className="block text-xs font-medium uppercase tracking-wide text-slate-500">Host</label>
                 <select
+                  id={`${fieldId}-host`}
                   value={hostType}
                   onChange={(e) => setHostType(e.target.value as 'human' | 'ai_avatar')}
                   disabled={disabled || loading}
@@ -270,8 +274,9 @@ export function SupportMeetingPanel({ disabled }: Props) {
                   <option value="human" className="bg-slate-900">Human support agent</option>
                   <option value="ai_avatar" className="bg-slate-900">AI avatar (Mila) — Zoom / Meet</option>
                 </select>
-                <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">Platform</label>
+                <label htmlFor={`${fieldId}-platform`} className="block text-xs font-medium uppercase tracking-wide text-slate-500">Platform</label>
                 <select
+                  id={`${fieldId}-platform`}
                   value={provider}
                   onChange={(e) => setProvider(e.target.value)}
                   disabled={disabled || loading}
