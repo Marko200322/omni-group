@@ -1,4 +1,4 @@
-import { query } from '../../../database/connection';
+import { query, transaction } from '../../../database/connection';
 
 export type PlanRow = {
   id: string;
@@ -122,38 +122,55 @@ export class BillingRepository {
     );
   }
 
-  insertInvoice(params: {
-    invoiceNumber: string;
-    userId: string;
-    subscriptionId: string | null;
-    paymentId: string | null;
-    amount: number;
-    taxAmount: number;
-    total: number;
-    currency: string;
-    lineItemsJson: string;
-    billingDetailsJson: string;
-    stripeInvoiceId: string | null;
-  }) {
-    return query(
-      `INSERT INTO invoices
-         (invoice_number, user_id, subscription_id, payment_id, amount,
-          tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11)
-       RETURNING *`,
-      [
-        params.invoiceNumber,
-        params.userId,
-        params.subscriptionId,
-        params.paymentId,
-        params.amount,
-        params.taxAmount,
-        params.total,
-        params.currency,
-        params.lineItemsJson,
-        params.billingDetailsJson,
-        params.stripeInvoiceId,
-      ]
-    );
+  /**
+   * Allocates the next `${prefix}-NNNN` and inserts it under a per-prefix advisory lock so concurrent
+   * confirms cannot collide on invoices_invoice_number_key. MAX (not COUNT) stays correct if a row
+   * in the month is ever removed.
+   */
+  insertInvoiceWithNextNumber(
+    prefix: string,
+    params: {
+      userId: string;
+      subscriptionId: string | null;
+      paymentId: string | null;
+      amount: number;
+      taxAmount: number;
+      total: number;
+      currency: string;
+      lineItemsJson: string;
+      billingDetailsJson: string;
+      stripeInvoiceId: string | null;
+    }
+  ) {
+    return transaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`invoice_number:${prefix}`]);
+      const { rows: seqRows } = await client.query<{ seq: number }>(
+        `SELECT COALESCE(MAX(substring(invoice_number FROM '-([0-9]+)$')::int), 0) + 1 AS seq
+         FROM invoices WHERE invoice_number LIKE $1`,
+        [`${prefix}-%`]
+      );
+      const invoiceNumber = `${prefix}-${String(seqRows[0]?.seq ?? 1).padStart(4, '0')}`;
+      return client.query(
+        `INSERT INTO invoices
+           (invoice_number, user_id, subscription_id, payment_id, amount,
+            tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11)
+         RETURNING *`,
+        [
+          invoiceNumber,
+          params.userId,
+          params.subscriptionId,
+          params.paymentId,
+          params.amount,
+          params.taxAmount,
+          params.total,
+          params.currency,
+          params.lineItemsJson,
+          params.billingDetailsJson,
+          params.stripeInvoiceId,
+        ]
+      );
+    });
   }
+
 }

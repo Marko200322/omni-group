@@ -378,6 +378,16 @@ export class PaymentsRepository {
     );
   }
 
+  /** Undo a confirm claim whose follow-up (invoice) failed, so the payment can be confirmed again. */
+  revertPaymentCompletion(paymentId: string, previousStatus: string) {
+    return query(
+      `UPDATE payments SET status = $2, updated_at = NOW()
+       WHERE id = $1 AND status = 'completed'
+         AND NOT EXISTS (SELECT 1 FROM invoices WHERE payment_id = $1)`,
+      [paymentId, previousStatus]
+    );
+  }
+
   insertActiveSubscriptionReturningId(
     client: PoolClient,
     params: {

@@ -1219,26 +1219,39 @@ export class PaymentsService {
         quantity: 1,
       }];
 
-      const createdInvoice = await billingService.createInvoice({
-        userId: rows[0].user_id,
-        paymentId,
-        amount: paymentAmount,
-        currency: rows[0].currency,
-        lineItems,
-        billingDetails: {
-          receiptType: 'deliverable_purchase',
-          ...invoiceIssuerBillingDetails(),
-          deliverableId,
-          industryCategory: metadata.industryCategory ?? null,
-          billing: deliverable.billing,
-          planName: deliverable.name,
-          planSlug: deliverable.id,
-          billingCycle: deliverable.billing,
-          clientName: resolveFulfillmentClientName(client),
-          clientEmail: client?.email ?? null,
-          ...invoiceBuyerBillingDetails(buyer),
-        },
-      });
+      let createdInvoice: unknown;
+      try {
+        createdInvoice = await billingService.createInvoice({
+          userId: rows[0].user_id,
+          paymentId,
+          amount: paymentAmount,
+          currency: rows[0].currency,
+          lineItems,
+          billingDetails: {
+            receiptType: 'deliverable_purchase',
+            ...invoiceIssuerBillingDetails(),
+            deliverableId,
+            industryCategory: metadata.industryCategory ?? null,
+            billing: deliverable.billing,
+            planName: deliverable.name,
+            planSlug: deliverable.id,
+            billingCycle: deliverable.billing,
+            clientName: resolveFulfillmentClientName(client),
+            clientEmail: client?.email ?? null,
+            ...invoiceBuyerBillingDetails(buyer),
+          },
+        });
+      } catch (err) {
+        await this.db
+          .revertPaymentCompletion(paymentId, rows[0].status)
+          .catch((revertErr: unknown) =>
+            logger.error('Failed to revert payment after invoice error', {
+              paymentId,
+              error: revertErr instanceof Error ? revertErr.message : String(revertErr),
+            })
+          );
+        throw err;
+      }
 
       if (client?.email) {
         const inv = createdInvoice as { invoice_number?: string };

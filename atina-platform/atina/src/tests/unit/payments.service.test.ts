@@ -1530,6 +1530,36 @@ describe('PaymentsService', () => {
       expect(paymentNotifyApi.sendInvoiceConfirmationToClient).not.toHaveBeenCalled();
     });
 
+    it('confirmPendingPayment reverts the deliverable claim when invoice creation fails so it can be re-confirmed', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [{
+            user_id: 'u1', amount: 549, currency: 'EUR', status: 'processing',
+            metadata: { purchaseType: 'deliverable', deliverableId: 'setup-quick' },
+          }],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'buyer@test.com', name: 'Buyer' }], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
+      mockTransaction.mockImplementation(async (fn) =>
+        fn({ query: jest.fn().mockResolvedValue({ rows: [], rowCount: 1 }) } as never)
+      );
+      billingApi.createInvoice.mockRejectedValueOnce(
+        new Error('duplicate key value violates unique constraint "invoices_invoice_number_key"')
+      );
+
+      await expect(service.confirmPendingPayment('pay-inv-fail', 'admin-1', 'manual')).rejects.toThrow(
+        'invoices_invoice_number_key',
+      );
+
+      expect(mockQuery).toHaveBeenLastCalledWith(
+        expect.stringContaining("SET status = $2"),
+        ['pay-inv-fail', 'processing'],
+      );
+      expect(String(mockQuery.mock.calls.at(-1)?.[0])).toContain('NOT EXISTS (SELECT 1 FROM invoices');
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).not.toHaveBeenCalled();
+    });
+
     it('confirmPendingPayment snapshots the issuer tax identity onto the invoice for the printable copy', async () => {
       const manual = config.payments.manual;
       const saved = { ...manual };

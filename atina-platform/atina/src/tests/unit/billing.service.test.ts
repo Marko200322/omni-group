@@ -191,15 +191,45 @@ describe('BillingService', () => {
   });
 
   describe('createInvoice', () => {
+    const mockTransaction = db.transaction as jest.MockedFunction<typeof db.transaction>;
+
+    function fakeTxClient(nextSeq: number) {
+      const clientQuery = jest.fn(async (sql: string, params?: unknown[]) => {
+        if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+        if (sql.includes('MAX(')) return { rows: [{ seq: nextSeq }], rowCount: 1 };
+        return { rows: [{ id: 'inv1', invoice_number: params?.[0] }], rowCount: 1 };
+      });
+      mockTransaction.mockImplementation(async (cb: any) => cb({ query: clientQuery }));
+      return clientQuery;
+    }
+
     it('inserts and returns row', async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [{ count: '0' }], rowCount: 1 } as any);
-      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'inv1' }], rowCount: 1 } as any);
+      fakeTxClient(1);
       const row = await service.createInvoice({
         userId: 'u1',
         amount: 100,
         lineItems: [{ description: 'a', amount: 50, quantity: 2 }],
       });
-      expect(row).toEqual({ id: 'inv1' });
+      expect(row).toMatchObject({ id: 'inv1' });
+    });
+
+    it('allocates the number under an advisory lock from MAX, not COUNT, inside one transaction', async () => {
+      const clientQuery = fakeTxClient(42);
+      const row = await service.createInvoice({
+        userId: 'u1',
+        amount: 100,
+        lineItems: [{ description: 'a', amount: 100, quantity: 1 }],
+      });
+      const year = new Date().getFullYear();
+      const month = String(new Date().getMonth() + 1).padStart(2, '0');
+      expect(row.invoice_number).toBe(`INV-${year}${month}-0042`);
+      const sqls = clientQuery.mock.calls.map((c) => String(c[0]));
+      expect(sqls[0]).toContain('pg_advisory_xact_lock');
+      expect(clientQuery.mock.calls[0][1]).toEqual([`invoice_number:INV-${year}${month}`]);
+      expect(sqls[1]).toContain('MAX(');
+      expect(sqls[1]).not.toContain('COUNT(');
+      expect(sqls[2]).toContain('INSERT INTO invoices');
+      expect(mockQuery).not.toHaveBeenCalled();
     });
 
     it('rejects negative amount', async () => {
