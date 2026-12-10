@@ -182,10 +182,11 @@ export class DeliverableFulfillmentRepository {
     );
   }
 
+  /** Base package plus its industry SKUs (`lead-gen-retainer__healthcare`). */
   async listCompletedRetainers(deliverableId: string): Promise<FulfillmentJobRow[]> {
     const { rows } = await query<FulfillmentJobRow>(
       `SELECT * FROM deliverable_fulfillment_jobs
-       WHERE deliverable_id = $1
+       WHERE (deliverable_id = $1 OR starts_with(deliverable_id, $1 || '__'))
          AND status = 'completed'
          AND review_status = 'approved'
        ORDER BY created_at DESC`,
