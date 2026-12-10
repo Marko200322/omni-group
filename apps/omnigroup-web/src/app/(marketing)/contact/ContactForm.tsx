@@ -111,6 +111,7 @@ export function ContactForm({
 
   return (
     <motion.form
+      method="post"
       initial={{ opacity: 0, x: 24 }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true }}

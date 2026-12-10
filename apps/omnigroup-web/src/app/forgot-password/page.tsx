@@ -38,6 +38,7 @@ export default function ForgotPasswordPage() {
         </Link>
         <OmniGroupLogo href="/" size="sm" />
         <motion.form
+          method="post"
           variants={fadeUp}
           className="glass-strong mt-10 space-y-4 p-6"
           onSubmit={async (e) => {

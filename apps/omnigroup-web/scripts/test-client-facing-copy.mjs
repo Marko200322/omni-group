@@ -82,6 +82,19 @@ test('checkout problem lists do not say "undefined"', () => {
   assert.match(apiProblems, /Card payments on your own merchant account are not included/);
 });
 
+test('password forms post, so a submit before hydration cannot put the password in the URL', () => {
+  for (const rel of [
+    'src/app/register/page.tsx',
+    'src/app/login/page.tsx',
+    'src/app/forgot-password/page.tsx',
+    'src/app/reset-password/page.tsx',
+    'src/app/(marketing)/contact/ContactForm.tsx',
+  ]) {
+    const src = read(rel);
+    assert.match(src, /method="post"/, `${rel} must set method="post"`);
+  }
+});
+
 test('German market nav is German and the English nav stays English', () => {
   const de = nav.marketingNavForPath('/de/impressum');
   assert.equal(de.logoHref, '/de');
