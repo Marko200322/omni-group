@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { notifyContactSlack } from '@/lib/contact-slack-notify';
 import { notifyContactTelegram } from '@/lib/contact-telegram-notify';
 import { pushContactToCrm } from '@/lib/contact-crm-ingress';
+import { contactDeliveredByAnyChannel } from '@/lib/contact-delivery';
 import {
   CONTACT_MESSAGE_MAX_LEN,
   CONTACT_MESSAGE_MIN_LEN,
@@ -115,7 +116,7 @@ export async function POST(req: Request) {
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const isProd = process.env.NODE_ENV === 'production';
-  const hasAlternateDelivery = crm.ok || slack.ok || telegram.ok;
+  const hasAlternateDelivery = contactDeliveredByAnyChannel([crm, slack, telegram]);
 
   if (!apiKey) {
     if (isProd && !hasAlternateDelivery) {
