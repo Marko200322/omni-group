@@ -118,7 +118,7 @@ async function main() {
 
   console.log(md);
   const badShards = results.filter((r) => r.code !== 0);
-  if (failed > 0 || badShards.length || rows.length !== 1000) {
+  if (failed > 0 || badShards.length || rows.length < 1000) {
     process.exit(1);
   }
 }

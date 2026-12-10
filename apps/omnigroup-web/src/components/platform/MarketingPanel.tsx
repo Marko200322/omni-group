@@ -91,10 +91,19 @@ export function MarketingPanel({ disabled = false }: { disabled?: boolean }) {
     if (!path) return;
     try {
       const res = await fetch(path);
-      const json = await res.json().catch(() => ({}));
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        data?: unknown;
+        error?: string;
+        detail?: string;
+      };
+      if (!res.ok || json.ok === false) {
+        setExtra({ error: json.detail ?? json.error ?? `tab_load_failed_${res.status}` });
+        return;
+      }
       setExtra(json.data ?? json);
-    } catch {
-      setExtra(null);
+    } catch (err) {
+      setExtra({ error: err instanceof Error ? err.message : 'tab_load_failed' });
     }
   }, []);
 
@@ -110,11 +119,20 @@ export function MarketingPanel({ disabled = false }: { disabled?: boolean }) {
     if (disabled) return;
     setRunning(true);
     try {
-      await csrfFetch('/api/atina/marketing/engine/run', {
+      const res = await csrfFetch('/api/atina/marketing/engine/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        detail?: string;
+      };
+      if (!res.ok || json.ok === false) {
+        setExtra({ error: json.detail ?? json.error ?? `engine_run_failed_${res.status}` });
+        return;
+      }
       await loadOverview();
       await loadTab(tab);
     } finally {
@@ -131,7 +149,16 @@ export function MarketingPanel({ disabled = false }: { disabled?: boolean }) {
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       });
-      const json = await res.json().catch(() => ({}));
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        data?: unknown;
+        error?: string;
+        detail?: string;
+      };
+      if (!res.ok || json.ok === false) {
+        setExtra({ error: json.detail ?? json.error ?? `ads_sync_failed_${res.status}` });
+        return;
+      }
       setExtra(json.data ?? json);
       await loadOverview();
     } finally {

@@ -1,0 +1,51 @@
+﻿{
+    "id":  "e596599d-d62c-44ff-816b-8ec08e77bf29",
+    "paymentId":  "87f6793c-05ef-4a14-8aaf-c27a75b74b9f",
+    "deliverableId":  "sales-enablement",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "failed",
+    "reviewStatus":  "pending_review",
+    "reviewNotes":  null,
+    "releasedAt":  null,
+    "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\nproduct_or_service_present: Package must deliver a product or service — PDF/MD alone is rejected\nservice_companion: Document-primary packages require service companion: workspace project + kickoff ticket + commercial-delivery-pack.md (docs accompany service)\norder_bound_content: Order ref ORD-B74B9F-BF29 missing from document body — clone/template across payments rejected",
+    "publicUrl":  null,
+    "projectId":  null,
+    "industryCategory":  null,
+    "documentQuality":  null,
+    "documentSubstanceOk":  null,
+    "checklistScore":  56,
+    "checklistPassed":  false,
+    "checklistFailedIds":  [
+                               "status_completed",
+                               "product_or_service_present",
+                               "service_companion",
+                               "order_bound_content"
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  null,
+                        "problemsEmbeddedInDoc":  null,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  null,
+                        "invoiceNumber":  null,
+                        "invoiceLinked":  null,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+
+                  ],
+    "clientVisible":  false,
+    "createdAt":  "2026-10-24T21:31:56.702Z",
+    "updatedAt":  "2026-10-24T21:32:05.558Z",
+    "completedAt":  null
+}

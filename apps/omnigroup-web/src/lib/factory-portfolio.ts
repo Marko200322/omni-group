@@ -42,7 +42,7 @@ export const PORTFOLIO_PROOF = {
   softCompleted: '23/23 base packages (GTM) + 103 multi-industry examples',
   catalog: '23 capabilities × 50 industries ≈ 1,150 sellable SKUs',
   honesty:
-    'Live sites below are real factory publishes under omnigrouptech.com/sites/… — not stock templates. Soft start uses bank transfer; card LIVE is separate.',
+    'Live sites are real Omni Group Tech factory publishes under /sites/… — not stock templates. Soft start uses bank transfer; card LIVE is separate. Soft-test republishes of the same payment hash are collapsed to one card.',
 };
 
 export type PublishedSiteCard = {
@@ -86,14 +86,64 @@ const INDUSTRY_HINTS: Array<{ match: RegExp; label: string }> = [
 ];
 
 export function industryHintFromSite(slug: string, title: string): string {
+  // Prefer explicit slug prefix (beauty-studio-… / marketing-studio-…) over title regex —
+  // otherwise /market/i can mis-bucket unrelated copy and look like “repeated” cards.
+  const prefix = slug.match(/^([a-z0-9_]+?)-(?:studio|store|site|landing)-/i);
+  if (prefix?.[1]) return prefix[1].replace(/-/g, '_');
+
   const hay = `${slug} ${title}`;
   for (const row of INDUSTRY_HINTS) {
     if (row.match.test(hay)) return row.label;
   }
-  // slug pattern: industry-studio-… or industry-store-…
-  const m = slug.match(/^([a-z0-9-]+?)-(?:studio|store|site)-/i);
-  if (m?.[1]) return m[1].replace(/-/g, '_');
   return 'general';
+}
+
+/**
+ * Soft portfolio bursts republished many near-identical /sites for the same payment hash
+ * (e.g. beauty-studio-2d67b127fd9d-*). Family key collapses those to one delivery proof card.
+ */
+export function siteDeliveryFamily(slug: string): string {
+  const m = slug.match(/^(.+?-[a-f0-9]{8,})(?:-[a-z0-9]+)?$/i);
+  return (m?.[1] || slug).toLowerCase();
+}
+
+export type PortfolioSiteInput = {
+  slug: string;
+  title: string;
+  siteType: string;
+  publicUrl: string;
+  publishedAt?: string | null;
+};
+
+/** Newest unique delivery per family — honest public portfolio, not soft-test republish spam. */
+export function dedupePortfolioSites<T extends PortfolioSiteInput>(sites: T[]): {
+  unique: T[];
+  totalPublished: number;
+  duplicateRepublishes: number;
+  families: number;
+} {
+  const byFamily = new Map<string, T>();
+  for (const site of sites) {
+    const fam = siteDeliveryFamily(site.slug);
+    const prev = byFamily.get(fam);
+    if (!prev) {
+      byFamily.set(fam, site);
+      continue;
+    }
+    const prevTs = Date.parse(prev.publishedAt || '') || 0;
+    const nextTs = Date.parse(site.publishedAt || '') || 0;
+    // Prefer newer publish; if equal timestamps, keep longer slug (usually later suffix)
+    if (nextTs > prevTs || (nextTs === prevTs && site.slug > prev.slug)) {
+      byFamily.set(fam, site);
+    }
+  }
+  const unique = Array.from(byFamily.values()).sort((a, b) => a.slug.localeCompare(b.slug));
+  return {
+    unique,
+    totalPublished: sites.length,
+    duplicateRepublishes: Math.max(0, sites.length - unique.length),
+    families: unique.length,
+  };
 }
 
 export function formatIndustryLabel(slug: string): string {

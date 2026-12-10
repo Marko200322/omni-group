@@ -417,16 +417,20 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
             <p className="text-xs text-slate-500">Industry rollout</p>
             <p className="font-medium text-white">
-              {rollout?.completedCategories ?? 0}/{rollout?.totalCategories ?? 50} ready
+              {rollout
+                ? `${rollout.completedCategories ?? 0}/${rollout.totalCategories ?? '—'} ready`
+                : '— (API offline)'}
               {typeof rollout?.freelanceReadyCount === 'number' && (
                 <span className="ml-2 text-violet-300/90">
-                  · online {rollout.freelanceReadyCount}/{rollout.freelanceCategories ?? 25}
+                  · online {rollout.freelanceReadyCount}/
+                  {rollout.freelanceCategories != null ? rollout.freelanceCategories : '—'}
                 </span>
               )}
             </p>
             <p className="text-xs text-slate-500">
-              {rollout?.freelanceCategories ?? 25} freelance + {rollout?.legacyCategories ?? 25} legacy ·{' '}
-              {rollout?.overallCompletionPct ?? 0}% verticals
+              {rollout
+                ? `${rollout.freelanceCategories ?? '—'} freelance + ${rollout.legacyCategories ?? '—'} legacy · ${rollout.overallCompletionPct ?? 0}% verticals`
+                : 'Load rollout API for live denominators'}
               {rollout?.nextCategoryName && (
                 <span className="ml-1 text-violet-300">→ {rollout.nextCategoryName}</span>
               )}
@@ -435,12 +439,14 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
             <p className="text-xs text-slate-500">Outbound queue</p>
             <p className="font-medium text-white">
-              {outbound?.byStatus?.draft ?? 0} draft · {outbound?.byStatus?.queued ?? 0} queued
+              {outbound
+                ? `${outbound.byStatus?.draft ?? 0} draft · ${outbound.byStatus?.queued ?? 0} queued`
+                : '— (API offline)'}
             </p>
             <p className="text-xs text-slate-500">
-              {outbound?.warmupComplete ? 'Warmup OK' : 'Warmup — drafts only'}
-              {' · '}
-              {outbound?.sentToday ?? 0}/{outbound?.dailyCap ?? 20} today
+              {outbound
+                ? `${outbound.warmupComplete ? 'Warmup OK' : 'Warmup — drafts only'} · ${outbound.sentToday ?? 0}/${outbound.dailyCap != null ? outbound.dailyCap : '—'} today`
+                : 'Load outbound API for caps'}
             </p>
           </div>
           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">

@@ -1,0 +1,74 @@
+﻿{
+    "id":  "2fe57bfe-34a5-47ef-b217-d6c2343bccb0",
+    "paymentId":  "fc5dbadf-16fb-42d9-9696-a0deb76d2549",
+    "deliverableId":  "setup-custom",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:13:34.763Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "029a82bb-016e-4aa4-a63f-21617e61912d",
+    "industryCategory":  "retail",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5414,
+                            "minSectionBodyChars":  503,
+                            "checklistOrMilestoneHits":  59,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "38545cb1-f9d4-4fa4-972b-e9796f490830",
+                        "invoiceNumber":  "INV-202610-0045",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "setup_pack",
+                          "filename":  "setup-custom.pdf",
+                          "downloadLabel":  "Custom Production Deploy"
+                      },
+                      {
+                          "type":  "setup_pack_md",
+                          "filename":  "setup_pack_md.md",
+                          "downloadLabel":  "Custom Production Deploy (Markdown)"
+                      },
+                      {
+                          "type":  "portal_modules",
+                          "filename":  "portal-modules.json",
+                          "downloadLabel":  "Portal modules bootstrap"
+                      },
+                      {
+                          "type":  "production_deploy_manifest",
+                          "filename":  "production-deploy-manifest.json",
+                          "downloadLabel":  "Production deploy runbook (JSON)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:13:33.966Z",
+    "updatedAt":  "2026-10-24T22:13:34.763Z",
+    "completedAt":  "2026-10-24T22:13:34.763Z"
+}

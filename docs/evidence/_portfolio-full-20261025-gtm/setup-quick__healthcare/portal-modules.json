@@ -1,0 +1,38 @@
+{
+  "clientName": "Client",
+  "deliverableId": "setup-quick",
+  "generatedAt": "2026-10-24T22:55:58.047Z",
+  "modulesActivated": [
+    "notifications",
+    "billing",
+    "crm",
+    "tasks"
+  ],
+  "expected": [
+    "notifications",
+    "billing",
+    "crm",
+    "tasks"
+  ],
+  "portalReady": true,
+  "portalEntitlements": {
+    "entitlementSource": "user_modules+org",
+    "userModulesGranted": [
+      "notifications",
+      "billing",
+      "crm",
+      "tasks"
+    ],
+    "billingAccess": true,
+    "notificationSeeded": true,
+    "orgRole": "owner",
+    "onboardingTasksSeeded": true,
+    "onboardingTaskIds": [
+      "93e713a2-2e95-465f-810c-9931ebf304d1",
+      "1574d44c-0e34-4268-bdb9-fa3f564d596c",
+      "e44a59e3-d13b-44cd-b00c-6ac9582bc397",
+      "67a21df9-b6b6-46eb-b9e4-a44b11ff1fae"
+    ]
+  },
+  "notes": "Real entitlements: user_modules (notifications+billing+CRM view+tasks) + org billing + welcome notification + actionable onboarding tasks. Automations NOT CONNECTED. Task rows alone are not sufficient."
+}

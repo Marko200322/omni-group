@@ -124,7 +124,7 @@ export function AdminMarketAnalyticsPanel({ disabled, initialKpi = null }: Props
   useEffect(() => {
     if (disabled) return;
     if (!initialKpi) void refreshKpi();
-    void runSimulation();
+    // Do not auto-run SIM on mount — operator must click (avoids looking like live revenue).
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount + admin gate only
   }, [disabled]);
 
@@ -140,8 +140,7 @@ export function AdminMarketAnalyticsPanel({ disabled, initialKpi = null }: Props
             Market analytics — live KPI, export & simulation
           </h3>
           <p className="mt-1 text-xs text-slate-500">
-            KPI iz Atina API + baze kad je dostupan; pricing iz {catalog?.totalVerticals ?? 907} vertikala u
-            katalogu.
+            Live = Atina uplate/alokacija. Katalog + simulacija = lokalni pricing math (nije booked revenue).
           </p>
         </div>
         <button
@@ -159,35 +158,39 @@ export function AdminMarketAnalyticsPanel({ disabled, initialKpi = null }: Props
       )}
       {kpiError && <p className="mb-3 text-xs text-amber-400">{kpiError}</p>}
 
-      {/* Live KPI grid */}
+      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+        Live KPI (Atina + alokacija)
+      </p>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiTile
-          label="Bruto prihod (DB)"
+          label="Bruto (fabrika / alokacija)"
           value={live ? formatEur(live.totalRevenueEur ?? 0) : '—'}
-          sub={live ? `${live.paymentCount ?? 0} uplata` : 'API offline — samo katalog'}
-          live={kpi?.source === 'live'}
+          sub={
+            live
+              ? `${live.paymentCount ?? 0} uplata · ${
+                  live.brutoFromAllocation ? 'alokacija/recorded' : 'SaaS fallback'
+                }`
+              : 'API offline — samo katalog'
+          }
+          badge={kpi?.source === 'live' ? 'live' : 'katalog'}
+        />
+        <KpiTile
+          label="SaaS prihod (overview)"
+          value={live ? formatEur(live.saasRevenueEur ?? 0) : '—'}
+          sub={live ? `${live.saasPaymentCount ?? 0} SaaS uplata` : 'Subscription / platform_plan'}
+          badge={kpi?.source === 'live' ? 'live' : 'katalog'}
         />
         <KpiTile
           label="Tvoja neto (alokacija)"
           value={live ? formatEur(live.ownerNetEur ?? 0) : '—'}
           sub={live ? `Reinvest: ${formatEur(live.systemReinvestEur ?? 0)}` : 'Posle potvrđene uplate'}
-          live={kpi?.source === 'live' && (live?.ownerNetEur ?? 0) > 0}
+          badge={kpi?.source === 'live' && (live?.ownerNetEur ?? 0) > 0 ? 'live' : undefined}
         />
         <KpiTile
           label="Vertikale u katalogu"
           value={String(catalog?.totalVerticals ?? '—')}
           sub={`${catalog?.categoryCount ?? '—'} kategorija · index ${catalog?.weightedAvgMarketIndex ?? '—'}`}
-          live
-        />
-        <KpiTile
-          label="Workflow uspeh / kvalitet"
-          value={live?.workflowSuccessRate != null ? pct(live.workflowSuccessRate) : '95%*'}
-          sub={
-            live?.workflowSuccessRate != null
-              ? '7d iz admin overview'
-              : '*Target fulfillment pass rate'
-          }
-          live={live?.workflowSuccessRate != null}
+          badge="katalog"
         />
       </div>
 
@@ -252,8 +255,13 @@ export function AdminMarketAnalyticsPanel({ disabled, initialKpi = null }: Props
         </p>
       </div>
 
-      {/* Industry simulation */}
+      {/* Industry simulation — local catalog math only */}
       <div className="border-t border-white/5 pt-4">
+        <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+          <span className="font-semibold uppercase tracking-wider text-amber-300">SIM</span>
+          {' — '}
+          Lokalni katalog pricing. Nije booked revenue i nije Atina ledger.
+        </div>
         <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
           <FlaskConical className="h-3.5 w-3.5" /> Simulacija industrije
         </h4>
@@ -333,19 +341,19 @@ export function AdminMarketAnalyticsPanel({ disabled, initialKpi = null }: Props
             <div className="grid gap-3 sm:grid-cols-3">
               <MiniStat
                 icon={TrendingUp}
-                label="1 retainer + 1 projekat/mes"
+                label="SIM · 1 retainer + 1 projekat/mes"
                 value={formatEur(simulation.monthlyScenario?.combinedOwnerNetEur ?? 0)}
                 sub={`@ kvalitet: ${formatEur(simulation.monthlyScenario?.combinedAfterQualityEur ?? 0)}`}
               />
               <MiniStat
                 icon={LineChart}
-                label="Titanis close (50 target)"
+                label="SIM · Titanis close (50 target)"
                 value={formatEur(simulation.titanisPipeline?.closeTarget50?.estimatedRevenueEur ?? 0)}
                 sub={`${simulation.titanisPipeline?.closeTarget50?.conversions ?? 0} konverzija × €120`}
               />
               <MiniStat
                 icon={LineChart}
-                label="Titanis follow-up (25 target)"
+                label="SIM · Titanis follow-up (25 target)"
                 value={formatEur(simulation.titanisPipeline?.followUpTarget25?.estimatedRevenueEur ?? 0)}
                 sub={`${simulation.titanisPipeline?.followUpTarget25?.conversions ?? 0} konverzija × €55`}
               />
@@ -361,27 +369,29 @@ function KpiTile({
   label,
   value,
   sub,
-  live,
+  badge,
 }: {
   label: string;
   value: string;
   sub: string;
-  live?: boolean;
+  badge?: 'live' | 'katalog' | 'sim';
 }) {
+  const badgeClass =
+    badge === 'live'
+      ? 'bg-emerald-500/20 text-emerald-300'
+      : badge === 'sim'
+        ? 'bg-amber-500/20 text-amber-300'
+        : 'bg-slate-500/20 text-slate-300';
   return (
     <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-1 text-xl font-bold text-white">{value}</p>
       <p className="mt-1 text-xs text-slate-400">{sub}</p>
-      {live !== undefined && (
-        <span
-          className={`mt-2 inline-block rounded px-1.5 py-0.5 text-[10px] uppercase ${
-            live ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
-          }`}
-        >
-          {live ? 'live' : 'katalog'}
+      {badge ? (
+        <span className={`mt-2 inline-block rounded px-1.5 py-0.5 text-[10px] uppercase ${badgeClass}`}>
+          {badge}
         </span>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,49 @@
+﻿{
+    "id":  "517eb9a6-3707-4ace-8714-e01ceb72b94b",
+    "paymentId":  "0f36d34d-a39e-4df9-bf09-15f63e15e72f",
+    "deliverableId":  "vertical-package",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "failed",
+    "reviewStatus":  "pending_review",
+    "reviewNotes":  null,
+    "releasedAt":  null,
+    "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\norder_bound_content: Order ref ORD-15E72F-B94B missing from document body — clone/template across payments rejected",
+    "publicUrl":  null,
+    "projectId":  null,
+    "industryCategory":  null,
+    "documentQuality":  null,
+    "documentSubstanceOk":  null,
+    "checklistScore":  85,
+    "checklistPassed":  false,
+    "checklistFailedIds":  [
+                               "status_completed",
+                               "order_bound_content"
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  null,
+                        "problemsEmbeddedInDoc":  null,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  null,
+                        "invoiceNumber":  null,
+                        "invoiceLinked":  null,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+
+                  ],
+    "clientVisible":  false,
+    "createdAt":  "2026-10-24T21:31:59.979Z",
+    "updatedAt":  "2026-10-24T21:32:24.097Z",
+    "completedAt":  null
+}

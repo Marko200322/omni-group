@@ -7,14 +7,14 @@ Ako je **§C MARKO** — agent ne zatvara.
 
 | | |
 |--|--|
-| **Poslednji update** | 2026-10-25 (documents + support/tickets API + push) |
+| **Poslednji update** | 2026-10-27 (control center / monitoring / F-17 KPI honesty) |
 | **Katalog** | **23** base paketa × 50 industrija ≈ **1150** SKU (bilo 20 → +seo/email/reputation) |
 | **Ops budžet soft** | **€200/mes** (`monthlyBudgetEur`) |
-| **Lokalni gate** | Ultimatrix **PASS** `docs/evidence/ultimatrix-FULL-20261024.*` (exit=0, 61/61) |
-| **Live gate (F-05)** | Ultimatrix **PASS** posle HTTPS — lokalni gate 20261024; live soft-home i dalje IBAN/TEST |
+| **Lokalni gate** | Ultimatrix **PASS** `docs/evidence/ultimatrix-FULL-20261026.*` (exit=0, 61/61) — prior also `…20261024.*` |
+| **Live gate (F-05)** | Ultimatrix **PASS** + live HTTPS catalog 23/50/1150 · soft IBAN |
 | **Live Omni VPS (stari)** | **DOWN** `5.189.184.103` — ne koristi |
 | **Live (sada)** | `164.68.127.15` — `omnigrouptech.com` + `api.omnigrouptech.com` **HTTPS 200** ✅. DNS OK, cert OK, svi marketing routovi 200. Redeploy: `.\scripts\deploy-soft.ps1`. |
-| **GTM label** | **CONDITIONAL** — soft start = IBAN; kartice = P2 |
+| **GTM label** | **SOFT_START_PASS** (IBAN) — kartice/firma = P2 Marko · evidence `_factory-soft-green-20261026.*` |
 | **Kanonska lista ID-jeva** | [`STATUS-KANON.md`](./STATUS-KANON.md) — ovaj fajl = **fabrika + šta fali**, bez duplog jurnjavanja |
 
 ---
@@ -47,6 +47,15 @@ Ponovo otvori **samo** ako: VPS opet up + deploy + nova mystery shopper / nova U
 | Marko 1.2 public `�` + promo split + 23×50 compare | **DONE (2026-10-25)** | `_marko-1.2-public-fix-20261025/` — FFFD=0; 15% SaaS vs 18% package FAQ; pricing↔services 23 MATCH; package-matrix **50/50**. Checkout/OMI/portal not in this pass. |
 | OMI + ulogovani portal soft readiness | **DONE (2026-10-25)** | `_omi-portal-ready-20261025.*` — OMI public 3/3 + authed PASS; cookie login dashboard/admin + BFF 200; register 201; reputation scoring fix. Stripe LIVE/firma still P2. |
 | Documents + support/tickets API (bilo 404) | **DONE (2026-10-25)** | `/api/v1/documents` + `/api/v1/support/tickets` (+ web BFF). VAT: honest `payment_receipt` until Marko sets `companyLegalName`+TaxId — agent ne popunjava firmu. |
+| Portfolio API soft-republish dedupe | **DONE (2026-10-26)** | Public `client-sites` returns **33 unique families** (71 raw, 38 hidden). Evidence: `_omni-platform-fix-20261026.*` |
+| Logout revoke (stolen cookie) | **DONE (2026-10-26)** | `POST /auth/session-active` + middleware; after logout resent cookie → 307 login. Evidence: `_omni-platform-fix-20261026.*` |
+| Industry landing a/an + niche rec copy | **DONE (2026-10-26)** | Generator fix (not 906 hand-edits): `an Administrative…`; SKU-aware closer. Evidence: `_marko-p1-industry-pricing-login-20261026.md` |
+| List SKU €690/1590/1290/890/890 intentional | **DONE (2026-10-26)** | Catalog anchors + `/pricing` + quote `anchorEur`; audit=integration €890 by design. Evidence: `_marko-pricing-sku-20261026.json` |
+| Browser login → admin/dashboard/orders/docs | **DONE (2026-10-26)** | Live HTTPS login PASS; portal pages populated. Evidence: `_marko-p1-industry-pricing-login-20261026.md` · `_omi-portal-ready-20261026.*` |
+| Control center KPI + monitoring ops honesty (F-17) | **DONE (2026-10-27)** | Bruto=allocation; SIM badges; analytics overview UI; scheduler status/tick in admin monitoring. Evidence: `_control-center-fix-20261027.md` |
+| Interactive auth matrix (admin/client/logout/isolation) | **DONE (2026-10-26)** | Form login + session: admin `/admin`+`/dashboard`; client `/dashboard` only; logout→relogin; A≠B ticket. Evidence: `_auth-interactive-browser-20261026.*` |
+| Register + password reset + 2FA setup | **DONE (2026-10-26)** | Soft HTTPS: register→login; forgot→`_devToken`→reset→login; 2FA status+setup (secret+otpauth). Evidence: `_auth-register-reset-oauth-20261026/` |
+| Google/GitHub OAuth | **WIRED + HONEST GATE** | Atina `/oauth/login` bridge + web BFF start/callback; buttons only when `GOOGLE_OAUTH_*` / `GITHUB_OAUTH_*` set. Soft providers=`[]` until Marko client IDs. Evidence: `_auth-register-reset-oauth-20261026/` |
 | Intro −18% first 50 → full | **DONE** | Code/Ultimatrix gate/OfferCard = 18%/50 (not 15%) · LIVE-19 |
 | Lead analysis → gate → hot hunt (harvest OFF = 0 leads honest) | **DONE** | LIVE-16 · lead-machine-analysis-hunt smoke |
 | Commerce docs chain (invoice PDF path) | **DONE (2026-10-06)** | `commerce-docs-chain-prod-20261006.md` |
@@ -96,7 +105,7 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 | ~~**F-14**~~ | ~~Website-only SKU tanji companion~~ | ~~Agent~~ | **FIXED 2026-10-24** — `website-business` / `website-ecommerce` sada attach commercial companion + kickoff + portal entitlements |
 | ~~**F-15**~~ | ~~email-marketing / reputation: nema commercial-delivery-pack.md~~ | ~~Agent~~ | **DONE 2026-10-20** — vidi §A |
 | ~~**F-16**~~ | ~~Retainer scheduler bez email/reputation/vertical monthly~~ | ~~Agent~~ | **FIXED 2026-10-24** — monthly ops pulse za email-marketing, reputation-management, vertical-package; seo-audit preimenovan u one-time “90-day roadmap” (ne lažni monthly SEO) |
-| **F-17** | Dashboard market simulation lokalna; analytics admin BFF bez UI | Agent/prihvati | nije fake PASS fabrike |
+| ~~**F-17**~~ | ~~Dashboard SIM + analytics UI~~ | ~~Agent~~ | **FIXED 2026-10-27** — bruto=alokacija; SIM badge; analytics overview panel; monitoring scheduler BFF/UI |
 | **F-18** | `origin/main` daleko iza feat grane | Marko git | Prod = feat SafeDeploy; ne deployuj sa stale main |
 | **F-19** | Live hot harvest sa `LEAD_LIVE_HARVEST_ON_KICKOFF=true` **neproven** | Marko flag + agent | Gap audit P1-03 — **ne pali** na €200 soft |
 | **F-20** | Instantly 402 / cold send | Marko upgrade | P3 — ne soft start |
@@ -176,7 +185,18 @@ Lead/Apollo/send = **opciono kasnije**, ne deo soft start DONE.
 
 ## §H — Changelog
 
+### 2026-10-27
+- **Control center / monitoring / F-17:** Fixed KPI bruto (€0 SaaS vs €112k allocation) → bruto from allocation/recorded + separate SaaS tile; Factory revenue on overview; SIM labeled + no auto-run; analytics overview admin UI; monitoring scheduler BFF + UI strip + ensure marketing service on every probe run; Marketing/Autonomy silent-fail honesty. Evidence: `_control-center-fix-20261027.md`. F-17 → §A.
+
+### 2026-10-26
+- **SOFT_START_PASS (nested 4 + Ultimatrix):** Live API 23/50/1150 + intro −18%; web routes 200; evidence stack OK; fulfillment cite 23/23+103/103; Ultimatrix fresh **PASS** `ultimatrix-FULL-20261026.*`. Stripe/firma **excluded**. WARN: API solutions total **406** vs marketing **906**. Evidence: `_factory-soft-green-20261026.*`.
+- **Register / reset / 2FA / OAuth:** Soft HTTPS register→login PASS; forgot→reset→login PASS (`AUTH_EXPOSE_RESET_TOKEN`); 2FA status+setup PASS; Google/GitHub BFF wired with honest empty providers until Marko OAuth client IDs. Evidence: `_auth-register-reset-oauth-20261026/`.
+- **Interactive auth matrix (Marko):** Full browser form login — admin `/admin`+`/dashboard`; logout→`/dashboard` forces relogin; client A dashboard own-empty data; client→`/admin` redirected; A cannot see B ticket `4842a101-…`. Verdict **AUTH_INTERACTIVE_PASS**. Evidence: `_auth-interactive-browser-20261026.*`.
+- **Marko P1 (industry + pricing + login):** Fixed `Add a Administrative…` → `an` in `vertical-landing-copy` (generator; niche SKU recommendation in closer). Confirmed list prices €690/1590/1290/890/890 intentional (audit=integration). Browser login → admin + dashboard/orders/projects/documents PASS. OMI healthcare/construction/retail 3/3. Evidence: `_marko-p1-industry-pricing-login-20261026.md` · `_marko-pricing-sku-20261026.json` · `_omi-portal-ready-20261026.*`.
+- **Audit fixes (no P2/prices):** (1) Logout now revokes sealed session reuse via Atina `POST /auth/session-active` + web middleware — stolen pre-logout cookie → dashboard 307 login. (2) Public portfolio API collapses soft-republish families (71→33, meta.softRepublishesHidden=38). Soft SafeDeploy SkipTls. Evidence: `docs/evidence/_omni-platform-fix-20261026.*`.
+
 ### 2026-10-25
+- **Portfolio duplicate links (Marko):** Live API 71 publishes / 71 unique URLs, but Beauty×20 + Marketing×20 near-dupes shared payment hashes from soft bursts → collapsed to **33 unique delivery families**. KPIs split: unique /sites vs 103 package examples. Evidence: `docs/evidence/_portfolio-dedupe-20261025.md`.
 - **Documents + support/tickets API:** New Atina modules `documents` + `support` (no more Route not found on probe). Web BFF + dashboard panels. VAT path stays honest: receipts until Marko P2 legal/TaxId — **not** agent-filled.
 - **OMI + portal soft READY:** Probe + soft deploy. OMI explicit-buy regex (`Which Omni package`), reputation→`reputation-management` scoring, anonymous hourly default 8→24. Live: OMI 3/3 + support avatar PASS; admin cookie → dashboard/admin 200; BFF jobs/invoices PASS; client register 201. Documents/support-tickets routes absent (honest). Stripe LIVE/firma **P2**. Evidence: `docs/evidence/_omi-portal-ready-20261025.*` · script `scripts/probe-omi-portal-ready.mjs`.
 - **Marko 1.2 (untitled mail):** Killed leftover em-dash letter corruption in web delivery spec; live `/pricing` FFFD=0 (`PDF report… + markdown`, no “consulting document pack �”). Split **SaaS founding ~15%** vs **package intro ~18%** in FAQ + banners (no stack). Auto-compare 23 SKUs pricing↔services MATCH; 50 industries × 23 via package-matrix **50/50**. No price/name/delivery changes. Checkout/OMI/portal **not** claimed. Evidence: `docs/evidence/_marko-1.2-public-fix-20261025/`.

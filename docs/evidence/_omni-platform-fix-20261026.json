@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-10-25T23:59:29.986Z",
+  "host": {
+    "web": "http://164.68.127.15:3010",
+    "api": "http://164.68.127.15:3000"
+  },
+  "deploy": "deploy-soft.ps1 SafeDeploy SkipTls exit=0",
+  "checks": [
+    {
+      "id": "portfolio_api_dedupe",
+      "status": "PASS",
+      "sites": 33,
+      "families": 33,
+      "multiFamilies": [],
+      "meta": {
+        "uniqueFamilies": 33,
+        "rawFetched": 71,
+        "softRepublishesHidden": 38
+      }
+    },
+    {
+      "id": "session_active_endpoint",
+      "status": "PASS",
+      "http": 200,
+      "body": {
+        "success": true,
+        "data": { "active": false },
+        "message": "Session revoked or expired"
+      }
+    },
+    {
+      "id": "logout_blocks_stolen_cookie",
+      "status": "PASS",
+      "login": 200,
+      "dashBefore": 200,
+      "logout": 200,
+      "logoutClears": true,
+      "dashReuse": 307,
+      "loc": "/login?next=%2Fdashboard"
+    }
+  ],
+  "verdict": "PASS"
+}

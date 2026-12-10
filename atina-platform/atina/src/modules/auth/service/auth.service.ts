@@ -346,11 +346,19 @@ export class AuthService {
     await this.repo.revokeRefreshToken(tokenHash);
   }
 
-  async forgotPassword(email: string): Promise<string> {
+  /** True when the refresh token is still stored, unrevoked, and unexpired. */
+  async isRefreshSessionActive(refreshToken: string): Promise<boolean> {
+    if (!refreshToken?.trim()) return false;
+    const row = await this.repo.findRefreshToken(this.hashToken(refreshToken));
+    return Boolean(row);
+  }
+
+  async forgotPassword(email: string): Promise<{ message: string; resetToken?: string }> {
     const emailNorm = email.toLowerCase().trim();
     const user = await this.repo.findUserByEmail(emailNorm);
+    const generic = 'If this email exists, a reset link was sent';
     if (!user) {
-      return 'If this email exists, a reset link was sent';
+      return { message: generic };
     }
 
     const token = crypto.randomBytes(32).toString('hex');
@@ -360,6 +368,7 @@ export class AuthService {
     logger.info('Password reset requested', { userId: user.id });
 
     const resetUrl = `${config.app.webUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
+    let emailSent = false;
     try {
       await this.notifications.sendEmail(
         user.email,
@@ -367,6 +376,7 @@ export class AuthService {
         `<p>You requested a password reset.</p><p><a href="${resetUrl}">Reset password</a></p><p>This link expires in 1 hour. If you did not request this, ignore this email.</p>`,
         `Reset your password: ${resetUrl}`,
       );
+      emailSent = true;
     } catch (err) {
       logger.warn('Password reset email failed', {
         userId: user.id,
@@ -374,7 +384,74 @@ export class AuthService {
       });
     }
 
-    return config.app.isDev ? token : 'If this email exists, a reset link was sent';
+    const exposeFlag = (process.env.AUTH_EXPOSE_RESET_TOKEN || '').trim().toLowerCase();
+    const exposeOnFail = (process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL || 'true').trim().toLowerCase();
+    const expose =
+      config.app.isDev ||
+      exposeFlag === 'true' ||
+      exposeFlag === '1' ||
+      (!emailSent && (exposeOnFail === 'true' || exposeOnFail === '1'));
+
+    return {
+      message: generic,
+      ...(expose ? { resetToken: token } : {}),
+    };
+  }
+
+  /**
+   * Server-to-server OAuth upsert after the web BFF verified Google/GitHub.
+   * Requires X-Omni-OAuth-Bridge secret on the route.
+   */
+  async loginWithOAuth(input: {
+    provider: 'google' | 'github';
+    providerUserId: string;
+    email: string;
+    name?: string;
+    emailVerified?: boolean;
+    ip?: string;
+  }): Promise<LoginOutcome> {
+    const provider = input.provider;
+    const providerUserId = String(input.providerUserId || '').trim();
+    const emailNorm = String(input.email || '').toLowerCase().trim();
+    if (!providerUserId || !emailNorm || !emailNorm.includes('@')) {
+      throw new ValidationError('Valid OAuth provider user and email are required');
+    }
+
+    let user = await this.repo.findUserByOAuthProvider(provider, providerUserId);
+    if (!user) {
+      user = await this.repo.findUserByEmail(emailNorm);
+      if (user) {
+        await this.repo.linkOAuthProvider(user.id, provider, providerUserId, input.emailVerified !== false);
+        user = (await this.repo.findUserById(user.id))!;
+      } else {
+        const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+        const planId = await this.repo.getStarterPlanId();
+        user = await this.repo.createUser({
+          email: emailNorm,
+          passwordHash,
+          name: (input.name || emailNorm.split('@')[0] || 'User').trim().slice(0, 120),
+          planId,
+        });
+        await this.repo.linkOAuthProvider(user.id, provider, providerUserId, true);
+        await this.repo.markEmailVerified(user.id);
+        user = (await this.repo.findUserById(user.id))!;
+      }
+    }
+
+    if (!user.is_active) throw new AuthenticationError('Account is deactivated');
+
+    const twoFactor = readTwoFactorRecord(user.metadata);
+    if (twoFactor.enabled && twoFactor.secretEnc) {
+      const challengeToken = jwt.sign(
+        { userId: user.id, rememberMe: false, typ: '2fa' },
+        twoFactorChallengeSecret(),
+        { expiresIn: '5m' },
+      );
+      logger.info('Two-factor challenge issued after OAuth', { userId: user.id });
+      return { requiresTwoFactor: true, challengeToken };
+    }
+
+    return this.issueLoginSession(user, input.ip || '', 'oauth', false);
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {

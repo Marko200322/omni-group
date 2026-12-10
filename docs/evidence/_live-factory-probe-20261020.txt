@@ -1,0 +1,167 @@
+LIVE FACTORY PROBE — 2026-10-20
+Probed: http://164.68.127.15:3000 (Atina API) + http://164.68.127.15:8080 (Web frontend)
+Agent: Cursor Sonnet 4.6
+
+===============================================================================
+SECTION 1: LOGIN / AUTH
+===============================================================================
+Endpoint: POST http://164.68.127.15:3000/api/v1/auth/login
+Result:   HTTP 200 OK
+User:     admin@atina.io (role=admin, planSlug=enterprise, orgRole=owner)
+Token:    JWT returned (accessToken + refreshToken, expiresIn=7d)
+Status:   PASS
+
+NOTE: :8080 is the Next.js web frontend — it routes /api/* to its own 404 handler.
+      All Atina API calls must go to :3000/api/v1.
+
+===============================================================================
+SECTION 2: PACKAGE CATALOG — /api/v1/billing/deliverables
+===============================================================================
+Endpoint: GET http://164.68.127.15:3000/api/v1/billing/deliverables
+Auth:     Bearer JWT (public endpoint, no auth required)
+Result:   HTTP 200 OK
+
+TOTAL PACKAGES LIVE: 1,150
+
+Catalog structure:
+  - 23 base deliverable types × 50 industries = 1,150 total
+  - ID format: {deliverable-type}__{industry-slug}
+
+Base deliverable types (23):
+  ai-support-retainer, custom-software, lead-gen-retainer, sales-enablement,
+  vertical-package, bundle-portal-presence, email-marketing,
+  reputation-management, seo-audit, bundle-sales-launch, bundle-ops-clarity,
+  white-label-setup, audit, integration, setup-custom, setup-quick, setup-full,
+  workflow-design, website-business, website-ecommerce, landing,
+  support-priority, support-dedicated
+
+Industries covered (50):
+  beauty, logistics, finance, automotive, agriculture, fitness, retail, legal,
+  healthcare, education, hospitality, construction, ecommerce, marketing,
+  technology, media, nonprofit, government, energy, travel, professional,
+  entertainment, home_services, pets, industrial, admin_support, ai_data,
+  audio_music, business_consulting, community_moderation, creator_services,
+  customer_service, design_creative, development_it, education_training,
+  engineering_architecture, engineering_science, finance_accounting,
+  hr_recruiting, legal_services, localization, photography,
+  product_project_management, real_estate_services, sales, video_animation,
+  web3, writing_translation, real-estate, manufacturing
+
+Sample first 5 packages:
+  [setup-quick__admin_support]   Admin Support — Quick setup
+  [setup-full__admin_support]    Admin Support — Full onboarding
+  [setup-custom__admin_support]  Admin Support — Production runbook
+  [audit__admin_support]         Admin Support — Technical audit
+  [integration__admin_support]   Admin Support — Custom integration
+
+===============================================================================
+SECTION 3: 5 KEY PACKAGES (verified with marketing industry context)
+===============================================================================
+All verified via /api/v1/billing/deliverables and /api/v1/billing/package-context
+
+[audit__marketing]
+  Name:     Marketing — Technical audit
+  Price:    €940 (anchorEur)
+  Billing:  one_time
+  Category: consulting
+  Status:   LIVE ✓
+
+[setup-quick__marketing]
+  Name:     Marketing — Quick setup
+  Price:    €729 (anchorEur)
+  Billing:  one_time
+  Status:   LIVE ✓
+
+[setup-full__marketing]
+  Name:     Marketing — Full onboarding
+  Price:    €1,679 (anchorEur)
+  Billing:  one_time
+  Status:   LIVE ✓
+
+[custom-software__marketing]
+  Name:     Marketing — Software starter kit
+  Price:    €1,573 (anchorEur)
+  Billing:  one_time
+  Status:   LIVE ✓
+
+[seo-audit__marketing]
+  Name:     Marketing — SEO audit + monthly SEO
+  Price:    €517 (anchorEur)
+  Billing:  one_time
+  Status:   LIVE ✓
+
+Package context (setup-quick__marketing) verified:
+  primaryProblem: "Marketing teams lose time on manual client onboarding and scattered billing"
+  businessOutcome: "Live client portal with billing, notifications, and setup pack in 24–48h"
+  maintenance tiers: essential €299/mo, professional €598/mo, premium €1,047/mo
+
+===============================================================================
+SECTION 4: INTRO PROMO STATUS
+===============================================================================
+Endpoint: GET http://164.68.127.15:3000/api/v1/payments/deliverable-intro-promo
+Auth:     Public (no auth required)
+Result:   HTTP 200 OK
+
+  enabled:     true
+  active:      true
+  discountPct: 18
+  maxSlots:    50
+  redeemed:    1
+  remaining:   49
+  label:       "First 50 clients: −18% now (49 slots left). Then full regular price."
+
+Status: PROMO ACTIVE — 18% discount, 49/50 slots remaining ✓
+
+===============================================================================
+SECTION 5: INDUSTRY=MARKETING PACKAGES
+===============================================================================
+Endpoint: GET http://164.68.127.15:3000/api/v1/billing/package-matrix?industryCategory=marketing
+Result:   HTTP 200 OK
+
+Total marketing packages: 23
+
+Marketing deliverables include (anchorEur price):
+  audit__marketing          €940   (Technical audit)
+  setup-quick__marketing    €729   (Quick setup)
+  setup-full__marketing     €1,679 (Full onboarding)
+  setup-custom__marketing   (Production runbook)
+  custom-software__marketing €1,573 (Software starter kit)
+  seo-audit__marketing      €517   (SEO audit + monthly SEO)
+  lead-gen-retainer__marketing    (Lead gen retainer)
+  ai-support-retainer__marketing  (AI support retainer)
+  website-business__marketing     (Business website)
+  website-ecommerce__marketing    (Ecommerce website)
+  ... + 13 more
+
+Matrix package-context verified:
+  setup-quick: businessOutcome "Live client portal with billing, notifications, and setup pack in 24–48h"
+  setup-full:  businessOutcome "CRM seeded, automation modules active, and team trained within 30 days"
+  setup-custom: businessOutcome "Production deploy checklist, full module activation, enterprise handoff PDF"
+
+===============================================================================
+SECTION 6: 404 / ERRORS
+===============================================================================
+:8080/api/atina/billing/packages       → 404 HTML (Next.js frontend, expected)
+:8080/api/atina/payments/deliverable-catalog → 404 HTML (expected — not an API host)
+:3000/api/v1/payments/deliverable-catalog → {"code":"NOT_FOUND"} (route doesn't exist)
+:3000/api/v1/billing/packages          → {"code":"NOT_FOUND"} (route doesn't exist)
+
+NOTE: Correct routes confirmed as:
+  /api/v1/billing/deliverables       ← full catalog (1,150 packages)
+  /api/v1/billing/package-matrix     ← industry matrix
+  /api/v1/billing/package-context    ← single package context
+  /api/v1/billing/quotes             ← quote engine
+  /api/v1/payments/deliverable-intro-promo ← promo status
+
+===============================================================================
+SUMMARY
+===============================================================================
+  Total packages live:         1,150
+  Industries covered:          50
+  Base deliverable types:      23
+  Promo active:                YES — 18% off, 49 slots left
+  Key packages all found:      YES (audit, setup-quick, setup-full, custom-software, seo-audit)
+  Price field:                 anchorEur (base list price per industry package)
+  Auth:                        JWT via :3000/api/v1/auth/login ✓
+  API host:                    :3000 (not :8080 which is Next.js web)
+  Overall status:              PASS — factory catalog live and serving

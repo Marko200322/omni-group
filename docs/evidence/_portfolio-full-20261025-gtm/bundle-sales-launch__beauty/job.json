@@ -1,0 +1,93 @@
+﻿{
+    "id":  "b7ba2332-4f3c-4832-8db4-0317a29b0455",
+    "paymentId":  "af416638-266e-4edd-8793-5e43935bb41b",
+    "deliverableId":  "bundle-sales-launch",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:58:22.910Z",
+    "error":  null,
+    "publicUrl":  "/sites/beauty-studio-af416638266e-mvn02ij2",
+    "projectId":  "69d448c7-8d51-4543-ac72-8a50136e5aff",
+    "industryCategory":  "beauty",
+    "documentQuality":  {
+                            "sectionCount":  7,
+                            "totalBodyChars":  10329,
+                            "minSectionBodyChars":  353,
+                            "checklistOrMilestoneHits":  68,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "debc58a4-c267-437e-b55c-3b8859a23051",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "e4f0261d-25a2-43ea-9c0b-54883e520719",
+                        "invoiceNumber":  "INV-202610-0126",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/beauty-studio-af416638266e-mvn02ij2"
+                        },
+                        {
+                            "deliverableId":  "sales-enablement",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "sales-enablement",
+                          "filename":  "sales-enablement.pdf",
+                          "downloadLabel":  "Sales Enablement Pack"
+                      },
+                      {
+                          "type":  "sales-enablement_md",
+                          "filename":  "sales-enablement_md.md",
+                          "downloadLabel":  "Sales Enablement Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:58:21.894Z",
+    "updatedAt":  "2026-10-24T22:58:22.910Z",
+    "completedAt":  "2026-10-24T22:58:22.910Z"
+}

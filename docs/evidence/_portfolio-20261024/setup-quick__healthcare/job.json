@@ -1,0 +1,73 @@
+﻿{
+    "success":  true,
+    "data":  {
+                 "id":  "d70f39a7-0740-41e6-9687-cda1127091c2",
+                 "paymentId":  "e88218fc-98ad-4a14-83cb-dcfb0fed7717",
+                 "deliverableId":  "setup-quick",
+                 "planSlug":  null,
+                 "purchaseType":  "deliverable",
+                 "status":  "completed",
+                 "reviewStatus":  "approved",
+                 "reviewNotes":  null,
+                 "releasedAt":  "2026-10-24T21:10:53.768Z",
+                 "error":  null,
+                 "publicUrl":  null,
+                 "projectId":  "9418d1a6-f8d2-4b8e-b7aa-7fab802a16ba",
+                 "industryCategory":  "healthcare",
+                 "documentQuality":  {
+                                         "sectionCount":  9,
+                                         "totalBodyChars":  6167,
+                                         "minSectionBodyChars":  336,
+                                         "checklistOrMilestoneHits":  59,
+                                         "clientNamePresent":  true,
+                                         "industryPresent":  true
+                                     },
+                 "documentSubstanceOk":  true,
+                 "checklistScore":  100,
+                 "checklistPassed":  true,
+                 "checklistFailedIds":  [
+
+                                        ],
+                 "opsEvidence":  {
+                                     "problemsCoveredCount":  10,
+                                     "problemsEmbeddedInDoc":  true,
+                                     "kickoffTicketId":  null,
+                                     "crmImportedLeads":  null,
+                                     "crmPipelineSeeded":  null,
+                                     "leadGenMode":  null,
+                                     "leadsGenerated":  null,
+                                     "sampleLeadsSeeded":  null,
+                                     "analysisRulesVersion":  null,
+                                     "ragSeeded":  null,
+                                     "ragRecallHits":  null,
+                                     "supportSlaHours":  null,
+                                     "invoiceId":  "b3938e60-3354-4d6d-aab3-5ad79efc6b15",
+                                     "invoiceNumber":  "INV-202610-0006",
+                                     "invoiceLinked":  true,
+                                     "serviceCompanion":  null
+                                 },
+                 "bundleSteps":  null,
+                 "artifacts":  [
+                                   {
+                                       "type":  "setup_pack",
+                                       "filename":  "setup-quick.pdf",
+                                       "downloadLabel":  "Quick Setup — Go-Live Checklist"
+                                   },
+                                   {
+                                       "type":  "setup_pack_md",
+                                       "filename":  "setup_pack_md.md",
+                                       "downloadLabel":  "Quick Setup — Go-Live Checklist (Markdown)"
+                                   },
+                                   {
+                                       "type":  "portal_modules",
+                                       "filename":  "portal-modules.json",
+                                       "downloadLabel":  "Portal modules bootstrap"
+                                   }
+                               ],
+                 "clientVisible":  true,
+                 "createdAt":  "2026-10-24T21:10:52.681Z",
+                 "updatedAt":  "2026-10-24T21:10:53.768Z",
+                 "completedAt":  "2026-10-24T21:10:53.768Z"
+             },
+    "message":  "Success"
+}

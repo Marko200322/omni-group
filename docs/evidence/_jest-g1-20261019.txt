@@ -1,0 +1,84 @@
+﻿# Jest G1 Run — auth|billing|payments|subscriptions|users|crm
+# Date: 2026-10-19
+# Working dir: C:\dev\omni group\atina-platform\atina
+# Command: npx jest --runInBand --forceExit --bail=0 --testPathPattern "auth|billing|payments|subscriptions|users|crm"
+# NODE_OPTIONS: --max-old-space-size=4096
+# Exit code: 1
+
+## VERDICT: PARTIAL
+
+## Summary
+Test Suites: 2 failed, 42 passed, 44 total
+Tests:       2 failed, 665 passed, 667 total
+Snapshots:   0 total
+Time:        510.174 s
+
+## Passed Suites (42)
+PASS src/tests/unit/payments.service.test.ts (52.08 s)
+PASS src/tests/unit/auth.service.test.ts (8.355 s)
+PASS src/tests/unit/modules/users/users.module.routes.test.ts (14.624 s)
+PASS src/tests/unit/modules/crm/crm.module.routes.test.ts
+PASS src/tests/unit/auth.middleware.test.ts
+PASS src/tests/unit/payments.module.routes.test.ts (44.017 s)
+PASS src/tests/unit/crm.module.routes.test.ts (6.096 s)
+PASS src/tests/unit/auth.module.routes.test.ts (24.937 s)
+PASS src/tests/unit/billing.module.routes.test.ts (41.226 s)
+PASS src/tests/unit/subscriptions.module.routes.test.ts (27.581 s)
+PASS src/tests/unit/payments.module.routes.security.test.ts (26.372 s)
+PASS src/tests/unit/billing.service.test.ts (6.236 s)
+PASS src/tests/unit/modules/auth/auth.controller.test.ts (13.107 s)
+PASS src/tests/unit/auth.controller.test.ts (15.403 s)
+PASS src/tests/unit/payments.controller.test.ts (20.111 s)
+PASS src/tests/unit/modules/users/users.service.test.ts (11.472 s)
+PASS src/tests/unit/auth.module.strict-query.routes.test.ts (6.393 s)
+PASS src/tests/unit/modules/users/users.controller.test.ts (6.569 s)
+PASS src/tests/unit/users.controller.test.ts (34.146 s)
+PASS src/tests/unit/modules/auth/auth.dto.test.ts (12.225 s)
+PASS src/tests/unit/modules/billing/deliverable-content-generator.test.ts
+PASS src/tests/unit/billing.module.routes.security.test.ts (43.168 s)
+PASS src/tests/unit/subscriptions.module.routes.security.test.ts (17.195 s)
+PASS src/tests/integration/auth.integration.test.ts (7.207 s)
+PASS src/tests/unit/modules/users/users.dto.test.ts
+PASS src/tests/unit/modules/users/users.module.admin-patch.validation.routes.test.ts
+PASS src/tests/unit/payments-finance-aggregator.test.ts
+PASS src/tests/unit/modules/billing/package-industry-problems.test.ts
+PASS src/tests/unit/modules/billing/revenue-allocation.test.ts
+PASS src/tests/unit/modules/payments/deliverable-stripe-checkout.test.ts
+PASS src/tests/unit/modules/billing/dynamic-pricing.test.ts
+PASS src/tests/unit/modules/billing/category-pricing.test.ts
+PASS src/tests/unit/subscriptions.dto.test.ts
+PASS src/tests/unit/payments.dto.test.ts
+PASS src/tests/unit/billing.module.test.ts (10.332 s)
+PASS src/tests/unit/workflow-chain-auth-bootstrap.adapter.test.ts
+PASS src/tests/unit/modules/crm/crm.module.test.ts
+PASS src/tests/unit/crm.module.test.ts
+PASS src/tests/unit/subscriptions.module.test.ts
+PASS src/tests/unit/auth.module.test.ts (6.429 s)
+PASS src/tests/unit/modules/users/users.module.test.ts
+PASS src/tests/unit/payments.module.test.ts
+
+## Failed Suites (2)
+
+### FAIL src/tests/unit/billing.controller.test.ts (5.977 s)
+  Test: BillingController › getPackageMatrix returns 20 packages for industry
+  Error: expect(received).toHaveLength(expected)
+    Expected length: 20
+    Received length: 23
+  Location: src/tests/unit/billing.controller.test.ts:87
+  Root cause: DELIVERABLE_CATALOG now has 23 items; test hardcodes 20.
+
+### FAIL src/tests/unit/modules/billing/package-checkout.test.ts
+  Test: catalog checkout › opens all catalog packages for self-serve checkout
+  Error: expect(received).toBe(expected)
+    Expected: 20
+    Received: 23
+  Location: src/tests/unit/modules/billing/package-checkout.test.ts:22
+  Root cause: DELIVERABLE_CATALOG.length is 23; test hardcodes .toBe(20).
+
+## Root Cause Analysis
+Both failures are the same issue: the DELIVERABLE_CATALOG grew from 20 to 23 entries
+(3 new deliverables added), but two test files still assert the old count of 20.
+Fix: update the hardcoded 20 → 23 in both test files, OR update catalog intent if
+23 is unintentional growth.
+
+## Raw exit code: 1

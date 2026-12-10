@@ -32,6 +32,12 @@ function Build-DeployConfigKeyLookup([object]$Config) {
 
   & $set 'OPENROUTER_API_KEY' (Get-DeployConfigTrim $Config 'openRouterApiKey')
   & $set 'AI_KEY' (Get-DeployConfigTrim $Config 'openRouterApiKey')
+  & $set 'AI_URL' (Get-DeployConfigTrim $Config 'aiUrl')
+  & $set 'OMI_PRIMARY_MODEL' (Get-DeployConfigTrim $Config 'omiPrimaryModel')
+  & $set 'OMI_SIMPLE_MODEL' (Get-DeployConfigTrim $Config 'omiSimpleModel')
+  & $set 'OMI_EXPERT_MODEL' (Get-DeployConfigTrim $Config 'omiExpertModel')
+  & $set 'OMI_API_KEY' (Get-DeployConfigTrim $Config 'omiApiKey')
+  & $set 'OMI_API_URL' (Get-DeployConfigTrim $Config 'omiApiUrl')
   & $set 'ELEVENLABS_API_KEY' (Get-DeployConfigTrim $Config 'elevenLabsApiKey')
   & $set 'APOLLO_API_KEY' (Get-DeployConfigTrim $Config 'apolloApiKey')
   & $set 'HEYGEN_API_KEY' (Get-DeployConfigTrim $Config 'heygenApiKey')

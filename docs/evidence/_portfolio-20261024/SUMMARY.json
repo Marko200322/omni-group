@@ -1,0 +1,50 @@
+﻿[
+    {
+        "label":  "setup-quick__healthcare",
+        "status":  "completed",
+        "arts":  3,
+        "substance":  "true",
+        "orderBound":  "no",
+        "fingerprint":  "?"
+    },
+    {
+        "label":  "audit__finance",
+        "status":  "completed",
+        "arts":  3,
+        "substance":  "true",
+        "orderBound":  "no",
+        "fingerprint":  "?"
+    },
+    {
+        "label":  "website-business__construction",
+        "status":  "completed",
+        "arts":  2,
+        "substance":  "true",
+        "orderBound":  "no",
+        "fingerprint":  "?"
+    },
+    {
+        "label":  "seo-audit__technology",
+        "status":  "completed",
+        "arts":  3,
+        "substance":  "true",
+        "orderBound":  "no",
+        "fingerprint":  "?"
+    },
+    {
+        "label":  "workflow-design__legal",
+        "status":  "completed",
+        "arts":  3,
+        "substance":  "true",
+        "orderBound":  "no",
+        "fingerprint":  "?"
+    },
+    {
+        "label":  "reputation-management__retail",
+        "status":  "completed",
+        "arts":  4,
+        "substance":  "true",
+        "orderBound":  "no",
+        "fingerprint":  "?"
+    }
+]

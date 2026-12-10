@@ -31,11 +31,14 @@ param(
   [string]$FactoryPhase = 'M0',
   [int]$MonthlyBudgetEur = 0,
   [switch]$SkipBuild,
+  [switch]$SkipUpload,
   [switch]$SkipPrepare,
   [switch]$SkipSeed,
   [switch]$SafeDeploy,
   [switch]$FreshWipe,
-  [switch]$DryRun
+  [switch]$DryRun,
+  # Staging on a host that already has nginx/Caddy on 80/443 (e.g. nexora): skip Omni Caddy TLS profile.
+  [switch]$SkipTls
 )
 
 $ErrorActionPreference = 'Stop'
@@ -170,8 +173,12 @@ echo 'Fresh wipe done: $RemotePath'
   $session = Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
     -SshPassword $SshPassword -Command "mkdir -p $RemotePath" -DryRun:$DryRun -Session $session
 
-  $session = Sync-VpsRemoteDirectory -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
-    -SshPassword $SshPassword -LocalRoot $repoRoot -RemotePath $RemotePath -DryRun:$DryRun -Session $session
+  if (-not $SkipUpload) {
+    $session = Sync-VpsRemoteDirectory -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
+      -SshPassword $SshPassword -LocalRoot $repoRoot -RemotePath $RemotePath -DryRun:$DryRun -Session $session
+  } else {
+    Write-Host 'SkipUpload: assuming code already on VPS (e.g. staging-pack-upload.py)' -ForegroundColor Yellow
+  }
 
   # Tar sync excludes env files — push local prepared prod env explicitly
   if (-not $DryRun) {
@@ -226,6 +233,46 @@ done
   $session = Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
     -SshPassword $SshPassword -Command $domainGuard -DryRun:$DryRun -Session $session
 
+  if ($SkipTls) {
+    # Side-by-side with host nginx: publish web/api on free ports.
+    # Public URLs must use VPS IP (domain may still point at old/dead host; nginx
+    # will front omnigrouptech.com on :80 after DNS flip — until then use :8080/:3000).
+    $softHost = $VpsHost.Trim()
+    $portPatch = @"
+cd $RemotePath
+set_kv() {
+  local file=`$1 key=`$2 val=`$3
+  if [ -f "`$file" ] && grep -q "^`${key}=" "`$file" 2>/dev/null; then
+    sed -i "s|^`${key}=.*|`${key}=`${val}|" "`$file"
+  elif [ -f "`$file" ]; then
+    echo "`${key}=`${val}" >> "`$file"
+  fi
+}
+for f in .env.docker.prod atina-platform/atina/.env.docker.prod; do
+  set_kv "`$f" WEB_PORT 8080
+  set_kv "`$f" ATINA_PORT 3000
+  set_kv "`$f" SITE_DOMAIN $SiteDomain
+  set_kv "`$f" API_DOMAIN $ApiDomain
+  set_kv "`$f" APP_URL "http://${softHost}:8080"
+  set_kv "`$f" WEB_URL "http://${softHost}:8080"
+  set_kv "`$f" PUBLIC_WEB_URL "http://${softHost}:8080"
+  set_kv "`$f" ATINA_PUBLIC_URL "http://${softHost}:3000"
+done
+set_kv .env.docker.prod NEXT_PUBLIC_ATINA_API_BASE "http://${softHost}:3000"
+set_kv .env.docker.prod NEXT_PUBLIC_SITE_URL "http://${softHost}:8080"
+set_kv .env.docker.prod COOKIE_SECURE false
+if [ -f apps/omnigroup-web/.env.production ]; then
+  set_kv apps/omnigroup-web/.env.production NEXT_PUBLIC_ATINA_API_BASE "http://${softHost}:3000"
+  set_kv apps/omnigroup-web/.env.production ATINA_API_BASE "http://atina-api:3000"
+  set_kv apps/omnigroup-web/.env.production NEXT_PUBLIC_SITE_URL "http://${softHost}:8080"
+  set_kv apps/omnigroup-web/.env.production COOKIE_SECURE false
+fi
+echo 'SkipTls port/URL patch applied (web:8080 api:3000 host=$softHost)'
+"@
+    $session = Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
+      -SshPassword $SshPassword -Command $portPatch -DryRun:$DryRun -Session $session
+  }
+
   # tar extract strips +x on shell scripts — restore all scripts/*.sh
   $chmodCmd = @"
 cd $RemotePath
@@ -260,7 +307,20 @@ docker compose -f docker-compose.prod.yml --env-file .env.docker.prod --profile 
     $deployCmd += @"
 
 docker compose -f docker-compose.prod.yml --env-file .env.docker.prod up -d postgres redis atina-api web
+"@
+    if (-not $SkipTls) {
+      $deployCmd += @"
+
 docker compose -f docker-compose.prod.yml --env-file .env.docker.prod --profile tls up -d caddy
+"@
+    } else {
+      $deployCmd += @"
+
+echo 'SkipTls: not starting caddy (host already owns :80/:443)'
+"@
+    }
+    $deployCmd += @"
+
 docker compose -f docker-compose.prod.yml --env-file .env.docker.prod ps
 "@
   }
@@ -271,6 +331,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.docker.prod ps
   $session = Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
     -SshPassword $SshPassword -Command $deployCmd -TimeOutSeconds 7200 -DryRun:$DryRun -Session $session
 
+  $warmSite = if ($SkipTls) { "http://$($VpsHost.Trim()):8080" } else { "https://$SiteDomain" }
+  $warmApi = if ($SkipTls) { "http://$($VpsHost.Trim()):3000" } else { "https://$ApiDomain" }
   $opsCronCmd = @"
 set -e
 cd $RemotePath
@@ -280,7 +342,7 @@ mkdir -p backups/postgres /var/log
 (crontab -l 2>/dev/null | grep -v 'vps-atina-pg-backup' | grep -v 'vps-atina-restore-drill' | grep -v 'keep-warm-prod' || true; \
   echo '15 3 * * * ROOT=$RemotePath bash $RemotePath/scripts/vps-atina-pg-backup.sh >> /var/log/omni-backup.log 2>&1'; \
   echo '15 4 * * 0 ROOT=$RemotePath bash $RemotePath/scripts/vps-atina-restore-drill.sh >> /var/log/omni-restore-drill.log 2>&1'; \
-  echo '*/5 * * * * KEEP_WARM_SITE_URL=https://$SiteDomain KEEP_WARM_API_URL=https://$ApiDomain bash $RemotePath/scripts/keep-warm-prod.sh >> /var/log/keep-warm-prod.log 2>&1') | crontab -
+  echo '*/5 * * * * KEEP_WARM_SITE_URL=$warmSite KEEP_WARM_API_URL=$warmApi bash $RemotePath/scripts/keep-warm-prod.sh >> /var/log/keep-warm-prod.log 2>&1') | crontab -
 crontab -l | grep -E 'vps-atina-pg-backup|vps-atina-restore-drill|keep-warm-prod'
 "@
   $session = Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `

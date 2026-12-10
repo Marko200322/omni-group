@@ -1,0 +1,84 @@
+﻿{
+    "id":  "87c11232-16a6-4769-a418-008e48f18d4b",
+    "paymentId":  "fcdf02c7-8137-4b48-8505-4b4dfca8dc08",
+    "deliverableId":  "support-priority",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T21:31:37.506Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "57b63919-6dd7-4299-a869-89867342d5a7",
+    "industryCategory":  "retail",
+    "documentQuality":  {
+                            "sectionCount":  7,
+                            "totalBodyChars":  1829,
+                            "minSectionBodyChars":  55,
+                            "checklistOrMilestoneHits":  23,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  false,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "0c12879f-7c97-4c4f-a9c4-833d74ea8574",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  24,
+                        "invoiceId":  "a22539b8-2e40-4a4b-b20d-d9d323cc896e",
+                        "invoiceNumber":  "INV-202610-0018",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "retainer_welcome",
+                          "filename":  "support-priority-welcome.pdf",
+                          "downloadLabel":  "Priority support — Welcome \u0026 Service Scope"
+                      },
+                      {
+                          "type":  "retainer_welcome_md",
+                          "filename":  "retainer_welcome_md.md",
+                          "downloadLabel":  "Priority support — Welcome \u0026 Service Scope (Markdown)"
+                      },
+                      {
+                          "type":  "health_check",
+                          "filename":  "support-priority-health-check.pdf",
+                          "downloadLabel":  "Support health check — Client"
+                      },
+                      {
+                          "type":  "support-priority-health-check-md",
+                          "filename":  "support-priority-health-check-md.md",
+                          "downloadLabel":  "Support health check — Client (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "support-priority-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "support_faq_seed",
+                          "filename":  "support-faq-seed.md",
+                          "downloadLabel":  "Support FAQ seed"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T21:31:36.906Z",
+    "updatedAt":  "2026-10-24T21:31:37.506Z",
+    "completedAt":  "2026-10-24T21:31:37.506Z"
+}

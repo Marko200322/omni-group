@@ -1,0 +1,75 @@
+JEST G2 RUN — 2026-10-19
+Working dir: C:\dev\omni group\atina-platform\atina
+Command: npx jest --runInBand --forceExit --bail=0 --testPathPattern "tasks|automation|notifications|workflow|contracts|support"
+Started: 2026-10-19T20:34:27Z  Ended: 2026-10-19T20:42:12Z  Elapsed: ~465s
+
+==============================================================
+RAW OUTPUT
+==============================================================
+
+PASS src/tests/unit/workflow-chain.module.routes.test.ts (198.082 s)
+PASS src/tests/unit/modules/contracts/contracts.module.routes.test.ts (51.121 s)
+PASS src/tests/unit/automation.module.routes.test.ts (27.939 s)
+PASS src/tests/unit/contracts.module.routes.test.ts (8.283 s)
+PASS src/tests/unit/tasks.module.routes.test.ts (13.13 s)
+PASS src/tests/unit/notifications.module.routes.test.ts (7.729 s)
+PASS src/tests/unit/modules/follow-up-automation/follow-up-automation.module.routes.test.ts (9.345 s)
+PASS src/tests/integration/workflow-chain.failure.integration.test.ts (16.214 s)
+PASS src/tests/unit/tasks.service.test.ts
+FAIL src/tests/unit/payment-notifications.service.test.ts (62.616 s)
+
+  ● PaymentNotificationsService › notifyAdminPaymentPending uses admin email when payment notify is blank
+
+    thrown: "Exceeded timeout of 30000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test.
+    See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      172 |   });
+      173 |
+    > 174 |   it('notifyAdminPaymentPending uses admin email when payment notify is blank', async () => {
+           |   ^
+      175 |     (config as { app: { name: string; url: string } }).app.name = '';
+      176 |     (config as { app: { name: string; url: string } }).app.url = '';
+      177 |
+
+      at src/tests/unit/payment-notifications.service.test.ts:174:3
+      at Object.<anonymous> (src/tests/unit/payment-notifications.service.test.ts:21:1)
+
+--- PROCESS CRASH ---
+FATAL ERROR: Zone Allocation failed - process out of memory
+(Node.js ran out of heap during payment-notifications.service.test.ts after the timeout failure)
+exit_code: 134  (SIGABRT / OOM)
+
+==============================================================
+VERDICT SUMMARY
+==============================================================
+
+VERDICT:  PARTIAL
+
+Suites PASSED (9):
+  1. src/tests/unit/workflow-chain.module.routes.test.ts
+  2. src/tests/unit/modules/contracts/contracts.module.routes.test.ts
+  3. src/tests/unit/automation.module.routes.test.ts
+  4. src/tests/unit/contracts.module.routes.test.ts
+  5. src/tests/unit/tasks.module.routes.test.ts
+  6. src/tests/unit/notifications.module.routes.test.ts
+  7. src/tests/unit/modules/follow-up-automation/follow-up-automation.module.routes.test.ts
+  8. src/tests/integration/workflow-chain.failure.integration.test.ts
+  9. src/tests/unit/tasks.service.test.ts
+
+Suites FAILED (1):
+  - src/tests/unit/payment-notifications.service.test.ts
+    Reason: Test "notifyAdminPaymentPending uses admin email when payment notify is blank"
+            exceeded 30 000 ms timeout → then process OOM-crashed (exit 134)
+
+Exit code: 134 (OOM crash, not a clean Jest exit)
+
+Notes:
+- All domain suites (tasks, automation, workflow, contracts, follow-up-automation,
+  notifications routes, tasks.service) PASSED cleanly.
+- The single failure is in payment-notifications.service.test.ts — a timeout on
+  one test case followed by Node.js running out of memory (~450 MB heap).
+- The OOM is likely caused by a leaked async handle / unbounded mock chain
+  inside that test keeping the event loop alive until memory exhaustion.
+- The core G2 pattern suites (tasks | automation | notifications-routes |
+  workflow | contracts | support wiring) are all GREEN.

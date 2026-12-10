@@ -9,6 +9,8 @@ export type SparkPoint = { label: string; value: number };
 export type AdminMetrics = {
   activeUsers: string;
   mrr: string;
+  factoryRevenue: string;
+  factoryRevenueNote?: string;
   workflowSuccess: string;
   openAlerts: string;
   sparkWorkflow: SparkPoint[];
@@ -54,11 +56,12 @@ export function buildAdminMetrics(
   const wf = overview?.workflowTemplatesExecutionSummary;
   const successRate =
     wf && typeof wf.successRate === 'number' ? `${wf.successRate.toFixed(1)}%` : '—';
+  // Do not map catalog/API fetch errors into "open alerts" — that confuses operators.
   const alerts =
     overview?.workflowTemplateAlerts?.total != null
       ? overview.workflowTemplateAlerts.total
-      : snapshot.errors.length > 0
-        ? snapshot.errors.length
+      : overview
+        ? 0
         : null;
 
   const trend7d = overview?.workflowTemplatesExecutionTrend7d;
@@ -97,8 +100,16 @@ export function buildAdminMetrics(
       saasRevenue != null
         ? `€${saasRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
         : '—',
+    factoryRevenue:
+      recordedRevenue != null
+        ? `€${recordedRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+        : '—',
+    factoryRevenueNote:
+      typeof overview?.payments?.recordedTotal === 'number'
+        ? `${overview.payments.recordedTotal} completed payments (all types)`
+        : 'All completed payments (recorded)',
     revenueNote: hiddenHistory
-      ? 'SaaS only · test/history hidden'
+      ? 'SaaS only · deliverable revenue is under Factory revenue'
       : 'Confirmed SaaS payments · not MRR',
     workflowSuccess: successRate,
     openAlerts: alerts == null ? '—' : String(alerts),

@@ -1,0 +1,36 @@
+{
+  "verdict": "SOFT_START_PASS",
+  "stamp": "20261026",
+  "scope": "IBAN soft GTM — Stripe LIVE and firma excluded (Marko P2)",
+  "nestedAgents": {
+    "liveApi": { "verdict": "LIVE_API_PASS", "id": "f0eac03e-797f-4dac-a11a-907e15f83bc5" },
+    "liveWeb": { "verdict": "LIVE_WEB_PASS", "id": "096a7d35-deac-4bd7-a4f0-95e15c0a7d19" },
+    "evidenceStack": { "verdict": "EVIDENCE_STACK_OK", "id": "f84b33e9-0369-4bad-b72a-3bf3ea098c32" },
+    "fulfillment": { "verdict": "FULFILLMENT_SOFT_PASS", "id": "ee54bd01-5765-47ad-b235-e4371db9e947" }
+  },
+  "ultimatrix": {
+    "ok": true,
+    "exit": 0,
+    "tests": "61/61",
+    "evidenceTxt": "docs/evidence/ultimatrix-FULL-20261026.txt",
+    "evidenceJson": "docs/evidence/ultimatrix-FULL-20261026.json"
+  },
+  "live": {
+    "catalog": { "basePackages": 23, "industryGroups": 50, "sellablePackages": 1150 },
+    "introPromo": { "discountPct": 18, "remaining": 49, "maxSlots": 50 },
+    "clientSiteFamilies": 33,
+    "publicSolutionsApiTotal": 406,
+    "marketingCopyStillSaysLandings": 906,
+    "pricingFffd": 0
+  },
+  "citedFulfillment": {
+    "gtm23": "docs/evidence/_portfolio-full-20261025-gtm/ (23/23)",
+    "multi": "docs/evidence/_portfolio-multi-20261025-0013/ (103/103 scored)"
+  },
+  "excludedMarkoP2": ["companyLegalName/TaxId", "Stripe LIVE", "PayPal", "Wise", "Kriptoman"],
+  "warns": [
+    "public-site/solutions meta.total=406 vs marketing 906 claim",
+    "OAuth providers empty until Marko client IDs",
+    "F-12/F-17/F-18/F-19/F-20 non-blocking open noise"
+  ]
+}

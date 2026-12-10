@@ -100,7 +100,10 @@ describe('AuthModule public POSTs — strict empty query', () => {
     });
     authServiceMock.refreshTokens.mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2', expiresIn: '7d' });
     authServiceMock.logout.mockResolvedValue(undefined);
-    authServiceMock.forgotPassword.mockResolvedValue('t');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 't',
+    });
     authServiceMock.resetPassword.mockResolvedValue(undefined);
     authServiceMock.changePassword.mockResolvedValue(undefined);
   });

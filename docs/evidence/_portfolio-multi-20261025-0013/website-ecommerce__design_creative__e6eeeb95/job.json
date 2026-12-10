@@ -1,0 +1,69 @@
+﻿{
+    "id":  "fcd60a8c-d32d-4463-a2b2-311d9e3b6378",
+    "paymentId":  "e6eeeb95-3a3c-48d3-be5b-a41a8624d7b3",
+    "deliverableId":  "website-ecommerce",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:14:56.308Z",
+    "error":  null,
+    "publicUrl":  "/sites/design-creative-studio-e6eeeb953a3c-mvmyinlr",
+    "projectId":  "d15357dc-30b5-4b90-b199-a71445790e88",
+    "industryCategory":  "design_creative",
+    "documentQuality":  {
+                            "sectionCount":  12,
+                            "totalBodyChars":  7067,
+                            "minSectionBodyChars":  396,
+                            "checklistOrMilestoneHits":  36,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "aa4aa5b4-20fe-47e5-8596-2205a79f6922",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "8c7d04fb-cfc9-4513-9588-26a56947e004",
+                        "invoiceNumber":  "INV-202610-0069",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "website-ecommerce-delivery.pdf",
+                          "downloadLabel":  "E-commerce storefront — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "E-commerce storefront — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:14:55.572Z",
+    "updatedAt":  "2026-10-24T22:14:56.308Z",
+    "completedAt":  "2026-10-24T22:14:56.308Z"
+}

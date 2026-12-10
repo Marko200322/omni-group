@@ -7,7 +7,14 @@ KORACI:
 4. DNS kod registrara: A @ -> IP, A api -> IP (pre deploya ili odmah posle)
 5. Javi u Cursor chat: "config spreman" ili "kreni deploy"
 
-Pokretanje (Cursor agent ili ti):
+SOFT HOME (2026-10-19): vpsHost=164.68.127.15 (nexora coexist). Stari 5.189 DOWN.
+Brzi deploy (ne radi full audit):
+  .\scripts\deploy-soft.ps1              # SafeDeploy + Python pack, SkipTls
+  .\scripts\deploy-soft.ps1 -Bootstrap   # samo prvi put / wipe
+Posle DNS A @ + api -> 164.68.127.15:
+  ssh root@IP "certbot --nginx -d omnigrouptech.com -d www.omnigrouptech.com -d api.omnigrouptech.com"
+
+Pokretanje (legacy / dedicated Omni box sa Caddy):
   .\scripts\deploy-from-local-secrets.ps1 -Bootstrap
   .\scripts\deploy-from-local-secrets.ps1
 

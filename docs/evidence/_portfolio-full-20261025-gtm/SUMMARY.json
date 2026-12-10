@@ -1,0 +1,262 @@
+﻿{
+    "generatedAt":  "2026-10-25T01:21:08.8281380+02:00",
+    "api":  "https://api.omnigrouptech.com",
+    "total":  23,
+    "completed":  23,
+    "notCompleted":  0,
+    "results":  [
+                    {
+                        "label":  "setup-quick__healthcare",
+                        "paymentId":  "bba9dd5f-8f6f-49c7-92e1-61eb4b6c95dc",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "",
+                        "sha20":  "",
+                        "mdChars":  0,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "setup-full__finance",
+                        "paymentId":  "00cceb83-cf7c-4052-8733-c2f1aaabd4db",
+                        "status":  "completed",
+                        "arts":  6,
+                        "ord":  "",
+                        "sha20":  "",
+                        "mdChars":  0,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "setup-custom__technology",
+                        "paymentId":  "ab7578d5-0a7d-4fcb-ab24-a6a6d66a93e1",
+                        "status":  "completed",
+                        "arts":  4,
+                        "ord":  "",
+                        "sha20":  "",
+                        "mdChars":  0,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "audit__legal",
+                        "paymentId":  "9ee76cab-f18d-494a-91d7-0c554c1e7fed",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "ORD-1E7FED-DAC4",
+                        "sha20":  "803A209DD720D6E99479",
+                        "mdChars":  9253,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "integration__construction",
+                        "paymentId":  "f5fab3fe-a9c2-4125-ae58-9b2740e4f37c",
+                        "status":  "completed",
+                        "arts":  5,
+                        "ord":  "ORD-E4F37C-417E",
+                        "sha20":  "AAAD9C1B68EEAEAA64C5",
+                        "mdChars":  5858,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "workflow-design__manufacturing",
+                        "paymentId":  "3a929b2d-0971-4957-95e7-25d72750dd1c",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "ORD-50DD1C-6904",
+                        "sha20":  "D19D22459BD67B368FF7",
+                        "mdChars":  5558,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "support-priority__retail",
+                        "paymentId":  "669ed8dc-18da-4199-85e7-00b09a7a321e",
+                        "status":  "completed",
+                        "arts":  6,
+                        "ord":  "ORD-7A321E-81CD",
+                        "sha20":  "B5F7BC2CF4BE73E15190",
+                        "mdChars":  2753,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "support-dedicated__hospitality",
+                        "paymentId":  "c5b5a527-c90f-4c10-8427-1ef83ac46b4b",
+                        "status":  "completed",
+                        "arts":  6,
+                        "ord":  "ORD-C46B4B-EABC",
+                        "sha20":  "CD88BAAEA70FF4C37ECC",
+                        "mdChars":  2814,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "landing__real-estate",
+                        "paymentId":  "97b6c70d-92aa-4f91-b240-16eef2ecba6a",
+                        "status":  "completed",
+                        "arts":  2,
+                        "ord":  "ORD-ECBA6A-8199",
+                        "sha20":  "AE0EFA14F6ACB7B7DD37",
+                        "mdChars":  7136,
+                        "publicUrl":  "/sites/real-estate-studio-97b6c70d92aa-mvn00w5i",
+                        "siteHttp":  "ERR"
+                    },
+                    {
+                        "label":  "website-business__education",
+                        "paymentId":  "7f51cb91-cb1b-4979-906b-df8cc93bb510",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "ORD-3BB510-FEB1",
+                        "sha20":  "8A7CAF4D7049670A8EFC",
+                        "mdChars":  7721,
+                        "publicUrl":  "/sites/education-studio-7f51cb91cb1b-mvn010xs",
+                        "siteHttp":  "ERR"
+                    },
+                    {
+                        "label":  "website-ecommerce__ecommerce",
+                        "paymentId":  "1802c988-2c10-4cbb-9226-e57fff9b6b16",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "",
+                        "sha20":  "EC95873CEB99790A7B3F",
+                        "mdChars":  1442,
+                        "publicUrl":  "/sites/e-commerce-store-1802c9882c10-mvn01633",
+                        "siteHttp":  "ERR"
+                    },
+                    {
+                        "label":  "white-label-setup__marketing",
+                        "paymentId":  "c24c6efd-ae1f-4581-8ece-d572eae704fa",
+                        "status":  "completed",
+                        "arts":  4,
+                        "ord":  "ORD-E704FA-BEBA",
+                        "sha20":  "84898103A55F32281818",
+                        "mdChars":  6962,
+                        "publicUrl":  "/sites/marketing-studio-c24c6efdae1f-mvn01fu0",
+                        "siteHttp":  "ERR"
+                    },
+                    {
+                        "label":  "sales-enablement__professional",
+                        "paymentId":  "c5039ce4-e91c-4fd0-a071-616ae3702bc9",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "ORD-702BC9-FA80",
+                        "sha20":  "363177CC22ACD77B15F9",
+                        "mdChars":  4967,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "vertical-package__automotive",
+                        "paymentId":  "050a4d1f-0e07-40dd-bdb4-18f23ba36d87",
+                        "status":  "completed",
+                        "arts":  4,
+                        "ord":  "",
+                        "sha20":  "771960304F2FA18062B6",
+                        "mdChars":  1566,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "lead-gen-retainer__sales",
+                        "paymentId":  "82835abb-be42-46f8-b6aa-12e474d0290d",
+                        "status":  "completed",
+                        "arts":  6,
+                        "ord":  "ORD-D0290D-B94B",
+                        "sha20":  "87ADC67195C45E39E8EC",
+                        "mdChars":  3116,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "ai-support-retainer__customer_service",
+                        "paymentId":  "58c3a02e-3447-4f1f-b22a-3153ae5a3828",
+                        "status":  "completed",
+                        "arts":  6,
+                        "ord":  "ORD-5A3828-8397",
+                        "sha20":  "9602107F3751C7D24332",
+                        "mdChars":  2999,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "custom-software__logistics",
+                        "paymentId":  "a6b631bf-acc6-4534-b63b-1ef0d9287367",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "ORD-287367-D65F",
+                        "sha20":  "0CDE30F75F71829F018F",
+                        "mdChars":  4502,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "bundle-portal-presence__fitness",
+                        "paymentId":  "e89008b4-f58a-4388-b36d-647a5638b297",
+                        "status":  "completed",
+                        "arts":  5,
+                        "ord":  "ORD-38B297-F7AE",
+                        "sha20":  "B6A92FEB66F23F4C9928",
+                        "mdChars":  6006,
+                        "publicUrl":  "/sites/fitness-studio-e89008b4f58a-mvn02e26",
+                        "siteHttp":  "ERR"
+                    },
+                    {
+                        "label":  "bundle-sales-launch__beauty",
+                        "paymentId":  "af416638-266e-4edd-8793-5e43935bb41b",
+                        "status":  "completed",
+                        "arts":  5,
+                        "ord":  "ORD-5BB41B-0455",
+                        "sha20":  "144E3751C0683EC6C1A0",
+                        "mdChars":  6634,
+                        "publicUrl":  "/sites/beauty-studio-af416638266e-mvn02ij2",
+                        "siteHttp":  "ERR"
+                    },
+                    {
+                        "label":  "bundle-ops-clarity__agriculture",
+                        "paymentId":  "2480d2da-8635-4ae4-8653-4f81ffb6d611",
+                        "status":  "completed",
+                        "arts":  6,
+                        "ord":  "ORD-B6D611-DBA1",
+                        "sha20":  "65221521A90F9FFB664D",
+                        "mdChars":  5593,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "seo-audit__media",
+                        "paymentId":  "999ea2a0-74d0-4e55-bc48-658d05be8960",
+                        "status":  "completed",
+                        "arts":  3,
+                        "ord":  "ORD-BE8960-2CE9",
+                        "sha20":  "48BD2DF100B573B932FE",
+                        "mdChars":  6050,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "email-marketing__nonprofit",
+                        "paymentId":  "aa7c467f-c55f-464f-82f8-b06a5331a91e",
+                        "status":  "completed",
+                        "arts":  4,
+                        "ord":  "ORD-31A91E-D902",
+                        "sha20":  "E3E5BCE40F8190228B0E",
+                        "mdChars":  5958,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    },
+                    {
+                        "label":  "reputation-management__home_services",
+                        "paymentId":  "0293be83-3abb-42e2-80a1-9ff883f31bc8",
+                        "status":  "completed",
+                        "arts":  4,
+                        "ord":  "ORD-F31BC8-21BD",
+                        "sha20":  "6AA41985C1C965D64959",
+                        "mdChars":  6895,
+                        "publicUrl":  "",
+                        "siteHttp":  ""
+                    }
+                ]
+}

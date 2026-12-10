@@ -11,6 +11,7 @@ import { staggerContainer, fadeUp, tapScale } from '@/lib/animations';
 import { safeInternalPath } from '@/lib/safe-internal-path';
 import { isPublicRegistrationOpen } from '@/lib/registration-public';
 import { trackConversion } from '@/components/marketing/UtmCapture';
+import { OAuthButtons } from '@/components/auth/OAuthButtons';
 
 function friendlyRegisterError(code: string | undefined): string {
   switch (code) {
@@ -181,6 +182,7 @@ function RegisterForm() {
       >
         {status === 'loading' ? 'Creating account…' : 'Create account'}
       </motion.button>
+      <OAuthButtons nextPath={nextPath ?? billingNext} disabled={status === 'loading'} />
       <p className="text-center text-xs text-slate-500">
         Already have an account?{' '}
         <Link href={loginHref} className="text-violet-300 underline-offset-2 hover:underline">

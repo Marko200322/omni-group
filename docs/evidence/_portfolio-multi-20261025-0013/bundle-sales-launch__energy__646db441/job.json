@@ -1,0 +1,93 @@
+﻿{
+    "id":  "a52d18af-5ca0-41fb-8a89-48dd0b7694ca",
+    "paymentId":  "646db441-0fd7-4f4f-8198-061988309a0e",
+    "deliverableId":  "bundle-sales-launch",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:20.843Z",
+    "error":  null,
+    "publicUrl":  "/sites/energy-studio-646db4410fd7-mvmykgf2",
+    "projectId":  "9874e8f2-d570-44d6-b48c-873df3a3ed92",
+    "industryCategory":  "energy",
+    "documentQuality":  {
+                            "sectionCount":  7,
+                            "totalBodyChars":  10332,
+                            "minSectionBodyChars":  353,
+                            "checklistOrMilestoneHits":  73,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "4ca0ba84-a93e-491d-86e2-005977f2b90d",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "62db95a4-bdd8-442a-a9aa-044eb148b6eb",
+                        "invoiceNumber":  "INV-202610-0094",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/energy-studio-646db4410fd7-mvmykgf2"
+                        },
+                        {
+                            "deliverableId":  "sales-enablement",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "sales-enablement",
+                          "filename":  "sales-enablement.pdf",
+                          "downloadLabel":  "Sales Enablement Pack"
+                      },
+                      {
+                          "type":  "sales-enablement_md",
+                          "filename":  "sales-enablement_md.md",
+                          "downloadLabel":  "Sales Enablement Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:19.472Z",
+    "updatedAt":  "2026-10-24T22:16:20.843Z",
+    "completedAt":  "2026-10-24T22:16:20.843Z"
+}

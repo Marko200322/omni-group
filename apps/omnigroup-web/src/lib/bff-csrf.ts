@@ -8,6 +8,7 @@ export const CSRF_EXEMPT_PATHS = new Set([
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
   '/api/auth/demo',
+  '/api/auth/oauth/providers',
   '/api/contact',
   // Public pricing catalog — used from /pricing without a session
   '/api/atina/billing/quote',

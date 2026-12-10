@@ -73,6 +73,12 @@ export class AuthController {
     sendSuccess(res, null, 'Logged out successfully');
   };
 
+  sessionActive = async (req: Request, res: Response): Promise<void> => {
+    const { refreshToken } = req.body as { refreshToken: string };
+    const active = await this.service.isRefreshSessionActive(refreshToken);
+    sendSuccess(res, { active }, active ? 'Session active' : 'Session revoked or expired');
+  };
+
   getMe = async (req: Request, res: Response): Promise<void> => {
     const user = await this.service.getMe(req.user!.userId);
     sendSuccess(res, user);
@@ -80,13 +86,36 @@ export class AuthController {
 
   forgotPassword = async (req: Request, res: Response): Promise<void> => {
     const { email } = req.body;
-    const token = await this.service.forgotPassword(email);
-    sendSuccess(
-      res,
-      config.app.isDev
-        ? { message: 'If this email exists, a reset link was sent', _devToken: token }
-        : { message: 'If this email exists, a reset link was sent' }
-    );
+    const result = await this.service.forgotPassword(email);
+    sendSuccess(res, {
+      message: result.message,
+      ...(result.resetToken
+        ? { _devToken: result.resetToken, _resetToken: result.resetToken }
+        : {}),
+    });
+  };
+
+  oauthLogin = async (req: Request, res: Response): Promise<void> => {
+    const expected = (process.env.OAUTH_BRIDGE_SECRET || process.env.JWT_SECRET || '').trim();
+    const provided = String(req.headers['x-omni-oauth-bridge'] || '').trim();
+    if (!expected || provided !== expected) {
+      res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'OAuth bridge unauthorized' } });
+      return;
+    }
+    const ip = clientIpFromForwardedFor(req.headers, req.socket.remoteAddress);
+    const result = await this.service.loginWithOAuth({
+      provider: req.body.provider,
+      providerUserId: req.body.providerUserId,
+      email: req.body.email,
+      name: req.body.name,
+      emailVerified: req.body.emailVerified,
+      ip,
+    });
+    if (isTwoFactorChallenge(result)) {
+      sendSuccess(res, result, 'Two-factor authentication required');
+      return;
+    }
+    sendSuccess(res, result, 'OAuth login successful');
   };
 
   resetPassword = async (req: Request, res: Response): Promise<void> => {

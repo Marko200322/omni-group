@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Lock, Mail, AlertCircle, ShieldCheck } from 'lucide-react';
-import { useState, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { AnimatedBackground } from '@/components/platform/AnimatedBackground';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
 import { OmniGroupLogoMark } from '@/components/brand/OmniGroupLogoMark';
 import { staggerContainer, fadeUp, tapScale } from '@/lib/animations';
 import { safeInternalPath } from '@/lib/safe-internal-path';
 import { isPublicRegistrationOpen } from '@/lib/registration-public';
+import { OAuthButtons } from '@/components/auth/OAuthButtons';
 
 function friendlyLoginError(code: string | undefined, status: number): string {
   switch (code) {
@@ -30,23 +31,73 @@ function friendlyLoginError(code: string | undefined, status: number): string {
       return 'Something went wrong on our end. Please try again shortly.';
     case 'network':
       return 'Network error. Check your connection and try again.';
+    case 'not_configured':
+      return 'That social sign-in provider is not configured yet.';
+    case 'provider_denied':
+      return 'Social sign-in was cancelled. You can try again or use email.';
+    case 'invalid_state':
+    case 'missing_code':
+    case 'exchange_failed':
+      return 'Social sign-in failed. Please try again.';
+    case 'email_unverified':
+      return 'Your Google email must be verified before signing in.';
+    case 'bridge_not_configured':
+    case 'login_failed':
+    case 'session_error':
+      return 'Social sign-in could not complete. Please try email sign-in or contact support.';
+    case '2fa_required':
+      return '';
     default:
       return `Unable to sign in right now. Please try again.${status ? '' : ''}`;
   }
+}
+
+function readOAuth2faCookie(): string {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(/(?:^|;\s*)og_oauth_2fa=([^;]+)/);
+  if (!match?.[1]) return '';
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
+function clearOAuth2faCookie(): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = 'og_oauth_2fa=; Path=/; Max-Age=0; SameSite=Lax';
 }
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = safeInternalPath(searchParams.get('next'));
+  const oauthErr = searchParams.get('oauth');
+  const oauthNeeds2fa = oauthErr === '2fa_required';
   const registerHref = nextPath
     ? `/register?next=${encodeURIComponent(nextPath)}`
     : '/register';
   const demoEnabled = process.env.NODE_ENV !== 'production';
-  const [status, setStatus] = useState<'idle' | 'loading' | 'demo' | 'err'>('idle');
-  const [errMsg, setErrMsg] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'demo' | 'err'>(
+    oauthErr && !oauthNeeds2fa ? 'err' : 'idle',
+  );
+  const [errMsg, setErrMsg] = useState(() =>
+    oauthErr && !oauthNeeds2fa ? friendlyLoginError(oauthErr, 0) : '',
+  );
   const [challengeToken, setChallengeToken] = useState('');
   const [code, setCode] = useState('');
+
+  useEffect(() => {
+    if (!oauthNeeds2fa) return;
+    const tok = readOAuth2faCookie();
+    if (tok) {
+      setChallengeToken(tok);
+      clearOAuth2faCookie();
+    } else {
+      setStatus('err');
+      setErrMsg(friendlyLoginError('session_error', 0));
+    }
+  }, [oauthNeeds2fa]);
 
   async function startDemo(variant: 'client' | 'admin') {
     setStatus('demo');
@@ -223,6 +274,7 @@ function LoginForm() {
       >
         {status === 'loading' ? 'Signing in…' : 'Sign in'}
       </motion.button>
+      <OAuthButtons nextPath={nextPath} disabled={status === 'loading' || status === 'demo'} />
         </>
       )}
       {!challengeToken ? (

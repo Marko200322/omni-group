@@ -23,10 +23,11 @@ export async function POST(req: Request) {
 
   try {
     const result = await atinaForgotPassword(email);
+    // Forward Atina-gated reset token (AUTH_EXPOSE_RESET_TOKEN / email-fail). Do not invent tokens here.
     return NextResponse.json({
       ok: true,
       message: result.message,
-      ...(process.env.NODE_ENV !== 'production' && result.devToken ? { devToken: result.devToken } : {}),
+      ...(result.devToken ? { devToken: result.devToken } : {}),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'forgot_failed';

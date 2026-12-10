@@ -1,0 +1,31 @@
+{
+  "clientName": "Client",
+  "deliverableId": "setup-custom",
+  "generatedAt": "2026-10-24T21:31:23.997Z",
+  "modulesActivated": [
+    "crm",
+    "automation",
+    "notifications",
+    "billing"
+  ],
+  "expected": [
+    "notifications",
+    "billing"
+  ],
+  "portalReady": true,
+  "portalEntitlements": {
+    "entitlementSource": "user_modules+org",
+    "userModulesGranted": [
+      "crm",
+      "automation",
+      "notifications",
+      "billing"
+    ],
+    "billingAccess": true,
+    "notificationSeeded": true,
+    "orgRole": "owner",
+    "onboardingTasksSeeded": false,
+    "onboardingTaskIds": []
+  },
+  "notes": "Real entitlements: user_modules rows + org billing access + welcome notification. Task rows alone are not sufficient."
+}

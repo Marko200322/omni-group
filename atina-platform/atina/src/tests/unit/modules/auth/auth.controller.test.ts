@@ -150,7 +150,10 @@ describe('AuthController', () => {
 
   it('forgotPassword includes _devToken when isDev', async () => {
     config.app.isDev = true;
-    authServiceMock.forgotPassword.mockResolvedValue('dev-reset-token');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 'dev-reset-token',
+    });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     expect(authServiceMock.forgotPassword).toHaveBeenCalledWith('a@b.com');
@@ -162,9 +165,11 @@ describe('AuthController', () => {
     );
   });
 
-  it('forgotPassword omits _devToken when not isDev', async () => {
+  it('forgotPassword omits _devToken when service withholds resetToken', async () => {
     config.app.isDev = false;
-    authServiceMock.forgotPassword.mockResolvedValue('secret-token');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+    });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     expect(r.json).toHaveBeenCalledWith(

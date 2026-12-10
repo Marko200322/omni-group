@@ -25,6 +25,37 @@ const contentGenerator = new DeliverableContentGeneratorService();
 
 export { priceShopItemsFromCatalog } from '../lib/shop-order';
 
+/** Soft portfolio bursts republish many near-identical slugs for the same payment hash. */
+export function clientSiteDeliveryFamily(slug: string): string {
+  const m = String(slug).match(/^(.+?-[a-f0-9]{8,})(?:-[a-z0-9]+)?$/i);
+  return (m?.[1] || slug).toLowerCase();
+}
+
+export function dedupeClientSiteFamilies<
+  T extends { slug: string; publishedAt?: Date | string | null; updatedAt?: Date | string | null },
+>(sites: T[]): T[] {
+  const byFamily = new Map<string, T>();
+  const ts = (v: Date | string | null | undefined) => {
+    if (!v) return 0;
+    if (v instanceof Date) return v.getTime();
+    return Date.parse(v) || 0;
+  };
+  for (const site of sites) {
+    const fam = clientSiteDeliveryFamily(site.slug);
+    const prev = byFamily.get(fam);
+    if (!prev) {
+      byFamily.set(fam, site);
+      continue;
+    }
+    const prevTs = Math.max(ts(prev.publishedAt), ts(prev.updatedAt));
+    const nextTs = Math.max(ts(site.publishedAt), ts(site.updatedAt));
+    if (nextTs > prevTs || (nextTs === prevTs && site.slug > prev.slug)) {
+      byFamily.set(fam, site);
+    }
+  }
+  return Array.from(byFamily.values()).sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
 /** Fallback only — prefer content-generator pages. No Omni marketing chrome. */
 const DEFAULT_BUSINESS_PAGES = (title: string, tagline?: string) => [
   {
@@ -210,16 +241,26 @@ export class PublicSiteService {
 
   /** Public sitemap/index — slug + title only (no private owner/pages). */
   async listPublishedClientSitesIndex(limit = 100) {
-    const rows = await this.repo.listPublishedClientSites(Math.min(200, Math.max(1, limit)));
+    // Over-fetch then collapse soft-test republish families so public portfolio/API
+    // do not list 20 near-identical /sites for the same payment hash.
+    const fetchLimit = Math.min(200, Math.max(1, limit * 4));
+    const rows = await this.repo.listPublishedClientSites(fetchLimit);
+    const mapped = rows.map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      siteType: row.site_type,
+      publicUrl: `/sites/${row.slug}`,
+      publishedAt: row.published_at,
+      updatedAt: row.updated_at,
+    }));
+    const deduped = dedupeClientSiteFamilies(mapped).slice(0, Math.min(200, Math.max(1, limit)));
     return {
-      sites: rows.map((row) => ({
-        slug: row.slug,
-        title: row.title,
-        siteType: row.site_type,
-        publicUrl: `/sites/${row.slug}`,
-        publishedAt: row.published_at,
-        updatedAt: row.updated_at,
-      })),
+      sites: deduped,
+      meta: {
+        uniqueFamilies: deduped.length,
+        rawFetched: mapped.length,
+        softRepublishesHidden: Math.max(0, mapped.length - deduped.length),
+      },
     };
   }
 

@@ -1,0 +1,79 @@
+﻿{
+    "id":  "42849ab3-a588-4fd1-a9c7-4d86fd68417e",
+    "paymentId":  "f5fab3fe-a9c2-4125-ae58-9b2740e4f37c",
+    "deliverableId":  "integration",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:56:24.094Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "ff107ea7-c696-40b5-bdbf-47794a201b98",
+    "industryCategory":  "construction",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  5372,
+                            "minSectionBodyChars":  358,
+                            "checklistOrMilestoneHits":  48,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "60cce854-182f-4596-a390-e48175a1fbe3",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "0300216f-0b87-42d6-a011-f10c083b0896",
+                        "invoiceNumber":  "INV-202610-0112",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "integration_guide",
+                          "filename":  "integration-guide.pdf",
+                          "downloadLabel":  "Custom Integration Guide"
+                      },
+                      {
+                          "type":  "integration_guide_md",
+                          "filename":  "integration_guide_md.md",
+                          "downloadLabel":  "Custom Integration Guide (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      },
+                      {
+                          "type":  "integration_config",
+                          "filename":  "integration-config.json",
+                          "downloadLabel":  "Integration config (JSON)"
+                      },
+                      {
+                          "type":  "integration_onboarding_checklist",
+                          "filename":  "integration-onboarding-checklist.md",
+                          "downloadLabel":  "Onboarding checklist (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:56:23.550Z",
+    "updatedAt":  "2026-10-24T22:56:24.094Z",
+    "completedAt":  "2026-10-24T22:56:24.094Z"
+}

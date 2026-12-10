@@ -82,6 +82,30 @@ export const LogoutBodyDto = z.preprocess(
     .strict()
 );
 
+/** POST `/session-active` — check whether a refresh token is still valid after logout. */
+export const SessionActiveBodyDto = z.preprocess(
+  bodyToObject,
+  z
+    .object({
+      refreshToken: z.string().min(1),
+    })
+    .strict()
+);
+
+/** POST `/oauth/login` — web BFF bridge after Google/GitHub verification. */
+export const OAuthLoginBodyDto = z.preprocess(
+  bodyToObject,
+  z
+    .object({
+      provider: z.enum(['google', 'github']),
+      providerUserId: z.string().min(1).max(256),
+      email: z.string().email().max(320),
+      name: z.string().min(1).max(120).optional(),
+      emailVerified: z.boolean().optional(),
+    })
+    .strict(),
+);
+
 export type RegisterDtoType = z.infer<typeof RegisterDto>;
 export type LoginDtoType = z.infer<typeof LoginDto>;
 export type RefreshTokenDtoType = z.infer<typeof RefreshTokenDto>;
@@ -89,6 +113,8 @@ export type ForgotPasswordDtoType = z.infer<typeof ForgotPasswordDto>;
 export type ResetPasswordDtoType = z.infer<typeof ResetPasswordDto>;
 export type ChangePasswordDtoType = z.infer<typeof ChangePasswordDto>;
 export type LogoutBodyDtoType = z.infer<typeof LogoutBodyDto>;
+export type SessionActiveBodyDtoType = z.infer<typeof SessionActiveBodyDto>;
+export type OAuthLoginBodyDtoType = z.infer<typeof OAuthLoginBodyDto>;
 export type TwoFactorLoginDtoType = z.infer<typeof TwoFactorLoginDto>;
 export type TwoFactorConfirmDtoType = z.infer<typeof TwoFactorConfirmDto>;
 export type TwoFactorDisableDtoType = z.infer<typeof TwoFactorDisableDto>;

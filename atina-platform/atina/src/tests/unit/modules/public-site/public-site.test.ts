@@ -1,5 +1,9 @@
 import { PublicSiteModule } from '../../../../modules/public-site/public-site.module';
-import { PublicSiteService, priceShopItemsFromCatalog } from '../../../../modules/public-site/service/public-site.service';
+import {
+  PublicSiteService,
+  dedupeClientSiteFamilies,
+  priceShopItemsFromCatalog,
+} from '../../../../modules/public-site/service/public-site.service';
 import { ValidationError } from '../../../../utils/errors';
 
 jest.mock('../../../../modules/public-site/repository/public-site.repository', () => ({
@@ -41,6 +45,33 @@ jest.mock('../../../../modules/public-site/repository/public-site.repository', (
     }),
   })),
 }));
+
+describe('dedupeClientSiteFamilies', () => {
+  it('keeps one site per soft-republish payment-hash family', () => {
+    const unique = dedupeClientSiteFamilies([
+      {
+        slug: 'beauty-studio-2d67b127fd9d',
+        publishedAt: '2026-10-20T10:00:00.000Z',
+      },
+      {
+        slug: 'beauty-studio-2d67b127fd9d-a1',
+        publishedAt: '2026-10-21T10:00:00.000Z',
+      },
+      {
+        slug: 'beauty-studio-2d67b127fd9d-z9',
+        publishedAt: '2026-10-19T10:00:00.000Z',
+      },
+      {
+        slug: 'marketing-studio-d93706320442',
+        publishedAt: '2026-10-22T10:00:00.000Z',
+      },
+    ]);
+    expect(unique.map((s) => s.slug)).toEqual([
+      'beauty-studio-2d67b127fd9d-a1',
+      'marketing-studio-d93706320442',
+    ]);
+  });
+});
 
 describe('PublicSiteModule', () => {
   it('registers routes after initialize', async () => {

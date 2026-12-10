@@ -178,9 +178,38 @@ export async function clearSessionCookie(): Promise<void> {
   });
 }
 
-export async function getServerSession(): Promise<AuthSession | null> {
+export type GetServerSessionOptions = {
+  /** Skip Atina refresh-token revocation check (internal probes only). */
+  skipRevocationCheck?: boolean;
+};
+
+/**
+ * Read sealed session cookie. For real (non-demo) sessions, also verifies the
+ * refresh token is still active in Atina so logout invalidates stolen cookies.
+ */
+export async function getServerSession(
+  opts: GetServerSessionOptions = {},
+): Promise<AuthSession | null> {
   const token = cookies().get(SESSION_COOKIE)?.value;
-  return openSession(token);
+  const session = await openSession(token);
+  if (!session) return null;
+  if (opts.skipRevocationCheck || session.demo) return session;
+  if (!session.refreshToken) {
+    await clearSessionCookie();
+    return null;
+  }
+  try {
+    const { atinaIsRefreshSessionActive } = await import('@/lib/atina-auth');
+    const active = await atinaIsRefreshSessionActive(session.refreshToken);
+    if (!active) {
+      await clearSessionCookie();
+      return null;
+    }
+  } catch {
+    // If Atina is unreachable, keep the sealed session (soft availability).
+    // Logout still clears the cookie for normal browsers.
+  }
+  return session;
 }
 
 export { isAdminRole } from './auth-roles';

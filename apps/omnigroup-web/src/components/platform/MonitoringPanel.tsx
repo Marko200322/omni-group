@@ -273,13 +273,26 @@ function severityRank(sev?: string): number {
   return 0;
 }
 
+type SchedulerStatus = {
+  running?: boolean;
+  enabled?: boolean;
+  intervalMs?: number;
+  tickCount?: number;
+  lastTickAt?: string | null;
+  lastTickOk?: boolean | null;
+  lastOverall?: string | null;
+  lastError?: string | null;
+};
+
 export function MonitoringPanel({ disabled }: Props) {
   const [overview, setOverview] = useState<MonitoringOverview | null>(null);
   const [attention, setAttention] = useState<MonitoringAttentionItem[]>([]);
   const [incidents, setIncidents] = useState<MonitoringIncident[]>([]);
   const [costs, setCosts] = useState<MonitoringCostLine[]>([]);
+  const [scheduler, setScheduler] = useState<SchedulerStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
+  const [ticking, setTicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
@@ -288,11 +301,12 @@ export function MonitoringPanel({ disabled }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const [ovRes, attRes, incRes, costRes] = await Promise.all([
+      const [ovRes, attRes, incRes, costRes, schedRes] = await Promise.all([
         fetch('/api/atina/monitoring/overview'),
         fetch('/api/atina/monitoring/attention'),
         fetch('/api/atina/monitoring/incidents'),
         fetch('/api/atina/monitoring/costs'),
+        fetch('/api/atina/monitoring/scheduler/status'),
       ]);
 
       const ovJson = (await ovRes.json()) as BffEnvelope<MonitoringOverview>;
@@ -307,13 +321,21 @@ export function MonitoringPanel({ disabled }: Props) {
         const json = (await attRes.json()) as BffEnvelope<unknown>;
         if (json.ok) {
           setAttention(unwrapList<MonitoringAttentionItem>(json.data, ['attention', 'items']));
+        } else {
+          setAttention([]);
         }
+      } else {
+        setAttention([]);
       }
       if (incRes.ok) {
         const json = (await incRes.json()) as BffEnvelope<unknown>;
         if (json.ok) {
           setIncidents(unwrapList<MonitoringIncident>(json.data, ['incidents', 'items']));
+        } else {
+          setIncidents([]);
         }
+      } else {
+        setIncidents([]);
       }
       if (costRes.ok) {
         const json = (await costRes.json()) as BffEnvelope<unknown>;
@@ -338,10 +360,26 @@ export function MonitoringPanel({ disabled }: Props) {
               setCosts([]);
             }
           }
+        } else {
+          setCosts([]);
         }
+      } else {
+        setCosts([]);
+      }
+
+      if (schedRes.ok) {
+        const json = (await schedRes.json()) as BffEnvelope<SchedulerStatus>;
+        if (json.ok) setScheduler(json.data ?? null);
+        else setScheduler(null);
+      } else {
+        setScheduler(null);
       }
     } catch {
       setOverview(null);
+      setAttention([]);
+      setIncidents([]);
+      setCosts([]);
+      setScheduler(null);
       setError('Monitoring API unavailable');
     } finally {
       setLoading(false);
@@ -445,6 +483,30 @@ export function MonitoringPanel({ disabled }: Props) {
     }
   };
 
+  const runSchedulerTick = async () => {
+    if (disabled) return;
+    setTicking(true);
+    setActionMsg(null);
+    try {
+      const res = await csrfFetch('/api/atina/monitoring/scheduler/tick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const json = (await res.json()) as BffEnvelope<unknown>;
+      if (!res.ok || !json.ok) {
+        setActionMsg(json.detail ?? json.error ?? `scheduler_tick_failed_${res.status}`);
+        return;
+      }
+      setActionMsg('Scheduler tick completed.');
+      await refresh();
+    } catch {
+      setActionMsg('Scheduler tick failed.');
+    } finally {
+      setTicking(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <GlassCard delay={0.1}>
@@ -461,6 +523,15 @@ export function MonitoringPanel({ disabled }: Props) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void runSchedulerTick()}
+              disabled={disabled || ticking}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10 disabled:opacity-50"
+            >
+              <Play className={`h-3.5 w-3.5 ${ticking ? 'animate-pulse' : ''}`} />
+              Scheduler tick
+            </button>
             <button
               type="button"
               onClick={() => void runProbes()}
@@ -507,6 +578,32 @@ export function MonitoringPanel({ disabled }: Props) {
             {actionMsg}
           </p>
         ) : null}
+
+        <div className="mb-3 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-slate-300">
+          <p className="font-medium text-slate-200">In-process scheduler</p>
+          {scheduler ? (
+            <p className="mt-1 text-slate-400">
+              {scheduler.running ? 'running' : 'stopped'}
+              {scheduler.enabled === false ? ' · disabled by env' : ''}
+              {typeof scheduler.intervalMs === 'number'
+                ? ` · every ${Math.round(scheduler.intervalMs / 60000)} min`
+                : ''}
+              {typeof scheduler.tickCount === 'number' ? ` · ticks ${scheduler.tickCount}` : ''}
+              {scheduler.lastTickAt ? ` · last ${scheduler.lastTickAt}` : ''}
+              {scheduler.lastOverall ? ` · ${scheduler.lastOverall}` : ''}
+              {scheduler.lastTickOk === false ? ' · last tick failed' : ''}
+              {scheduler.lastError ? ` · ${scheduler.lastError}` : ''}
+            </p>
+          ) : (
+            <p className="mt-1 text-amber-200/90">
+              Scheduler status unavailable — probes may go stale until API scheduler is running or you
+              click Scheduler tick / Run probes.
+            </p>
+          )}
+          <p className="mt-1 text-slate-500">
+            Marketing ads sync off = WARNING (honest soft start), not the same as no_recent_check.
+          </p>
+        </div>
 
         {!error && monitoringSelfDegraded ? (
           <p className="mb-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">

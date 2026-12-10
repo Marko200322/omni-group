@@ -155,6 +155,48 @@ export class AuthRepository {
     );
   }
 
+  async findUserByOAuthProvider(provider: string, providerUserId: string): Promise<UserRecord | null> {
+    const { rows } = await query<UserRecord>(
+      `SELECT u.*, p.slug AS plan_slug
+       FROM users u
+       LEFT JOIN plans p ON u.plan_id = p.id
+       WHERE u.metadata -> 'oauth' -> $1 ->> 'id' = $2
+       LIMIT 1`,
+      [provider, providerUserId],
+    );
+    return rows[0] || null;
+  }
+
+  async linkOAuthProvider(
+    userId: string,
+    provider: string,
+    providerUserId: string,
+    markEmailVerified: boolean,
+  ): Promise<void> {
+    await query(
+      `UPDATE users
+       SET metadata = jsonb_set(
+             COALESCE(metadata, '{}'::jsonb),
+             ARRAY['oauth', $2],
+             $3::jsonb,
+             true
+           ),
+           is_email_verified = CASE WHEN $4 THEN true ELSE is_email_verified END,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [userId, provider, JSON.stringify({ id: providerUserId, linkedAt: new Date().toISOString() }), markEmailVerified],
+    );
+  }
+
+  async markEmailVerified(userId: string): Promise<void> {
+    await query(
+      `UPDATE users
+       SET is_email_verified = true, email_verification_token = NULL, updated_at = NOW()
+       WHERE id = $1`,
+      [userId],
+    );
+  }
+
   async updatePassword(userId: string, passwordHash: string): Promise<void> {
     await query(
       `UPDATE users

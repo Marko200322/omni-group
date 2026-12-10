@@ -1,0 +1,373 @@
+{
+  "generatedAt": "2026-10-25T21:21:21.302Z",
+  "api": "http://164.68.127.15:3000",
+  "web": "http://164.68.127.15:3010",
+  "mode": "AUDIT_ONLY_NO_CODE_CHANGES",
+  "checks": {
+    "auth": {
+      "title": "Login, registration, email verification, password reset",
+      "findings": [
+        {
+          "id": "login_page",
+          "status": "PASS",
+          "evidence": "GET http://164.68.127.15:3010/login → 200"
+        },
+        {
+          "id": "register_page",
+          "status": "PASS",
+          "evidence": "GET http://164.68.127.15:3010/register → 200"
+        },
+        {
+          "id": "admin_login",
+          "status": "PASS",
+          "evidence": "POST /auth/login → 200 token=true"
+        },
+        {
+          "id": "bad_password_rejected",
+          "status": "PASS",
+          "evidence": "wrong password → 401"
+        },
+        {
+          "id": "register",
+          "status": "PASS",
+          "evidence": "POST /auth/register → 201 email=audit-1792963284112@example.com"
+        },
+        {
+          "id": "forgot_password_endpoint",
+          "status": "PASS",
+          "evidence": "POST /auth/forgot-password → 200 body={\"success\":true,\"data\":{\"message\":\"If this email exists, a reset link was sent\"},\"message\":\"Success\"}"
+        },
+        {
+          "id": "verify_email_endpoint",
+          "status": "PASS",
+          "evidence": "GET /auth/verify-email/:token (invalid) → 401 body={\"success\":false,\"error\":{\"code\":\"AUTHENTICATION_ERROR\",\"message\":\"Invalid verification token\"}}"
+        },
+        {
+          "id": "forgot_password_page",
+          "status": "PASS",
+          "evidence": "GET /forgot-password → 200"
+        },
+        {
+          "id": "reset_password_page",
+          "status": "PASS",
+          "evidence": "GET /reset-password → 200"
+        }
+      ]
+    },
+    "unauthorized": {
+      "title": "Direct access to dashboard/admin/projects/documents without auth",
+      "web": [
+        {
+          "path": "/dashboard",
+          "status": 307,
+          "location": "/login?next=%2Fdashboard",
+          "verdict": "PASS"
+        },
+        {
+          "path": "/dashboard/projects",
+          "status": 307,
+          "location": "/login?next=%2Fdashboard%2Fprojects",
+          "verdict": "PASS"
+        },
+        {
+          "path": "/dashboard/documents",
+          "status": 307,
+          "location": "/login?next=%2Fdashboard%2Fdocuments",
+          "verdict": "PASS"
+        },
+        {
+          "path": "/dashboard/orders",
+          "status": 307,
+          "location": "/login?next=%2Fdashboard%2Forders",
+          "verdict": "PASS"
+        },
+        {
+          "path": "/admin",
+          "status": 307,
+          "location": "/login?next=%2Fadmin",
+          "verdict": "PASS"
+        },
+        {
+          "path": "/admin/billing",
+          "status": 307,
+          "location": "/login?next=%2Fadmin%2Fbilling",
+          "verdict": "PASS"
+        }
+      ],
+      "api": [
+        {
+          "path": "/billing/fulfillment/jobs",
+          "status": 401,
+          "verdict": "PASS"
+        },
+        {
+          "path": "/documents",
+          "status": 401,
+          "verdict": "PASS"
+        },
+        {
+          "path": "/admin/overview",
+          "status": 401,
+          "verdict": "PASS"
+        }
+      ]
+    },
+    "sessionSecurity": {
+      "title": "Logout, session, CSRF, client isolation",
+      "findings": [
+        {
+          "id": "web_cookie_login",
+          "status": "PASS",
+          "evidence": "cookie=true"
+        },
+        {
+          "id": "csrf_cookie_present",
+          "status": "PASS",
+          "evidence": "og_csrf on login Set-Cookie=true"
+        },
+        {
+          "id": "csrf_protects_logout",
+          "status": "PASS",
+          "evidence": "POST /api/auth/logout without x-csrf-token → 403"
+        },
+        {
+          "id": "logout_with_csrf",
+          "status": "PASS",
+          "evidence": "POST /api/auth/logout with x-csrf-token → 200; clears og_session=true"
+        },
+        {
+          "id": "session_after_logout_browser",
+          "status": "PASS",
+          "evidence": "browser drops cleared cookies → dashboard 307 loc=/login?next=%2Fdashboard"
+        },
+        {
+          "id": "session_token_reuse_after_logout",
+          "status": "GAP",
+          "evidence": "resent pre-logout og_session → dashboard 200 loc=null (cookie clear works; signed session still accepted until exp if stolen)"
+        },
+        {
+          "id": "client_isolation_jobs",
+          "verdict": "PASS",
+          "evidence": "fresh client jobs=0 http=200; admin jobs=50 http=200",
+          "status": "PASS"
+        },
+        {
+          "id": "session_expiry",
+          "status": "NOT_PROBED_LIVE",
+          "evidence": "No short-TTL session available in audit window — needs timed wait or config inspection (not mutated)."
+        }
+      ]
+    },
+    "portfolioDuplicates": {
+      "title": "Portfolio real duplicates (unique IDs/URLs)",
+      "findings": [
+        {
+          "id": "exact_url_duplicates",
+          "status": "PASS",
+          "evidence": "sites=71 uniqueUrls=71 exactUrlDups=0"
+        },
+        {
+          "id": "exact_slug_duplicates",
+          "status": "PASS",
+          "evidence": "uniqueSlugs=71 exactSlugDups=0"
+        },
+        {
+          "id": "soft_republish_families",
+          "status": "CONFIRMED_SOFT_REPUBLISH",
+          "evidence": "families=33; multi=beauty-studio-2d67b127fd9d×20; marketing-studio-d93706320442×20",
+          "note": "Near-duplicates share payment hash prefix; portfolio UI dedupes for display. Raw API still lists republishes."
+        }
+      ]
+    },
+    "industryLandings": {
+      "title": "Industry landing grammar/quality (sample audit)",
+      "solutionsHttp": 200,
+      "solutionsLinksFound": 48,
+      "samples": [
+        {
+          "slug": "admin-support-administrative-support",
+          "url": "/solutions/admin-support-administrative-support",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2515,
+          "preview": " Administrative Support (Admin Support) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Admin Support Run Administrative Support in Admin Support without los"
+        },
+        {
+          "slug": "admin-support-executive-assistant",
+          "url": "/solutions/admin-support-executive-assistant",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2416,
+          "preview": " Executive Assistant (Admin Support) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Admin Support Executive Assistant (Admin Support): Executive Assistant o"
+        },
+        {
+          "slug": "admin-support-travel-management",
+          "url": "/solutions/admin-support-travel-management",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2375,
+          "preview": " Travel Management (Admin Support) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Admin Support A quieter Admin Support system for Travel Management Offer S"
+        },
+        {
+          "slug": "agriculture-aquaculture",
+          "url": "/solutions/agriculture-aquaculture",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2750,
+          "preview": " Aquaculture (Agriculture) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Agriculture Run Aquaculture in Agriculture without losing the last handoff Aquacul"
+        },
+        {
+          "slug": "agriculture-fertilizer",
+          "url": "/solutions/agriculture-fertilizer",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2719,
+          "preview": " Fertilizer (Agriculture) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Agriculture A quieter Agriculture system for Fertilizer Fertilizer teams usually st"
+        },
+        {
+          "slug": "agriculture-seed-supplier",
+          "url": "/solutions/agriculture-seed-supplier",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2755,
+          "preview": " Seed Supplier (Agriculture) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Agriculture A quieter Agriculture system for Seed Supplier Seed Supplier teams u"
+        },
+        {
+          "slug": "ai-data-artificial-intelligence",
+          "url": "/solutions/ai-data-artificial-intelligence",
+          "status": 200,
+          "mojibake": 0,
+          "brokenUtfLikely": false,
+          "grammarHints": [],
+          "length": 2567,
+          "preview": " Artificial Intelligence (AI &amp; Data) · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace AI &amp; Data A quieter AI &amp; Data system for Artificial Intellig"
+        }
+      ],
+      "note": "Full catalog grammar pass not run — sample of live /solutions/* only. Code change deferred until defects confirmed."
+    },
+    "contact": {
+      "title": "Contact form validation, persistence, spam, notify",
+      "page": {
+        "status": 200,
+        "hasForm": true,
+        "consentField": true
+      },
+      "validation": [
+        {
+          "id": "invalid_email",
+          "status": "WARN",
+          "evidence": "HTTP 429 error=rate_limited"
+        },
+        {
+          "id": "consent_required",
+          "status": "WARN",
+          "evidence": "HTTP 429 error=rate_limited"
+        },
+        {
+          "id": "message_too_short",
+          "status": "WARN",
+          "evidence": "HTTP 429 error=rate_limited"
+        }
+      ],
+      "auditSubmit": {
+        "status": 429,
+        "body": "{\"ok\":false,\"error\":\"rate_limited\",\"retryAfterSec\":2808}",
+        "note": "Single AUDIT_ONLY consented submit to observe persistence/notify path; no product code changed."
+      }
+    },
+    "mobileUx": {
+      "title": "Mobile dashboard, nav, OMI, tables",
+      "findings": [
+        {
+          "id": "viewport_meta",
+          "status": "PASS",
+          "evidence": "home viewport meta=true"
+        },
+        {
+          "id": "dashboard_gate",
+          "status": "PASS",
+          "evidence": "unauth /dashboard → 307"
+        },
+        {
+          "id": "omi_public_widget",
+          "status": "PASS",
+          "evidence": "Home HTML scanned for Omi markers (visual mobile QA still needed in browser)."
+        },
+        {
+          "id": "mobile_browser_qa",
+          "status": "NOT_PROBED_VISUAL",
+          "evidence": "No device lab / Playwright mobile viewport run in this audit task."
+        }
+      ]
+    },
+    "legal": {
+      "title": "Legal pages vs real business data / integrations",
+      "sellerVatReadyInDeployConfig": false,
+      "pages": [
+        {
+          "path": "/legal/terms",
+          "status": 200,
+          "mentionsOmni": true,
+          "mentionsVatOrLegal": false,
+          "placeholderLikely": false,
+          "preview": " Terms of Service · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Legal Terms of Service These te"
+        },
+        {
+          "path": "/legal/privacy",
+          "status": 200,
+          "mentionsOmni": true,
+          "mentionsVatOrLegal": true,
+          "placeholderLikely": false,
+          "preview": " Privacy Policy · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Legal Privacy Policy This policy "
+        },
+        {
+          "path": "/legal/cookies",
+          "status": 200,
+          "mentionsOmni": true,
+          "mentionsVatOrLegal": false,
+          "placeholderLikely": false,
+          "preview": " Cookie Policy · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Legal Cookie Policy Last updated: "
+        },
+        {
+          "path": "/legal/impressum",
+          "status": 200,
+          "mentionsOmni": true,
+          "mentionsVatOrLegal": true,
+          "placeholderLikely": false,
+          "preview": " Impressum / Company details · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Legal Impressum Last"
+        },
+        {
+          "path": "/legal/refund",
+          "status": 200,
+          "mentionsOmni": true,
+          "mentionsVatOrLegal": false,
+          "placeholderLikely": false,
+          "preview": " Refund Policy · Omni Group Tech Omni Group Tech Home Platform Solutions Portfolio Pricing Expert services Contact Client portal Create workspace Legal Refund Policy Last updated: "
+        }
+      ],
+      "note": "Aligning impressum/VAT with live entity is Marko P2 — audit only, no firma fill."
+    }
+  },
+  "summary": {
+    "auth": "PASS",
+    "unauthorized": "PASS",
+    "sessionSecurity": "PASS_WITH_GAPS",
+    "portfolioDuplicates": "PASS_WITH_GAPS",
+    "industryLandings": "SAMPLE_ONLY",
+    "contact": "PASS_WITH_GAPS",
+    "mobileUx": "PASS_WITH_GAPS",
+    "legal": "PASS_WITH_GAPS"
+  }
+}

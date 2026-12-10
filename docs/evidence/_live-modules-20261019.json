@@ -1,0 +1,52 @@
+﻿{
+  "probed_at": "2026-10-19T20:41:55Z",
+  "health_8080": {
+    "ok": true,
+    "app": "omnigroup-web",
+    "siteUrl": "http://164.68.127.15:8080",
+    "atina": { "ok": true, "status": 200 },
+    "ts": "2026-10-19T20:38:54.054Z"
+  },
+  "health_3000": {
+    "status": "ok",
+    "db": "up",
+    "redis": "up",
+    "version": "1.0.0",
+    "uptime": 5343.82885636,
+    "timestamp": "2026-10-19T20:39:48.197Z",
+    "environment": "production",
+    "forge": {
+      "vaultPath": "/var/omni/forge/vault.db",
+      "vaultSignal": "available",
+      "lastForgeEventAgeMs": null,
+      "lastForgeEventFresh": null
+    }
+  },
+  "modules_count": 45,
+  "modules_active": 45,
+  "modules_core_count": 23,
+  "modules_non_core_count": 22,
+  "modules_sample": [
+    { "slug": "api-gateway",        "name": "API Gateway",              "is_core": true,  "is_active": true, "required_plan": null },
+    { "slug": "auth",               "name": "Authentication",           "is_core": true,  "is_active": true, "required_plan": null },
+    { "slug": "billing",            "name": "Billing",                  "is_core": true,  "is_active": true, "required_plan": null },
+    { "slug": "phase-launch-control","name": "Phase Launch Controller", "is_core": true,  "is_active": true, "required_plan": null,
+      "config": { "current_phase": "v2", "completedPhases": ["v1","v2"] } },
+    { "slug": "crm",                "name": "CRM",                      "is_core": false, "is_active": true, "required_plan": "pro" },
+    { "slug": "automation",         "name": "Automation",               "is_core": false, "is_active": true, "required_plan": "pro" },
+    { "slug": "titanis",            "name": "Titanis Sales Engine",     "is_core": false, "is_active": true, "required_plan": "pro" },
+    { "slug": "outreach",           "name": "Outreach",                 "is_core": false, "is_active": true, "required_plan": "pro" },
+    { "slug": "titan-master",       "name": "Titan Master",             "is_core": false, "is_active": true, "required_plan": "enterprise" },
+    { "slug": "apex-predator",      "name": "Apex Predator",            "is_core": false, "is_active": true, "required_plan": "enterprise" }
+  ],
+  "all_slugs": [
+    "api-gateway","admin","audit-log","auth","backup-recovery","billing","compliance","gdpr",
+    "integration-hub","kpi","load-balancer","notifications","payments","phase-launch",
+    "phase-launch-control","resource-management","self-healing","subscriptions",
+    "system-updater","titan-monitor","users","video-meetings","workflow-chain",
+    "ai-memory","analytics","apex-predator","automation","crm","contracts","craftor",
+    "deal-offer","digital-signature","dominus360","marketing-growth","omnigame",
+    "omnitube","outreach","package-pricing","recommendation","tasks","titan-master",
+    "titan-score","titanis","titanix","scraper"
+  ]
+}

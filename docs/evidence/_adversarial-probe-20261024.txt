@@ -1,0 +1,38 @@
+﻿# Adversarial catalog/platform probe 20261024-0755
+
+## Verdict: NOT full PASS — CONDITIONAL soft-ready
+
+## PROVEN PASS (live + code)
+- API GET /billing/deliverables count=1150 base unique=23 (probe 2026-10-24)
+- industries=50
+- Web localhost:3010 + HTTPS (from VPS curl): /solutions shows 906 landings, 23 capabilities (20+3), 1,150 packages, Page 1 of 19
+- package-problem-specs: 23/23 (seo/email/reputation added) → FULL=1150
+- Handler registry covers all 23 IDs via 9 handlers including marketing-retainer
+- Live fulfillment jobs: audit×2, seo-audit, email-marketing, setup-quick — all completed with 3-4 artifacts
+- Ultimatrix evidence FILE exists: docs/evidence/ultimatrix-FULL-20261020.txt ok=true failed=0 (STALE date 2026-10-20 — do not treat as today's re-run)
+
+## PROVEN FAIL / OPEN
+- ready=False factory-phase; gap=Stripe is still TEST - PAYMENTS_MODE is not live
+- companyLegalName/TaxId EMPTY (P2 Marko)
+- stripe.livemode=False on live API
+- ai-support-retainer validationStatus=PROBABLE (not VALIDATED)
+- underpriced flags: vertical-package, custom-software
+- Local Windows Invoke-WebRequest to https://omnigrouptech.com TIMED OUT (client network); server-side curl HTTPS=200 — do not claim local browser proof from this laptop
+- Ultimatrix NOT re-run after today's catalog math fix — web-public-catalog suite evidence is 2026-10-20
+- Industry landing copy still template-generated (repetitive angles) — quality WARN not fixed as PASS
+- F-11 was FAIL: test-fulfillment-map.mjs missed marketing-retainer + stale saveMigrationTemplate names
+  → fixed; `node apps/omnigroup-web/scripts/test-fulfillment-map.mjs` exit=0 (2026-10-24)
+
+## Intentionally OFF (not bugs)
+- Apollo harvest 403 / LEAD_LIVE_HARVEST off
+- Stripe LIVE charges deferred P2
+
+## Agents launched
+- catalog parity, fulfillment handlers, dashboard routes, ultimatrix evidence, price sync
+
+## Agent follow-up (completed)
+- Ultimatrix agent: PASS dated 2026-10-20 VALID; PASS today STALE (no ultimatrix-FULL-20261024)
+- Handlers agent: 23/23 Atina wired; F-11 script gap (fixed this session, map exit=0); companion gate weak for email/reputation → FIXED SERVICE_COMPANION_IDS
+- Catalog agent: getPublicCatalogStats BASE math PASS; stale ~1000/20×50 comments → FIXED comments + status-kanon-data
+- Routes agent: /dashboard/tasks 404 FAIL → redirect page + support actionUrl → /dashboard/projects; welcome copy fixed
+- Price agent: intro −15% vs −18% FAIL → Ultimatrix script + OMNI-FACTORY + PricingClarityFaq aligned to 18%

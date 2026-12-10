@@ -1,0 +1,34 @@
+﻿[
+    {
+        "label":  "bundle-sales-launch__unknown__2d67b127",
+        "deliverableId":  "bundle-sales-launch",
+        "paymentId":  "2d67b127-fd9d-462e-845d-d8ea8802a7f5",
+        "status":  "failed",
+        "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\nbundle_steps_complete: Bundle requires completed child steps [landing, sales-enablement] — got landing:completed, sales-enablement:partial",
+        "checklistFailedIds":  "status_completed,bundle_steps_complete"
+    },
+    {
+        "label":  "vertical-package__unknown__0f36d34d",
+        "deliverableId":  "vertical-package",
+        "paymentId":  "0f36d34d-a39e-4df9-bf09-15f63e15e72f",
+        "status":  "failed",
+        "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\norder_bound_content: Order ref ORD-15E72F-B94B missing from document body — clone/template across payments rejected",
+        "checklistFailedIds":  "status_completed,order_bound_content"
+    },
+    {
+        "label":  "sales-enablement__unknown__87f6793c",
+        "deliverableId":  "sales-enablement",
+        "paymentId":  "87f6793c-05ef-4a14-8aaf-c27a75b74b9f",
+        "status":  "failed",
+        "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\nproduct_or_service_present: Package must deliver a product or service — PDF/MD alone is rejected\nservice_companion: Document-primary packages require service companion: workspace project + kickoff ticket + commercial-delivery-pack.md (docs accompany service)\norder_bound_content: Order ref ORD-B74B9F-BF29 missing from document body — clone/template across payments rejected",
+        "checklistFailedIds":  "status_completed,product_or_service_present,service_companion,order_bound_content"
+    },
+    {
+        "label":  "white-label-setup__unknown__d9370632",
+        "deliverableId":  "white-label-setup",
+        "paymentId":  "d9370632-0442-44ef-a106-5a0fde68dbaa",
+        "status":  "failed",
+        "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\norder_bound_content: Order ref ORD-68DBAA-80C8 missing from document body — clone/template across payments rejected",
+        "checklistFailedIds":  "status_completed,order_bound_content"
+    }
+]

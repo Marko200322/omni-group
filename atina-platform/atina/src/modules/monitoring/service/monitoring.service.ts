@@ -36,7 +36,25 @@ export class MonitoringService {
   private readonly repo = new MonitoringRepository();
   private readonly alertsRepo = new AlertSystemRepository();
 
+  async ensureCatalogServices(): Promise<void> {
+    const seeds: Array<{ code: string; name: string; layer: string; isCritical: boolean }> = [
+      { code: 'marketing', name: 'Marketing engine', layer: 'business', isCritical: false },
+      { code: 'monitoring', name: 'Monitoring self', layer: 'platform', isCritical: true },
+    ];
+    for (const s of seeds) {
+      try {
+        await this.repo.ensureService(s);
+      } catch (err) {
+        logger.warn('ensureCatalogServices failed', {
+          code: s.code,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  }
+
   async runProbes(correlationId?: string | null): Promise<ProbeResult[]> {
+    await this.ensureCatalogServices();
     let probes: ProbeResult[] = [];
     try {
       probes = await runAllProbes();

@@ -1,0 +1,186 @@
+﻿[
+    {
+        "label":  "setup-quick__healthcare",
+        "id":  "setup-quick",
+        "ind":  "healthcare",
+        "paymentId":  "d64b3667-7e83-4128-9866-826b1b80e82c",
+        "amount":  566,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "setup-full__finance",
+        "id":  "setup-full",
+        "ind":  "finance",
+        "paymentId":  "77e94301-3782-427d-a6e2-c00b35d38795",
+        "amount":  1304,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "setup-custom__technology",
+        "id":  "setup-custom",
+        "ind":  "technology",
+        "paymentId":  "5448eed1-b823-41f6-81e5-bd8386e05e3c",
+        "amount":  1058,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "audit__legal",
+        "id":  "audit",
+        "ind":  "legal",
+        "paymentId":  "340f58c7-4ead-45eb-b316-a3a6051dc4b0",
+        "amount":  730,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "integration__construction",
+        "id":  "integration",
+        "ind":  "construction",
+        "paymentId":  "5ab5f65e-5b50-47ea-af7e-c5c47945959c",
+        "amount":  730,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "workflow-design__manufacturing",
+        "id":  "workflow-design",
+        "ind":  "manufacturing",
+        "paymentId":  "8e5cb971-0516-4314-a8c8-be848698c8c1",
+        "amount":  730,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "support-priority__retail",
+        "id":  "support-priority",
+        "ind":  "retail",
+        "paymentId":  "fcdf02c7-8137-4b48-8505-4b4dfca8dc08",
+        "amount":  245,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "support-dedicated__hospitality",
+        "id":  "support-dedicated",
+        "ind":  "hospitality",
+        "paymentId":  "5e1bef91-eebf-4584-8e26-253b2ad2fc3f",
+        "amount":  648,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "landing__real-estate",
+        "id":  "landing",
+        "ind":  "real-estate",
+        "paymentId":  "f2febf40-d532-4eff-99d7-9bfd1af33f9f",
+        "amount":  1058,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "website-business__education",
+        "id":  "website-business",
+        "ind":  "education",
+        "paymentId":  "33029db4-01ff-4e40-ae62-6d313f151819",
+        "amount":  1878,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "website-ecommerce__ecommerce",
+        "id":  "website-ecommerce",
+        "ind":  "ecommerce",
+        "paymentId":  "61677ebf-e11d-464a-ab38-e78153c594d0",
+        "amount":  2288,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "white-label-setup__marketing",
+        "id":  "white-label-setup",
+        "ind":  "marketing",
+        "paymentId":  "d9370632-0442-44ef-a106-5a0fde68dbaa",
+        "amount":  1304,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "sales-enablement__professional",
+        "id":  "sales-enablement",
+        "ind":  "professional",
+        "paymentId":  "87f6793c-05ef-4a14-8aaf-c27a75b74b9f",
+        "amount":  730,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "vertical-package__automotive",
+        "id":  "vertical-package",
+        "ind":  "automotive",
+        "paymentId":  "0f36d34d-a39e-4df9-bf09-15f63e15e72f",
+        "amount":  286,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "lead-gen-retainer__sales",
+        "id":  "lead-gen-retainer",
+        "ind":  "sales",
+        "paymentId":  "788ade97-d330-4352-8f2c-f007b9bf27d0",
+        "amount":  368,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "ai-support-retainer__customer_service",
+        "id":  "ai-support-retainer",
+        "ind":  "customer_service",
+        "paymentId":  "199c70b6-4430-4390-a4b7-884936ccbb18",
+        "amount":  286,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "custom-software__logistics",
+        "id":  "custom-software",
+        "ind":  "logistics",
+        "paymentId":  "efb43eb9-86e9-4da4-9f4f-d583dfb02899",
+        "amount":  1222,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "bundle-portal-presence__fitness",
+        "id":  "bundle-portal-presence",
+        "ind":  "fitness",
+        "paymentId":  "293998f1-460a-4854-aefd-2f988db632f1",
+        "amount":  1304,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "bundle-sales-launch__beauty",
+        "id":  "bundle-sales-launch",
+        "ind":  "beauty",
+        "paymentId":  "2d67b127-fd9d-462e-845d-d8ea8802a7f5",
+        "amount":  1468,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "bundle-ops-clarity__agriculture",
+        "id":  "bundle-ops-clarity",
+        "ind":  "agriculture",
+        "paymentId":  "f6314f83-7b52-4c3d-b854-009672b79adb",
+        "amount":  1222,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "seo-audit__media",
+        "id":  "seo-audit",
+        "ind":  "media",
+        "paymentId":  "b5a84aa3-82b7-4401-a151-43d4483c6136",
+        "amount":  402,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "email-marketing__nonprofit",
+        "id":  "email-marketing",
+        "ind":  "nonprofit",
+        "paymentId":  "3302213c-2a94-49b4-9531-37f1dc68884c",
+        "amount":  286,
+        "status":  "confirmed"
+    },
+    {
+        "label":  "reputation-management__home_services",
+        "id":  "reputation-management",
+        "ind":  "home_services",
+        "paymentId":  "33890bae-7b45-44e9-8606-9b5a6fd87099",
+        "amount":  204,
+        "status":  "confirmed"
+    }
+]

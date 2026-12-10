@@ -1,0 +1,93 @@
+﻿{
+    "id":  "99fc9a0a-e73a-467f-b74f-1908f3ea3074",
+    "paymentId":  "6d6b9805-992e-4438-885f-174349fb6c61",
+    "deliverableId":  "bundle-portal-presence",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:07.803Z",
+    "error":  null,
+    "publicUrl":  "/sites/agriculture-studio-6d6b9805992e-mvmyk6qq",
+    "projectId":  "97e99960-1a0a-4180-aa36-75e36c4aec09",
+    "industryCategory":  "agriculture",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  11745,
+                            "minSectionBodyChars":  336,
+                            "checklistOrMilestoneHits":  93,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "37cc342f-0601-448f-87e5-884d0e879f7a",
+                        "invoiceNumber":  "INV-202610-0090",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "setup-quick",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        },
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/agriculture-studio-6d6b9805992e-mvmyk6qq"
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "setup_pack",
+                          "filename":  "setup-quick.pdf",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist"
+                      },
+                      {
+                          "type":  "setup_pack_md",
+                          "filename":  "setup_pack_md.md",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist (Markdown)"
+                      },
+                      {
+                          "type":  "portal_modules",
+                          "filename":  "portal-modules.json",
+                          "downloadLabel":  "Portal modules bootstrap"
+                      },
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:06.242Z",
+    "updatedAt":  "2026-10-24T22:16:07.803Z",
+    "completedAt":  "2026-10-24T22:16:07.803Z"
+}

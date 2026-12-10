@@ -1,0 +1,69 @@
+﻿{
+    "id":  "46551ed0-b7ea-4348-990d-9cd4ff5c2afd",
+    "paymentId":  "c037761d-27f7-4bf8-bf1e-ef2ed80e708b",
+    "deliverableId":  "setup-quick",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:13:20.024Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "35334d54-1b73-474b-aaeb-fa64a10e4108",
+    "industryCategory":  "technology",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  5673,
+                            "minSectionBodyChars":  336,
+                            "checklistOrMilestoneHits":  62,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "408c323b-35d2-4216-b589-9430de898ed5",
+                        "invoiceNumber":  "INV-202610-0041",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "setup_pack",
+                          "filename":  "setup-quick.pdf",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist"
+                      },
+                      {
+                          "type":  "setup_pack_md",
+                          "filename":  "setup_pack_md.md",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist (Markdown)"
+                      },
+                      {
+                          "type":  "portal_modules",
+                          "filename":  "portal-modules.json",
+                          "downloadLabel":  "Portal modules bootstrap"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:13:19.380Z",
+    "updatedAt":  "2026-10-24T22:13:20.024Z",
+    "completedAt":  "2026-10-24T22:13:20.024Z"
+}

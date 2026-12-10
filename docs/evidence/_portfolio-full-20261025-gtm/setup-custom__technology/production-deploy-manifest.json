@@ -1,0 +1,133 @@
+{
+  "kind": "client_executable_runbook",
+  "clientName": "Client",
+  "deliverableId": "setup-custom",
+  "generatedAt": "2026-10-24T22:56:10.454Z",
+  "deployPrepStatus": "ran",
+  "domainSsl": {
+    "status": "PENDING_CLIENT",
+    "note": "Point DNS A/AAAA to VPS; TLS via Caddy/nginx certbot. Not provisioned by this package automatically.",
+    "webUrl": "https://omnigrouptech.com",
+    "apiUrl": "https://api.omnigrouptech.com",
+    "claimedDone": false
+  },
+  "backup": {
+    "status": "PENDING_CLIENT",
+    "schedule": "daily 02:00 UTC (client configures)",
+    "retentionDays": 14,
+    "targets": [
+      "postgres",
+      "uploads",
+      "product-factory output"
+    ],
+    "claimedDone": false
+  },
+  "monitoring": {
+    "status": "PENDING_CLIENT",
+    "healthEndpoints": [
+      "https://api.omnigrouptech.com/health"
+    ],
+    "alertEmail": "markokosic020@gmail.com",
+    "claimedDone": false
+  },
+  "sla": {
+    "status": "PENDING_CLIENT",
+    "uptimeTarget": "99.5%",
+    "incidentResponseHours": 4,
+    "claimedDone": false,
+    "note": "Target for client ops after checklist execution — not an Omni-operated 24/7 clock."
+  },
+  "honesty": {
+    "sslProvisioned": false,
+    "domainConfigured": false,
+    "backupLive": false,
+    "monitoringLive": false,
+    "runbookExecutable": true
+  },
+  "checklist": [
+    {
+      "id": "dns_a_record",
+      "title": "Point production DNS A/AAAA to the target VPS",
+      "owner": "client",
+      "status": "PENDING_CLIENT",
+      "commands": [
+        "# Replace TARGET_IP with your VPS address",
+        "dig +short omnigrouptech.com A",
+        "nslookup api.example.com"
+      ],
+      "acceptance": "A/AAAA records resolve to the intended host — not claimed done by fulfillment."
+    },
+    {
+      "id": "ssl_tls",
+      "title": "Provision TLS (Caddy automatic HTTPS or certbot)",
+      "owner": "client",
+      "status": "PENDING_CLIENT",
+      "commands": [
+        "# Example Caddy: automatic HTTPS when DNS already points at the host",
+        "caddy validate --config /etc/caddy/Caddyfile",
+        "curl -I https://YOUR_DOMAIN"
+      ],
+      "acceptance": "HTTPS serves a valid certificate. Fulfillment does NOT mark SSL done."
+    },
+    {
+      "id": "backup_schedule",
+      "title": "Enable daily backup for postgres + uploads",
+      "owner": "client",
+      "status": "PENDING_CLIENT",
+      "commands": [
+        "# Example: schedule host backup at 02:00 UTC",
+        "systemctl list-timers | grep -i backup || echo \"configure backup timer\""
+      ],
+      "acceptance": "Backup job exists with ≥14 day retention for postgres and uploads."
+    },
+    {
+      "id": "monitoring_health",
+      "title": "Wire uptime check to /health and alert email",
+      "owner": "shared",
+      "status": "PENDING_CLIENT",
+      "commands": [
+        "curl -fsS https://api.omnigrouptech.com/health",
+        "# Add probe to UptimeRobot/Better Stack/etc."
+      ],
+      "acceptance": "External probe returns 2xx and alerts on failure."
+    },
+    {
+      "id": "sla_runbook",
+      "title": "Confirm incident response contacts and 4h target",
+      "owner": "shared",
+      "status": "PENDING_CLIENT",
+      "commands": [
+        "# Document on-call contact + escalation path in your ops wiki"
+      ],
+      "acceptance": "On-call contact listed; 99.5% uptime target acknowledged."
+    }
+  ],
+  "runbook": [
+    "1. Execute DNS checklist item and wait for propagation.",
+    "2. Provision TLS only after DNS points at the host.",
+    "3. Enable backup timer; verify a test restore path.",
+    "4. Add external /health probe + alert routing.",
+    "5. Record on-call contacts; mark checklist items DONE only when verified.",
+    "6. Local deploy prep may have been attempted; still verify DNS/SSL/backup yourself before marking DONE."
+  ],
+  "deployPrep": {
+    "skipped": false,
+    "local": true,
+    "simulated": false,
+    "phase": "client_setup_custom",
+    "notes": "Production deploy prep for Client",
+    "repoPath": "/repo",
+    "steps": [
+      {
+        "step": "git_status",
+        "status": "skipped",
+        "reason": "no_git_repo"
+      }
+    ],
+    "readyForRemoteDeploy": true,
+    "sslProvisioned": false,
+    "domainConfigured": false,
+    "backupLive": false,
+    "monitoringLive": false
+  }
+}

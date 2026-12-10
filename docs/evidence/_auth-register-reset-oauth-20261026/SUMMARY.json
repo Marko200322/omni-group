@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "web": "https://omnigrouptech.com",
+  "stamp": 1792984093043,
+  "steps": [
+    {
+      "name": "oauth_providers",
+      "status": 200,
+      "providers": [],
+      "note": "empty providers = honest gate until GOOGLE_/GITHUB_OAUTH_* set",
+      "at": "2026-10-26T03:08:14.041Z"
+    },
+    {
+      "name": "register",
+      "status": 200,
+      "ok": true,
+      "error": null,
+      "hasRedirect": true,
+      "at": "2026-10-26T03:08:21.242Z"
+    },
+    {
+      "name": "forgot_password",
+      "status": 200,
+      "ok": true,
+      "hasDevToken": true,
+      "message": "If this email exists, a reset link was sent",
+      "at": "2026-10-26T03:08:28.427Z"
+    },
+    {
+      "name": "reset_password",
+      "status": 200,
+      "ok": true,
+      "error": null,
+      "at": "2026-10-26T03:08:29.268Z"
+    },
+    {
+      "name": "login_after_reset",
+      "status": 200,
+      "ok": true,
+      "requiresTwoFactor": false,
+      "error": null,
+      "at": "2026-10-26T03:08:29.752Z"
+    },
+    {
+      "name": "oauth_google_start",
+      "status": 307,
+      "location": "https://omnigrouptech.com/login?oauth=not_configured&provider=google",
+      "note": "302 to accounts.google.com when configured; else redirect login?oauth=not_configured",
+      "at": "2026-10-26T03:08:29.798Z"
+    }
+  ]
+}

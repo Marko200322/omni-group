@@ -1,0 +1,139 @@
+JEST G5 RUN — titan|monitor|forge|kpi|analytics|admin|scaling|backup
+Date: 2026-10-19
+Working dir: C:\dev\omni group\atina-platform\atina
+Command: npx jest --runInBand --forceExit --bail=0 --testPathPattern "titan|monitor|forge|kpi|analytics|admin|scaling|backup"
+Duration: 814.152 s (elapsed 852.9 s)
+Exit code: 1
+
+══════════════════════════════════════════════════
+VERDICT: PARTIAL
+Test Suites: 1 failed, 64 passed, 65 total
+Tests:       2 failed, 555 passed, 557 total
+══════════════════════════════════════════════════
+
+FAILED SUITE:
+  src/tests/integration/admin.monitoring.integration.test.ts
+
+FAILED TESTS (2):
+  1. Admin monitoring retrieval integration › retrieves monitoring overview happy-path
+  2. Admin monitoring retrieval integration › retrieves workflow template execution-stats happy-path
+
+ROOT CAUSE:
+  error: update or delete on table "users" violates foreign key constraint
+  "organizations_owner_user_id_fkey" on table "organizations"
+  — teardown in seedAdminUser tries to delete the user before the org referencing it is removed.
+  File: src/tests/integration/admin.monitoring.integration.test.ts line 27 (seedAdminUser)
+  Called from: test lines 83 and 143 (afterEach/afterAll cleanup)
+
+══════════════════════════════════════════════════
+FULL SUITE OUTPUT
+══════════════════════════════════════════════════
+
+PASS src/tests/unit/modules/admin/admin-onboarding.test.ts (211.79 s)
+PASS src/tests/unit/modules/admin/admin.module.test.ts (40.354 s)
+PASS src/tests/unit/analytics.module.routes.test.ts (33.336 s)
+PASS src/tests/unit/forge.module.routes.test.ts (12.958 s)
+PASS src/tests/unit/titan-score.module.routes.test.ts (18.677 s)
+PASS src/tests/unit/titanis.module.routes.test.ts (32.055 s)
+PASS src/tests/unit/titan-master.module.routes.test.ts (8.435 s)
+PASS src/tests/unit/titanix.module.routes.test.ts (15.199 s)
+PASS src/tests/unit/backup-recovery.module.routes.test.ts (8.467 s)
+PASS src/tests/unit/forge.service.test.ts
+PASS src/tests/unit/titan-forge.service.test.ts
+PASS src/tests/unit/admin.module.routes.security.test.ts (152.249 s)
+FAIL src/tests/integration/admin.monitoring.integration.test.ts (29.476 s)
+  ● Admin monitoring retrieval integration › retrieves monitoring overview happy-path
+
+    error: update or delete on table "users" violates foreign key constraint "organizations_owner_user_id_fkey" on table "organizations"
+
+      32 |   const start = Date.now();
+      33 |   try {
+    > 34 |     const result = await pool.query(text, params);
+         |                    ^
+      35 |     const duration = Date.now() - start;
+      36 |     logger.debug('Query executed', { text: text.substring(0, 80), duration, rows: result.rowCount });
+      37 |     return { rows: result.rows as T[], rowCount: result.rowCount ?? 0 };
+
+      at node_modules/pg-pool/index.js:45:11
+      at query (src/database/connection.ts:34:20)
+      at seedAdminUser (src/tests/integration/admin.monitoring.integration.test.ts:27:3)
+      at Object.<anonymous> (src/tests/integration/admin.monitoring.integration.test.ts:83:5)
+
+  ● Admin monitoring retrieval integration › retrieves workflow template execution-stats happy-path
+
+    error: update or delete on table "users" violates foreign key constraint "organizations_owner_user_id_fkey" on table "organizations"
+
+      32 |   const start = Date.now();
+      33 |   try {
+    > 34 |     const result = await pool.query(text, params);
+         |                    ^
+      35 |     const duration = Date.now() - start;
+      36 |     logger.debug('Query executed', { text: text.substring(0, 80), duration, rows: result.rowCount });
+      37 |     return { rows: result.rows as T[], rowCount: result.rowCount ?? 0 };
+
+      at node_modules/pg-pool/index.js:45:11
+      at query (src/database/connection.ts:34:20)
+      at seedAdminUser (src/tests/integration/admin.monitoring.integration.test.ts:27:3)
+      at Object.<anonymous> (src/tests/integration/admin.monitoring.integration.test.ts:143:5)
+
+PASS src/tests/unit/modules/admin/admin.dto.test.ts (11.312 s)
+PASS src/tests/unit/monitoring.service.test.ts (14.383 s)
+PASS src/tests/unit/monitoring-core.test.ts (6.542 s)
+PASS src/tests/unit/titanis.service.test.ts (8.157 s)
+PASS src/tests/unit/modules/titanis/titanis.routes.branches.test.ts (9.584 s)
+PASS src/tests/unit/modules/titan-monitor/titan-monitor.module.routes.test.ts (8.197 s)
+PASS src/tests/unit/titan-score.service.test.ts (5.288 s)
+PASS src/tests/unit/titanix.service.test.ts
+PASS src/tests/unit/titan-master.service.test.ts (6.128 s)
+PASS src/tests/unit/forge-health.service.test.ts
+PASS src/tests/unit/modules/titanix/titanix.routes.branches.test.ts
+PASS src/tests/unit/kpi.module.routes.test.ts (7.064 s)
+PASS src/tests/unit/modules/users/users.module.admin-patch.validation.routes.test.ts (6.231 s)
+PASS src/tests/integration/titan-forge.failure.integration.test.ts
+PASS src/tests/unit/forge.controller.test.ts (5.508 s)
+PASS src/tests/unit/monitoring.module.routes.test.ts (6.266 s)
+PASS src/tests/unit/tasks.admin.security.test.ts (15.663 s)
+PASS src/tests/unit/backup-recovery.dto.test.ts (23.554 s)
+PASS src/tests/unit/titan-score.controller.test.ts (8.057 s)
+PASS src/tests/unit/titan-score.dto.test.ts
+PASS src/tests/unit/modules/titanix/titanix.dto.branches.test.ts
+PASS src/tests/unit/backup-recovery.service.test.ts
+PASS src/tests/unit/backup-recovery.controller.test.ts
+PASS src/tests/unit/modules/titanis/titanis.dto.branches.test.ts
+PASS src/tests/unit/admin.invite-user.service.test.ts
+PASS src/tests/unit/modules/titanis/titanis.service.branches.test.ts
+PASS src/tests/unit/scaling.service.test.ts
+PASS src/tests/unit/scaling.controller.test.ts
+PASS src/tests/unit/modules/titanix/titanix.service.branches.test.ts
+PASS src/tests/unit/modules/titanis/titanis.controller.test.ts
+PASS src/tests/unit/titanix.controller.test.ts
+PASS src/tests/unit/titanis.dto.test.ts
+PASS src/tests/unit/titan-monitor.controller.test.ts
+PASS src/tests/unit/backup-recovery.repository.test.ts
+PASS src/tests/unit/titan-monitor.service.test.ts
+PASS src/tests/unit/titan-master-ai.service.test.ts (5.91 s)
+PASS src/tests/unit/titanis-comms.service.test.ts
+PASS src/tests/unit/kpi.controller.test.ts
+PASS src/tests/unit/admin-ops-notifier.service.test.ts
+PASS src/tests/unit/titanix.dto.test.ts
+PASS src/tests/unit/kpi.service.test.ts
+PASS src/tests/unit/forge.module.test.ts
+PASS src/tests/unit/titan-monitor.dto.test.ts
+PASS src/tests/unit/titanix.module.test.ts
+PASS src/tests/unit/analytics.module.test.ts
+PASS src/tests/unit/forge.config.test.ts
+PASS src/tests/unit/titanis.module.test.ts
+PASS src/tests/unit/titan-score.deterministic-score.test.ts
+PASS src/tests/unit/kpi.module.test.ts
+PASS src/tests/unit/scaling.module.test.ts
+PASS src/tests/unit/titan-score.module.test.ts
+PASS src/tests/unit/titan-master.module.test.ts (5.057 s)
+
+Test Suites: 1 failed, 64 passed, 65 total
+Tests:       2 failed, 555 passed, 557 total
+Snapshots:   0 total
+Time:        814.152 s
+Ran all test suites matching /titan|monitor|forge|kpi|analytics|admin|scaling|backup/i.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+
+exit_code: 1

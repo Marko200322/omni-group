@@ -676,7 +676,9 @@ describe('AuthService', () => {
   describe('forgotPassword', () => {
     it('returns generic message when user missing', async () => {
       mockRepo.findUserByEmail.mockResolvedValue(null);
-      await expect(service.forgotPassword('none@x.com')).resolves.toContain('If this email exists');
+      const result = await service.forgotPassword('none@x.com');
+      expect(result.message).toContain('If this email exists');
+      expect(result.resetToken).toBeUndefined();
     });
 
     it('looks up user with normalized email', async () => {
@@ -703,9 +705,53 @@ describe('AuthService', () => {
         updated_at: new Date(),
       });
       mockRepo.setPasswordResetToken.mockResolvedValue(undefined);
-      const tok = await service.forgotPassword('a@b.com');
-      expect(tok.length).toBeGreaterThan(10);
+      // Email delivery fails → token exposed (AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL default).
+      notificationsMock.sendEmail.mockRejectedValueOnce(new Error('smtp_down'));
+      const result = await service.forgotPassword('a@b.com');
+      expect(result.message).toContain('If this email exists');
+      expect(result.resetToken).toBeDefined();
+      expect(result.resetToken!.length).toBeGreaterThan(10);
       expect(mockRepo.setPasswordResetToken).toHaveBeenCalled();
+    });
+
+    it('withholds reset token when email sends successfully outside expose flags', async () => {
+      const { config } = await import('../../config');
+      mockRepo.findUserByEmail.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        password_hash: 'p',
+        name: 'A',
+        role: 'user',
+        plan_id: null,
+        is_active: true,
+        is_email_verified: true,
+        email_verification_token: null,
+        password_reset_token: null,
+        password_reset_expires: null,
+        last_login_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+      mockRepo.setPasswordResetToken.mockResolvedValue(undefined);
+      notificationsMock.sendEmail.mockResolvedValueOnce(undefined);
+      const prevDev = config.app.isDev;
+      const prev = process.env.AUTH_EXPOSE_RESET_TOKEN;
+      const prevFail = process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL;
+      config.app.isDev = false;
+      process.env.AUTH_EXPOSE_RESET_TOKEN = 'false';
+      process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL = 'false';
+      try {
+        const result = await service.forgotPassword('a@b.com');
+        expect(result.message).toContain('If this email exists');
+        expect(result.resetToken).toBeUndefined();
+        expect(mockRepo.setPasswordResetToken).toHaveBeenCalled();
+      } finally {
+        config.app.isDev = prevDev;
+        if (prev === undefined) delete process.env.AUTH_EXPOSE_RESET_TOKEN;
+        else process.env.AUTH_EXPOSE_RESET_TOKEN = prev;
+        if (prevFail === undefined) delete process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL;
+        else process.env.AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL = prevFail;
+      }
     });
   });
 

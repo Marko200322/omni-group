@@ -101,6 +101,32 @@ export async function middleware(req: NextRequest) {
     return attachCsrfCookie(NextResponse.redirect(loginUrl), req);
   }
 
+  // After logout Atina revokes the refresh token; reject stolen sealed cookies.
+  if (!session.demo) {
+    try {
+      const activeRes = await fetch(new URL('/api/auth/session-active', req.url), {
+        method: 'GET',
+        headers: { cookie: req.headers.get('cookie') || '' },
+        cache: 'no-store',
+      });
+      if (!activeRes.ok) {
+        const loginUrl = req.nextUrl.clone();
+        loginUrl.pathname = '/login';
+        loginUrl.searchParams.set('next', pathname + req.nextUrl.search);
+        const redirect = NextResponse.redirect(loginUrl);
+        redirect.cookies.set(SESSION_COOKIE, '', {
+          httpOnly: true,
+          path: '/',
+          maxAge: 0,
+          sameSite: 'lax',
+        });
+        return attachCsrfCookie(redirect, req);
+      }
+    } catch {
+      // Soft availability if the probe fails — sealed cookie still required above.
+    }
+  }
+
   if (pathname.startsWith('/admin') || pathname.startsWith('/dev')) {
     if (session.demo && process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_AUTH !== 'true') {
       const loginUrl = req.nextUrl.clone();

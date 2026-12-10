@@ -1,0 +1,93 @@
+﻿{
+    "id":  "f2e237ed-9407-4e8e-a464-f12ba612317f",
+    "paymentId":  "cbf78b26-2bb2-4f22-85aa-865dd34797a9",
+    "deliverableId":  "bundle-portal-presence",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:10.865Z",
+    "error":  null,
+    "publicUrl":  "/sites/media-studio-cbf78b262bb2-mvmyk97h",
+    "projectId":  "0c382b11-ad65-4066-bc45-2a78a8ff8176",
+    "industryCategory":  "media",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  11468,
+                            "minSectionBodyChars":  336,
+                            "checklistOrMilestoneHits":  93,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "cc25e6e9-198b-43a8-9c7c-af1890033d82",
+                        "invoiceNumber":  "INV-202610-0091",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "setup-quick",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        },
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/media-studio-cbf78b262bb2-mvmyk97h"
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "setup_pack",
+                          "filename":  "setup-quick.pdf",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist"
+                      },
+                      {
+                          "type":  "setup_pack_md",
+                          "filename":  "setup_pack_md.md",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist (Markdown)"
+                      },
+                      {
+                          "type":  "portal_modules",
+                          "filename":  "portal-modules.json",
+                          "downloadLabel":  "Portal modules bootstrap"
+                      },
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:09.549Z",
+    "updatedAt":  "2026-10-24T22:16:10.865Z",
+    "completedAt":  "2026-10-24T22:16:10.865Z"
+}

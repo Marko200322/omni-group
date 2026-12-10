@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-10-26T01:40:00.000Z",
+  "host": "https://omnigrouptech.com",
+  "verdict": "AUTH_INTERACTIVE_PASS",
+  "matrix": [
+    { "id": "admin_admin", "status": "PASS", "url": "/admin", "note": "Operator overview admin@atina.io" },
+    { "id": "admin_dashboard", "status": "PASS", "url": "/dashboard", "note": "Welcome Admin, projects=5" },
+    { "id": "logout_relogin", "status": "PASS", "note": "logout 200 then /dashboard → login?next=/dashboard" },
+    { "id": "client_dashboard", "status": "PASS", "url": "/dashboard", "note": "Welcome iso-a, projects=0, docs empty" },
+    { "id": "client_admin_denied", "status": "PASS", "note": "/admin → /dashboard redirect" },
+    { "id": "client_a_vs_b_ticket", "status": "PASS", "ticketId": "4842a101-057d-4245-a270-7b261a616d3d", "aList": 0, "aGet": 404 },
+    { "id": "client_a_vs_admin_job", "status": "PASS", "aGetJob": 404 }
+  ],
+  "clientA": "iso-a-1792978722799@example.com",
+  "clientB": "iso-b-1792978733476@example.com"
+}

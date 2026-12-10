@@ -1,0 +1,84 @@
+﻿{
+    "id":  "12b5f416-c5e8-42ba-a0f6-92e79bdde960",
+    "paymentId":  "fff85b19-c0e0-4e0f-800e-a81338e93fb5",
+    "deliverableId":  "setup-full",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:13:31.549Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "a06e56c9-38d9-4bfe-aa78-8a9e30c8f0cd",
+    "industryCategory":  "manufacturing",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5955,
+                            "minSectionBodyChars":  541,
+                            "checklistOrMilestoneHits":  57,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "5041cafa-ff6a-4dcf-97bb-cd1fa066b928",
+                        "invoiceNumber":  "INV-202610-0044",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "setup_pack",
+                          "filename":  "setup-full.pdf",
+                          "downloadLabel":  "Full Onboarding — Implementation Pack"
+                      },
+                      {
+                          "type":  "setup_pack_md",
+                          "filename":  "setup_pack_md.md",
+                          "downloadLabel":  "Full Onboarding — Implementation Pack (Markdown)"
+                      },
+                      {
+                          "type":  "portal_modules",
+                          "filename":  "portal-modules.json",
+                          "downloadLabel":  "Portal modules bootstrap"
+                      },
+                      {
+                          "type":  "migration_template",
+                          "filename":  "crm-migration-template.csv",
+                          "downloadLabel":  "CRM migration template (CSV)"
+                      },
+                      {
+                          "type":  "training_outline",
+                          "filename":  "training-outline.md",
+                          "downloadLabel":  "Training outline"
+                      },
+                      {
+                          "type":  "training_outline",
+                          "filename":  "training-outline.pdf",
+                          "downloadLabel":  "Training \u0026 onboarding — Client"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:13:30.746Z",
+    "updatedAt":  "2026-10-24T22:13:31.549Z",
+    "completedAt":  "2026-10-24T22:13:31.549Z"
+}

@@ -4,6 +4,7 @@ import { resolveAtinaApiBase } from '@/lib/atina-api-base';
 import {
   PORTFOLIO_PACKAGE_MATRIX,
   PORTFOLIO_PROOF,
+  dedupePortfolioSites,
   formatIndustryLabel,
   industryHintFromSite,
 } from '@/lib/factory-portfolio';
@@ -42,8 +43,11 @@ async function fetchLiveSites(limit = 120): Promise<PublicSiteRow[]> {
 }
 
 export default async function PortfolioPage() {
-  const sites = await fetchLiveSites(120);
+  const rawSites = await fetchLiveSites(200);
+  const deduped = dedupePortfolioSites(rawSites);
+  const sites = deduped.unique;
   const stats = getPublicCatalogStats();
+  const packageExampleTotal = PORTFOLIO_PACKAGE_MATRIX.reduce((n, r) => n + r.completedExamples, 0);
   const byIndustry = new Map<string, PublicSiteRow[]>();
   for (const site of sites) {
     const ind = industryHintFromSite(site.slug, site.title);
@@ -65,7 +69,7 @@ export default async function PortfolioPage() {
           across industries. This is what clients receive after payment confirmation, not a brochure mock.
         </p>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <p className="text-xs uppercase tracking-wider text-slate-500">Catalog</p>
             <p className="mt-2 font-display text-2xl font-bold text-white">
@@ -76,9 +80,21 @@ export default async function PortfolioPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-            <p className="text-xs uppercase tracking-wider text-slate-500">Live published sites</p>
-            <p className="mt-2 font-display text-2xl font-bold text-white">{sites.length}</p>
-            <p className="mt-1 text-sm text-slate-400">From public API · refreshed on each visit</p>
+            <p className="text-xs uppercase tracking-wider text-slate-500">Unique live deliveries</p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">{deduped.families}</p>
+            <p className="mt-1 text-sm text-slate-400">
+              of {deduped.totalPublished} publishes
+              {deduped.duplicateRepublishes > 0
+                ? ` · ${deduped.duplicateRepublishes} soft-test republishes hidden`
+                : ''}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="text-xs uppercase tracking-wider text-slate-500">Package examples</p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">{packageExampleTotal}</p>
+            <p className="mt-1 text-sm text-slate-400">
+              Soft IBAN fulfillments (23/23 base) — not the same count as unique /sites
+            </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <p className="text-xs uppercase tracking-wider text-slate-500">Evidence run</p>
@@ -88,14 +104,16 @@ export default async function PortfolioPage() {
         </div>
 
         <p className="mt-6 rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-4 py-3 text-sm text-cyan-100/90">
-          {PORTFOLIO_PROOF.honesty}
+          {PORTFOLIO_PROOF.honesty} Cards below show one live URL per delivery family — soft portfolio bursts that
+          republished the same Beauty/Marketing payment hash are collapsed so you do not see duplicate links.
         </p>
 
         <section className="mt-16">
           <h2 className="font-display text-2xl font-bold text-white">Live sites by industry</h2>
           <p className="mt-2 max-w-2xl text-slate-400">
             Open any card — you land on a real <code className="text-cyan-300">/sites/…</code> delivery published
-            by the factory after checkout. Soft start today uses bank transfer; Stripe LIVE is separate.
+            by the Omni Group Tech factory after checkout. Soft start today uses bank transfer; Stripe LIVE is
+            separate.
           </p>
 
           {sites.length === 0 ? (
@@ -109,6 +127,9 @@ export default async function PortfolioPage() {
                 <div key={ind}>
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-violet-300">
                     {formatIndustryLabel(ind)}
+                    <span className="ml-2 font-normal normal-case tracking-normal text-slate-500">
+                      ({(byIndustry.get(ind) ?? []).length})
+                    </span>
                   </h3>
                   <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {(byIndustry.get(ind) ?? []).map((site) => (
@@ -118,9 +139,8 @@ export default async function PortfolioPage() {
                           className="block rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-cyan-400/40 hover:bg-white/[0.05]"
                         >
                           <p className="font-medium text-white">{site.title}</p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {site.siteType} · /sites/{site.slug.slice(0, 28)}
-                            {site.slug.length > 28 ? '…' : ''}
+                          <p className="mt-1 break-all text-xs text-slate-500">
+                            {site.siteType} · {site.publicUrl || `/sites/${site.slug}`}
                           </p>
                           <p className="mt-3 text-sm text-cyan-300">Open live site →</p>
                         </Link>
@@ -136,8 +156,9 @@ export default async function PortfolioPage() {
         <section className="mt-20">
           <h2 className="font-display text-2xl font-bold text-white">Packages × industries delivered</h2>
           <p className="mt-2 max-w-2xl text-slate-400">
-            Every base capability below has completed soft IBAN fulfillments with industry-specific packs and unique
-            order references. Filter the catalog on{' '}
+            {packageExampleTotal} completed soft IBAN fulfillments across all {stats.basePackages} base capabilities
+            (with industry-specific packs and unique order refs). This count is fulfillment jobs — separate from the{' '}
+            {deduped.families} unique live /sites above. Filter the catalog on{' '}
             <Link href="/products" className="text-cyan-300 hover:underline">
               Products
             </Link>{' '}

@@ -1,0 +1,93 @@
+﻿{
+    "id":  "8ee8e038-b6cc-4818-91b9-9f66952732ab",
+    "paymentId":  "c8618a70-d251-465a-b9bd-5f5f46930e30",
+    "deliverableId":  "bundle-sales-launch",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:17.656Z",
+    "error":  null,
+    "publicUrl":  "/sites/home-services-studio-c8618a70d251-mvmykdwb",
+    "projectId":  "8187df46-3db1-4377-86a3-11fa3e36c520",
+    "industryCategory":  "home_services",
+    "documentQuality":  {
+                            "sectionCount":  7,
+                            "totalBodyChars":  10557,
+                            "minSectionBodyChars":  374,
+                            "checklistOrMilestoneHits":  68,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "321bf093-c0e4-4913-bacb-7906b81d01c4",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "4b9d1020-cab3-4f47-962a-30123abed214",
+                        "invoiceNumber":  "INV-202610-0093",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/home-services-studio-c8618a70d251-mvmykdwb"
+                        },
+                        {
+                            "deliverableId":  "sales-enablement",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "sales-enablement",
+                          "filename":  "sales-enablement.pdf",
+                          "downloadLabel":  "Sales Enablement Pack"
+                      },
+                      {
+                          "type":  "sales-enablement_md",
+                          "filename":  "sales-enablement_md.md",
+                          "downloadLabel":  "Sales Enablement Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:16.206Z",
+    "updatedAt":  "2026-10-24T22:16:17.656Z",
+    "completedAt":  "2026-10-24T22:16:17.656Z"
+}

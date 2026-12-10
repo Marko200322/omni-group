@@ -1,0 +1,69 @@
+﻿{
+    "id":  "edc61112-920f-4837-81a4-8d7fb9c70a64",
+    "paymentId":  "99feea72-c1de-46c5-914f-1b7d7c844acd",
+    "deliverableId":  "custom-software",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:57.330Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "efec5c03-817d-4090-bbdd-55bca8a0ba80",
+    "industryCategory":  "logistics",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  4043,
+                            "minSectionBodyChars":  305,
+                            "checklistOrMilestoneHits":  47,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "e89f93ed-baf1-4fc0-96c1-e07e9b8a203b",
+                        "invoiceNumber":  "INV-202610-0087",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "software_scaffold",
+                          "filename":  "software-scaffold.tar.gz",
+                          "downloadLabel":  "Runnable software scaffold (tar.gz)"
+                      },
+                      {
+                          "type":  "software_handoff",
+                          "filename":  "software-handoff.pdf",
+                          "downloadLabel":  "Custom Software — Handoff Documentation"
+                      },
+                      {
+                          "type":  "software_handoff_md",
+                          "filename":  "software_handoff_md.md",
+                          "downloadLabel":  "Custom Software — Handoff Documentation (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:56.496Z",
+    "updatedAt":  "2026-10-24T22:15:57.330Z",
+    "completedAt":  "2026-10-24T22:15:57.330Z"
+}

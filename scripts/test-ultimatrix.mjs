@@ -88,7 +88,7 @@ const summary = {
   gates: [
     'product/service + invoice (not PDF theater)',
     'support AI solver wired',
-    'intro −15% first 50 → full list',
+    'intro −18% first 50 → full list',
     'atina↔web M6 price sync',
     'web honesty + catalog',
   ],

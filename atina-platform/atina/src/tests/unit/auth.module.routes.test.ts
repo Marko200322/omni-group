@@ -122,7 +122,10 @@ describe('AuthModule HTTP routes', () => {
     authServiceMock.refreshTokens.mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2', expiresIn: '7d' });
     authServiceMock.logout.mockResolvedValue(undefined);
     authServiceMock.getMe.mockResolvedValue({ id: 'u1', email: 'a@test.com' });
-    authServiceMock.forgotPassword.mockResolvedValue('reset-token-dev');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 'reset-token-dev',
+    });
     authServiceMock.resetPassword.mockResolvedValue(undefined);
     authServiceMock.changePassword.mockResolvedValue(undefined);
     authServiceMock.verifyEmail.mockResolvedValue(undefined);

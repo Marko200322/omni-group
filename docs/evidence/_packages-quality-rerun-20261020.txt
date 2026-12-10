@@ -1,0 +1,76 @@
+== PACKAGES QUALITY RERUN — 2026-10-20 ==
+
+VERDICT: PASS
+
+Run timestamp: 2026-10-20T09:05:37Z – 09:11:34Z
+
+---
+## 1. Ultimatrix (node scripts/test-ultimatrix.mjs)
+
+exit code: 0
+
+Suites:
+  PASS  atina-jest-ultimatrix-suites  exit=0  (5 suites, 61 tests)
+  PASS  web-delivery-honesty          exit=0
+  PASS  web-public-catalog            exit=0  (23 products, 3 bundles)
+
+Evidence files written:
+  docs/evidence/ultimatrix-FULL-20261020.txt
+  docs/evidence/ultimatrix-FULL-20261020.json
+  docs/evidence/ultimatrix-LATEST.txt
+
+---
+## 2. Jest — all-base-packages-quality
+
+Test suite: src/tests/unit/all-base-packages-quality.test.ts
+exit code: 0
+Result: 1/1 tests PASS  (1 suite passed, 218s)
+
+Source JSON: docs/evidence/ALL-BASE-PACKAGES-LOCAL-20261012.json
+  total=23 · passed=23 · failed=0
+  client=Nova Peak Agency · industry=marketing
+  prodLive=false (VPS unreachable — local generators only)
+
+---
+## 3. All 23 package slugs with score/status
+
+ #  slug                     name                            sections  chars   score/notes
+ 1  setup-quick              Quick setup                          8    5172    PASS · doc substance threshold
+ 2  setup-full               Full onboarding                      7    5898    PASS · doc substance threshold
+ 3  setup-custom             Production runbook                   7    5101    PASS · doc substance threshold
+ 4  audit                    Technical audit                      9    7495    PASS · doc substance threshold
+ 5  integration              Custom integration                   8    4933    PASS · doc substance threshold
+ 6  workflow-design          Workflow design                      7    4875    PASS · doc substance threshold
+ 7  support-priority         Priority support                     7    1860    PASS · retainer/min floor
+ 8  support-dedicated        Dedicated support                    7    1870    PASS · retainer/min floor
+ 9  landing                  Landing + copy                      10    5683    PASS · site pages=1 homeOk=true
+10  website-business         Business website                    11    6154    PASS · site pages=10 homeOk=true
+11  website-ecommerce        E-commerce storefront               11    6431    PASS · site pages=7 homeOk=true
+12  white-label-setup        White-label packaging                7    4542    PASS · doc substance threshold
+13  sales-enablement         Sales enablement                     6    4088    PASS · doc substance threshold
+14  vertical-package         Vertical solution                    7    4479    PASS · doc substance threshold
+15  lead-gen-retainer        Lead gen ops retainer                8    2148    PASS · retainer/min floor
+16  ai-support-retainer      AI support retainer                  8    2007    PASS · retainer/min floor
+17  custom-software          Software starter kit                 8    3348    PASS · doc substance threshold
+18  bundle-portal-presence   Portal + presence bundle            10    5683    PASS · site pages=1 homeOk=true
+19  bundle-sales-launch      Sales launch bundle                 10    5683    PASS · site pages=1 homeOk=true
+20  bundle-ops-clarity       Ops clarity bundle                   9    7495    PASS · doc substance threshold
+21  seo-audit                SEO audit + monthly SEO              8    5054    PASS · doc substance threshold
+22  email-marketing          Email & SMS marketing                7    4976    PASS · doc substance threshold
+23  reputation-management    Reputation & review automation       7    5752    PASS · doc substance threshold
+
+---
+## 4. Failures
+
+NONE — 0 failures across all 23 packages.
+
+---
+## 5. Summary
+
+Ultimatrix exit code: 0
+Jest exit code:       0
+Packages PASS:        23/23
+Packages FAIL:        0/23
+
+All gates cleared (product/service + invoice + support solver + intro first-50 + atina↔web M6 price sync + web honesty + public catalog).
+Marko deferred (P2): firma + Stripe LIVE + PayPal/Wise/Kriptoman.

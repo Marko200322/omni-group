@@ -13,6 +13,8 @@ import {
   LoginDto,
   RefreshTokenDto,
   LogoutBodyDto,
+  SessionActiveBodyDto,
+  OAuthLoginBodyDto,
   ForgotPasswordDto,
   ResetPasswordDto,
   ChangePasswordDto,
@@ -51,8 +53,22 @@ export class AuthModule implements IModule {
     this.router.post('/login/2fa', authLimiter, validateQuery(StrictEmptyQueryDto), validateBody(TwoFactorLoginDto), this.controller.completeTwoFactorLogin);
     this.router.post('/refresh', authLimiter, validateQuery(StrictEmptyQueryDto), validateBody(RefreshTokenDto), this.controller.refreshToken);
     this.router.post('/logout', authSessionLimiter, validateQuery(StrictEmptyQueryDto), validateBody(LogoutBodyDto), this.controller.logout);
+    this.router.post(
+      '/session-active',
+      authSessionLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(SessionActiveBodyDto),
+      this.controller.sessionActive,
+    );
     this.router.post('/forgot-password', passwordResetLimiter, validateQuery(StrictEmptyQueryDto), validateBody(ForgotPasswordDto), this.controller.forgotPassword);
     this.router.post('/reset-password', passwordResetLimiter, validateQuery(StrictEmptyQueryDto), validateBody(ResetPasswordDto), this.controller.resetPassword);
+    this.router.post(
+      '/oauth/login',
+      authLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(OAuthLoginBodyDto),
+      this.controller.oauthLogin,
+    );
     this.router.get(
       '/verify-email/:token',
       authLimiter,

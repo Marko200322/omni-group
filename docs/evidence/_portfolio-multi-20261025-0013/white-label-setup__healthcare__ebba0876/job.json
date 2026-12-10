@@ -1,0 +1,74 @@
+﻿{
+    "id":  "d4bd5cd0-c87b-4e75-9ece-f096dba8d9bc",
+    "paymentId":  "ebba0876-1428-4cc3-bb1d-8cc19cd274df",
+    "deliverableId":  "white-label-setup",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:06.600Z",
+    "error":  null,
+    "publicUrl":  "/sites/healthcare-studio-ebba08761428-mvmyivi9",
+    "projectId":  "af125ad1-16e1-47ea-9563-00d1d4bc6d49",
+    "industryCategory":  "healthcare",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5185,
+                            "minSectionBodyChars":  506,
+                            "checklistOrMilestoneHits":  29,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "b4247414-4e08-4dcd-ba3c-16314888b7d6",
+                        "invoiceNumber":  "INV-202610-0072",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "white-label-setup",
+                          "filename":  "white-label-setup.pdf",
+                          "downloadLabel":  "White-Label Launch Pack"
+                      },
+                      {
+                          "type":  "white-label-setup_md",
+                          "filename":  "white-label-setup_md.md",
+                          "downloadLabel":  "White-Label Launch Pack (Markdown)"
+                      },
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:05.725Z",
+    "updatedAt":  "2026-10-24T22:15:06.600Z",
+    "completedAt":  "2026-10-24T22:15:06.600Z"
+}

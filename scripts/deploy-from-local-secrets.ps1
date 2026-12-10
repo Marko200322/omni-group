@@ -16,6 +16,8 @@ param(
   [switch]$SafeDeploy,
   [switch]$SkipSeed,
   [switch]$DryRun,
+  [switch]$SkipTls,
+  [switch]$SkipUpload,
   [string]$ConfigPath = ''
 )
 
@@ -92,6 +94,8 @@ if ($FreshWipe) { Write-Host '  Wipe:   FRESH WIPE (brise postojeci stack pre up
 Write-Host ''
 
 # P2 safety: never push Stripe LIVE without firma fields (Marko finish path).
+# Soft coexist (SkipTls) may still carry sk_live_ in local config — allow code-only
+# SafeDeploy without claiming GTM LIVE / filling firma.
 $stripeSecretGate = if ($config.stripeSecretKey) { [string]$config.stripeSecretKey.Trim() } else { '' }
 if ($stripeSecretGate.StartsWith('sk_live_')) {
   $firmaGates = @(
@@ -108,12 +112,18 @@ if ($stripeSecretGate.StartsWith('sk_live_')) {
   if (-not $pub.StartsWith('pk_live_')) { $missing += 'stripePublishableKey (pk_live_)' }
   if (-not $wh.StartsWith('whsec_')) { $missing += 'stripeWebhookSecret (whsec_)' }
   if ($missing.Count -gt 0) {
-    Write-Host 'BLOCKED: sk_live_ set but P2 incomplete:' -ForegroundColor Red
-    foreach ($m in $missing) { Write-Host "  - $m" -ForegroundColor Red }
-    Write-Host 'Popuni firmu + LIVE keys, pa .\scripts\marko-p2-finish.ps1  (docs/MARKO-P2-FINISH.md)' -ForegroundColor Yellow
-    exit 1
+    if ($SkipTls -and $SafeDeploy) {
+      Write-Host 'WARN: sk_live_ in config but P2 incomplete — SkipTls SafeDeploy continues (code only; GTM LIVE still blocked).' -ForegroundColor Yellow
+      foreach ($m in $missing) { Write-Host "  - missing $m" -ForegroundColor Yellow }
+    } else {
+      Write-Host 'BLOCKED: sk_live_ set but P2 incomplete:' -ForegroundColor Red
+      foreach ($m in $missing) { Write-Host "  - $m" -ForegroundColor Red }
+      Write-Host 'Popuni firmu + LIVE keys, pa .\scripts\marko-p2-finish.ps1  (docs/MARKO-P2-FINISH.md)' -ForegroundColor Yellow
+      exit 1
+    }
+  } else {
+    Write-Host '  P2 gate: sk_live_ + firma + pk_live_ + whsec_ OK' -ForegroundColor Green
   }
-  Write-Host '  P2 gate: sk_live_ + firma + pk_live_ + whsec_ OK' -ForegroundColor Green
 }
 
 if ($Bootstrap) {
@@ -159,6 +169,9 @@ $deployArgs = @{
   ApiDomain   = $apiDomain
   RemotePath  = $remotePath
   SkipPrepare = $true
+  # Same config as this wrapper — otherwise deploy-to-vps.ps1 reloads
+  # deploy.config.json and can overwrite VpsHost (e.g. staging → old Contabo).
+  ConfigPath  = $ConfigPath
 }
 if ($sshKey) { $deployArgs.SshKey = $sshKey }
 if ($sshPassword) { $deployArgs.SshPassword = $sshPassword }
@@ -166,6 +179,8 @@ if ($SkipBuild) { $deployArgs.SkipBuild = $true }
 if ($FreshWipe) { $deployArgs.FreshWipe = $true }
 if ($SafeDeploy) { $deployArgs.SafeDeploy = $true }
 if ($SkipSeed) { $deployArgs.SkipSeed = $true }
+if ($SkipTls) { $deployArgs.SkipTls = $true }
+if ($SkipUpload) { $deployArgs.SkipUpload = $true }
 if ($DryRun) { $deployArgs.DryRun = $true }
 
 & (Join-Path $scriptsDir 'deploy-to-vps.ps1') @deployArgs

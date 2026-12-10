@@ -124,7 +124,10 @@ function Sync-VpsRemoteDirectory {
     [object]$Session = $null
   )
 
-  $tarPath = Join-Path $env:TEMP ("omni-deploy-{0}.tar.gz" -f (Get-Date -Format 'yyyyMMddHHmmss'))
+  # Prefer short path on C: — TEMP on full volumes causes "tar.exe: Write error"
+  $packDir = 'C:\dev\.omni-deploy-pack'
+  if (-not (Test-Path $packDir)) { New-Item -ItemType Directory -Path $packDir -Force | Out-Null }
+  $tarPath = Join-Path $packDir ("omni-deploy-{0}.tar.gz" -f (Get-Date -Format 'yyyyMMddHHmmss'))
   $excludes = @(
     '--exclude=node_modules',
     '--exclude=.git',
@@ -135,6 +138,11 @@ function Sync-VpsRemoteDirectory {
     '--exclude=.next',
     '--exclude=deploy-secrets.local',
     '--exclude=omni-shared-vault',
+    '--exclude=docs/evidence/_tmp-*',
+    '--exclude=docs/evidence/_tmp*',
+    '--exclude=canvases',
+    '--exclude=coverage',
+    '--exclude=*.log',
     # Runtime / generated data on VPS — never clobber live artifacts during extract
     '--exclude=atina-platform/atina/data',
     '--exclude=./atina-platform/atina/data',

@@ -1,0 +1,64 @@
+﻿{
+    "id":  "7c34f68d-c908-4340-ac90-27f1f9d65402",
+    "paymentId":  "f2febf40-d532-4eff-99d7-9bfd1af33f9f",
+    "deliverableId":  "landing",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T21:31:44.181Z",
+    "error":  null,
+    "publicUrl":  "/sites/real-estate-studio-f2febf40d532-mvmwz3in",
+    "projectId":  "85efcf1a-8633-4d0e-8bec-62f17ec088e0",
+    "industryCategory":  "real-estate",
+    "documentQuality":  {
+                            "sectionCount":  11,
+                            "totalBodyChars":  6537,
+                            "minSectionBodyChars":  368,
+                            "checklistOrMilestoneHits":  38,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "94429c91-c20d-41ff-804e-dd59574db0ee",
+                        "invoiceNumber":  "INV-202610-0020",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T21:31:43.445Z",
+    "updatedAt":  "2026-10-24T21:31:44.181Z",
+    "completedAt":  "2026-10-24T21:31:44.181Z"
+}

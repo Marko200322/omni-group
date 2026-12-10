@@ -1,0 +1,69 @@
+﻿{
+    "id":  "631fd27f-7e8b-4995-ac95-2c41baacb9d1",
+    "paymentId":  "2060b5d8-76ed-4487-adca-1376f3d6230a",
+    "deliverableId":  "website-business",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:14:52.479Z",
+    "error":  null,
+    "publicUrl":  "/sites/development-it-studio-2060b5d876ed-mvmyikki",
+    "projectId":  "4ff0b611-c838-432b-bbfe-65a3dee32826",
+    "industryCategory":  "development_it",
+    "documentQuality":  {
+                            "sectionCount":  12,
+                            "totalBodyChars":  6841,
+                            "minSectionBodyChars":  392,
+                            "checklistOrMilestoneHits":  47,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "707bced0-56a6-4daa-a617-0bef369ea94b",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "0c7d1e93-479e-4d18-a83b-22acd13153da",
+                        "invoiceNumber":  "INV-202610-0068",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "website-business-delivery.pdf",
+                          "downloadLabel":  "Business website — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Business website — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:14:51.801Z",
+    "updatedAt":  "2026-10-24T22:14:52.479Z",
+    "completedAt":  "2026-10-24T22:14:52.479Z"
+}

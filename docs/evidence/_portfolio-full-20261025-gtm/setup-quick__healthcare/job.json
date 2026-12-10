@@ -1,0 +1,67 @@
+{
+  "id": "9665cd4a-7a6a-48ef-b9d2-bc26d4c10c9c",
+  "paymentId": "bba9dd5f-8f6f-49c7-92e1-61eb4b6c95dc",
+  "deliverableId": "setup-quick",
+  "planSlug": null,
+  "purchaseType": "deliverable",
+  "status": "completed",
+  "reviewStatus": "approved",
+  "reviewNotes": null,
+  "releasedAt": "2026-10-24T22:55:58.071Z",
+  "error": null,
+  "publicUrl": null,
+  "projectId": "23944521-492c-4c6d-a90f-92a20541ec06",
+  "industryCategory": "healthcare",
+  "documentQuality": {
+    "sectionCount": 9,
+    "totalBodyChars": 6167,
+    "minSectionBodyChars": 336,
+    "checklistOrMilestoneHits": 59,
+    "clientNamePresent": true,
+    "industryPresent": true
+  },
+  "documentSubstanceOk": true,
+  "checklistScore": 100,
+  "checklistPassed": true,
+  "checklistFailedIds": [],
+  "opsEvidence": {
+    "problemsCoveredCount": 10,
+    "problemsEmbeddedInDoc": true,
+    "kickoffTicketId": null,
+    "crmImportedLeads": null,
+    "crmPipelineSeeded": null,
+    "leadGenMode": null,
+    "leadsGenerated": null,
+    "sampleLeadsSeeded": null,
+    "analysisRulesVersion": null,
+    "ragSeeded": null,
+    "ragRecallHits": null,
+    "supportSlaHours": null,
+    "invoiceId": "fd68d056-1dad-47a9-ac03-7e4eb20b01d9",
+    "invoiceNumber": "INV-202610-0108",
+    "invoiceLinked": true,
+    "serviceCompanion": null
+  },
+  "bundleSteps": null,
+  "artifacts": [
+    {
+      "type": "setup_pack",
+      "filename": "setup-quick.pdf",
+      "downloadLabel": "Quick Setup — Go-Live Checklist"
+    },
+    {
+      "type": "setup_pack_md",
+      "filename": "setup_pack_md.md",
+      "downloadLabel": "Quick Setup — Go-Live Checklist (Markdown)"
+    },
+    {
+      "type": "portal_modules",
+      "filename": "portal-modules.json",
+      "downloadLabel": "Portal modules bootstrap"
+    }
+  ],
+  "clientVisible": true,
+  "createdAt": "2026-10-24T22:55:57.318Z",
+  "updatedAt": "2026-10-24T22:55:58.071Z",
+  "completedAt": "2026-10-24T22:55:58.071Z"
+}

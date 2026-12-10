@@ -1,0 +1,9 @@
+file '01-brand.jpg'
+duration 4
+file '02-pipeline.jpg'
+duration 5
+file '03-unique.jpg'
+duration 5
+file '04-scale.jpg'
+duration 5
+file '04-scale.jpg'

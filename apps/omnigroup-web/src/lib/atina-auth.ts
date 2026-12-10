@@ -172,6 +172,27 @@ export async function atinaLogout(refreshToken: string | undefined): Promise<voi
   });
 }
 
+/**
+ * True when Atina still has an unrevoked refresh token (false after logout).
+ * Fail-open on transport/404 so rolling deploys do not lock out all sessions
+ * before the new endpoint is live; only an explicit `{ active: false }` revokes.
+ */
+export async function atinaIsRefreshSessionActive(refreshToken: string | undefined): Promise<boolean> {
+  if (!refreshToken) return false;
+  try {
+    const r = await fetchAtina<{ active?: boolean }>('/api/v1/auth/session-active', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!r.ok || r.data == null || typeof r.data.active !== 'boolean') {
+      return true;
+    }
+    return r.data.active === true;
+  } catch {
+    return true;
+  }
+}
+
 export async function atinaRefreshTokens(
   refreshToken: string,
 ): Promise<{ accessToken: string; refreshToken: string } | null> {
@@ -184,6 +205,38 @@ export async function atinaRefreshTokens(
   );
   if (!r.ok || !r.data?.accessToken || !r.data.refreshToken) return null;
   return { accessToken: r.data.accessToken, refreshToken: r.data.refreshToken };
+}
+
+export async function atinaOAuthLogin(input: {
+  provider: 'google' | 'github';
+  providerUserId: string;
+  email: string;
+  name?: string;
+  emailVerified?: boolean;
+}): Promise<AtinaLoginOutcome> {
+  const bridge =
+    (process.env.OAUTH_BRIDGE_SECRET || process.env.ATINA_JWT_SECRET || process.env.JWT_SECRET || '').trim();
+  if (!bridge) {
+    throw new Error('oauth_bridge_not_configured');
+  }
+  const r = await fetchAtina<AtinaLoginResult & Partial<AtinaTwoFactorChallenge>>('/api/v1/auth/oauth/login', {
+    method: 'POST',
+    headers: { 'X-Omni-OAuth-Bridge': bridge },
+    body: JSON.stringify({
+      provider: input.provider,
+      providerUserId: input.providerUserId,
+      email: input.email.trim().toLowerCase(),
+      name: input.name?.trim() || undefined,
+      emailVerified: input.emailVerified !== false,
+    }),
+  });
+  if (r.ok && r.data?.requiresTwoFactor && typeof r.data.challengeToken === 'string') {
+    return { requiresTwoFactor: true, challengeToken: r.data.challengeToken };
+  }
+  if (!r.ok || !r.data?.accessToken || !r.data.refreshToken || !r.data.user) {
+    throw new Error(r.message ?? `oauth_login_failed_${r.status}`);
+  }
+  return r.data;
 }
 
 export async function atinaForgotPassword(email: string): Promise<{ message: string; devToken?: string }> {

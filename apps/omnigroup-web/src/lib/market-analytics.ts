@@ -135,14 +135,20 @@ export type LiveMarketKpi = {
   live?: {
     totalUsers: number;
     activeUsers: number;
+    /** Gross from revenue_allocations (or recorded completed payments) — factory/deliverable. */
     totalRevenueEur: number;
     paymentCount: number;
+    /** SaaS-only slice from admin overview (subscriptions / platform_plan). */
+    saasRevenueEur: number;
+    saasPaymentCount: number;
     activeSubscriptions: number;
     ownerNetEur: number;
     systemReinvestEur: number;
     resourceReserveEur: number;
     workflowSuccessRate: number | null;
     fulfillmentQualityPassRate: number | null;
+    /** True when bruto came from allocation/recorded, not SaaS-only field. */
+    brutoFromAllocation: boolean;
   };
 };
 
@@ -482,20 +488,35 @@ export function buildLiveMarketKpi(
   if (!overview) return base;
 
   const wf = overview.workflowTemplatesExecutionSummary;
+  const saasRevenueEur = overview.payments?.totalRevenue ?? 0;
+  const saasPaymentCount = overview.payments?.total ?? 0;
+  const allocationGross = typeof totals?.grossEur === 'number' ? totals.grossEur : null;
+  const recordedGross =
+    typeof overview.payments?.recordedRevenue === 'number' ? overview.payments.recordedRevenue : null;
+  const brutoFromAllocation = allocationGross != null || recordedGross != null;
+  const totalRevenueEur = allocationGross ?? recordedGross ?? saasRevenueEur;
+  const paymentCount =
+    (typeof totals?.paymentCount === 'number' ? totals.paymentCount : null) ??
+    (typeof overview.payments?.recordedTotal === 'number' ? overview.payments.recordedTotal : null) ??
+    saasPaymentCount;
+
   return {
     ...base,
     source: 'live',
     live: {
       totalUsers: overview.users?.total ?? 0,
       activeUsers: overview.users?.active ?? 0,
-      totalRevenueEur: overview.payments?.totalRevenue ?? 0,
-      paymentCount: overview.payments?.total ?? 0,
+      totalRevenueEur,
+      paymentCount,
+      saasRevenueEur,
+      saasPaymentCount,
       activeSubscriptions: overview.subscriptions?.active ?? 0,
       ownerNetEur: totals?.ownerNetEur ?? 0,
       systemReinvestEur: totals?.systemReinvestEur ?? 0,
       resourceReserveEur: totals?.resourceReserveEur ?? 0,
       workflowSuccessRate: typeof wf?.successRate === 'number' ? wf.successRate : null,
       fulfillmentQualityPassRate: PRICING.qualityPassRateDefault * 100,
+      brutoFromAllocation,
     },
   };
 }

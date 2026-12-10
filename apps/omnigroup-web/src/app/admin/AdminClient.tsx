@@ -18,6 +18,7 @@ import { AdminPendingPaymentsPanel } from '@/components/platform/AdminPendingPay
 import { AdminFulfillmentPanel } from '@/components/platform/AdminFulfillmentPanel';
 import { AdminRevenueAllocationPanel } from '@/components/platform/AdminRevenueAllocationPanel';
 import { AdminMarketAnalyticsPanel } from '@/components/platform/AdminMarketAnalyticsPanel';
+import { AdminAnalyticsOverviewPanel } from '@/components/platform/AdminAnalyticsOverviewPanel';
 import { AdminEnterpriseControls } from '@/components/platform/AdminEnterpriseControls';
 import type { LiveMarketKpi } from '@/lib/market-analytics';
 import { InviteClientPanel } from '@/components/platform/InviteClientPanel';
@@ -196,11 +197,11 @@ export default function AdminClient({
             ) : null}
           </GlassCard>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             <StatCard
               label="Active users"
               value={metrics.activeUsers}
-              sub="30d rolling"
+              sub="Currently active accounts"
               icon={Users}
               accent="violet"
               trend={metrics.trends?.activeUsers}
@@ -216,6 +217,14 @@ export default function AdminClient({
               delay={0.05}
             />
             <StatCard
+              label="Factory revenue"
+              value={metrics.factoryRevenue}
+              sub={metrics.factoryRevenueNote ?? 'All completed payments (recorded)'}
+              icon={CreditCard}
+              accent="emerald"
+              delay={0.08}
+            />
+            <StatCard
               label="Workflow success"
               value={metrics.workflowSuccess}
               sub="7d average"
@@ -226,7 +235,7 @@ export default function AdminClient({
             <StatCard
               label="Open alerts"
               value={metrics.openAlerts}
-              sub="Forge + execution stats"
+              sub="Workflow template alerts"
               icon={AlertTriangle}
               accent="rose"
               trend={
@@ -248,10 +257,19 @@ export default function AdminClient({
             </GlassCard>
             <GlassCard delay={0.25}>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-lg font-semibold text-white">Revenue (index)</h2>
-                <span className="text-xs text-slate-500">YTD</span>
+                <h2 className="font-display text-lg font-semibold text-white">Revenue series</h2>
+                <span className="text-xs text-slate-500">
+                  {metrics.sparkRevenue.length > 0 ? 'API buckets' : 'Awaiting dated buckets'}
+                </span>
               </div>
-              <SparkChart data={metrics.sparkRevenue} gradientFrom="#22d3ee" gradientTo="#34d399" />
+              {metrics.sparkRevenue.length > 0 ? (
+                <SparkChart data={metrics.sparkRevenue} gradientFrom="#22d3ee" gradientTo="#34d399" />
+              ) : (
+                <p className="text-xs text-slate-500">
+                  No dated revenue spark yet. Use Billing → Revenue allocation and Analytics overview for
+                  totals (not an empty fake chart).
+                </p>
+              )}
             </GlassCard>
           </div>
         </>
@@ -404,6 +422,9 @@ export default function AdminClient({
           </div>
           <div className="mt-4">
             <AdminMarketAnalyticsPanel disabled={operatorLocked} initialKpi={marketKpi} />
+          </div>
+          <div className="mt-4">
+            <AdminAnalyticsOverviewPanel disabled={operatorLocked} />
           </div>
         </>
       ) : null}

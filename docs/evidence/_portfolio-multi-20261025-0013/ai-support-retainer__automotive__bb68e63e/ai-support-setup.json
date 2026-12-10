@@ -1,0 +1,23 @@
+{
+  "clientName": "Client",
+  "industryCategory": "automotive",
+  "avatarSupportUrl": "https://omnigrouptech.com/dashboard/support",
+  "videoMeetingsUrl": "https://omnigrouptech.com/dashboard/support",
+  "modules": [
+    "video-meetings",
+    "ai-memory"
+  ],
+  "ragNamespace": "support-kb",
+  "ragSeeded": true,
+  "ragRecallHits": 1,
+  "voiceProvider": "elevenlabs",
+  "avatarProvider": "heygen",
+  "avatarConfigured": true,
+  "avatarMemoryKey": "bb68e63e",
+  "configurationRequired": [],
+  "note": "HeyGen/D-ID configured — video avatar + meeting path available in support dashboard.",
+  "channelHonesty": {
+    "heygen": "CONNECTED",
+    "did": "CONNECTED"
+  }
+}
