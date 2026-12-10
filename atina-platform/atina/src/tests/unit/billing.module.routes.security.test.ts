@@ -98,6 +98,18 @@ describe('Billing module route security', () => {
     }
   );
 
+  it.each(['approve', 'reject', 'retry'] as const)(
+    'POST /billing/fulfillment/jobs/:paymentId/%s is admin-only (403 for a client)',
+    async (action) => {
+      const app = await buildApp();
+      const res = await request(app)
+        .post(`/billing/fulfillment/jobs/123e4567-e89b-12d3-a456-426614174000/${action}`)
+        .send({});
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('AUTHORIZATION_ERROR');
+    },
+  );
+
   it('allows unauthenticated GET /billing/package-context', async () => {
     authEnabled = false;
     const app = await buildApp();

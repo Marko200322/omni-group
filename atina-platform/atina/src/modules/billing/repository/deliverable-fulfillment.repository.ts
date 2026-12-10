@@ -120,6 +120,33 @@ export class DeliverableFulfillmentRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Admin re-run of a paid delivery: failed jobs, or pending/running jobs untouched for `staleMinutes`
+   * (the API process died mid-run, so nothing will ever move them again).
+   */
+  async resetForManualRetry(paymentId: string, staleMinutes: number): Promise<FulfillmentJobRow | null> {
+    const { rows } = await query<FulfillmentJobRow>(
+      `UPDATE deliverable_fulfillment_jobs
+       SET status = 'pending', error = NULL, updated_at = NOW()
+       WHERE payment_id = $1
+         AND (
+           status = 'failed'
+           OR (status IN ('pending', 'running') AND updated_at < NOW() - make_interval(mins => $2::int))
+         )
+       RETURNING *`,
+      [paymentId, staleMinutes]
+    );
+    return rows[0] ?? null;
+  }
+
+  async getPaymentIndustryCategory(paymentId: string): Promise<string | null> {
+    const { rows } = await query<{ industry: string | null }>(
+      `SELECT metadata->>'industryCategory' AS industry FROM payments WHERE id = $1`,
+      [paymentId]
+    );
+    return rows[0]?.industry ?? null;
+  }
+
   async resetForAutomatedRetry(id: string): Promise<void> {
     await query(
       `UPDATE deliverable_fulfillment_jobs

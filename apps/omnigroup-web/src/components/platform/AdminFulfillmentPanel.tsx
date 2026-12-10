@@ -51,25 +51,40 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
     }
   }, [statusFilter]);
 
-  const approveJob = useCallback(
-    async (paymentId: string) => {
+  const runJobAction = useCallback(
+    async (paymentId: string, action: 'approve' | 'reject' | 'retry', successMessage: string, body?: object) => {
       setBusyId(paymentId);
       setError(null);
       setMessage(null);
       try {
-        const res = await csrfFetch(`/api/atina/billing/fulfillment/jobs/${paymentId}/approve`, { method: 'POST' });
-        const body = (await res.json()) as { ok?: boolean; detail?: string; error?: string };
-        if (!res.ok || !body.ok) throw new Error(body.detail ?? body.error ?? `http_${res.status}`);
-        setMessage('Deliverable approved and released to the client.');
+        const res = await csrfFetch(`/api/atina/billing/fulfillment/jobs/${paymentId}/${action}`, {
+          method: 'POST',
+          ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+        });
+        const json = (await res.json()) as { ok?: boolean; detail?: string; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.detail ?? json.error ?? `http_${res.status}`);
+        setMessage(successMessage);
         await refresh();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Approve failed');
+        setError(err instanceof Error ? err.message : `${action} failed`);
       } finally {
         setBusyId(null);
       }
     },
     [refresh],
   );
+
+  const approveJob = (paymentId: string) =>
+    runJobAction(paymentId, 'approve', 'Deliverable approved and released to the client.');
+
+  const rejectJob = (paymentId: string) => {
+    const notes = window.prompt('What must be fixed? (sent to the regeneration as guidance)');
+    if (notes === null) return;
+    void runJobAction(paymentId, 'reject', 'Delivery rejected — regeneration queued.', { notes });
+  };
+
+  const retryJob = (paymentId: string) =>
+    runJobAction(paymentId, 'retry', 'Delivery re-run queued — click Refresh in a moment.');
 
   useEffect(() => {
     if (!disabled) void refresh();
@@ -149,6 +164,7 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
               ? (getDeliverable(job.deliverableId)?.name ?? job.deliverableId)
               : job.planSlug ?? job.purchaseType ?? 'Deliverable';
             const canApprove = job.reviewStatus === 'pending_review';
+            const canRetry = job.status === 'failed' || job.status === 'running' || job.status === 'pending';
             const artifactCount = job.artifacts?.length ?? 0;
             const paymentRef = job.paymentId ? `${job.paymentId.slice(0, 8)}…` : '—';
             return (
@@ -167,13 +183,34 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
                   payment {paymentRef} · {artifactCount} artifact(s)
                 </p>
                 {canApprove && job.paymentId && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === job.paymentId}
+                      className="btn-primary text-xs disabled:opacity-50"
+                      onClick={() => void approveJob(job.paymentId)}
+                    >
+                      {busyId === job.paymentId ? 'Working…' : 'Approve & release to client'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === job.paymentId}
+                      className="btn-ghost text-xs text-rose-300 disabled:opacity-50"
+                      onClick={() => rejectJob(job.paymentId)}
+                    >
+                      Reject & regenerate
+                    </button>
+                  </div>
+                )}
+                {canRetry && job.paymentId && (
                   <button
                     type="button"
                     disabled={busyId === job.paymentId}
-                    className="btn-primary mt-2 text-xs disabled:opacity-50"
-                    onClick={() => void approveJob(job.paymentId)}
+                    className="btn-ghost mt-2 text-xs text-amber-300 disabled:opacity-50"
+                    title="Failed jobs, or queued/running jobs stuck for 15+ minutes"
+                    onClick={() => void retryJob(job.paymentId)}
                   >
-                    {busyId === job.paymentId ? 'Approving…' : 'Approve & release to client'}
+                    {busyId === job.paymentId ? 'Queuing…' : 'Retry delivery'}
                   </button>
                 )}
                 {job.error && <p className="mt-1 text-xs text-rose-300">{job.error}</p>}
