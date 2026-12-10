@@ -138,6 +138,25 @@ function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<str
   };
 }
 
+/**
+ * Supplier identity as of issue time — the printable dashboard invoice renders this snapshot,
+ * so a later COMPANY_* change does not rewrite already-issued invoices.
+ */
+function invoiceIssuerBillingDetails(): Record<string, unknown> {
+  const manual = config.payments.manual;
+  const issuer = {
+    companyLegalName: manual.companyLegalName?.trim() || null,
+    companyTaxId: manual.companyTaxId?.trim() || null,
+    companyRegistrationNumber: manual.companyRegistrationNumber?.trim() || null,
+    companyAddress: manual.companyAddress?.trim() || null,
+  };
+  const hasVatIdentity = Boolean(issuer.companyLegalName && issuer.companyTaxId);
+  return {
+    documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
+    ...(Object.values(issuer).some(Boolean) ? { issuer } : {}),
+  };
+}
+
 function toMoneyNumber(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) {
@@ -1199,10 +1218,6 @@ export class PaymentsService {
         amount: paymentAmount,
         quantity: 1,
       }];
-      const manual = config.payments.manual;
-      const hasVatIdentity = Boolean(
-        manual.companyLegalName?.trim() && manual.companyTaxId?.trim(),
-      );
 
       const createdInvoice = await billingService.createInvoice({
         userId: rows[0].user_id,
@@ -1212,7 +1227,7 @@ export class PaymentsService {
         lineItems,
         billingDetails: {
           receiptType: 'deliverable_purchase',
-          documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
+          ...invoiceIssuerBillingDetails(),
           deliverableId,
           industryCategory: metadata.industryCategory ?? null,
           billing: deliverable.billing,
@@ -1310,6 +1325,7 @@ export class PaymentsService {
       lineItems: invoiceLineItems,
       billingDetails: {
         receiptType: 'purchase_confirmation',
+        ...invoiceIssuerBillingDetails(),
         planName: plan.name,
         planSlug: plan.slug,
         planDescription: plan.description,

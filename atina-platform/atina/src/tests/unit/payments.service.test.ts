@@ -1530,6 +1530,50 @@ describe('PaymentsService', () => {
       expect(paymentNotifyApi.sendInvoiceConfirmationToClient).not.toHaveBeenCalled();
     });
 
+    it('confirmPendingPayment snapshots the issuer tax identity onto the invoice for the printable copy', async () => {
+      const manual = config.payments.manual;
+      const saved = { ...manual };
+      Object.assign(manual, {
+        companyLegalName: 'Omni Group d.o.o.',
+        companyTaxId: '100000001',
+        companyRegistrationNumber: '20000001',
+        companyAddress: 'Beograd',
+      });
+      try {
+        mockQuery
+          .mockResolvedValueOnce({
+            rows: [{ user_id: 'u1', amount: 29, currency: 'EUR', status: 'processing',
+              metadata: { planSlug: 'pro', billingCycle: 'monthly' } }],
+            rowCount: 1,
+          } as never)
+          .mockResolvedValueOnce({ rows: [{ email: 'client@test.com', name: 'Client' }], rowCount: 1 } as never);
+        const clientQuery = jest
+          .fn()
+          .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never)
+          .mockResolvedValueOnce({ rows: [{ id: 'sub_issuer' }], rowCount: 1 } as never)
+          .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
+        mockTransaction.mockImplementation(async (fn) => fn({ query: clientQuery } as never));
+
+        await service.confirmPendingPayment('pay-issuer', 'admin-1', 'manual');
+
+        expect(billingApi.createInvoice).toHaveBeenCalledWith(
+          expect.objectContaining({
+            billingDetails: expect.objectContaining({
+              documentKind: 'tax_invoice',
+              issuer: {
+                companyLegalName: 'Omni Group d.o.o.',
+                companyTaxId: '100000001',
+                companyRegistrationNumber: '20000001',
+                companyAddress: 'Beograd',
+              },
+            }),
+          }),
+        );
+      } finally {
+        Object.assign(manual, saved);
+      }
+    });
+
     it('confirmPendingPayment carries an EU buyer VAT ID and reverse-charge treatment onto the package invoice', async () => {
       mockQuery
         .mockResolvedValueOnce({
