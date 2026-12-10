@@ -121,7 +121,8 @@ export function ContactForm({
         setStatus('loading');
         setErrMsg('');
         setOkMsg('');
-        const fd = new FormData(e.currentTarget);
+        const form = e.currentTarget;
+        const fd = new FormData(form);
         const payload = {
           name: String(fd.get('name') || ''),
           email: String(fd.get('email') || ''),
@@ -182,7 +183,7 @@ export function ContactForm({
           setStatus('ok');
           trackConversion('generate_lead');
           setOkMsg('Message received. We will get back to you soon.');
-          e.currentTarget.reset();
+          form.reset();
           setMessage(defaultMessage);
           setIndustry(categorySlug);
           setBudget('');
