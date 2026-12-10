@@ -2,6 +2,7 @@ import './bootstrap-env';
 import path from 'path';
 import { envFirst } from './env-first';
 import { optional, optionalBool, optionalNumber } from './env';
+import { parseTrustProxy } from '../utils/trust-proxy';
 
 if (process.env.NODE_ENV === 'production') {
   const jwt = process.env.JWT_SECRET?.trim();
@@ -98,6 +99,8 @@ export const config = {
     name: optional('APP_NAME', 'ATINA'),
     isDev: optional('NODE_ENV', 'development') === 'development',
     isProd: optional('NODE_ENV', 'development') === 'production',
+    /** Express `trust proxy` (see utils/trust-proxy.ts). */
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   },
   webPush: {
     publicKey: optional('VAPID_PUBLIC_KEY', ''),

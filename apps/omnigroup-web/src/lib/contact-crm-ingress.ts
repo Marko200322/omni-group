@@ -2,6 +2,7 @@ import 'server-only';
 
 import { atinaLogin, isAtinaTwoFactorChallenge } from './atina-auth';
 import { resolveAtinaApiBase } from './atina-api-base';
+import { bffForwardHeaders } from './bff-forward-headers';
 
 export type ContactLeadInput = {
   name: string;
@@ -64,6 +65,7 @@ export async function pushContactToCrm(
         Accept: 'application/json',
         'Content-Type': 'application/json',
         Authorization: `Bearer ${login.accessToken}`,
+        ...bffForwardHeaders(),
       },
       body: JSON.stringify({
         firstName,

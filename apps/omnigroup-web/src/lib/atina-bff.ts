@@ -4,6 +4,7 @@ import type { AuthSession } from './auth-session';
 import { setSessionCookie } from './auth-session';
 import { atinaRefreshTokens, fetchAtinaAuthenticated, type AtinaFetchMeta } from './atina-auth';
 import { resolveAtinaApiBase } from './atina-api-base';
+import { bffForwardHeaders } from './bff-forward-headers';
 
 const PUBLIC_FETCH_TIMEOUT_MS = 8000;
 
@@ -23,7 +24,7 @@ export async function fetchAtinaPublicJson<T>(
     const res = await fetch(`${resolveAtinaApiBase()}${path}`, {
       ...rest,
       signal: controller.signal,
-      headers: { Accept: 'application/json', ...(rest.headers ?? {}) },
+      headers: { Accept: 'application/json', ...bffForwardHeaders(), ...(rest.headers ?? {}) },
       cache: 'no-store',
     });
     let body: { success?: boolean; data?: T } | null = null;

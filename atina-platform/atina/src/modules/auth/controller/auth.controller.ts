@@ -3,7 +3,7 @@ import { AuthService, isTwoFactorChallenge } from '../service/auth.service';
 import { createWorkflowChainAuthBootstrapAdapter } from '../service/workflow-chain-auth-bootstrap.adapter';
 import { sendSuccess, sendCreated } from '../../../utils/response';
 import { config } from '../../../config';
-import { clientIpFromForwardedFor, headerFirst } from '../../../utils/http-headers';
+import { headerFirst } from '../../../utils/http-headers';
 
 export class AuthController {
   private service: AuthService;
@@ -21,7 +21,7 @@ export class AuthController {
 
   login = async (req: Request, res: Response): Promise<void> => {
     const { email, password, rememberMe } = req.body;
-    const ip = clientIpFromForwardedFor(req.headers, req.socket.remoteAddress);
+    const ip = req.ip || req.socket.remoteAddress || '';
     const userAgent = headerFirst(req.headers['user-agent']) || '';
     const result = await this.service.login(email, password, ip, userAgent, rememberMe ?? false);
     if (isTwoFactorChallenge(result)) {
@@ -33,7 +33,7 @@ export class AuthController {
 
   completeTwoFactorLogin = async (req: Request, res: Response): Promise<void> => {
     const { challengeToken, code } = req.body;
-    const ip = clientIpFromForwardedFor(req.headers, req.socket.remoteAddress);
+    const ip = req.ip || req.socket.remoteAddress || '';
     const userAgent = headerFirst(req.headers['user-agent']) || '';
     const result = await this.service.completeTwoFactorLogin(challengeToken, code, ip, userAgent);
     sendSuccess(res, result, 'Login successful');
@@ -102,7 +102,7 @@ export class AuthController {
       res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'OAuth bridge unauthorized' } });
       return;
     }
-    const ip = clientIpFromForwardedFor(req.headers, req.socket.remoteAddress);
+    const ip = req.ip || req.socket.remoteAddress || '';
     const result = await this.service.loginWithOAuth({
       provider: req.body.provider,
       providerUserId: req.body.providerUserId,

@@ -1,5 +1,6 @@
 import http from 'http';
 import request from 'supertest';
+import { parseTrustProxy } from '../../utils/trust-proxy';
 import express from 'express';
 import 'express-async-errors';
 import * as db from '../../database/connection';
@@ -46,6 +47,7 @@ describe('AnalyticsModule HTTP routes', () => {
 
   beforeAll(async () => {
     const app = express();
+    app.set('trust proxy', parseTrustProxy(undefined));
     app.use(express.json());
     app.use((req, _res, next) => {
       if (req.headers['x-test-null-ip'] === '1') {
@@ -167,7 +169,7 @@ describe('AnalyticsModule HTTP routes', () => {
     );
   });
 
-  it('POST /analytics/track uses x-forwarded-for when present', async () => {
+  it('POST /analytics/track uses x-forwarded-for from a trusted (loopback) proxy', async () => {
     mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
 
     await request(server)
@@ -185,7 +187,7 @@ describe('AnalyticsModule HTTP routes', () => {
     ]);
   });
 
-  it('POST /analytics/track stores first IP from x-forwarded-for chain', async () => {
+  it('POST /analytics/track skips trusted private hops in the x-forwarded-for chain', async () => {
     mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
 
     await request(server)
@@ -194,6 +196,17 @@ describe('AnalyticsModule HTTP routes', () => {
       .send({ eventName: 'page_view' });
 
     expect((mockQuery.mock.calls[0][1] as unknown[])[4]).toBe('198.51.100.2');
+  });
+
+  it('POST /analytics/track stops at the first untrusted hop (spoofed left-most entry ignored)', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
+
+    await request(server)
+      .post('/analytics/track')
+      .set('x-forwarded-for', '6.6.6.6, 203.0.113.9')
+      .send({ eventName: 'page_view' });
+
+    expect((mockQuery.mock.calls[0][1] as unknown[])[4]).toBe('203.0.113.9');
   });
 
   it('POST /analytics/track uses null ip and user-agent when absent', async () => {

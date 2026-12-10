@@ -60,18 +60,19 @@ describe('AuthController', () => {
     );
   });
 
-  it('login forwards ip and user-agent', async () => {
+  it('login forwards req.ip (trust-proxy resolved) and user-agent', async () => {
     mockService.login.mockResolvedValue({} as any);
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p', rememberMe: true },
+        ip: '203.0.113.7',
         headers: { 'x-forwarded-for': '10.0.0.1', 'user-agent': 'jest' },
         socket: { remoteAddress: '127.0.0.1' },
       } as unknown as Request,
       r
     );
-    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '10.0.0.1', 'jest', true);
+    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '203.0.113.7', 'jest', true);
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Login successful' })
     );
@@ -91,7 +92,7 @@ describe('AuthController', () => {
     expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '', '', false);
   });
 
-  it('login takes first IP from x-forwarded-for chain', async () => {
+  it('login ignores raw x-forwarded-for and falls back to the socket address', async () => {
     mockService.login.mockResolvedValue({} as any);
     const r = res();
     await controller.login(
@@ -102,35 +103,22 @@ describe('AuthController', () => {
       } as unknown as Request,
       r
     );
-    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '198.51.100.2', '', false);
+    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '127.0.0.1', '', false);
   });
 
-  it('login normalizes array x-forwarded-for and user-agent', async () => {
+  it('login normalizes array user-agent', async () => {
     mockService.login.mockResolvedValue({} as any);
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p' },
-        headers: { 'x-forwarded-for': ['172.16.0.5'], 'user-agent': ['jest-agent'] },
+        ip: '172.16.0.5',
+        headers: { 'user-agent': ['jest-agent'] },
         socket: { remoteAddress: '127.0.0.1' },
       } as unknown as Request,
       r
     );
     expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '172.16.0.5', 'jest-agent', false);
-  });
-
-  it('login takes first IP when first x-forwarded-for header line is comma-joined', async () => {
-    mockService.login.mockResolvedValue({} as any);
-    const r = res();
-    await controller.login(
-      {
-        body: { email: 'a@b.com', password: 'p' },
-        headers: { 'x-forwarded-for': ['198.51.100.9, 10.0.0.2', '203.0.113.1'] },
-        socket: { remoteAddress: '127.0.0.1' },
-      } as unknown as Request,
-      r
-    );
-    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '198.51.100.9', '', false);
   });
 
   it('refreshToken', async () => {

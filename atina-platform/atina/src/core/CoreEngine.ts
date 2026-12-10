@@ -97,6 +97,8 @@ export class CoreEngine {
 
   constructor() {
     this.app = express();
+    // Before any middleware reads req.ip (rate limiters, audit logs).
+    this.app.set('trust proxy', config.app.trustProxy);
   }
 
   async initialize(): Promise<void> {
@@ -205,6 +207,11 @@ export class CoreEngine {
   }
 
   private setupMiddleware(): void {
+    logger.info(`trust proxy: ${JSON.stringify(config.app.trustProxy)}`);
+    if (config.app.trustProxy === true) {
+      logger.warn('TRUST_PROXY=true trusts X-Forwarded-For from any peer; only safe when the API is reachable solely through the reverse proxy.');
+    }
+
     // Security
     this.app.use(helmet({
       contentSecurityPolicy: config.app.isProd,

@@ -1,5 +1,6 @@
 import type { AuthSession } from './auth-session';
 import { resolveAtinaApiBase } from './atina-api-base';
+import { bffForwardHeaders } from './bff-forward-headers';
 
 const DEFAULT_API_BASE = 'http://127.0.0.1:3000';
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -68,6 +69,7 @@ async function fetchAtina<T>(
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
+        ...bffForwardHeaders(),
         ...(rest.headers ?? {}),
       },
       cache: 'no-store',

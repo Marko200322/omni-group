@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveAtinaApiBase } from '@/lib/atina-api-base';
+import { bffForwardHeaders } from '@/lib/bff-forward-headers';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -15,7 +16,7 @@ export async function POST(req: Request, { params }: Params) {
   try {
     const res = await fetch(`${apiBase}/api/v1/public-site/client-sites/${encodeURIComponent(slug)}/orders`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...bffForwardHeaders() },
       body: JSON.stringify(body),
       cache: 'no-store',
     });

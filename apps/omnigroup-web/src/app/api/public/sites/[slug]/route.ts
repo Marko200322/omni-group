@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveAtinaApiBase } from '@/lib/atina-api-base';
+import { bffForwardHeaders } from '@/lib/bff-forward-headers';
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -9,7 +10,7 @@ export async function GET(_req: Request, context: RouteContext) {
   try {
     const res = await fetch(`${apiBase}/api/v1/public-site/client-sites/${encodeURIComponent(slug)}`, {
       cache: 'no-store',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...bffForwardHeaders() },
     });
     const json = await res.json();
     if (!res.ok) {

@@ -167,6 +167,15 @@ describe('CoreEngine', () => {
       expect(res.body.error?.code).toBe('VALIDATION_ERROR');
     });
 
+    it('sets express trust proxy from config (req.ip honours X-Forwarded-For from a private/loopback hop)', () => {
+      const app = engine.getApp();
+      expect(app.get('trust proxy')).toBe(config.app.trustProxy);
+      const trustFn = app.get('trust proxy fn') as (addr: string, i: number) => boolean;
+      expect(trustFn('127.0.0.1', 0)).toBe(true);
+      expect(trustFn('172.18.0.5', 0)).toBe(true);
+      expect(trustFn('203.0.113.9', 0)).toBe(false);
+    });
+
     it('GET /health is exempt from global rate limiting', async () => {
       const app = engine.getApp();
       for (let i = 0; i < 105; i += 1) {

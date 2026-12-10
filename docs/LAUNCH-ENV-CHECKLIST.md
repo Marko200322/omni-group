@@ -132,6 +132,7 @@ prices do not change silently when another flag changes.
 | --- | --- | --- |
 | `RATE_LIMIT_DISABLED` | Disables every limiter — local E2E only. | must be **unset** |
 | `AUTH_EXPOSE_RESET_TOKEN` / `AUTH_EXPOSE_RESET_TOKEN_ON_EMAIL_FAIL` | Return reset tokens in HTTP responses — dev only; ignored when `NODE_ENV=production`. | must be **unset** |
+| `TRUST_PROXY` | Express `trust proxy` so `req.ip` is the visitor behind Caddy / the web BFF. Unset = `loopback, linklocal, uniquelocal` (trust only loopback + private Docker peers; a client hitting a published port from the internet cannot spoof `X-Forwarded-For`). Also accepts `false`, a hop count (`1`), or an IP/CIDR list. Avoid `true`. | optional (default is right for `docker-compose.prod.yml`) |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_*`, `PAYMENTS_RATE_LIMIT_*`, `PASSWORD_RESET_*`, `PUBLIC_CHAT_RATE_LIMIT_*` | Limiter tuning. | optional |
 
 ## 2. Web (`apps/omnigroup-web/.env.production`)
@@ -164,6 +165,7 @@ prices do not change silently when another flag changes.
 | `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` / `NEXT_PUBLIC_GTM_ID` / `NEXT_PUBLIC_GOOGLE_ADS_ID` / `NEXT_PUBLIC_META_PIXEL_ID` | Analytics / ads pixels (cookie consent applies). | optional |
 | `UPLOAD_STORAGE` / `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Document uploads via BFF. | optional |
 | `BFF_AUTH_RATE_LIMIT_MAX` / `BFF_CONTACT_RATE_LIMIT_MAX` | BFF limiter tuning. | optional |
+| `BFF_FORWARD_CLIENT_IP` | `true` = server-side BFF calls send the visitor IP (right-most `X-Forwarded-For` from Caddy) to the API. Without it every anonymous BFF call (login, register, reset, OMI public chat, contact) shares the web container IP and one rate-limit bucket (OMI public chat: 6/min for the whole site). Enable **only** when web is reachable solely via Caddy (`WEB_PORT=127.0.0.1:3010`). | REQUIRED (behind Caddy) |
 | `ALLOW_DEMO_AUTH` | Demo login — must be unset in production. | must be **unset** |
 
 ## 3. Root compose (`.env.docker.prod`)
@@ -171,7 +173,7 @@ prices do not change silently when another flag changes.
 | Variable | Purpose | Status |
 | --- | --- | --- |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Postgres container credentials (must match the Atina values). | REQUIRED |
-| `ATINA_PORT` / `WEB_PORT` | Host ports behind nginx. | REQUIRED |
+| `ATINA_PORT` / `WEB_PORT` | Host port bindings. With Caddy (`--profile tls`) bind to loopback: `127.0.0.1:3000` / `127.0.0.1:3010` (Docker-published ports bypass ufw). Public ports only for `-SkipTls` staging. | REQUIRED |
 | `SITE_DOMAIN` / `API_DOMAIN` | Caddy TLS profile domains (only if using Caddy instead of host nginx). | REQUIRED\* (Caddy) |
 | `AUTONOMY_ENABLED` / `AUTONOMY_AUTO_START_SCHEDULER` | Keep `false`. | optional |
 | `MONITORING_SCHEDULER_INTERVAL_MS` | Passed to `atina-api`. | optional |
@@ -186,3 +188,5 @@ prices do not change silently when another flag changes.
 4. Forgot-password sends an email (Resend domain verified) and the HTTP response contains **no** token.
 5. Telegram receives "payment pending" when a client marks a transfer as sent.
 6. Web prices match API checkout amounts (same `FACTORY_PHASE`, intro promo and anchor settings).
+7. Real client IP reaches the API: `docker compose -f docker-compose.prod.yml --env-file .env.docker.prod logs atina-api | grep "trust proxy"`
+   shows the expected value, and login audit rows / rate-limit buckets show visitor IPs, not `172.x` Docker addresses.

@@ -1,4 +1,4 @@
-import { clientIpFromForwardedFor, headerFirst } from '../../../utils/http-headers';
+import { headerFirst } from '../../../utils/http-headers';
 import type { Request } from 'express';
 import type {
   AnalyticsDashboardQueryDtoType,
@@ -16,7 +16,7 @@ export class AnalyticsService {
       eventName: dto.eventName,
       properties: dto.properties,
       sessionId: dto.sessionId ?? null,
-      ipAddress: clientIpFromForwardedFor(req.headers, req.socket.remoteAddress) || null,
+      ipAddress: req.ip || req.socket.remoteAddress || null,
       userAgent: headerFirst(req.headers['user-agent']) || null,
     });
   }
