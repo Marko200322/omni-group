@@ -2,7 +2,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import { config } from '../../../../config';
 import { getDeliverable } from '../deliverable-catalog';
 import { getIndustryCategory } from '../category-pricing';
 import { resolveBaseDeliverableId } from '../industry-package-id';
@@ -916,6 +915,13 @@ export type DeployChecklistItem = {
   acceptance: string;
 };
 
+/** Only status flags reach the client artifact — never host paths, git/test output or error text. */
+const CLIENT_DEPLOY_PREP_KEYS = ['skipped', 'reason', 'sslProvisioned', 'domainConfigured', 'backupLive', 'monitoringLive'];
+
+function clientSafeDeployPrep(prep: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(CLIENT_DEPLOY_PREP_KEYS.filter((k) => k in prep).map((k) => [k, prep[k]]));
+}
+
 export function buildProductionDeployRunbook(input: {
   clientName: string;
   deliverableId: string;
@@ -943,8 +949,6 @@ export function buildProductionDeployRunbook(input: {
 } {
   const prep = input.deployPrep ?? { skipped: true, reason: 'not_run' };
   const skipped = prep.skipped === true;
-  const apiBase = String(config.app.url || '').replace(/\/$/, '');
-  const webBase = String(config.app.webUrl || '').replace(/\/$/, '');
   const checklist: DeployChecklistItem[] = [
     {
       id: 'dns_a_record',
@@ -953,8 +957,8 @@ export function buildProductionDeployRunbook(input: {
       status: 'PENDING_CLIENT',
       commands: [
         '# Replace TARGET_IP with your VPS address',
-        `dig +short ${webBase.replace(/^https?:\/\//, '')} A`,
-        'nslookup api.example.com',
+        'dig +short YOUR_DOMAIN A',
+        'nslookup YOUR_DOMAIN',
       ],
       acceptance: 'A/AAAA records resolve to the intended host — not claimed done by fulfillment.',
     },
@@ -986,7 +990,7 @@ export function buildProductionDeployRunbook(input: {
       title: 'Wire uptime check to /health and alert email',
       owner: 'shared',
       status: 'PENDING_CLIENT',
-      commands: [`curl -fsS ${apiBase || 'https://API_HOST'}/health`, '# Add probe to UptimeRobot/Better Stack/etc.'],
+      commands: ['curl -fsS https://YOUR_DOMAIN/health', '# Add probe to UptimeRobot/Better Stack/etc.'],
       acceptance: 'External probe returns 2xx and alerts on failure.',
     },
     {
@@ -1008,8 +1012,7 @@ export function buildProductionDeployRunbook(input: {
     domainSsl: {
       status: 'PENDING_CLIENT',
       note: 'Point DNS A/AAAA to VPS; TLS via Caddy/nginx certbot. Not provisioned by this package automatically.',
-      webUrl: config.app.webUrl,
-      apiUrl: config.app.url,
+      webUrl: 'https://YOUR_DOMAIN',
       claimedDone: false,
     },
     backup: {
@@ -1021,8 +1024,8 @@ export function buildProductionDeployRunbook(input: {
     },
     monitoring: {
       status: 'PENDING_CLIENT',
-      healthEndpoints: [`${apiBase}/health`],
-      alertEmail: config.paymentNotifyEmail || config.admin.email,
+      healthEndpoints: ['https://YOUR_DOMAIN/health'],
+      alertEmail: 'YOUR_OPS_EMAIL',
       claimedDone: false,
     },
     sla: {
@@ -1050,7 +1053,7 @@ export function buildProductionDeployRunbook(input: {
         ? '6. Deploy prep was SKIPPED in automation — this runbook is the deliverable your ops team executes.'
         : '6. Local deploy prep may have been attempted; still verify DNS/SSL/backup yourself before marking DONE.',
     ],
-    deployPrep: prep,
+    deployPrep: clientSafeDeployPrep(prep),
   };
 }
 

@@ -1003,14 +1003,16 @@ ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
       };
     }
     try {
+      // Internal prep output (repo path, git status, test logs) describes our host, not the
+      // client's deployment — it is logged, never copied into client-visible job data.
       const result = await local.triggerDeploy({
         phase: 'client_setup_custom',
         notes: `Production deploy prep for ${clientName}`,
         skipBlockingSteps: true,
       });
+      logger.info('Production deploy prep ran', { clientName, result });
       return {
         skipped: false,
-        ...((result && typeof result === 'object' ? result : { result }) as Record<string, unknown>),
         // Prep may run locally — never claim client DNS/SSL live without evidence.
         sslProvisioned: false,
         domainConfigured: false,
@@ -1018,9 +1020,13 @@ ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
         monitoringLive: false,
       };
     } catch (err) {
+      logger.warn('Production deploy prep failed', {
+        clientName,
+        error: err instanceof Error ? err.message : String(err),
+      });
       return {
         skipped: true,
-        error: err instanceof Error ? err.message : String(err),
+        reason: 'deploy_prep_failed',
         sslProvisioned: false,
         domainConfigured: false,
         backupLive: false,

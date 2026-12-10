@@ -369,10 +369,22 @@ export class PaymentsRepository {
     ]);
   }
 
+  /** Atomic pending/processing → completed claim; rowCount 0 means another confirm already won. */
   markPaymentCompleted(client: PoolClient, paymentId: string) {
     return client.query(
-      `UPDATE payments SET status = 'completed', updated_at = NOW() WHERE id = $1`,
+      `UPDATE payments SET status = 'completed', updated_at = NOW()
+       WHERE id = $1 AND status IN ('pending', 'processing')`,
       [paymentId]
+    );
+  }
+
+  /** Undo a confirm claim whose follow-up (invoice) failed, so the payment can be confirmed again. */
+  revertPaymentCompletion(paymentId: string, previousStatus: string) {
+    return query(
+      `UPDATE payments SET status = $2, updated_at = NOW()
+       WHERE id = $1 AND status = 'completed'
+         AND NOT EXISTS (SELECT 1 FROM invoices WHERE payment_id = $1)`,
+      [paymentId, previousStatus]
     );
   }
 

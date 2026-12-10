@@ -28,6 +28,10 @@ function normalizePlan(row: PlanRow): Plan {
   };
 }
 
+function invoiceNumberPrefix(now = new Date()): string {
+  return `INV-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export class BillingService {
   private readonly repo = new BillingRepository();
 
@@ -157,9 +161,7 @@ export class BillingService {
   }
 
   async generateInvoiceNumber(): Promise<string> {
-    const year = new Date().getFullYear();
-    const month = String(new Date().getMonth() + 1).padStart(2, '0');
-    const prefix = `INV-${year}${month}`;
+    const prefix = invoiceNumberPrefix();
     const { rows } = await this.repo.countInvoicesByNumberPrefix(prefix);
     const seq = String(parseInt(rows[0].count, 10) + 1).padStart(4, '0');
     return `${prefix}-${seq}`;
@@ -202,10 +204,8 @@ export class BillingService {
       }
     }
 
-    const invoiceNumber = await this.generateInvoiceNumber();
     const total = data.amount + (data.taxAmount || 0);
-    const { rows } = await this.repo.insertInvoice({
-      invoiceNumber,
+    const { rows } = await this.repo.insertInvoiceWithNextNumber(invoiceNumberPrefix(), {
       userId: data.userId,
       subscriptionId: data.subscriptionId ?? null,
       paymentId: data.paymentId ?? null,

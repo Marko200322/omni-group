@@ -186,6 +186,12 @@ export class BillingController {
     sendSuccess(res, { rejected: true });
   };
 
+  retryFulfillmentJob = async (req: Request, res: Response): Promise<void> => {
+    const queued = await this.fulfillmentWrite.retryDelivery(req.params.paymentId);
+    if (!queued) throw new NotFoundError('Failed or stuck fulfillment job');
+    sendSuccess(res, { queued: true });
+  };
+
   getFactoryPhaseStatus = async (_req: Request, res: Response): Promise<void> => {
     const { factoryPhaseAutoService } = await import('../service/factory-phase-auto.service');
     await factoryPhaseAutoService.evaluate({ notify: true });

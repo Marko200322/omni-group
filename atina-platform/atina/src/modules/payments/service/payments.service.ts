@@ -138,6 +138,25 @@ function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<str
   };
 }
 
+/**
+ * Supplier identity as of issue time — the printable dashboard invoice renders this snapshot,
+ * so a later COMPANY_* change does not rewrite already-issued invoices.
+ */
+function invoiceIssuerBillingDetails(): Record<string, unknown> {
+  const manual = config.payments.manual;
+  const issuer = {
+    companyLegalName: manual.companyLegalName?.trim() || null,
+    companyTaxId: manual.companyTaxId?.trim() || null,
+    companyRegistrationNumber: manual.companyRegistrationNumber?.trim() || null,
+    companyAddress: manual.companyAddress?.trim() || null,
+  };
+  const hasVatIdentity = Boolean(issuer.companyLegalName && issuer.companyTaxId);
+  return {
+    documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
+    ...(Object.values(issuer).some(Boolean) ? { issuer } : {}),
+  };
+}
+
 function toMoneyNumber(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) {
@@ -1187,7 +1206,8 @@ export class PaymentsService {
       if (!deliverable) throw new NotFoundError('Deliverable metadata');
 
       await this.db.runInTransaction(async (client) => {
-        await this.db.markPaymentCompleted(client, paymentId);
+        const claimed = await this.db.markPaymentCompleted(client, paymentId);
+        if (!claimed.rowCount) throw new PaymentError('Payment is already confirmed');
       });
 
       const { rows: userRows } = await this.db.getUserById(rows[0].user_id);
@@ -1198,31 +1218,40 @@ export class PaymentsService {
         amount: paymentAmount,
         quantity: 1,
       }];
-      const manual = config.payments.manual;
-      const hasVatIdentity = Boolean(
-        manual.companyLegalName?.trim() && manual.companyTaxId?.trim(),
-      );
 
-      const createdInvoice = await billingService.createInvoice({
-        userId: rows[0].user_id,
-        paymentId,
-        amount: paymentAmount,
-        currency: rows[0].currency,
-        lineItems,
-        billingDetails: {
-          receiptType: 'deliverable_purchase',
-          documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
-          deliverableId,
-          industryCategory: metadata.industryCategory ?? null,
-          billing: deliverable.billing,
-          planName: deliverable.name,
-          planSlug: deliverable.id,
-          billingCycle: deliverable.billing,
-          clientName: resolveFulfillmentClientName(client),
-          clientEmail: client?.email ?? null,
-          ...invoiceBuyerBillingDetails(buyer),
-        },
-      });
+      let createdInvoice: unknown;
+      try {
+        createdInvoice = await billingService.createInvoice({
+          userId: rows[0].user_id,
+          paymentId,
+          amount: paymentAmount,
+          currency: rows[0].currency,
+          lineItems,
+          billingDetails: {
+            receiptType: 'deliverable_purchase',
+            ...invoiceIssuerBillingDetails(),
+            deliverableId,
+            industryCategory: metadata.industryCategory ?? null,
+            billing: deliverable.billing,
+            planName: deliverable.name,
+            planSlug: deliverable.id,
+            billingCycle: deliverable.billing,
+            clientName: resolveFulfillmentClientName(client),
+            clientEmail: client?.email ?? null,
+            ...invoiceBuyerBillingDetails(buyer),
+          },
+        });
+      } catch (err) {
+        await this.db
+          .revertPaymentCompletion(paymentId, rows[0].status)
+          .catch((revertErr: unknown) =>
+            logger.error('Failed to revert payment after invoice error', {
+              paymentId,
+              error: revertErr instanceof Error ? revertErr.message : String(revertErr),
+            })
+          );
+        throw err;
+      }
 
       if (client?.email) {
         const inv = createdInvoice as { invoice_number?: string };
@@ -1281,7 +1310,8 @@ export class PaymentsService {
     const plan = await billingService.getPlanBySlug(planSlug);
 
     const activation = await this.db.runInTransaction(async (client) => {
-      await this.db.markPaymentCompleted(client, paymentId);
+      const claimed = await this.db.markPaymentCompleted(client, paymentId);
+      if (!claimed.rowCount) throw new PaymentError('Payment is already confirmed');
 
       const subscription = await this.activateLocalSubscription(
         client,
@@ -1308,6 +1338,7 @@ export class PaymentsService {
       lineItems: invoiceLineItems,
       billingDetails: {
         receiptType: 'purchase_confirmation',
+        ...invoiceIssuerBillingDetails(),
         planName: plan.name,
         planSlug: plan.slug,
         planDescription: plan.description,
