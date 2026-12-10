@@ -168,15 +168,17 @@ describe('AtinaSystemService', () => {
       delete process.env.SMTP_PASSWORD;
 
       const s = await service.status(true);
-      expect(s.prodEnvReadiness.nodeEnv).toBe('development');
-      expect(s.prodEnvReadiness.isProduction).toBe(false);
-      expect(s.prodEnvReadiness.dbSsl).toBe(false);
-      expect(s.prodEnvReadiness.jwtSecretUsesDocumentedPlaceholder).toBe(true);
-      expect(s.prodEnvReadiness.jwtRefreshSecretUsesDocumentedPlaceholder).toBe(true);
-      expect(s.prodEnvReadiness.dbPasswordUsesDocumentedPlaceholder).toBe(true);
-      expect(s.prodEnvReadiness.adminPasswordUsesDocumentedPlaceholder).toBe(true);
-      expect(s.prodEnvReadiness.smtpEnabled).toBe(false);
-      expect(s.prodEnvReadiness.smtpHasCredentials).toBe(false);
+      expect(s.prodEnvReadiness).toMatchObject({
+        nodeEnv: 'development',
+        isProduction: false,
+        dbSsl: false,
+        jwtSecretUsesDocumentedPlaceholder: true,
+        jwtRefreshSecretUsesDocumentedPlaceholder: true,
+        dbPasswordUsesDocumentedPlaceholder: true,
+        adminPasswordUsesDocumentedPlaceholder: true,
+        smtpEnabled: false,
+        smtpHasCredentials: false,
+      });
     });
   });
 });
