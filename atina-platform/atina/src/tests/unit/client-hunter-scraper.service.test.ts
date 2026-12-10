@@ -23,11 +23,12 @@ jest.mock('../../integrations', () => ({
   getLeadDatabaseService: () => mockLeadDb,
 }));
 
+const mockRecordFromHunt = jest.fn().mockResolvedValue(null);
 jest.mock('../../modules/client-hunter/service/hot-clients.service', () => ({
   HotClientsService: jest.fn().mockImplementation(() => ({
     list: jest.fn().mockResolvedValue([]),
     stats: jest.fn().mockResolvedValue({}),
-    recordFromHunt: jest.fn().mockResolvedValue(null),
+    recordFromHunt: (...args: unknown[]) => mockRecordFromHunt(...args),
   })),
 }));
 
@@ -50,6 +51,11 @@ jest.mock('../../modules/client-hunter/repository/client-hunter.repository', () 
 });
 
 describe('ClientHunterService scraper hunt', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockScraper.scrape.mockResolvedValue({ links: ['a', 'b', 'c', 'd', 'e'] });
+  });
+
   it('aggregates scrape hits on hunt mode', async () => {
     const service = new ClientHunterService();
     await service.run('h1', 'u1', { mode: 'hunt', intensity: 50 });
@@ -60,5 +66,58 @@ describe('ClientHunterService scraper hunt', () => {
     expect(payload.platforms_scraped.length).toBeGreaterThan(0);
     expect(payload.leadsDiscovered).toBeGreaterThan(5);
     expect(mockScraper.scrape).toHaveBeenCalled();
+  });
+
+  it('never records the job board as a hot client when no hiring company is on the page', async () => {
+    await new ClientHunterService().run('h1', 'u1', {
+      mode: 'hunt',
+      intensity: 50,
+      platforms: ['stepstone_de'],
+    });
+    expect(mockRecordFromHunt).not.toHaveBeenCalled();
+    const payload = hunterRepo.createRun.mock.calls[0][2] as {
+      hot_clients_skipped: string[];
+      hiring_companies_found: number;
+    };
+    expect(payload.hot_clients_skipped).toEqual(['stepstone_de:no_hiring_company']);
+    expect(payload.hiring_companies_found).toBe(0);
+  });
+
+  it('records the hiring company with its source URL, not the board', async () => {
+    mockScraper.scrape.mockResolvedValue({
+      url: 'https://www.stepstone.de/jobs',
+      links: ['https://cdn.stepstone.de/app.js', 'https://www.stepstone.de/stellenangebote--1.html'],
+      jobPostings: [
+        { title: 'Account Manager', company: 'StepStone GmbH', url: 'https://www.stepstone.de/stellenangebote--2.html' },
+        {
+          title: 'Sachbearbeiter Datenerfassung',
+          company: 'Müller Logistik GmbH',
+          city: 'Frankfurt am Main',
+          url: 'https://www.stepstone.de/stellenangebote--1.html',
+        },
+      ],
+    });
+    mockRecordFromHunt.mockResolvedValue({ id: 'hot-1' });
+
+    await new ClientHunterService().run('h1', 'u1', {
+      mode: 'hunt',
+      intensity: 50,
+      platforms: ['stepstone_de'],
+    });
+
+    expect(mockRecordFromHunt).toHaveBeenCalledTimes(1);
+    expect(mockRecordFromHunt.mock.calls[0][0]).toMatchObject({
+      platformSlug: 'stepstone_de',
+      companyName: 'Müller Logistik GmbH',
+      city: 'Frankfurt am Main',
+      jobUrl: 'https://www.stepstone.de/stellenangebote--1.html',
+      metadata: expect.objectContaining({
+        source_url: 'https://www.stepstone.de/stellenangebote--1.html',
+        source_type: 'public_job_posting',
+      }),
+    });
+    const payload = hunterRepo.createRun.mock.calls[0][2] as { sample_links: string[]; hiring_companies_found: number };
+    expect(payload.sample_links).toEqual(['https://www.stepstone.de/stellenangebote--1.html']);
+    expect(payload.hiring_companies_found).toBe(1);
   });
 });

@@ -21,6 +21,7 @@ import { listJobBoardPlatforms, countJobBoardPlatforms, type JobBoardKind } from
 import { listHuntLocaleCodes } from '../data/hunt-locales';
 import { HotClientsService } from './hot-clients.service';
 import { isCompanyEmail, isExcludedHuntPlatformKind } from '../lib/company-email';
+import { isAssetUrl, resolveHiringCompanies } from '../lib/job-posting-extract';
 
 const DEFAULT_PLATFORMS_PER_RUN = 12;
 
@@ -82,6 +83,7 @@ export class ClientHunterService {
       const scrapeHits: string[] = [];
       const sampleLinks: string[] = [];
       const hotClientsSkipped: string[] = [];
+      const hiringCompanies: string[] = [];
 
       if (dto.mode === 'hunt') {
         const scraper = getScraperClient();
@@ -103,32 +105,48 @@ export class ClientHunterService {
             const data = await scraper.scrape({ url: platform.seedUrl, extractLinks: true, javascript: true });
             if (data) {
               scrapeHits.push(platform.slug);
-              const links = Array.isArray(data.links) ? data.links : [];
+              const links = (Array.isArray(data.links) ? data.links : []).filter(
+                (l): l is string => typeof l === 'string' && !isAssetUrl(l),
+              );
               leadsDiscovered += Math.min(40, Math.floor(links.length / 5));
               for (const link of links.slice(0, 5)) {
-                if (typeof link === 'string' && sampleLinks.length < 15) {
-                  sampleLinks.push(link);
-                }
+                if (sampleLinks.length < 15) sampleLinks.push(link);
               }
               if (!isExcludedHuntPlatformKind(platform.kind, excludeKinds)) {
-                try {
-                  const hotRow = await this.hotClients.recordFromHunt({
-                    userId,
-                    platformSlug: platform.slug,
-                    locale: platform.locale,
-                    region: platform.region,
-                    companyName: platform.name,
-                    jobUrl: links[0] && typeof links[0] === 'string' ? links[0] : undefined,
-                    jobPostingExcerpt: `Intercepted listing via ${platform.name}`,
-                    huntIntensity: dto.intensity,
-                    verticalSlug: dto.verticalSlug,
-                    metadata: { sample_links: links.slice(0, 3), platform_kind: platform.kind },
-                  });
-                  if (!hotRow) {
-                    hotClientsSkipped.push(platform.slug);
+                const resolved = resolveHiringCompanies(data, platform);
+                if (!resolved.postings.length) {
+                  hotClientsSkipped.push(`${platform.slug}:no_hiring_company`);
+                }
+                for (const posting of resolved.postings) {
+                  try {
+                    const hotRow = await this.hotClients.recordFromHunt({
+                      userId,
+                      platformSlug: platform.slug,
+                      locale: platform.locale,
+                      region: platform.region,
+                      companyName: posting.companyName,
+                      roleTitle: posting.title,
+                      city: posting.city,
+                      jobUrl: posting.postingUrl,
+                      jobPostingExcerpt: posting.description,
+                      huntIntensity: dto.intensity,
+                      verticalSlug: dto.verticalSlug,
+                      metadata: {
+                        platform_kind: platform.kind,
+                        source_url: posting.sourceUrl,
+                        source_type: 'public_job_posting',
+                        hiring_company_url: posting.companyUrl,
+                        date_posted: posting.datePosted,
+                      },
+                    });
+                    if (hotRow) {
+                      hiringCompanies.push(posting.companyName);
+                    } else {
+                      hotClientsSkipped.push(`${platform.slug}:${posting.companyName}`);
+                    }
+                  } catch {
+                    /* hot_clients optional when migration pending */
                   }
-                } catch {
-                  /* hot_clients optional when migration pending */
                 }
               }
             }
@@ -147,6 +165,7 @@ export class ClientHunterService {
         sample_links: sampleLinks.slice(0, 10),
         scraper_configured: getScraperClient().isConfigured() || config.features.scraper,
         idempotency_key: idempotencyKey || null,
+        hiring_companies_found: hiringCompanies.length,
         ...(hotClientsSkipped.length ? { hot_clients_skipped: hotClientsSkipped } : {}),
       };
 
@@ -198,7 +217,7 @@ export class ClientHunterService {
               firstName: lead.firstName ?? 'Lead',
               lastName: lead.lastName ?? String(i + 1),
               email: lead.email ?? undefined,
-              company: lead.company ?? scrapeHits[i % Math.max(1, scrapeHits.length)] ?? dto.verticalSlug,
+              company: lead.company ?? undefined,
               status: 'lead',
               source: 'lead_database',
               tags: [dto.verticalSlug, category, ...(lead.provider ? [lead.provider] : []), 'company_email'],

@@ -3,6 +3,7 @@ import { getJobBoardPlatform } from '../data/job-board-catalog';
 import { config } from '../../../config';
 import { computeJobHuntEconomics } from '../lib/job-hunt-copy';
 import { extractHotClientContactEmail, passesHotClientPersistGate } from '../lib/company-email';
+import { isPlatformSelf } from '../lib/job-posting-extract';
 import { HotClientsRepository, type InsertHotClientInput } from '../repository/hot-clients.repository';
 
 export type HotClientHeatInput = {
@@ -57,6 +58,12 @@ export class HotClientsService {
     const platform = getJobBoardPlatform(input.platformSlug);
     const platformKind =
       platform?.kind ?? (typeof input.metadata?.platform_kind === 'string' ? input.metadata.platform_kind : null);
+    if (platform && isPlatformSelf(input.companyName, null, platform)) {
+      return null;
+    }
+    if (!platform && !input.companyName?.trim()) {
+      return null;
+    }
     const contactEmail = extractHotClientContactEmail(input);
     if (
       !passesHotClientPersistGate(

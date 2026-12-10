@@ -13,7 +13,6 @@ import {
   jobHuntToOutboundMarkdown,
   normalizeJobPostingContext,
 } from '../../client-hunter/lib/job-hunt-copy';
-import { getJobBoardPlatform } from '../../client-hunter/data/job-board-catalog';
 import { getInstantlyClient } from '../../../integrations/instantly-client';
 import { isCompanyEmail } from '../../client-hunter/lib/company-email';
 
@@ -147,43 +146,6 @@ export class OutboundQueueService {
       },
     });
     return rows[0];
-  }
-
-  async createDraftsFromScrape(input: {
-    userId: string;
-    verticalSlug: string;
-    category: string;
-    verticalName: string;
-    leadsDiscovered: number;
-    platformsScraped: string[];
-    sampleLinks?: string[];
-  }): Promise<{ created: number; ids: string[] }> {
-    const count = Math.min(5, Math.max(1, Math.floor(input.leadsDiscovered / 10) || 1));
-    const ids: string[] = [];
-    for (let i = 0; i < count; i += 1) {
-      const platformSlug = input.platformsScraped[i % input.platformsScraped.length] ?? 'linkedin_jobs';
-      const platform = getJobBoardPlatform(platformSlug);
-      const row = await this.createDraftFromVertical({
-        userId: input.userId,
-        verticalSlug: input.verticalSlug,
-        category: input.category,
-        name: input.verticalName,
-        source: 'client_hunter_scrape',
-        leadName: `Lead ${i + 1}`,
-        leadCompany: platform?.name ?? platformSlug,
-        scrapeContext: {
-          hunt_mode: 'job_intercept',
-          platform_slug: platformSlug,
-          locale: platform?.locale ?? 'en',
-          region: platform?.region ?? 'GLOBAL',
-          platforms: input.platformsScraped,
-          sample_links: input.sampleLinks?.slice(0, 3) ?? [],
-          lead_index: i + 1,
-        },
-      });
-      ids.push(row.id);
-    }
-    return { created: count, ids };
   }
 
   async createDraftsFromLeads(input: {
