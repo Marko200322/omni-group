@@ -6,7 +6,9 @@ import {
   omiLanguageInstruction,
   type OmiResponseMeta,
 } from './omi-extras';
+import type { OmiCommerceFacts } from './omi-commerce-facts';
 import { formatOmiVerifiedBlock, recommendOmiProducts, type OmiRecommendResult } from './omi-recommend';
+import { omiToLatin } from './omi-script';
 
 export type OmiPageContext = {
   path?: string;
@@ -47,19 +49,22 @@ export function buildOmiConsultPacket(
   page?: OmiPageContext,
   priorUserMessages: string[] = [],
   historyLen = 0,
+  commerce?: OmiCommerceFacts | null,
 ): OmiConsultPacket {
   const prior = priorUserMessages
     .map((row) => row.trim())
     .filter(Boolean)
     .slice(-8);
+  // Keyword engines are Latin-only; Cyrillic Serbian is transliterated for matching, replies keep the visitor's script.
   let result = recommendOmiProducts({
-    message,
-    priorUserMessages: prior,
+    message: omiToLatin(message),
+    priorUserMessages: prior.map(omiToLatin),
     productId: page?.productId,
     industryCategory: page?.industryCategory,
     pagePath: page?.path,
+    commerce,
   });
-  let meta = buildOmiResponseMeta(result, message, historyLen);
+  let meta = buildOmiResponseMeta(result, message, historyLen, prior);
   if (!meta.catalogValidated) {
     result = {
       ...result,
@@ -68,12 +73,17 @@ export function buildOmiConsultPacket(
       confidence: 'low',
       consultStage: 'unavailable',
     };
-    meta = buildOmiResponseMeta(result, message, historyLen);
+    meta = buildOmiResponseMeta(result, message, historyLen, prior);
   }
   const pageLine = page?.path ? `Current public page: ${page.path}.` : '';
   const context = [
     pageLine,
-    formatOmiVerifiedBlock(result),
+    formatOmiVerifiedBlock(result, {
+      message,
+      lang: meta.replyLanguage,
+      cyrillic: meta.replyScript === 'cyrillic',
+      commerce,
+    }),
     omiLanguageInstruction(meta.replyLanguage),
     omiCommercialNoFitInstruction(result.noSuitable),
   ]
@@ -86,6 +96,7 @@ export function buildOmiVerifiedContext(
   message: string,
   page?: OmiPageContext,
   priorUserMessages: string[] = [],
+  commerce?: OmiCommerceFacts | null,
 ): string {
-  return buildOmiConsultPacket(message, page, priorUserMessages).context;
+  return buildOmiConsultPacket(message, page, priorUserMessages, 0, commerce).context;
 }

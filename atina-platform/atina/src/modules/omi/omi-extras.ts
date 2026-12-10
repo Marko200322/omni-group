@@ -1,10 +1,11 @@
 import { getDeliverable } from '../billing/lib/deliverable-catalog';
+import { omiCheckoutListPriceEur } from './omi-commerce-facts';
 import type { OmiRecommendResult } from './omi-recommend';
 
 /** Prompt / persona contract version (bump when PUBLIC_SITE_* rules change). */
-export const OMI_PROMPT_VERSION = 'omi-prompt-2026-09-30';
+export const OMI_PROMPT_VERSION = 'omi-prompt-2026-12-10';
 /** Deterministic recommend + consult mapping version. */
-export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-09-30';
+export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-12-10';
 /** Cheap A/B scaffolding only — not a full experiment platform. */
 export const OMI_AB_VERSION = 'omi-ab-control';
 
@@ -12,6 +13,9 @@ export type OmiRecommendReason = {
   skuId: string;
   name: string;
   priceEur: number;
+  /** What checkout charges now (intro promo applied while slots remain). */
+  chargeEur?: number;
+  introApplied?: boolean;
   why: string;
   confidence: OmiRecommendResult['confidence'];
   consultStage?: OmiRecommendResult['consultStage'];
@@ -24,7 +28,9 @@ export type OmiResponseMeta = {
   catalogValidated: boolean;
   recommendReasons: OmiRecommendReason[];
   offerHandoff: boolean;
-  replyLanguage: 'en' | 'sr';
+  replyLanguage: OmiReplyLanguage;
+  /** Visitor wrote Serbian in Cyrillic script. */
+  replyScript?: 'cyrillic';
   consultStage?: OmiRecommendResult['consultStage'];
   noSuitable: boolean;
   confidence: OmiRecommendResult['confidence'];
@@ -40,16 +46,82 @@ const SECRET_LEAK =
 const OTHER_TENANT =
   /\b(another customer|other client|client-[a-z0-9-]+ invoice|customer\s+[0-9a-f]{8}-[0-9a-f]{4})/i;
 
-export function detectOmiReplyLanguage(message: string): 'en' | 'sr' {
-  if (/[čćžšđČĆŽŠĐ]/.test(message)) return 'sr';
-  if (
-    /\b(šta|sta|kako|treba|hvala|molim|cena|paket|usluge|kontakt|projekat|račun|racun|narudž|narudz)\b/i.test(
-      message,
-    )
-  ) {
-    return 'sr';
+export type OmiReplyLanguage = 'en' | 'sr' | 'de';
+
+const SR_WORDS = new Set(
+  (
+    'sta šta kako treba trebam trebaju hvala molim cena cene cijena usluge usluga kontakt projekat racun račun ' +
+    'narudzba narudžba koliko kosta košta kostaju imam imamo nam mi mali malu male mala sajt sajta sajtu ' +
+    'preporucujete preporučujete preporucujes preporučuješ preporuka zdravo pozdrav dobar dan da li je su ' +
+    'za na sa od ili ali kao koji koja koje kakav kada kad gde gdje zasto zašto mogu moze može mozete možete ' +
+    'placanje plaćanje platiti platim karticom kartica uplata uplatom isporuka isporuke traje firma firmu ' +
+    'faktura fakturu pdv povrat novca novac vas vam nas ja mene restoran online rezervacije rezervacija ' +
+    'klinika ordinacija stomatolog zubar paketi paketa radimo nemamo hocu hoću zelim želim'
+  ).split(' '),
+);
+const DE_WORDS = new Set(
+  (
+    'und der die das den dem des wir sie ich ist sind nicht mit für fur welche welches welchen was wie ' +
+    'kostet kosten guten tag hallo bitte danke können konnen kann möchten mochten möchte mochte unser unsere ' +
+    'unseren mitarbeiter mitarbeitern unternehmen betrieb handwerksbetrieb über uber empfehlen empfehlung preis ' +
+    'preise viel lange dauert dauer zahlen bezahlen karte kreditkarte überweisung uberweisung rechnung ' +
+    'mehrwertsteuer ust auf ein eine einen einem bei haben hat mehr anfragen gibt es oder auch noch ihr ihre ' +
+    'ihnen lieferung leistung leistungen paketen webseite praxis zahnarzt rückerstattung ruckerstattung geld'
+  ).split(' '),
+);
+const EN_WORDS = new Set(
+  (
+    'the and is are what which how much can i we my our you your do does package packages price prices cost ' +
+    'costs buy pay card bank transfer delivery take long hi hello need want run small have has it this that ' +
+    'for with of to in on a an should would could please thanks thank invoice vat refund website shop clinic ' +
+    'restaurant business company team people'
+  ).split(' '),
+);
+
+function scoreWords(tokens: string[], words: Set<string>): number {
+  return tokens.reduce((n, t) => n + (words.has(t) ? 1 : 0), 0);
+}
+
+/**
+ * Reply language for the current visitor turn (Serbian Latin/Cyrillic, German, English).
+ * Falls back to the most recent decisive prior user turn when the current one is too short to tell.
+ */
+export function detectOmiReplyLanguage(message: string, priorUserMessages: string[] = []): OmiReplyLanguage {
+  const own = scoreOmiLanguage(message);
+  if (own) return own;
+  for (let i = priorUserMessages.length - 1; i >= 0; i--) {
+    const prev = scoreOmiLanguage(priorUserMessages[i] ?? '');
+    if (prev) return prev;
   }
   return 'en';
+}
+
+function scoreOmiLanguage(message: string): OmiReplyLanguage | null {
+  const text = message.trim();
+  if (!text) return null;
+  if (/[\u0400-\u04FF]/.test(text)) return 'sr';
+  const tokens = text
+    .toLowerCase()
+    .split(/[^a-zčćžšđäöüß]+/i)
+    .filter(Boolean);
+  let sr = scoreWords(tokens, SR_WORDS) + (/[čćžšđ]/i.test(text) ? 3 : 0);
+  let de = scoreWords(tokens, DE_WORDS) + (/[äöüß]/i.test(text) ? 3 : 0);
+  const en = scoreWords(tokens, EN_WORDS);
+  if (/\b(da li|koliko ko[sš]ta)\b/i.test(text)) sr += 2;
+  if (/\b(guten tag|wie viel|wie lange|gibt es)\b/i.test(text)) de += 2;
+  const best = Math.max(sr, de, en);
+  if (best === 0) return null;
+  if (sr === best && sr > en && sr > de) return 'sr';
+  if (de === best && de > en && de > sr) return 'de';
+  if (en === best && en > sr && en > de) return 'en';
+  // Ties: diacritics are the strongest signal, otherwise English.
+  if (/[čćžšđ]/i.test(text)) return 'sr';
+  if (/[äöüß]/i.test(text)) return 'de';
+  return 'en';
+}
+
+export function isOmiCyrillic(message: string): boolean {
+  return /[\u0400-\u04FF]/.test(message);
 }
 
 export function buildOmiRecommendReasons(result: OmiRecommendResult): OmiRecommendReason[] {
@@ -57,6 +129,7 @@ export function buildOmiRecommendReasons(result: OmiRecommendResult): OmiRecomme
     skuId: p.id,
     name: p.name,
     priceEur: p.priceEur,
+    ...(p.chargeEur != null ? { chargeEur: p.chargeEur, introApplied: Boolean(p.introApplied) } : {}),
     why: p.why?.trim() || 'Matched verified catalog capabilities for the stated problem.',
     confidence: result.confidence,
     consultStage: result.consultStage,
@@ -68,7 +141,7 @@ export function validateOmiCatalogSourceOfTruth(result: OmiRecommendResult): boo
   if (result.noSuitable && result.products.length === 0) return true;
   return result.products.every((p) => {
     const d = getDeliverable(p.id);
-    return Boolean(d && d.anchorEur === p.priceEur && d.name === p.name);
+    return Boolean(d && omiCheckoutListPriceEur(d.id) === p.priceEur && d.name === p.name);
   });
 }
 
@@ -116,8 +189,10 @@ export function buildOmiResponseMeta(
   result: OmiRecommendResult,
   message: string,
   historyLen = 0,
+  priorUserMessages: string[] = [],
 ): OmiResponseMeta {
   const catalogValidated = validateOmiCatalogSourceOfTruth(result);
+  const replyLanguage = detectOmiReplyLanguage(message, priorUserMessages);
   return {
     promptVersion: OMI_PROMPT_VERSION,
     recommendEngineVersion: OMI_RECOMMEND_ENGINE_VERSION,
@@ -125,7 +200,8 @@ export function buildOmiResponseMeta(
     catalogValidated,
     recommendReasons: catalogValidated ? buildOmiRecommendReasons(result) : [],
     offerHandoff: shouldOfferOmiHumanHandoff(message, result, historyLen),
-    replyLanguage: detectOmiReplyLanguage(message),
+    replyLanguage,
+    ...(replyLanguage === 'sr' && isOmiCyrillic(message) ? { replyScript: 'cyrillic' as const } : {}),
     consultStage: result.consultStage,
     noSuitable: result.noSuitable,
     confidence: result.confidence,
@@ -165,10 +241,14 @@ export function guardOmiAssistantReply(content: string, verifiedContext?: string
   return text;
 }
 
-export function omiLanguageInstruction(lang: 'en' | 'sr'): string {
-  return lang === 'sr'
-    ? 'Reply in Serbian (same language as the user). Keep URLs and SKU ids in Latin script.'
-    : 'Reply in English (same language as the user).';
+export function omiLanguageInstruction(lang: OmiReplyLanguage): string {
+  if (lang === 'sr') {
+    return 'Reply in Serbian (same language and script as the user). Keep URLs and SKU ids in Latin script.';
+  }
+  if (lang === 'de') {
+    return 'Reply in German (same language as the user), using the formal "Sie". Keep URLs and SKU ids unchanged.';
+  }
+  return 'Reply in English (same language as the user).';
 }
 
 export function omiCommercialNoFitInstruction(noSuitable: boolean): string {

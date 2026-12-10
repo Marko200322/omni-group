@@ -1,11 +1,17 @@
 import { classifyOmiProblems, type OmiProblemClassification } from './omi-problem-model';
+import { omiToLatin } from './omi-script';
 
 export type OmiConsultStage = 'page' | 'discover' | 'diagnose' | 'recommend' | 'unavailable';
 
 export type OmiConsultProduct = {
   id: string;
   name: string;
+  /** Checkout list (regular) price. */
   priceEur: number;
+  /** What checkout charges now; differs from priceEur while the intro promo is open. */
+  chargeEur?: number;
+  introApplied?: boolean;
+  discountPct?: number;
   billing: string;
   description: string;
   exclusions?: string;
@@ -81,7 +87,19 @@ const THIN_MESS =
 const REASSESS =
   /\b(not the (actual )?problem|that'?s not (it|the problem|right)|doesn'?t solve|does not solve|ne re[sš]ava|nije to problem|pogre[sš]an paket|no that'?s not right)\b/i;
 const EXPLICIT_BUY =
-  /\b(what should i buy|šta mi preporu[cč]uje[sš]|sta mi preporucujes|recommend( a package)?|which(?:\s+\w+){0,3}\s+package|koji paket|koliko ko[sš]ta|how much(?:\s+\w+){0,4}|what(?:\s+\w+){0,2}\s+price|price of|cena)\b/i;
+  /\b(what should i buy|šta mi preporu[cč]uje[sš]|sta mi preporucujes|recommend( a package)?|which(?:\s+\w+){0,3}\s+package|koji paket|koliko ko[sš]ta|how much(?:\s+\w+){0,4}|what(?:\s+\w+){0,2}\s+price|price of|cena|cijena|preporucuje(te|s)?|preporuci(te)?|preporuka|koliko bi kostal\w*|welche[sn]?(?:\s+\w+){0,2}\s+paket\w*|empfehlen sie|was kostet|wie ?viel kostet|preis)\b/i;
+
+function foldIntentText(text: string): string {
+  return omiToLatin(text)
+    .replace(/ß/g, 'ss')
+    .replace(/[đĐ]/g, 'd')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+}
+
+function isExplicitBuy(text: string): boolean {
+  return EXPLICIT_BUY.test(text) || EXPLICIT_BUY.test(foldIntentText(text));
+}
 const CONVERSION_SIGNAL =
   /\b(visitors?|posetilac|posete|traffic).{0,48}\b(buy|convert|kupuj|purchase)|hardly anyone buys|niko ne kupuje|poor conversion|slaba konverzij|few purchases/i;
 const HARD_TOPIC_RESET =
@@ -137,8 +155,8 @@ export function detectOmiUserIntent(message: string): OmiUserIntent {
   if (HARD_TOPIC_RESET.test(t)) return t.length < 48 ? 'drop_topic' : 'switch_topic';
   if (REASSESS.test(t) || DENY_SHORT.test(t)) return 'deny';
   if (SOFT_CORRECTION.test(t)) return 'correct';
-  if (PRICE_SHORT.test(t) || /\bhow much\b/i.test(t)) return 'price';
-  if (BUY_SHORT.test(t) || EXPLICIT_BUY.test(t)) return 'buy';
+  if (PRICE_SHORT.test(t) || /\b(how much|koliko kosta|was kostet|wie ?viel)\b/i.test(foldIntentText(t))) return 'price';
+  if (BUY_SHORT.test(t) || isExplicitBuy(t)) return 'buy';
   if (AFFIRM_SHORT.test(t)) return 'affirm';
   const facts = extractOmiConsultFacts(t);
   if (
@@ -333,10 +351,10 @@ export function resolveOmiConsultStage(message: string, result: OmiConsultResult
     if (state.problems.length === 0) return 'discover';
   }
   if (result.noSuitable) return 'unavailable';
-  if (intent === 'correct' && !state.enoughInfo && !EXPLICIT_BUY.test(state.lastMessage)) {
+  if (intent === 'correct' && !state.enoughInfo && !isExplicitBuy(state.lastMessage)) {
     return state.problems.length ? 'diagnose' : 'discover';
   }
-  if (CONVERSION_SIGNAL.test(state.activeThread) && intent !== 'buy' && intent !== 'price' && !EXPLICIT_BUY.test(state.lastMessage)) {
+  if (CONVERSION_SIGNAL.test(state.activeThread) && intent !== 'buy' && intent !== 'price' && !isExplicitBuy(state.lastMessage)) {
     if (!state.enoughInfo && intent !== 'affirm') return 'diagnose';
   }
 
@@ -345,7 +363,7 @@ export function resolveOmiConsultStage(message: string, result: OmiConsultResult
     (Boolean(result.budgetEur) && state.problems.length >= 1) ||
     factCount >= 2 ||
     state.enoughInfo;
-  if (intent === 'buy' || intent === 'price' || EXPLICIT_BUY.test(state.lastMessage)) return 'recommend';
+  if (intent === 'buy' || intent === 'price' || isExplicitBuy(state.lastMessage)) return 'recommend';
   if (intent === 'affirm' && state.problems.length >= 1 && factCount >= 2) return 'recommend';
   if (isThinSolutionAsk(state.lastMessage) && !rich && intent === 'other') return 'discover';
   // buy/price already returned above — redundant checks trip TS2367
@@ -355,6 +373,15 @@ export function resolveOmiConsultStage(message: string, result: OmiConsultResult
   }
   if (result.products.length > 0 && result.confidence === 'high' && state.problems.length) return 'diagnose';
   return 'discover';
+}
+
+/** Price as checkout charges it: intro price now plus the regular price while the promo is open. */
+export function formatOmiConsultPrice(p: OmiConsultProduct): string {
+  const per = p.billing === 'monthly' ? '/month' : ' one-time';
+  if (p.introApplied && p.chargeEur != null && p.chargeEur !== p.priceEur) {
+    return `€${p.chargeEur}${per} intro price (−${p.discountPct ?? 0}% for the first clients), regular €${p.priceEur}`;
+  }
+  return `€${p.chargeEur ?? p.priceEur}${per}`;
 }
 
 function firstNum(text: string, re: RegExp): number | undefined {
@@ -444,7 +471,6 @@ export function formatOmiDiagnoseReply(result: OmiConsultResultView, message: st
     }
   }
 
-  if (result.understood) parts.push(`What I understand: ${result.understood.slice(0, 220)}`);
   const problems = state.problems.length ? state.problems : result.problems;
   if (problems.length) {
     parts.push(`The bottleneck I would test first: ${problems[0]}.`);
@@ -499,7 +525,7 @@ export function formatOmiDiagnoseReply(result: OmiConsultResultView, message: st
   ) {
     const p = result.products[0];
     parts.push(
-      `If you confirm this bottleneck, I would consider ${p.name} (€${p.priceEur} ${p.billing}) because it maps to that job — not because it is more expensive. It would not automatically fix ${problems[1] || 'unrelated issues'}. ${p.href}`,
+      `If you confirm this bottleneck, I would consider ${p.name} (${formatOmiConsultPrice(p)}) because it maps to that job — not because it is more expensive. It would not automatically fix ${problems[1] || 'unrelated issues'}. ${p.href}`,
     );
   }
   parts.push('I will not upsell a larger package unless the facts require it.');
@@ -512,7 +538,6 @@ export function formatOmiRecommendReply(result: OmiConsultResultView, message: s
   const parts: string[] = [];
   const problems = state.problems.length ? state.problems : result.problems;
 
-  if (result.understood) parts.push(`What I understand: ${result.understood.slice(0, 220)}`);
   if (problems.length) parts.push(`The main problem: ${problems.join('; ')}.`);
   if (problems.length) {
     parts.push(`Why I think this is the bottleneck: it is what you actually described, not a generic industry script.`);
@@ -554,7 +579,7 @@ export function formatOmiRecommendReply(result: OmiConsultResultView, message: s
     );
   }
   parts.push(
-    `What I would consider: ${primary.name} (${primary.id}) at €${primary.priceEur} ${primary.billing}. ${primary.href}`,
+    `What I would consider: ${primary.name} (${primary.id}) at ${formatOmiConsultPrice(primary)}. ${primary.href}`,
   );
   parts.push(
     `Why this fits you: ${primary.why || primary.description}${primary.exclusions ? ` It does not include: ${primary.exclusions}.` : ''}`,
@@ -565,7 +590,7 @@ export function formatOmiRecommendReply(result: OmiConsultResultView, message: s
         result.products.length > 1
           ? result.products
               .slice(1, 3)
-              .map((p) => `${p.name} (€${p.priceEur})`)
+              .map((p) => `${p.name} (${formatOmiConsultPrice(p)})`)
               .join('; ')
           : problems.slice(1).join('; ')
       }. Do not buy all of them unless each problem is confirmed.`,
@@ -577,7 +602,7 @@ export function formatOmiRecommendReply(result: OmiConsultResultView, message: s
     );
   }
   parts.push(
-    `Investment is the catalog price above — not an internal cost floor. Next step: open the package on /products, or /contact if you want a human to scope it. Does that sound like the actual problem, or are we missing something?`,
+    `Investment is the checkout price above — not an internal cost floor. Next step: open the package on /products, or /contact if you want a human to scope it. Does that sound like the actual problem, or are we missing something?`,
   );
   return parts.join(' ');
 }
