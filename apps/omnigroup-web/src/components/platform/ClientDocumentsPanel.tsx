@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { FileText } from 'lucide-react';
 
 type DocRow = {
@@ -21,6 +20,12 @@ type DocsPayload = {
   documents?: DocRow[];
   sellerVatReady?: boolean;
   vatStatus?: string;
+};
+
+const DOCUMENT_KIND_LABELS: Record<string, string> = {
+  tax_invoice: 'Tax invoice',
+  payment_receipt: 'Payment receipt',
+  invoice: 'Invoice',
 };
 
 export function ClientDocumentsPanel() {
@@ -86,15 +91,19 @@ export function ClientDocumentsPanel() {
               <div>
                 <p className="font-medium text-white">{d.title}</p>
                 <p className="text-xs text-slate-500">
-                  {d.kind}
+                  {DOCUMENT_KIND_LABELS[d.kind] ?? d.kind.replace(/_/g, ' ')}
                   {d.amount != null ? ` · ${d.currency ?? 'EUR'} ${d.amount}` : ''}
                   {d.status ? ` · ${d.status}` : ''}
                 </p>
               </div>
               {d.href ? (
-                <Link href={d.href} className="text-xs text-violet-300 underline-offset-2 hover:underline">
+                <a
+                  href={d.href}
+                  {...(d.href.startsWith('/api/') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                  className="text-xs text-violet-300 underline-offset-2 hover:underline"
+                >
                   Open
-                </Link>
+                </a>
               ) : null}
             </li>
           ))}
