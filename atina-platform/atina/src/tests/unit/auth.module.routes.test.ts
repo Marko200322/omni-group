@@ -5,6 +5,7 @@ import 'express-async-errors';
 import { AuthModule } from '../../modules/auth/auth.module';
 import { sendError } from '../../utils/response';
 import { AppError } from '../../utils/errors';
+import { DEFAULT_TRUST_PROXY } from '../../utils/trust-proxy';
 
 // eslint-disable-next-line no-var
 var authServiceMock: {
@@ -82,6 +83,7 @@ describe('AuthModule HTTP routes', () => {
 
   beforeAll(async () => {
     const app = express();
+    app.set('trust proxy', DEFAULT_TRUST_PROXY);
     app.use(express.json());
     const m = new AuthModule();
     await m.initialize();

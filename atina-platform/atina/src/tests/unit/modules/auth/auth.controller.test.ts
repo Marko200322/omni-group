@@ -77,12 +77,13 @@ describe('AuthController', () => {
     expect(r.status).toHaveBeenCalledWith(201);
   });
 
-  it('login forwards email, password, first x-forwarded-for IP, user-agent, rememberMe', async () => {
+  it('login forwards email, password, req.ip (trust-proxy resolved), user-agent, rememberMe', async () => {
     authServiceMock.login.mockResolvedValue({ accessToken: 'a', user: {} });
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p', rememberMe: true },
+        ip: '203.0.113.1',
         headers: { 'x-forwarded-for': '203.0.113.1, 10.0.0.1', 'user-agent': 'jest-agent' },
         socket: { remoteAddress: '::1' },
       } as unknown as Request,
@@ -92,7 +93,7 @@ describe('AuthController', () => {
     expect(r.status).toHaveBeenCalledWith(200);
   });
 
-  it('login falls back to socket IP when x-forwarded-for absent', async () => {
+  it('login falls back to socket IP when req.ip is unset', async () => {
     authServiceMock.login.mockResolvedValue({ accessToken: 'a', user: {} });
     const r = res();
     await controller.login(
@@ -106,13 +107,14 @@ describe('AuthController', () => {
     expect(authServiceMock.login).toHaveBeenCalledWith('a@b.com', 'p', '192.168.1.5', '', false);
   });
 
-  it('login uses first IP when first x-forwarded-for header line is comma-joined (array)', async () => {
+  it('login ignores a raw x-forwarded-for header (spoofable) and uses req.ip', async () => {
     authServiceMock.login.mockResolvedValue({ accessToken: 'a', user: {} });
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p' },
-        headers: { 'x-forwarded-for': ['198.51.100.9, 10.0.0.2', '203.0.113.1'] },
+        ip: '198.51.100.9',
+        headers: { 'x-forwarded-for': ['6.6.6.6, 10.0.0.2', '203.0.113.1'] },
         socket: { remoteAddress: '127.0.0.1' },
       } as unknown as Request,
       r
@@ -212,6 +214,7 @@ describe('AuthController', () => {
     await controller.completeTwoFactorLogin(
       {
         body: { challengeToken: 'ch', code: '123456' },
+        ip: '203.0.113.1',
         headers: { 'x-forwarded-for': '203.0.113.1', 'user-agent': 'jest-agent' },
         socket: { remoteAddress: '::1' },
       } as unknown as Request,
