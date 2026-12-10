@@ -254,7 +254,14 @@ describe('UsersModule HTTP routes', () => {
   it('GET /users/profile', async () => {
     const res = await request(server).get('/users/profile');
     expect(res.status).toBe(200);
-    expect(usersServiceMock.getProfile).toHaveBeenCalledWith('u1');
+    expect(usersServiceMock.getProfile).toHaveBeenCalledWith('u1', false);
+  });
+
+  it('GET /users/profile includes prodEnvReadiness only for admins', async () => {
+    currentRole = 'admin';
+    const res = await request(server).get('/users/profile');
+    expect(res.status).toBe(200);
+    expect(usersServiceMock.getProfile).toHaveBeenCalledWith('u1', true);
   });
 
   it('PATCH /users/profile returns 400 when query params are present', async () => {

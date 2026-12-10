@@ -132,7 +132,7 @@ describe('AtinaSystemService', () => {
       process.env.SMTP_USER = 'smtp-user';
       process.env.SMTP_PASSWORD = 'smtp-pass';
 
-      const s = await service.status();
+      const s = await service.status(true);
       expect(s.providers).toEqual(['core', 'cloud', 'partner']);
       expect(s.nextProvider).toBe('core');
       expect(s.capacity).toEqual({ total: 1000, available: 1000 });
@@ -150,6 +150,12 @@ describe('AtinaSystemService', () => {
       });
     });
 
+    it('omits prodEnvReadiness unless explicitly requested for an admin caller', async () => {
+      const s = await service.status();
+      expect(s).not.toHaveProperty('prodEnvReadiness');
+      expect(s.capacity).toEqual({ total: 1000, available: 1000 });
+    });
+
     it('flags documented JWT / DB / admin placeholders and unset SMTP as disabled', async () => {
       delete process.env.NODE_ENV;
       delete process.env.DB_SSL;
@@ -161,7 +167,7 @@ describe('AtinaSystemService', () => {
       delete process.env.SMTP_USER;
       delete process.env.SMTP_PASSWORD;
 
-      const s = await service.status();
+      const s = await service.status(true);
       expect(s.prodEnvReadiness.nodeEnv).toBe('development');
       expect(s.prodEnvReadiness.isProduction).toBe(false);
       expect(s.prodEnvReadiness.dbSsl).toBe(false);

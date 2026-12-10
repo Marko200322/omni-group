@@ -9,7 +9,7 @@ export class UsersService {
     this.repo = new UsersRepository();
   }
 
-  async getProfile(userId: string) {
+  async getProfile(userId: string, includeProdEnvReadiness = false) {
     const user = await this.repo.findById(userId);
     if (!user) throw new NotFoundError('User');
     return {
@@ -28,7 +28,7 @@ export class UsersService {
       planName: user.plan_name,
       lastLoginAt: user.last_login_at,
       createdAt: user.created_at,
-      prodEnvReadiness: readProdEnvReadinessSignals(),
+      ...(includeProdEnvReadiness ? { prodEnvReadiness: readProdEnvReadinessSignals() } : {}),
     };
   }
 

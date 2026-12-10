@@ -54,7 +54,8 @@ describe('UsersService', () => {
       process.env.SMTP_ENABLED = 'false';
 
       repo.findById.mockResolvedValue(dbUser as never);
-      const out = await service.getProfile('u1');
+      expect(await service.getProfile('u1')).not.toHaveProperty('prodEnvReadiness');
+      const out = await service.getProfile('u1', true);
       expect(out).toMatchObject({
         id: 'u1',
         email: 'a@b.com',
