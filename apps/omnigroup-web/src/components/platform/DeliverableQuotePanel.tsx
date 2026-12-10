@@ -17,8 +17,10 @@ import {
 import { getClientOffer, getPublicListPriceEur } from '@/lib/client-offers';
 import {
   fetchDeliverableIntroPromoStatus,
+  fetchDeliverablePriceQuote,
   introDisplayPriceEur,
   type DeliverableIntroPromoPublic,
+  type DeliverablePriceQuote,
 } from '@/lib/deliverable-intro-promo-public';
 import { parseIndustryPackageId } from '@/lib/thousand-package-catalog';
 import { isLeanProdMode } from '@/lib/prod-mode';
@@ -82,6 +84,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [buyerVatId, setBuyerVatId] = useState('');
   const [buyerBillingAddress, setBuyerBillingAddress] = useState('');
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
+  const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,11 +132,26 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     catalogOrdered.unshift(deliverable);
   }
 
-  const listPriceEur =
+  const localListPriceEur =
     (deliverable?.anchorEur && deliverable.anchorEur > 0
       ? deliverable.anchorEur
       : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId));
-  const chargePriceEur = introDisplayPriceEur(listPriceEur, introPromo);
+  // The web phase/anchor env can drift from the API's; the server quote is what checkout will charge.
+  const listPriceEur = serverPrice?.listPriceEur ?? localListPriceEur;
+  const chargePriceEur = serverPrice?.chargeEur ?? introDisplayPriceEur(localListPriceEur, introPromo);
+
+  useEffect(() => {
+    let cancelled = false;
+    setServerPrice(null);
+    if (!deliverableId) return;
+    (async () => {
+      const quote = await fetchDeliverablePriceQuote(deliverableId);
+      if (!cancelled) setServerPrice(quote);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [deliverableId]);
 
   useEffect(() => {
     setCheckout(null);
