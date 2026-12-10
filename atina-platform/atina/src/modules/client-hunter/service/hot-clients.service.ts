@@ -1,7 +1,6 @@
 import type { JobBoardPlatform } from '../data/job-board-catalog';
 import { getJobBoardPlatform } from '../data/job-board-catalog';
 import { config } from '../../../config';
-import { computeJobHuntEconomics } from '../lib/job-hunt-copy';
 import { extractHotClientContactEmail, passesHotClientPersistGate } from '../lib/company-email';
 import { isPlatformSelf } from '../lib/job-posting-extract';
 import { HotClientsRepository, type InsertHotClientInput } from '../repository/hot-clients.repository';
@@ -89,7 +88,6 @@ export class HotClientsService {
     const heatScore = computeHeatScore(heatInput, platform);
     const heatBand = resolveHeatBand(heatScore);
     const salary = input.salaryGrossMonthlyEur ?? null;
-    const atinaMonthlyEur = salary ? computeJobHuntEconomics(salary).atinaMonthlyEur : null;
 
     const payload: InsertHotClientInput = {
       userId: input.userId,
@@ -105,7 +103,7 @@ export class HotClientsService {
       jobUrl: input.jobUrl,
       jobPostingExcerpt: input.jobPostingExcerpt,
       salaryGrossMonthlyEur: salary,
-      atinaMonthlyEur,
+      atinaMonthlyEur: null,
       heatScore,
       heatBand,
       verticalSlug: input.verticalSlug,
