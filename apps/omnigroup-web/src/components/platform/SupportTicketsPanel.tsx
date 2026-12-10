@@ -117,6 +117,7 @@ export function SupportTicketsPanel() {
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           placeholder="Subject"
+          aria-label="Ticket subject"
           className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
           required
           minLength={3}
@@ -125,6 +126,7 @@ export function SupportTicketsPanel() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="What do you need help with?"
+          aria-label="Ticket message"
           className="min-h-[88px] w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
           required
           minLength={3}
