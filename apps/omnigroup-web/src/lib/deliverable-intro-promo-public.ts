@@ -15,6 +15,31 @@ export async function fetchDeliverableIntroPromoStatus(): Promise<DeliverableInt
   return json.data;
 }
 
+/** Server list + charge for one package — the exact amount checkout will put on the payment. */
+export type DeliverablePriceQuote = {
+  deliverableId: string;
+  billing: string;
+  currency: 'EUR';
+  listPriceEur: number;
+  chargeEur: number;
+  introApplied: boolean;
+  discountPct: number;
+  remainingSlots: number;
+};
+
+export async function fetchDeliverablePriceQuote(deliverableId: string): Promise<DeliverablePriceQuote | null> {
+  try {
+    const res = await fetch(`/api/atina/payments/deliverable-price/${encodeURIComponent(deliverableId)}`, {
+      cache: 'no-store',
+    });
+    const json = (await res.json()) as { ok?: boolean; data?: DeliverablePriceQuote };
+    if (!res.ok || !json.ok || !json.data) return null;
+    return json.data;
+  } catch {
+    return null;
+  }
+}
+
 /** Display helper — intro charge from list when promo active (server is source of truth at checkout). */
 export function introDisplayPriceEur(listEur: number, promo: DeliverableIntroPromoPublic | null): number {
   if (!promo?.active || !promo.discountPct) return listEur;

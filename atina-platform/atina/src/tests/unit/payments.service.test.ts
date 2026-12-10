@@ -1254,6 +1254,35 @@ describe('PaymentsService', () => {
       expect(out.methods.some((m: { id: string; available: boolean }) => m.id === 'manual' && m.available)).toBe(true);
     });
 
+    it('getDeliverablePriceQuote returns the phase anchor and intro charge used by checkout', async () => {
+      const prevPhase = process.env.FACTORY_PHASE;
+      process.env.FACTORY_PHASE = 'M6';
+      try {
+        mockQuery.mockResolvedValueOnce({ rows: [{ n: '3' }], rowCount: 1 } as never);
+        const quote = await service.getDeliverablePriceQuote('audit__healthcare');
+        expect(quote).toMatchObject({
+          deliverableId: 'audit__healthcare',
+          currency: 'EUR',
+          listPriceEur: 890,
+          chargeEur: 730,
+          introApplied: true,
+          discountPct: 18,
+        });
+
+        process.env.FACTORY_PHASE = 'M0';
+        mockQuery.mockResolvedValueOnce({ rows: [{ n: '50' }], rowCount: 1 } as never);
+        const m0 = await service.getDeliverablePriceQuote('audit');
+        expect(m0).toMatchObject({ listPriceEur: 449, chargeEur: 449, introApplied: false });
+      } finally {
+        if (prevPhase === undefined) delete process.env.FACTORY_PHASE;
+        else process.env.FACTORY_PHASE = prevPhase;
+      }
+    });
+
+    it('getDeliverablePriceQuote rejects unknown packages', async () => {
+      await expect(service.getDeliverablePriceQuote('not-a-package')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
     it('getPaymentMethods includes manual when Stripe is not configured', () => {
       (config as { stripe: { secretKey: string } }).stripe.secretKey = '';
       const out = service.getPaymentMethods();

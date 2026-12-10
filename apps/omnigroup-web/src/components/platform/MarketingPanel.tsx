@@ -420,6 +420,7 @@ export function MarketingPanel({ disabled = false }: { disabled?: boolean }) {
         <h3 className="text-sm font-medium">OMI marketing (admin)</h3>
         <div className="flex flex-wrap gap-2">
           <input
+            aria-label="Ask OMI a marketing question"
             className="min-w-[16rem] flex-1 rounded border border-[var(--border)] bg-transparent px-3 py-2 text-sm"
             value={omiQ}
             onChange={(e) => setOmiQ(e.target.value)}

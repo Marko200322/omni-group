@@ -52,6 +52,8 @@ jest.mock('../../modules/payments/controller/payments.controller', () => ({
     getFoundingPromo: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     getDeliverableIntroPromo: (_req: express.Request, res: express.Response) =>
       res.status(200).json({ success: true, data: { active: true, remaining: 50 } }),
+    getDeliverablePrice: (req: express.Request, res: express.Response) =>
+      res.status(200).json({ success: true, data: { deliverableId: req.params.deliverableId, chargeEur: 730 } }),
     createManualCheckout: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
     createDeliverableManualCheckout: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
     createDeliverableStripeCheckout: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
@@ -146,6 +148,20 @@ describe('Payments module route security', () => {
     const app = await buildApp();
     const res = await request(app).post('/payments/kriptoman/webhook').send({ status: 'paid' });
     expect(res.status).toBe(200);
+  });
+
+  it('allows unauthenticated GET /payments/deliverable-price/:deliverableId', async () => {
+    authEnabled = false;
+    const app = await buildApp();
+    const res = await request(app).get('/payments/deliverable-price/audit__healthcare');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ deliverableId: 'audit__healthcare', chargeEur: 730 });
+  });
+
+  it('returns 400 for invalid deliverable-price id', async () => {
+    const app = await buildApp();
+    const res = await request(app).get('/payments/deliverable-price/AUDIT%20x');
+    expect(res.status).toBe(400);
   });
 
   it('returns 403 for non-admin wise confirmation', async () => {

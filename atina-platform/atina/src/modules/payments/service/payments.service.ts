@@ -384,6 +384,25 @@ export class PaymentsService {
     return applyDeliverableIntroPrice(listPriceEur, settings, redeemed);
   }
 
+  /** Same list/charge math as deliverable checkout, so the quote panel shows what will be charged. */
+  async getDeliverablePriceQuote(deliverableId: string) {
+    const deliverable = getDeliverable(deliverableId);
+    if (!deliverable) throw new NotFoundError('Deliverable');
+    const listPriceEur = getPackageAnchorEur(deliverable.id);
+    if (listPriceEur <= 0) throw new PaymentError('Unknown deliverable price');
+    const priced = await this.resolveDeliverableCheckoutPrice(listPriceEur);
+    return {
+      deliverableId: deliverable.id,
+      billing: deliverable.billing,
+      currency: 'EUR' as const,
+      listPriceEur: priced.listPriceEur,
+      chargeEur: priced.chargeEur,
+      introApplied: priced.introApplied,
+      discountPct: priced.discountPct,
+      remainingSlots: priced.remainingSlots,
+    };
+  }
+
   // ========================
   // STRIPE
   // ========================

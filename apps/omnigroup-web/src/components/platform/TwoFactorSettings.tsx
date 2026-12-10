@@ -2,9 +2,21 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ShieldCheck, ShieldOff, Copy, Check } from 'lucide-react';
+import qrcode from 'qrcode-generator';
 import { csrfFetch } from '@/lib/csrf-fetch';
 
 type Status = { enabled: boolean; pending: boolean; demo: boolean };
+
+function otpauthQrDataUrl(otpauthUrl: string): string {
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(otpauthUrl);
+    qr.make();
+    return qr.createDataURL(4, 2);
+  } catch {
+    return '';
+  }
+}
 
 export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -133,9 +145,8 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
     );
   }
 
-  const qrSrc = otpauthUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(otpauthUrl)}`
-    : '';
+  // Rendered locally: the otpauth URL carries the TOTP secret and must never go to a third-party QR service.
+  const qrSrc = otpauthUrl ? otpauthQrDataUrl(otpauthUrl) : '';
 
   return (
     <div className="mt-8 border-t border-white/10 pt-6">
@@ -166,6 +177,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
             value={disablePassword}
             onChange={(e) => setDisablePassword(e.target.value)}
             placeholder="Current password"
+            aria-label="Current password"
             className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
           />
           <input
@@ -176,6 +188,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
             value={disableCode}
             onChange={(e) => setDisableCode(e.target.value)}
             placeholder="Authenticator or backup code"
+            aria-label="Authenticator or backup code"
             className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
           />
           <button type="submit" disabled={busy} className="btn-glass text-sm disabled:opacity-60">
@@ -232,6 +245,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
                   value={confirmCode}
                   onChange={(e) => setConfirmCode(e.target.value)}
                   placeholder="6-digit code"
+                  aria-label="6-digit authenticator code"
                   className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50"
                 />
                 <button type="submit" disabled={busy} className="btn-primary text-sm disabled:opacity-60">

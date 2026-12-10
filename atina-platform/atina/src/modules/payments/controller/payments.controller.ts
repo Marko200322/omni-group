@@ -167,6 +167,10 @@ export class PaymentsController {
     sendSuccess(res, await this.service.getDeliverableIntroPromoStatus());
   };
 
+  getDeliverablePrice = async (req: Request, res: Response): Promise<void> => {
+    sendSuccess(res, await this.service.getDeliverablePriceQuote(req.params.deliverableId));
+  };
+
   createManualCheckout = async (req: Request, res: Response): Promise<void> => {
     const body = CheckoutDto.parse(req.body);
     const result = await this.service.createManualCheckout(

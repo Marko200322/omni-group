@@ -27,6 +27,28 @@ describe('BillingService', () => {
       expect(plans[0].name).toBe('Starter');
       expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('is_active = true'));
     });
+
+    it('describes a category price in English', async () => {
+      mockQuery.mockResolvedValue({
+        rows: [
+          {
+            id: '1',
+            name: 'Starter',
+            slug: 'starter',
+            description: 'For small teams',
+            price_monthly: 10,
+            price_yearly: 100,
+            is_active: true,
+          },
+        ],
+        rowCount: 1,
+      } as any);
+
+      const plans = await service.getPlans('healthcare');
+
+      expect(plans[0].description).toBe('For small teams · Price for this category: Healthcare.');
+      expect(plans[0].description).not.toMatch(/Cena za kategoriju|Zdravstvo/);
+    });
   });
 
   describe('getPlanBySlug', () => {

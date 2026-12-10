@@ -11,6 +11,7 @@ jest.mock('../../config', () => ({
       get isDev() {
         return mockIsDev;
       },
+      webUrl: 'https://web.test/',
     },
     database: {
       host: 'localhost',
@@ -216,5 +217,24 @@ describe('AuthController', () => {
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Email verified successfully' })
     );
+  });
+
+  it('verifyEmail redirects browsers to the web login with the result', async () => {
+    const redirect = jest.fn();
+    const html = { params: { token: 'vt' }, headers: { accept: 'text/html,application/xhtml+xml' } };
+    mockService.verifyEmail.mockResolvedValueOnce(undefined);
+    await controller.verifyEmail(html as unknown as Request, { redirect } as unknown as Response);
+    expect(redirect).toHaveBeenLastCalledWith(302, expect.stringMatching(/\/login\?verified=1$/));
+
+    mockService.verifyEmail.mockRejectedValueOnce(new Error('Invalid verification token'));
+    await controller.verifyEmail(html as unknown as Request, { redirect } as unknown as Response);
+    expect(redirect).toHaveBeenLastCalledWith(302, expect.stringMatching(/\/login\?verified=0$/));
+  });
+
+  it('verifyEmail still throws for API clients on a bad token', async () => {
+    mockService.verifyEmail.mockRejectedValueOnce(new Error('Invalid verification token'));
+    await expect(
+      controller.verifyEmail({ params: { token: 'bad' }, headers: {} } as unknown as Request, res()),
+    ).rejects.toThrow('Invalid verification token');
   });
 });

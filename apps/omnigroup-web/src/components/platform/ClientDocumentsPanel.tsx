@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { FileText } from 'lucide-react';
+import { clientBillingDocumentsNote } from '@/lib/client-document-copy';
 
 type DocRow = {
   id: string;
@@ -21,6 +21,12 @@ type DocsPayload = {
   documents?: DocRow[];
   sellerVatReady?: boolean;
   vatStatus?: string;
+};
+
+const DOCUMENT_KIND_LABELS: Record<string, string> = {
+  tax_invoice: 'Tax invoice',
+  payment_receipt: 'Payment receipt',
+  invoice: 'Invoice',
 };
 
 export function ClientDocumentsPanel() {
@@ -64,9 +70,7 @@ export function ClientDocumentsPanel() {
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-semibold text-white">Billing documents</h3>
             <p className="mt-1 text-xs text-slate-400">
-              {data?.sellerVatReady
-                ? 'Tax invoices are enabled (seller legal entity + Tax ID set).'
-                : 'Soft start: payment receipts until owner sets company legal name + Tax ID (VAT / P2).'}
+              {clientBillingDocumentsNote(Boolean(data?.sellerVatReady))}
             </p>
           </div>
         </div>
@@ -86,15 +90,19 @@ export function ClientDocumentsPanel() {
               <div>
                 <p className="font-medium text-white">{d.title}</p>
                 <p className="text-xs text-slate-500">
-                  {d.kind}
+                  {DOCUMENT_KIND_LABELS[d.kind] ?? d.kind.replace(/_/g, ' ')}
                   {d.amount != null ? ` · ${d.currency ?? 'EUR'} ${d.amount}` : ''}
                   {d.status ? ` · ${d.status}` : ''}
                 </p>
               </div>
               {d.href ? (
-                <Link href={d.href} className="text-xs text-violet-300 underline-offset-2 hover:underline">
+                <a
+                  href={d.href}
+                  {...(d.href.startsWith('/api/') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                  className="text-xs text-violet-300 underline-offset-2 hover:underline"
+                >
                   Open
-                </Link>
+                </a>
               ) : null}
             </li>
           ))}

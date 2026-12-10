@@ -20,6 +20,13 @@ import {
 
 export type Plan = PlanRow;
 
+/** English category note. The client portal is English; do not append Serbian price copy. */
+export function categoryPriceDescription(description: string | null | undefined, categoryName: string): string {
+  const note = `Price for this category: ${categoryName}.`;
+  const base = description?.trim();
+  return base ? `${base} · ${note}` : note;
+}
+
 function normalizePlan(row: PlanRow): Plan {
   return {
     ...row,
@@ -105,7 +112,7 @@ export class BillingService {
       price_monthly: getPlanPriceForCategory(slug, 'monthly', industryCategory),
       price_yearly: getPlanPriceForCategory(slug, 'yearly', industryCategory),
       description: category
-        ? `${plan.description ?? ''} · Cena za kategoriju: ${category.nameSr}.`.trim()
+        ? categoryPriceDescription(plan.description, category.name)
         : plan.description,
     };
   }
