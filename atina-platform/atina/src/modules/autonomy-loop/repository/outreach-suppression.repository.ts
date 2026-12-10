@@ -13,14 +13,14 @@ export type OutreachSuppressionRow = {
 };
 
 export class OutreachSuppressionRepository {
-  /** Matches an exact address or a domain-wide block. */
+  /** Matches an exact address, or a domain-wide block on the domain or any parent domain. */
   findMatch(email: string) {
     const e = email.trim().toLowerCase();
     const domain = e.slice(e.lastIndexOf('@') + 1);
     return query<OutreachSuppressionRow>(
       `SELECT * FROM outreach_suppressions
        WHERE (email IS NOT NULL AND LOWER(email) = $1)
-          OR (email IS NULL AND LOWER(domain) = $2)
+          OR (email IS NULL AND (LOWER(domain) = $2 OR RIGHT($2, LENGTH(domain) + 1) = '.' || LOWER(domain)))
        LIMIT 1`,
       [e, domain],
     );
