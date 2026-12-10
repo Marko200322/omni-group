@@ -73,6 +73,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const nextPath = safeInternalPath(searchParams.get('next'));
   const oauthErr = searchParams.get('oauth');
+  const emailVerified = searchParams.get('verified');
   const oauthNeeds2fa = oauthErr === '2fa_required';
   const registerHref = nextPath
     ? `/register?next=${encodeURIComponent(nextPath)}`
@@ -183,6 +184,16 @@ function LoginForm() {
         }
       }}
     >
+      {emailVerified === '1' && (
+        <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+          Your email address is verified. Sign in to continue.
+        </p>
+      )}
+      {emailVerified === '0' && (
+        <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          This verification link is invalid or was already used. If you can sign in, your email is already verified.
+        </p>
+      )}
       {status === 'err' && errMsg && (
         <p className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />

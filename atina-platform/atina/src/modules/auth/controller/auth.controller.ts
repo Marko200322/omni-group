@@ -132,7 +132,16 @@ export class AuthController {
 
   verifyEmail = async (req: Request, res: Response): Promise<void> => {
     const { token } = req.params;
-    await this.service.verifyEmail(token);
+    // The emailed link is opened in a browser on the API host; send people to the web login, not raw JSON.
+    const fromBrowser = String(req.headers?.accept ?? '').includes('text/html');
+    const loginUrl = (ok: boolean) => `${config.app.webUrl.replace(/\/$/, '')}/login?verified=${ok ? 1 : 0}`;
+    try {
+      await this.service.verifyEmail(token);
+    } catch (err) {
+      if (fromBrowser) return res.redirect(302, loginUrl(false));
+      throw err;
+    }
+    if (fromBrowser) return res.redirect(302, loginUrl(true));
     sendSuccess(res, null, 'Email verified successfully');
   };
 }
