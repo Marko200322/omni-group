@@ -25,6 +25,7 @@ export default function GermanMarketLayout({ children }: { children: React.React
   const company = getSiteCompany();
   return (
     <div lang="de" className="flex min-h-screen flex-col">
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.lang='de'" }} />
       <Navbar />
       <main className="flex-1">{children}</main>
       <DeFooter legalName={company.legalName} address={company.address} supportEmail={company.supportEmail} />

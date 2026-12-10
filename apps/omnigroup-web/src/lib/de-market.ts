@@ -193,3 +193,9 @@ export const DE_ROUTES = {
   impressum: '/de/impressum',
   datenschutz: '/de/datenschutz',
 } as const;
+
+/** True for the German market pages only (`/de` and `/de/...`). */
+export function isGermanMarketPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return pathname === DE_ROUTES.landing || pathname.startsWith(`${DE_ROUTES.landing}/`);
+}

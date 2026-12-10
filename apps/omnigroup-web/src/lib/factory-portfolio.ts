@@ -10,7 +10,7 @@ export type PortfolioPackageRow = {
   completedExamples: number;
 };
 
-/** From docs/evidence/_portfolio-multi-20261025-0013 + GTM full 23/23. */
+/** From the 2026-10-25 portfolio evidence run: all 23 base packages. */
 export const PORTFOLIO_PACKAGE_MATRIX: PortfolioPackageRow[] = [
   { id: 'setup-quick', name: 'Quick setup', industries: ['healthcare', 'finance', 'technology'], completedExamples: 6 },
   { id: 'setup-full', name: 'Full onboarding', industries: ['finance', 'legal', 'construction', 'manufacturing'], completedExamples: 4 },
@@ -39,10 +39,10 @@ export const PORTFOLIO_PACKAGE_MATRIX: PortfolioPackageRow[] = [
 
 export const PORTFOLIO_PROOF = {
   evidenceRun: '2026-10-25',
-  softCompleted: '23/23 base packages (GTM) + 103 multi-industry examples',
+  softCompleted: '23 base packages and 103 industry examples',
   catalog: '23 capabilities × 50 industries ≈ 1,150 sellable SKUs',
   honesty:
-    'Live sites are real Omni Group Tech factory publishes under /sites/… — not stock templates. Soft start uses bank transfer; card LIVE is separate. Soft-test republishes of the same payment hash are collapsed to one card.',
+    'Each card is a real site we published after a paid order — not a stock template. Repeat publishes of the same delivery are listed once.',
 };
 
 export type PublishedSiteCard = {
@@ -99,8 +99,8 @@ export function industryHintFromSite(slug: string, title: string): string {
 }
 
 /**
- * Soft portfolio bursts republished many near-identical /sites for the same payment hash
- * (e.g. beauty-studio-2d67b127fd9d-*). Family key collapses those to one delivery proof card.
+ * Repeat publishes created many near-identical /sites for one delivery
+ * (e.g. beauty-studio-2d67b127fd9d-*). Family key collapses those to one proof card.
  */
 export function siteDeliveryFamily(slug: string): string {
   const m = slug.match(/^(.+?-[a-f0-9]{8,})(?:-[a-z0-9]+)?$/i);
@@ -115,7 +115,7 @@ export type PortfolioSiteInput = {
   publishedAt?: string | null;
 };
 
-/** Newest unique delivery per family — honest public portfolio, not soft-test republish spam. */
+/** Newest unique delivery per family — one public card, not repeated publishes of the same site. */
 export function dedupePortfolioSites<T extends PortfolioSiteInput>(sites: T[]): {
   unique: T[];
   totalPublished: number;

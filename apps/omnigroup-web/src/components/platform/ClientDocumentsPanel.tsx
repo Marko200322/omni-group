@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
+import { clientBillingDocumentsNote } from '@/lib/client-document-copy';
 
 type DocRow = {
   id: string;
@@ -69,9 +70,7 @@ export function ClientDocumentsPanel() {
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-semibold text-white">Billing documents</h3>
             <p className="mt-1 text-xs text-slate-400">
-              {data?.sellerVatReady
-                ? 'Tax invoices are enabled (seller legal entity + Tax ID set).'
-                : 'Soft start: payment receipts until owner sets company legal name + Tax ID (VAT / P2).'}
+              {clientBillingDocumentsNote(Boolean(data?.sellerVatReady))}
             </p>
           </div>
         </div>

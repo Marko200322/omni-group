@@ -327,7 +327,7 @@ export default function DashboardClient({
         <GlassCard delay={0.22}>
           <h2 className="font-display text-lg font-semibold text-white">Documents</h2>
           <p className="mt-2 text-sm text-slate-400">
-            Billing receipts/invoices from Atina, plus optional uploads for briefs and contracts.
+            Receipts and invoices from your orders, plus optional uploads for briefs and contracts.
           </p>
           {sessionUser && !isDemo ? <ClientDocumentsPanel /> : null}
           <div className="mt-4">

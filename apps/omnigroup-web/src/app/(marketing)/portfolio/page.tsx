@@ -83,9 +83,9 @@ export default async function PortfolioPage() {
             <p className="text-xs uppercase tracking-wider text-slate-500">Unique live deliveries</p>
             <p className="mt-2 font-display text-2xl font-bold text-white">{deduped.families}</p>
             <p className="mt-1 text-sm text-slate-400">
-              of {deduped.totalPublished} publishes
+              of {deduped.totalPublished} published sites
               {deduped.duplicateRepublishes > 0
-                ? ` · ${deduped.duplicateRepublishes} soft-test republishes hidden`
+                ? ` · ${deduped.duplicateRepublishes} repeat publishes hidden`
                 : ''}
             </p>
           </div>
@@ -93,7 +93,7 @@ export default async function PortfolioPage() {
             <p className="text-xs uppercase tracking-wider text-slate-500">Package examples</p>
             <p className="mt-2 font-display text-2xl font-bold text-white">{packageExampleTotal}</p>
             <p className="mt-1 text-sm text-slate-400">
-              Soft IBAN fulfillments (23/23 base) — not the same count as unique /sites
+              Examples across the 23 base packages
             </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -104,16 +104,13 @@ export default async function PortfolioPage() {
         </div>
 
         <p className="mt-6 rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-4 py-3 text-sm text-cyan-100/90">
-          {PORTFOLIO_PROOF.honesty} Cards below show one live URL per delivery family — soft portfolio bursts that
-          republished the same Beauty/Marketing payment hash are collapsed so you do not see duplicate links.
+          {PORTFOLIO_PROOF.honesty}
         </p>
 
         <section className="mt-16">
           <h2 className="font-display text-2xl font-bold text-white">Live sites by industry</h2>
           <p className="mt-2 max-w-2xl text-slate-400">
-            Open any card — you land on a real <code className="text-cyan-300">/sites/…</code> delivery published
-            by the Omni Group Tech factory after checkout. Soft start today uses bank transfer; Stripe LIVE is
-            separate.
+            Open any card to view a live site from a completed order. At launch, checkout is by bank transfer.
           </p>
 
           {sites.length === 0 ? (

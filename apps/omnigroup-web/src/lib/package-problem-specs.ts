@@ -114,7 +114,7 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Contact not ready for CRM sync',
       'Services/pricing pages missing',
       'No workspace project link',
-      'Google Business Profile setup undefined',
+      'Google Business Profile is not set up',
     ],
   },
   'website-ecommerce': {

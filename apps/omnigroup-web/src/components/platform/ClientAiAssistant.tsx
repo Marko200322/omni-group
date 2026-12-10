@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { ASSISTANT_NAME } from '@/lib/brand';
+import { assistantAskLabel } from '@/lib/marketing-nav';
 import { hasAnalyticsConsent } from '@/lib/cookie-consent';
 import { buildOmiUiPageContext, omiQuickActions } from '@/lib/omi-page-context';
 import { csrfFetch } from '@/lib/csrf-fetch';
@@ -357,10 +358,10 @@ export function ClientAiAssistant({ userName }: Props) {
           type="button"
           onClick={openPanel}
           className={`fixed z-40 flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-[#0b0d11]/95 px-4 py-2 text-slate-100 backdrop-blur-md transition hover:border-cyan-400/40 hover:text-white ${fabBottomClass} ${fabSideClass}`}
-          aria-label={`Ask ${displayName}`}
+          aria-label={assistantAskLabel(pathname, displayName)}
         >
           <MessageCircle className="h-5 w-5 shrink-0 text-cyan-300" />
-          <span className="hidden text-sm font-semibold sm:inline">Ask {displayName}</span>
+          <span className="hidden text-sm font-semibold sm:inline">{assistantAskLabel(pathname, displayName)}</span>
         </button>
       )}
 
