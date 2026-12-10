@@ -86,6 +86,7 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label="Filter jobs by status"
             className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs text-white"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
