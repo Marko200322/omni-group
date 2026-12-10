@@ -661,18 +661,35 @@ export class DeliverableFulfillmentService {
       ? `Invoice ${inv.invoiceNumber} is in Billing (${inv.billingPortalPath ?? '/dashboard/billing'}).`
       : 'Your paid invoice / payment receipt is available under Billing in the client portal.';
 
-    await this.notifications.sendDeliverableReadyToClient({
-      toEmail: ctx.clientEmail,
-      toName: ctx.clientName,
-      deliverableName: deliverable?.name ?? ctx.deliverableId,
-      deliverableId: ctx.deliverableId,
-      publicUrl: result.publicUrl ?? undefined,
-      paymentId: ctx.paymentId,
-      artifactLabels: [
-        ...result.artifacts.map((a) => a.downloadLabel ?? a.filename),
-        invoiceHint,
-      ],
-      attachments: pdfAttachments.length ? pdfAttachments : undefined,
-    });
+    // The job is already completed and downloadable in the portal; a failed email must not
+    // flip a paid delivery to failed (callers mark the job failed on any throw).
+    try {
+      await this.notifications.sendDeliverableReadyToClient({
+        toEmail: ctx.clientEmail,
+        toName: ctx.clientName,
+        deliverableName: deliverable?.name ?? ctx.deliverableId,
+        deliverableId: ctx.deliverableId,
+        publicUrl: result.publicUrl ?? undefined,
+        paymentId: ctx.paymentId,
+        artifactLabels: [
+          ...result.artifacts.map((a) => a.downloadLabel ?? a.filename),
+          invoiceHint,
+        ],
+        attachments: pdfAttachments.length ? pdfAttachments : undefined,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.warn('Delivery email to client failed — deliverable remains available in portal', {
+        paymentId: ctx.paymentId,
+        deliverableId: ctx.deliverableId,
+        error: message,
+      });
+      void adminOpsNotifier.notify('system_error', [
+        `Delivery email failed (client can still download in portal)`,
+        `Payment: ${ctx.paymentId}`,
+        `Deliverable: ${ctx.deliverableId}`,
+        message,
+      ]);
+    }
   }
 }
