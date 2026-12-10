@@ -169,9 +169,9 @@ describe('AuthController', () => {
     expect(mockService.getMe).toHaveBeenCalledWith('u1');
   });
 
-  it('forgotPassword omits _devToken when not in dev', async () => {
+  it('forgotPassword omits _devToken when the service withholds the token', async () => {
     mockIsDev = false;
-    mockService.forgotPassword.mockResolvedValue('tok');
+    mockService.forgotPassword.mockResolvedValue({ message: 'If this email exists, a reset link was sent' });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     const payload = (r.json as jest.Mock).mock.calls[0][0];
@@ -181,15 +181,19 @@ describe('AuthController', () => {
     expect(payload.data._devToken).toBeUndefined();
   });
 
-  it('forgotPassword includes _devToken in development', async () => {
+  it('forgotPassword includes _devToken when the service exposes the token', async () => {
     mockIsDev = true;
-    mockService.forgotPassword.mockResolvedValue('dev-reset-token');
+    mockService.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 'dev-reset-token',
+    });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     const payload = (r.json as jest.Mock).mock.calls[0][0];
     expect(payload.data).toEqual({
       message: 'If this email exists, a reset link was sent',
       _devToken: 'dev-reset-token',
+      _resetToken: 'dev-reset-token',
     });
   });
 
