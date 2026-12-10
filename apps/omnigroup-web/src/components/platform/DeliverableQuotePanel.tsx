@@ -78,6 +78,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [stripePreferred, setStripePreferred] = useState(false);
   const [packageContext, setPackageContext] = useState<PackageIndustryContext | null>(null);
   const [maintenanceTierId, setMaintenanceTierId] = useState<string>('');
+  const [buyerCompany, setBuyerCompany] = useState('');
+  const [buyerVatId, setBuyerVatId] = useState('');
+  const [buyerBillingAddress, setBuyerBillingAddress] = useState('');
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
 
   useEffect(() => {
@@ -197,6 +200,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             industryCategory: industryCategory || undefined,
             paymentProvider: 'manual',
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
+            ...(buyerCompany.trim() ? { buyerCompany: buyerCompany.trim() } : {}),
+            ...(buyerVatId.trim() ? { buyerVatId: buyerVatId.trim() } : {}),
+            ...(buyerBillingAddress.trim() ? { buyerBillingAddress: buyerBillingAddress.trim() } : {}),
           }),
       });
       const json = (await res.json()) as {
@@ -225,6 +231,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     checkoutAllowed,
     stripePreferred,
     maintenanceTierId,
+    buyerCompany,
+    buyerVatId,
+    buyerBillingAddress,
   ]);
 
   const markSent = useCallback(async () => {
@@ -360,6 +369,49 @@ export function DeliverableQuotePanel({ disabled }: Props) {
               ) : null}
             </div>
           ) : null}
+        </div>
+      )}
+
+      {!stripePreferred && (
+        <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+          <p className="text-xs font-medium text-slate-300">Buyer billing (optional)</p>
+          <p className="text-[11px] text-slate-500">
+            Printed on your proforma and invoice. Businesses outside Serbia: enter your VAT ID with its country
+            prefix (e.g. DE123456789) so the invoice carries the reverse-charge note.
+          </p>
+          <label className="block text-sm">
+            <span className="text-slate-400">Company name</span>
+            <input
+              className={CHECKOUT_SELECT_CLASS}
+              value={buyerCompany}
+              onChange={(e) => setBuyerCompany(e.target.value)}
+              disabled={disabled || loading}
+              placeholder="Acme GmbH"
+              maxLength={120}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-slate-400">VAT / tax ID</span>
+            <input
+              className={CHECKOUT_SELECT_CLASS}
+              value={buyerVatId}
+              onChange={(e) => setBuyerVatId(e.target.value)}
+              disabled={disabled || loading}
+              placeholder="DE123456789"
+              maxLength={64}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-slate-400">Billing address</span>
+            <input
+              className={CHECKOUT_SELECT_CLASS}
+              value={buyerBillingAddress}
+              onChange={(e) => setBuyerBillingAddress(e.target.value)}
+              disabled={disabled || loading}
+              placeholder="Street, city, country"
+              maxLength={240}
+            />
+          </label>
         </div>
       )}
 

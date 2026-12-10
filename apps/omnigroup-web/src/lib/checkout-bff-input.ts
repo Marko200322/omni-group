@@ -12,6 +12,8 @@ export type PlanCheckoutInput = {
 
 type UnknownBody = Record<string, unknown>;
 
+export type BuyerBillingInput = Pick<PlanCheckoutInput, 'buyerCompany' | 'buyerVatId' | 'buyerBillingAddress'>;
+
 function optionalText(value: unknown, max: number): string | undefined {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value !== 'string') throw new Error('invalid_billing_details');
@@ -52,3 +54,15 @@ export function parsePlanCheckoutInput(body: UnknownBody): PlanCheckoutInput {
   };
 }
 
+
+/** Buyer billing fields for package (deliverable) checkout — same limits as the Atina DTO. */
+export function parseBuyerBillingInput(body: UnknownBody): BuyerBillingInput {
+  const buyerCompany = optionalText(body.buyerCompany, 120);
+  const buyerVatId = optionalText(body.buyerVatId, 64);
+  const buyerBillingAddress = optionalText(body.buyerBillingAddress, 240);
+  return {
+    ...(buyerCompany ? { buyerCompany } : {}),
+    ...(buyerVatId ? { buyerVatId } : {}),
+    ...(buyerBillingAddress ? { buyerBillingAddress } : {}),
+  };
+}

@@ -33,6 +33,7 @@ import {
 import { resolvePlanDeliverableId } from '../../billing/lib/plan-deliverable-map';
 import { type PaymentProviderId } from '../../billing/lib/dynamic-pricing.engine';
 import { PaymentNotificationsService } from './payment-notifications.service';
+import { buyerFromPaymentMetadata, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 import { RevenueAllocationService } from '../../billing/service/revenue-allocation.service';
 import { DeliverableFulfillmentService } from '../../billing/service/deliverable-fulfillment.service';
 import { getSlackNotifier } from '../../../utils/slack-notifier.service';
@@ -121,6 +122,22 @@ function buyerBillingMeta(buyer?: BuyerBillingInput | null): Record<string, stri
   return out;
 }
 
+function invoiceBuyerFromInput(buyer?: BuyerBillingInput | null): InvoiceBuyer | undefined {
+  return buyerFromPaymentMetadata(buyerBillingMeta(buyer));
+}
+
+/** Buyer identity + tax treatment persisted on the invoice row so the archive matches the emailed document. */
+function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<string, unknown> {
+  if (!buyer) return {};
+  const taxNote = resolveInvoiceTaxNote(buyer);
+  return {
+    buyerCompany: buyer.company ?? null,
+    buyerVatId: buyer.vatId ?? null,
+    buyerBillingAddress: buyer.billingAddress ?? null,
+    ...(taxNote ? { taxTreatment: taxNote.kind, buyerCountry: taxNote.buyerCountry, taxNote: taxNote.note } : {}),
+  };
+}
+
 function toMoneyNumber(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) {
@@ -185,6 +202,7 @@ function buildTransferInstructions(
     note: manual.note,
     companyLegalName: manual.companyLegalName || '',
     companyTaxId: manual.companyTaxId || '',
+    companyRegistrationNumber: config.payments.manual.companyRegistrationNumber || '',
     companyAddress: manual.companyAddress || '',
   };
 }
@@ -1161,6 +1179,7 @@ export class PaymentsService {
     const billingCycle = String(metadata.billingCycle ?? 'monthly');
     const purchaseType = String(metadata.purchaseType ?? 'platform_plan');
     const paymentAmount = toMoneyNumber(rows[0].amount);
+    const buyer = buyerFromPaymentMetadata(metadata);
 
     if (purchaseType === 'deliverable') {
       const deliverableId = String(metadata.deliverableId ?? '');
@@ -1201,6 +1220,7 @@ export class PaymentsService {
           billingCycle: deliverable.billing,
           clientName: resolveFulfillmentClientName(client),
           clientEmail: client?.email ?? null,
+          ...invoiceBuyerBillingDetails(buyer),
         },
       });
 
@@ -1224,6 +1244,7 @@ export class PaymentsService {
             periodStart: purchasedAt,
             periodEnd: purchasedAt,
             purchasedAt,
+            buyer,
           }),
           'deliverable_invoice_email',
         );
@@ -1293,6 +1314,7 @@ export class PaymentsService {
         billingCycle,
         periodStart: activation.periodStart.toISOString(),
         periodEnd: activation.periodEnd.toISOString(),
+        ...invoiceBuyerBillingDetails(buyer),
       },
     });
 
@@ -1344,6 +1366,7 @@ export class PaymentsService {
           periodStart: subscription.periodStart.toISOString(),
           periodEnd: subscription.periodEnd.toISOString(),
           purchasedAt,
+          buyer,
         }),
         'invoice_email'
       );
@@ -1530,6 +1553,7 @@ export class PaymentsService {
           reference,
           instructions,
           paymentId,
+          buyer: invoiceBuyerFromInput(buyer),
         }),
         'manual_checkout_email'
       );
@@ -1565,12 +1589,13 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
-    }
+    } & BuyerBillingInput
   ) {
     const manualCfg = getManualPaymentConfig();
     if (!manualCfg.configured) {
       throw new PaymentError('Manual bank transfer is not enabled.');
     }
+    const buyerMeta = buyerBillingMeta(input);
 
     const deliverable = getDeliverable(input.deliverableId);
     if (!deliverable) throw new PaymentError('Unknown deliverable');
@@ -1624,6 +1649,7 @@ export class PaymentsService {
         maintenanceTierId: maintenanceTier?.id ?? null,
         maintenanceMonthlyEur: maintenanceTier?.monthlyEur ?? null,
         maintenanceLabel: maintenanceTier?.label ?? null,
+        ...buyerMeta,
       }),
     });
 
@@ -1645,6 +1671,7 @@ export class PaymentsService {
           reference,
           instructions,
           paymentId,
+          buyer: buyerFromPaymentMetadata(buyerMeta),
         }),
         'deliverable_checkout_email'
       );

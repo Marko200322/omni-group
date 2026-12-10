@@ -314,7 +314,17 @@ export const config = {
       companyLegalName: optional('COMPANY_LEGAL_NAME', ''),
       companyTaxId: optional('COMPANY_TAX_ID', ''),
       companyAddress: optional('COMPANY_ADDRESS', ''),
+      /** Serbian matični broj (MB); `COMPANY_TAX_ID` carries the PIB. */
+      companyRegistrationNumber: optional('COMPANY_REGISTRATION_NUMBER', ''),
     },
+  },
+  /** Invoice tax notes for foreign business buyers — see modules/payments/lib/invoice-tax-notes.ts. */
+  invoice: {
+    reverseChargeEnabled: optionalBool('INVOICE_REVERSE_CHARGE_ENABLED', true),
+    /** EU business buyer (EU VAT id). Empty → built-in EN + SR default. */
+    reverseChargeNote: optional('INVOICE_REVERSE_CHARGE_NOTE', ''),
+    /** Non-EU foreign business buyer (e.g. CH, GB, NO tax id). Empty → built-in EN + SR default. */
+    foreignB2bNote: optional('INVOICE_FOREIGN_B2B_NOTE', ''),
   },
   smtp: {
     enabled: optionalBool('SMTP_ENABLED', true),

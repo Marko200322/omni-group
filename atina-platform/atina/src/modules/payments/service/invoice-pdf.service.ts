@@ -1,10 +1,24 @@
 import PDFDocument from 'pdfkit';
 import type { InvoiceLineItem } from '../templates/invoice-email.template';
+import { buyerDetailLines, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 
-function issuerLines(instructions: Record<string, string>): string[] {
+const PDF_TRANSLITERATION: Record<string, string> = {
+  č: 'c', ć: 'c', Č: 'C', Ć: 'C', đ: 'dj', Đ: 'Dj',
+};
+
+/**
+ * pdfkit's built-in Helvetica only covers WinAnsi, so č/ć/đ (Serbian addresses, the SR tax note) would print
+ * as wrong glyphs. Transliterate them; š/ž are in WinAnsi and stay.
+ */
+export function pdfSafeText(value: string): string {
+  return value.replace(/[čćČĆđĐ]/g, (ch) => PDF_TRANSLITERATION[ch] ?? ch);
+}
+
+export function issuerLines(instructions: Record<string, string>): string[] {
   const lines: string[] = [];
   const legal = instructions.companyLegalName?.trim();
   const tax = instructions.companyTaxId?.trim();
+  const regNo = instructions.companyRegistrationNumber?.trim();
   const address = instructions.companyAddress?.trim();
   const accountName = instructions.accountName?.trim();
   if (legal) {
@@ -13,11 +27,12 @@ function issuerLines(instructions: Record<string, string>): string[] {
     lines.push(`Beneficiary: ${accountName}`);
   }
   if (tax) lines.push(`Tax ID / PIB: ${tax}`);
+  if (regNo) lines.push(`Reg. no. / MB: ${regNo}`);
   if (address) lines.push(`Address: ${address}`);
   return lines;
 }
 
-function paymentInstructionLines(instructions: Record<string, string>): string[] {
+export function paymentInstructionLines(instructions: Record<string, string>): string[] {
   const lines: string[] = [];
   const labels: Record<string, string> = {
     accountName: 'Beneficiary',
@@ -49,10 +64,35 @@ export type InvoicePdfInput = {
   issuer?: {
     companyLegalName?: string;
     companyTaxId?: string;
+    companyRegistrationNumber?: string;
     companyAddress?: string;
     accountName?: string;
   };
+  /** Supplier bank details (IBAN/SWIFT) so foreign clients can pay or reconcile from the invoice. */
+  bank?: {
+    accountName?: string;
+    iban?: string;
+    bankName?: string;
+    swift?: string;
+  };
+  buyer?: InvoiceBuyer;
+  /** Reverse-charge / export-of-services note for foreign business buyers. */
+  taxNote?: string;
 };
+
+function writeTaxNote(doc: PDFKit.PDFDocument, note: string | undefined): void {
+  if (!note?.trim()) return;
+  doc.moveDown();
+  doc.fontSize(10).fillColor('#000').text('VAT note:', { underline: true });
+  doc.fontSize(9).fillColor('#222').text(pdfSafeText(note.trim()));
+  doc.fillColor('#000');
+}
+
+function writeBillTo(doc: PDFKit.PDFDocument, toName: string, toEmail: string, buyer?: InvoiceBuyer): void {
+  doc.text(pdfSafeText(`Bill to: ${toName}`));
+  doc.text(`Email: ${toEmail}`);
+  buyerDetailLines(buyer).forEach((line) => doc.text(pdfSafeText(line)));
+}
 
 const dateFmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -91,17 +131,17 @@ export function generateInvoicePdfBuffer(input: InvoicePdfInput): Promise<Buffer
     const issuer = issuerLines({
       companyLegalName: input.issuer?.companyLegalName ?? '',
       companyTaxId: input.issuer?.companyTaxId ?? '',
+      companyRegistrationNumber: input.issuer?.companyRegistrationNumber ?? '',
       companyAddress: input.issuer?.companyAddress ?? '',
       accountName: input.issuer?.accountName ?? '',
     });
     if (issuer.length) {
       doc.fontSize(11).text('Issuer:', { underline: true });
-      issuer.forEach((line) => doc.text(line));
+      issuer.forEach((line) => doc.text(pdfSafeText(line)));
       doc.moveDown();
     }
 
-    doc.text(`Bill to: ${input.toName}`);
-    doc.text(`Email: ${input.toEmail}`);
+    writeBillTo(doc, input.toName, input.toEmail, input.buyer);
     doc.moveDown();
 
     doc.fontSize(14).text(input.planName, { underline: true });
@@ -119,6 +159,19 @@ export function generateInvoicePdfBuffer(input: InvoicePdfInput): Promise<Buffer
     doc.moveDown();
 
     doc.fontSize(13).text(`Total: ${input.total.toFixed(2)} ${input.currency}`, { align: 'right' });
+
+    const bank = paymentInstructionLines({
+      accountName: input.bank?.accountName ?? '',
+      iban: input.bank?.iban ?? '',
+      bankName: input.bank?.bankName ?? '',
+      swift: input.bank?.swift ?? '',
+    });
+    if (bank.length) {
+      doc.moveDown();
+      doc.fontSize(11).text('Bank details:', { underline: true });
+      bank.forEach((line) => doc.text(pdfSafeText(line)));
+    }
+    writeTaxNote(doc, input.taxNote);
     doc.moveDown(2);
     const footer = vatReady
       ? 'Thank you for your business. This invoice was generated automatically.'
@@ -143,6 +196,8 @@ export type ProformaPdfInput = {
   reference: string;
   instructions: Record<string, string>;
   issueDate: string;
+  buyer?: InvoiceBuyer;
+  taxNote?: string;
 };
 
 /** Proforma invoice PDF for manual bank-transfer checkout (attached to proforma email). */
@@ -165,14 +220,13 @@ export function generateProformaPdfBuffer(input: ProformaPdfInput): Promise<Buff
     doc.text(`Payment reference: ${input.reference}`);
     doc.moveDown();
 
-    doc.text(`Bill to: ${input.toName}`);
-    doc.text(`Email: ${input.toEmail}`);
+    writeBillTo(doc, input.toName, input.toEmail, input.buyer);
     doc.moveDown();
 
     const proformaIssuer = issuerLines(input.instructions);
     if (proformaIssuer.length) {
       doc.fontSize(11).text('Issuer:', { underline: true });
-      proformaIssuer.forEach((line) => doc.text(line));
+      proformaIssuer.forEach((line) => doc.text(pdfSafeText(line)));
       doc.moveDown();
     }
 
@@ -182,13 +236,14 @@ export function generateProformaPdfBuffer(input: ProformaPdfInput): Promise<Buff
     doc.moveDown();
 
     doc.fontSize(11).text('Payment instructions:', { underline: true });
-    paymentInstructionLines(input.instructions).forEach((line) => doc.text(line));
+    paymentInstructionLines(input.instructions).forEach((line) => doc.text(pdfSafeText(line)));
     const note = input.instructions.note?.trim();
     if (note) {
       doc.moveDown(0.5);
-      doc.fontSize(10).fillColor('#444').text(note);
+      doc.fontSize(10).fillColor('#444').text(pdfSafeText(note));
       doc.fillColor('#000');
     }
+    writeTaxNote(doc, input.taxNote);
     doc.moveDown(2);
     doc.fontSize(9).fillColor('#666').text('This proforma is not a tax invoice until payment is confirmed.', {
       align: 'center',

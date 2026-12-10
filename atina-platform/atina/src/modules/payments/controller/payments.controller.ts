@@ -20,6 +20,9 @@ const DeliverableCheckoutDto = z
     tamEstimateUsd: z.number().finite().optional(),
     competitionScore: z.number().min(0).max(100).optional(),
     maintenanceTierId: z.enum(['essential', 'professional', 'premium']).optional(),
+    buyerCompany: z.string().trim().min(1).max(120).optional(),
+    buyerVatId: z.string().trim().min(1).max(64).optional(),
+    buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
   })
   .strict();
 

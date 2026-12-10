@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
+import { parseBuyerBillingInput, type BuyerBillingInput } from '@/lib/checkout-bff-input';
 
 export async function POST(req: Request) {
   const session = await getServerSession();
@@ -14,6 +15,9 @@ export async function POST(req: Request) {
     industryCategory?: string;
     paymentProvider?: string;
     maintenanceTierId?: string;
+    buyerCompany?: unknown;
+    buyerVatId?: unknown;
+    buyerBillingAddress?: unknown;
   } = {};
   try {
     body = (await req.json()) as typeof body;
@@ -31,6 +35,13 @@ export async function POST(req: Request) {
       ? body.industryCategory
       : undefined;
 
+  let buyer: BuyerBillingInput;
+  try {
+    buyer = parseBuyerBillingInput(body);
+  } catch {
+    return NextResponse.json({ ok: false, error: 'invalid_billing_details' }, { status: 400 });
+  }
+
   const r = await fetchAtinaForBff<Record<string, unknown>>(
     '/api/v1/payments/manual/deliverable-checkout',
     session,
@@ -41,6 +52,7 @@ export async function POST(req: Request) {
         paymentProvider: 'manual',
         ...(industryCategory ? { industryCategory } : {}),
         ...(typeof body.maintenanceTierId === 'string' ? { maintenanceTierId: body.maintenanceTierId } : {}),
+        ...buyer,
       }),
     },
   );

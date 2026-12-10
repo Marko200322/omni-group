@@ -140,7 +140,7 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 | P2-02 | Stripe **LIVE** | CANCELLED — Stripe ne onboarduje RS firme |
 | P2-03…05 | PayPal Business / Wise Business (Kriptoman opciono) | TI — sledeći realni online put |
 | P0-07 | Legal counsel sign-off (+ pitanje za DE: UWG/DSGVO) | TI |
-| Knjigovođa | PDV, izvoz usluga, reverse-charge napomena na fakturi | TI |
+| Knjigovođa | PDV, izvoz usluga, reverse-charge napomena na fakturi — **TODO:** potvrditi tekst `INVOICE_REVERSE_CHARGE_NOTE` / `INVOICE_FOREIGN_B2B_NOTE` (ugrađeni default u `atina-platform/atina/src/modules/payments/lib/invoice-tax-notes.ts`) pre prve strane fakture | TI |
 | Opcija | `LEAD_LIVE_HARVEST_ON_KICKOFF` | Ostaje OFF dok ne kažeš |
 
 Runbook: [`MARKO-P2-FINISH.md`](./MARKO-P2-FINISH.md) · `.\scripts\marko-p2-finish.ps1`

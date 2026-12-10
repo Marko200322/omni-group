@@ -1506,6 +1506,54 @@ describe('PaymentsService', () => {
         })
       );
     });
+
+    it('confirmPendingPayment carries an EU buyer VAT ID and reverse-charge treatment onto the package invoice', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              user_id: 'u1',
+              amount: 549,
+              currency: 'EUR',
+              status: 'pending',
+              metadata: {
+                purchaseType: 'deliverable',
+                deliverableId: 'setup-quick',
+                buyerCompany: 'Acme GmbH',
+                buyerVatId: 'DE123456789',
+                buyerBillingAddress: 'Hauptstr. 1, Berlin',
+              },
+            },
+          ],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({
+          rows: [{ email: 'anna@acme.de', name: 'Anna' }],
+          rowCount: 1,
+        } as never);
+      mockTransaction.mockImplementation(async (fn) => {
+        return fn({ query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }) } as never);
+      });
+      billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202612-0001' });
+
+      await service.confirmPendingPayment('pay-de', 'admin-1', 'manual');
+
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          billingDetails: expect.objectContaining({
+            buyerCompany: 'Acme GmbH',
+            buyerVatId: 'DE123456789',
+            taxTreatment: 'eu_reverse_charge',
+            buyerCountry: 'DE',
+          }),
+        })
+      );
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
+        expect.objectContaining({
+          buyer: { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Hauptstr. 1, Berlin' },
+        })
+      );
+    });
   });
 
   describe('getPaymentHistory', () => {

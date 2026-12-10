@@ -117,6 +117,81 @@ describe('PaymentNotificationsService', () => {
     );
   });
 
+  it('sendInvoiceConfirmationToClient adds buyer VAT ID, bank details and reverse-charge note for EU business buyer', async () => {
+    const { generateInvoicePdfBuffer } = jest.requireMock('../../modules/payments/service/invoice-pdf.service') as {
+      generateInvoicePdfBuffer: jest.Mock;
+    };
+    const manual = config.payments.manual as Record<string, string>;
+    const saved = { ...manual };
+    Object.assign(manual, {
+      companyLegalName: 'Omni Group DOO',
+      companyTaxId: '112233445',
+      companyRegistrationNumber: '21765432',
+      companyAddress: 'Bulevar 1, Beograd',
+      accountName: 'Omni Group DOO',
+      iban: 'RS35000000000000000000',
+      swift: 'TESTRSBG',
+      bankName: 'Test Banka',
+    });
+    try {
+      await service.sendInvoiceConfirmationToClient({
+        toEmail: 'buyer@acme.de',
+        toName: 'Anna',
+        invoiceNumber: 'INV-202612-0001',
+        planName: 'Setup Quick',
+        planSlug: 'setup-quick',
+        billingCycle: 'one_time',
+        amount: 299,
+        total: 299,
+        currency: 'EUR',
+        paymentId: 'pay-de',
+        lineItems: [{ description: 'Setup Quick (one_time)', amount: 299, quantity: 1 }],
+        periodStart: '2026-12-10T00:00:00.000Z',
+        periodEnd: '2026-12-10T00:00:00.000Z',
+        purchasedAt: '2026-12-10T12:00:00.000Z',
+        buyer: { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Hauptstr. 1, Berlin' },
+      });
+
+      const [, , html, text] = sendEmail.mock.calls[0] as [string, string, string, string];
+      expect(html).toContain('VAT ID: DE123456789');
+      expect(html).toContain('Reverse charge');
+      expect(html).toContain('RS35000000000000000000');
+      expect(html).toContain('TESTRSBG');
+      expect(html).toContain('Reg. no. / MB: 21765432');
+      expect(text).toContain('VAT note: Reverse charge');
+      expect(generateInvoicePdfBuffer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          buyer: expect.objectContaining({ vatId: 'DE123456789' }),
+          taxNote: expect.stringContaining('Art. 196'),
+          bank: expect.objectContaining({ iban: 'RS35000000000000000000', swift: 'TESTRSBG' }),
+          issuer: expect.objectContaining({ companyRegistrationNumber: '21765432' }),
+        }),
+      );
+    } finally {
+      Object.assign(manual, saved);
+    }
+  });
+
+  it('sendManualCheckoutInstructions omits the tax note for a domestic (PIB) buyer', async () => {
+    await service.sendManualCheckoutInstructions({
+      toEmail: 'kupac@test.rs',
+      toName: 'Petar',
+      planName: 'Pro',
+      planSlug: 'pro',
+      billingCycle: 'monthly',
+      amount: 49.99,
+      currency: 'EUR',
+      reference: 'ATINA-REF-2',
+      paymentId: 'pay-2',
+      instructions: { iban: 'RS123', accountName: 'Omni', bankName: 'Banka' },
+      buyer: { company: 'Firma DOO', vatId: '101234567' },
+    });
+
+    const [, , html] = sendEmail.mock.calls[0] as [string, string, string];
+    expect(html).toContain('VAT ID: 101234567');
+    expect(html).not.toContain('VAT note');
+  });
+
   it('buildProformaNumber strips ATINA prefix and uses YYYYMM suffix', () => {
     expect(buildProformaNumber('ATINA-REF-12345678', new Date('2026-06-15T00:00:00.000Z'))).toBe(
       'PRO-202606-12345678',

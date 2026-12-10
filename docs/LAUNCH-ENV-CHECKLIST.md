@@ -46,7 +46,11 @@ For launch, manual IBAN transfer is the primary path; PayPal and Wise are the re
 | `MANUAL_PAYMENT_REFERENCE_PREFIX` | Transfer reference prefix (poziv na broj). | optional (`ATINA`) |
 | `MANUAL_PAYMENT_NOTE` | Extra note on payment instructions. | optional |
 | `PAYMENTS_MANUAL_ENABLED` | Set `false` only to hide the manual method. | optional |
-| `COMPANY_LEGAL_NAME` / `COMPANY_TAX_ID` / `COMPANY_ADDRESS` | Issuer block on proforma and invoices (PIB/MB, registered address). | REQUIRED (legal invoices) |
+| `COMPANY_LEGAL_NAME` / `COMPANY_TAX_ID` / `COMPANY_ADDRESS` | Issuer block on proforma and invoices (`COMPANY_TAX_ID` = PIB, registered address). | REQUIRED (legal invoices) |
+| `COMPANY_REGISTRATION_NUMBER` | Matični broj (MB), printed as "Reg. no. / MB" in the issuer block. | REQUIRED (legal invoices) |
+| `INVOICE_REVERSE_CHARGE_ENABLED` | Adds a VAT note to proforma + invoice when the buyer's VAT ID has a non-RS country prefix (e.g. `DE…`, `ATU…`, `CHE…`). No VAT ID or a Serbian PIB → no note. | optional (`true`) |
+| `INVOICE_REVERSE_CHARGE_NOTE` | Note for **EU** business buyers. Empty → built-in EN + SR text (Art. 196 Directive 2006/112/EC + čl. 12 st. 4 ZPDV). **TODO (accountant): confirm wording before the first foreign invoice.** | optional (default text) |
+| `INVOICE_FOREIGN_B2B_NOTE` | Note for **non-EU** business buyers (CH, GB, NO, XI, …). Empty → built-in EN + SR text (čl. 12 st. 4 ZPDV, no EU Directive reference). **TODO (accountant): confirm wording.** | optional (default text) |
 | `PAYMENT_NOTIFY_EMAIL` | Where "payment pending review" mails go (falls back to `ADMIN_EMAIL`). | optional |
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_MODE` | PayPal checkout (`PAYPAL_MODE=live` for real money). | REQUIRED\* (PayPal) |
 | `WISE_API_KEY` / `WISE_PROFILE_ID` | Wise payment instructions / reconciliation. | REQUIRED\* (Wise) |

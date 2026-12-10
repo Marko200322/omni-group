@@ -12,6 +12,7 @@ import {
   type InvoiceLineItem,
 } from '../templates/invoice-email.template';
 import { generateInvoicePdfBuffer, generateProformaPdfBuffer } from './invoice-pdf.service';
+import { resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 
 export { formatBillingCycleSr, formatDateSr, type InvoiceLineItem };
 
@@ -42,6 +43,7 @@ export type ManualCheckoutEmailInput = {
   reference: string;
   instructions: Record<string, string>;
   paymentId: string;
+  buyer?: InvoiceBuyer;
 };
 
 export type PaymentPendingAdminInput = {
@@ -71,7 +73,28 @@ export type InvoicePaidEmailInput = {
   periodStart: string;
   periodEnd: string;
   purchasedAt: string;
+  buyer?: InvoiceBuyer;
 };
+
+function invoiceIssuer() {
+  const manual = config.payments.manual;
+  return {
+    companyLegalName: manual.companyLegalName,
+    companyTaxId: manual.companyTaxId,
+    companyRegistrationNumber: manual.companyRegistrationNumber,
+    companyAddress: manual.companyAddress,
+  };
+}
+
+function invoiceBank() {
+  const manual = config.payments.manual;
+  return {
+    accountName: manual.accountName,
+    iban: manual.iban,
+    bankName: manual.bankName,
+    swift: manual.swift,
+  };
+}
 
 export class PaymentNotificationsService {
   private readonly notifications = new NotificationsService();
@@ -83,6 +106,12 @@ export class PaymentNotificationsService {
   async sendManualCheckoutInstructions(input: ManualCheckoutEmailInput): Promise<void> {
     const issueDate = new Date().toISOString();
     const proformaNumber = buildProformaNumber(input.reference, new Date(issueDate));
+    const taxNote = resolveInvoiceTaxNote(input.buyer)?.note;
+    const instructions = {
+      ...input.instructions,
+      companyRegistrationNumber:
+        input.instructions.companyRegistrationNumber ?? config.payments.manual.companyRegistrationNumber,
+    };
     const { subject, html, text } = renderManualCheckoutInvoiceEmail({
       brand: invoiceBrand(),
       toName: input.toName,
@@ -95,8 +124,10 @@ export class PaymentNotificationsService {
       currency: input.currency,
       reference: input.reference,
       proformaNumber,
-      instructions: input.instructions,
+      instructions,
       issueDate,
+      buyer: input.buyer,
+      taxNote,
     });
 
     const pdf = await generateProformaPdfBuffer({
@@ -109,8 +140,10 @@ export class PaymentNotificationsService {
       amount: input.amount,
       currency: input.currency,
       reference: input.reference,
-      instructions: input.instructions,
+      instructions,
       issueDate,
+      buyer: input.buyer,
+      taxNote,
     });
 
     await this.notifications.sendEmail(input.toEmail, subject, html, text, [
@@ -187,6 +220,7 @@ export class PaymentNotificationsService {
 
   async sendInvoiceConfirmationToClient(input: InvoicePaidEmailInput): Promise<void> {
     const billingUrl = `${config.app.url.replace(/\/+$/, '')}/dashboard/billing`;
+    const taxNote = resolveInvoiceTaxNote(input.buyer)?.note;
     const { subject, html, text } = renderPaidInvoiceEmail({
       brand: invoiceBrand(),
       toName: input.toName,
@@ -204,11 +238,10 @@ export class PaymentNotificationsService {
       periodEnd: input.periodEnd,
       purchasedAt: input.purchasedAt,
       billingUrl,
-      issuer: {
-        companyLegalName: config.payments.manual.companyLegalName,
-        companyTaxId: config.payments.manual.companyTaxId,
-        companyAddress: config.payments.manual.companyAddress,
-      },
+      issuer: invoiceIssuer(),
+      bank: invoiceBank(),
+      buyer: input.buyer,
+      taxNote,
     });
 
     const pdf = await generateInvoicePdfBuffer({
@@ -225,12 +258,10 @@ export class PaymentNotificationsService {
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
       purchasedAt: input.purchasedAt,
-      issuer: {
-        companyLegalName: config.payments.manual.companyLegalName,
-        companyTaxId: config.payments.manual.companyTaxId,
-        companyAddress: config.payments.manual.companyAddress,
-        accountName: config.payments.manual.accountName,
-      },
+      issuer: { ...invoiceIssuer(), accountName: config.payments.manual.accountName },
+      bank: invoiceBank(),
+      buyer: input.buyer,
+      taxNote,
     });
 
     await this.notifications.sendEmail(input.toEmail, subject, html, text, [
