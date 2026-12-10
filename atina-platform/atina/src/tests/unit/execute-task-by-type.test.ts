@@ -52,4 +52,12 @@ describe('executeTaskByType', () => {
     expect(result.executed).toBe(true);
     expect(result.type).toBe('custom_unknown');
   });
+
+  it('record-only platform types complete as recorded without the unknown-type fallback', async () => {
+    for (const type of ['deliverable_fulfillment', 'module_activation']) {
+      const result = (await executeTaskByType(type, {})) as { recorded?: boolean; executed?: boolean };
+      expect(result.recorded).toBe(true);
+      expect(result.executed).toBeUndefined();
+    }
+  });
 });

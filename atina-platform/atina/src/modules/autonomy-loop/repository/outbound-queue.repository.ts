@@ -6,7 +6,9 @@ export type OutboundStatus =
   | 'sent'
   | 'failed'
   | 'dead_letter'
-  | 'blocked_warmup';
+  | 'blocked_warmup'
+  /** Permanently refused by a compliance gate (suppressed, policy, verification) — never retried. */
+  | 'blocked';
 
 export type OutboundMessageRow = {
   id: string;
@@ -28,6 +30,8 @@ export type OutboundMessageRow = {
   max_attempts: number;
   next_attempt_at: Date | null;
   last_error: string | null;
+  lawful_basis: string | null;
+  source_url: string | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -46,12 +50,14 @@ export class OutboundQueueRepository {
     status?: OutboundStatus;
     source?: string;
     metadata?: Record<string, unknown>;
+    lawfulBasis?: string | null;
+    sourceUrl?: string | null;
   }) {
     return query<OutboundMessageRow>(
       `INSERT INTO outbound_messages (
          user_id, vertical_slug, category, lead_email, lead_name, lead_company,
-         subject, body_html, body_text, status, source, metadata
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         subject, body_html, body_text, status, source, metadata, lawful_basis, source_url
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         input.userId ?? null,
@@ -66,7 +72,18 @@ export class OutboundQueueRepository {
         input.status ?? 'draft',
         input.source ?? 'autonomy_generate',
         JSON.stringify(input.metadata ?? {}),
+        input.lawfulBasis ?? null,
+        input.sourceUrl ?? null,
       ]
+    );
+  }
+
+  countSentTodayToDomain(domain: string) {
+    return query<{ count: string }>(
+      `SELECT COUNT(*) AS count FROM outbound_messages
+       WHERE status = 'sent' AND sent_at >= date_trunc('day', NOW())
+         AND LOWER(SPLIT_PART(lead_email, '@', 2)) = $1`,
+      [domain.trim().toLowerCase()],
     );
   }
 

@@ -1,4 +1,5 @@
 import { TitanisService } from '../../modules/titanis/service/titanis.service';
+import { config } from '../../config';
 
 // eslint-disable-next-line no-var
 var titanisRepo: {
@@ -33,7 +34,23 @@ jest.mock('../../modules/titanis/repository/titanis.repository', () => {
 });
 
 describe('TitanisService COMMS', () => {
-  it('dispatches comms on follow-up mode', async () => {
+  const originalSendEnabled = config.outreach.sendEnabled;
+
+  beforeEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    config.outreach.sendEnabled = originalSendEnabled;
+  });
+
+  it('does not dispatch outreach while OUTREACH_SEND_ENABLED is off', async () => {
+    config.outreach.sendEnabled = false;
+    await new TitanisService().run('w1', 'u1', { mode: 'follow-up', targetCount: 10 });
+    const payload = titanisRepo.createRun.mock.calls[0][2] as { comms_dispatched?: boolean };
+    expect(payload.comms_dispatched).toBe(false);
+    expect(mockComms.request).not.toHaveBeenCalled();
+  });
+
+  it('dispatches comms on follow-up mode once sending is enabled', async () => {
+    config.outreach.sendEnabled = true;
     const service = new TitanisService();
     await service.run('w1', 'u1', { mode: 'follow-up', targetCount: 10 });
     const payload = titanisRepo.createRun.mock.calls[0][2] as { comms_dispatched?: boolean };

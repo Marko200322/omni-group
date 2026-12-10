@@ -35,6 +35,7 @@ jest.mock('../../integrations', () => ({
 let authEnabled = true;
 jest.mock('../../api/middleware/rate-limit.middleware', () => ({
   authSessionLimiter: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+  outreachUnsubscribeLimiter: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
 }));
 
 jest.mock('../../api/middleware/auth.middleware', () => ({

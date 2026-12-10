@@ -1,9 +1,21 @@
 import { Request, Response } from 'express';
 import { sendCreated, sendSuccess } from '../../../utils/response';
 import { AutonomyLoopService } from '../service/autonomy-loop.service';
+import { OutboundQueueService } from '../service/outbound-queue.service';
 
 export class AutonomyLoopController {
-  constructor(private readonly service = new AutonomyLoopService()) {}
+  constructor(
+    private readonly service = new AutonomyLoopService(),
+    private readonly outbound = new OutboundQueueService(),
+  ) {}
+
+  listSuppressions = async (_req: Request, res: Response): Promise<void> => {
+    sendSuccess(res, await this.outbound.listSuppressions(), 'Outreach suppression list');
+  };
+
+  addSuppression = async (req: Request, res: Response): Promise<void> => {
+    sendCreated(res, await this.outbound.addSuppression(req.body), 'Suppression recorded');
+  };
 
   status = async (_req: Request, res: Response): Promise<void> => {
     sendSuccess(res, await this.service.status(), 'Autonomy loop status');
