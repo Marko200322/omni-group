@@ -26,7 +26,7 @@
 | `bundle-portal-presence` · Portal + presence bundle | **PASS** | 10 | 5683 | yes | site pages=1 homeOk=true |
 | `bundle-sales-launch` · Sales launch bundle | **PASS** | 10 | 5683 | yes | site pages=1 homeOk=true |
 | `bundle-ops-clarity` · Ops clarity bundle | **PASS** | 9 | 7495 | yes | doc substance threshold |
-| `seo-audit` · SEO audit + 90-day roadmap | **PASS** | 8 | 5054 | yes | doc substance threshold |
+| `seo-audit` · SEO audit + monthly SEO | **PASS** | 8 | 5054 | yes | doc substance threshold |
 | `email-marketing` · Email & SMS marketing | **PASS** | 7 | 4976 | yes | doc substance threshold |
 | `reputation-management` · Reputation & review automation | **PASS** | 7 | 5752 | yes | doc substance threshold |
 
