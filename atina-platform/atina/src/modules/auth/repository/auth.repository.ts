@@ -229,7 +229,7 @@ export class AuthRepository {
     return query(
       `INSERT INTO audit_events
        (actor_user_id, event_type, entity_type, entity_id, severity, payload)
-       VALUES ($1, $2, 'user', $1, 'info', $3)`,
+       VALUES ($1::uuid, $2, 'user', $1::text, 'info', $3)`,
       [userId, eventType, payloadJson]
     );
   }
