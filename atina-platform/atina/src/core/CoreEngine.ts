@@ -91,6 +91,22 @@ import { FollowUpAutomationModule } from '../modules/follow-up-automation/follow
 import { CursorAgentModule } from '../modules/cursor-agent/cursor-agent.module';
 import { createPhaseActivationGuard } from '../modules/phase-launch/middleware/phase-activation.middleware';
 
+const BODY_PARSER_ERRORS: Record<number, { code: string; message: string }> = {
+  400: { code: 'INVALID_REQUEST_BODY', message: 'Malformed request body' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported request body encoding' },
+};
+
+/** body-parser / raw-body errors carry an http-errors status; they are client mistakes, not 500s. */
+function bodyParserClientError(err: Error): { status: number; code: string; message: string; type?: string } | null {
+  const e = err as Error & { status?: unknown; statusCode?: unknown; expose?: unknown; type?: unknown };
+  const status = typeof e.status === 'number' ? e.status : e.statusCode;
+  if (typeof status !== 'number' || e.expose !== true) return null;
+  const mapped = BODY_PARSER_ERRORS[status];
+  if (!mapped) return null;
+  return { status, ...mapped, type: typeof e.type === 'string' ? e.type : undefined };
+}
+
 export class CoreEngine {
   private app: Application;
   private server: ReturnType<Application['listen']> | null = null;
@@ -432,6 +448,12 @@ export class CoreEngine {
           requestId,
         });
         return sendError(res, message, err.statusCode, err.code, err.details);
+      }
+
+      const clientError = bodyParserClientError(err);
+      if (clientError) {
+        logger.warn('Rejected request body', { status: clientError.status, type: clientError.type, requestId });
+        return sendError(res, clientError.message, clientError.status, clientError.code);
       }
 
       logger.error('Unhandled error', {
