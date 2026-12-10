@@ -24,6 +24,7 @@ export function formatDateSr(iso: string): string {
 }
 
 export function formatBillingCycleSr(billingCycle: string): string {
+  if (billingCycle === 'one_time') return 'One-time purchase';
   return billingCycle === 'yearly' ? 'Annual subscription' : 'Monthly subscription';
 }
 

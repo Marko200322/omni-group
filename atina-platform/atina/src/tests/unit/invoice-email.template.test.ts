@@ -30,6 +30,7 @@ describe('invoice-email.template helpers', () => {
   it('formatBillingCycleSr maps billing cycles', () => {
     expect(formatBillingCycleSr('yearly')).toBe('Annual subscription');
     expect(formatBillingCycleSr('monthly')).toBe('Monthly subscription');
+    expect(formatBillingCycleSr('one_time')).toBe('One-time purchase');
   });
 
   it('renderManualCheckoutInvoiceEmail includes optional plan description line', () => {
