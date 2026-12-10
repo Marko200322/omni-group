@@ -1190,7 +1190,7 @@ describe('PaymentsService', () => {
 
       const clientQuery = jest
         .fn()
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
+        .mockResolvedValueOnce({ rows: [{ id: 'pay' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 'sub_w' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
 
@@ -1224,7 +1224,7 @@ describe('PaymentsService', () => {
 
       const clientQuery = jest
         .fn()
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
+        .mockResolvedValueOnce({ rows: [{ id: 'pay' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 'sub_wy' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
 
@@ -1394,7 +1394,7 @@ describe('PaymentsService', () => {
 
       const clientQuery = jest
         .fn()
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
+        .mockResolvedValueOnce({ rows: [{ id: 'pay' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 'sub_manual' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
 
@@ -1429,7 +1429,7 @@ describe('PaymentsService', () => {
 
       const clientQuery = jest
         .fn()
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
+        .mockResolvedValueOnce({ rows: [{ id: 'pay' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 'sub_manual' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
 
@@ -1440,7 +1440,8 @@ describe('PaymentsService', () => {
       await service.confirmPendingPayment('pay-manual-str', 'admin-1', 'manual');
 
       expect(billingApi.createInvoice).toHaveBeenCalledWith(
-        expect.objectContaining({ amount: 39, currency: 'EUR' })
+        expect.objectContaining({ amount: 39, currency: 'EUR' }),
+        expect.anything(),
       );
     });
 
@@ -1468,7 +1469,7 @@ describe('PaymentsService', () => {
         } as never);
 
       mockTransaction.mockImplementation(async (fn) => {
-        return fn({ query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }) } as never);
+        return fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'pay' }], rowCount: 1 }) } as never);
       });
 
       billingApi.createInvoice.mockResolvedValueOnce({
@@ -1495,7 +1496,8 @@ describe('PaymentsService', () => {
             clientEmail: 'buyer@test.com',
             documentKind: expect.stringMatching(/^(tax_invoice|payment_receipt)$/),
           }),
-        })
+        }),
+        expect.anything(),
       );
       expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1532,7 +1534,7 @@ describe('PaymentsService', () => {
           rowCount: 1,
         } as never);
       mockTransaction.mockImplementation(async (fn) => {
-        return fn({ query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }) } as never);
+        return fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'pay' }], rowCount: 1 }) } as never);
       });
       billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202612-0001' });
 
@@ -1546,12 +1548,102 @@ describe('PaymentsService', () => {
             taxTreatment: 'eu_reverse_charge',
             buyerCountry: 'DE',
           }),
-        })
+        }),
+        expect.anything(),
       );
       expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
         expect.objectContaining({
           buyer: { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Hauptstr. 1, Berlin' },
         })
+      );
+    });
+
+    const deliverablePaymentRow = {
+      user_id: 'u1',
+      amount: 566,
+      currency: 'EUR',
+      status: 'processing',
+      metadata: { purchaseType: 'deliverable', deliverableId: 'setup-quick' },
+    };
+
+    it('confirmPendingPayment only completes a payment still pending/processing (conditional update)', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [deliverablePaymentRow], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'buyer@test.com', name: 'Buyer' }], rowCount: 1 } as never);
+      const txQuery = jest.fn().mockResolvedValue({ rows: [{ id: 'pay-cond' }], rowCount: 1 });
+      const tx = { query: txQuery };
+      mockTransaction.mockImplementation(async (fn) => fn(tx as never));
+      billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202612-0007' });
+
+      await service.confirmPendingPayment('pay-cond', 'admin-1', 'manual');
+
+      expect(txQuery).toHaveBeenCalledWith(
+        expect.stringMatching(/WHERE id = \$1 AND status IN \('pending', 'processing'\)/),
+        ['pay-cond'],
+      );
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({ paymentId: 'pay-cond' }),
+        tx,
+      );
+    });
+
+    it('confirmPendingPayment that loses a concurrent confirm creates no invoice and no side effects', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [deliverablePaymentRow], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'buyer@test.com', name: 'Buyer' }], rowCount: 1 } as never);
+      mockTransaction.mockImplementation(async (fn) =>
+        fn({ query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }) } as never),
+      );
+
+      await expect(service.confirmPendingPayment('pay-race', 'admin-1', 'manual')).rejects.toThrow(
+        'Payment is already confirmed',
+      );
+      expect(billingApi.createInvoice).not.toHaveBeenCalled();
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).not.toHaveBeenCalled();
+    });
+
+    it('confirmPendingPayment propagates invoice failure from inside the payment transaction', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [deliverablePaymentRow], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'buyer@test.com', name: 'Buyer' }], rowCount: 1 } as never);
+      let invoiceCalledInsideTx = false;
+      mockTransaction.mockImplementation(async (fn) => {
+        const result = fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'p' }], rowCount: 1 }) } as never);
+        return result;
+      });
+      billingApi.createInvoice.mockImplementationOnce(async (_data: unknown, tx: unknown) => {
+        invoiceCalledInsideTx = Boolean(tx);
+        throw new Error('duplicate key value violates unique constraint "invoices_invoice_number_key"');
+      });
+
+      await expect(service.confirmPendingPayment('pay-dup', 'admin-1', 'manual')).rejects.toThrow(
+        'invoices_invoice_number_key',
+      );
+      expect(invoiceCalledInsideTx).toBe(true);
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).not.toHaveBeenCalled();
+    });
+
+    it('platform plan confirm creates the invoice on the same transaction as the subscription', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [{ ...deliverablePaymentRow, metadata: { planSlug: 'pro', billingCycle: 'monthly' } }],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'client@test.com', name: 'Client' }], rowCount: 1 } as never);
+      const txQuery = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ id: 'pay-plan' }], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [{ id: 'sub_tx' }], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
+      const tx = { query: txQuery };
+      mockTransaction.mockImplementation(async (fn) => fn(tx as never));
+
+      await service.confirmPendingPayment('pay-plan', 'admin-1', 'manual');
+
+      expect(mockTransaction).toHaveBeenCalledTimes(1);
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({ paymentId: 'pay-plan', subscriptionId: 'sub_tx' }),
+        tx,
       );
     });
   });
