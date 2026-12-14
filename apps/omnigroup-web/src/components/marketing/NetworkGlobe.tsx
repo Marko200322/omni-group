@@ -3,142 +3,87 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 
-type Dot = { x: number; y: number; z: number; land: boolean };
+const VERT = `
+attribute vec2 aPos;
+void main() {
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
 
-/** Coarse continent outlines, [lon, lat]. Enough to read as Earth, not a map product. */
-const LAND: Array<Array<[number, number]>> = [
-  [
-    [-168, 71], [-156, 71], [-140, 70], [-128, 71], [-140, 66], [-166, 64], [-165, 60], [-152, 59],
-    [-140, 60], [-130, 54], [-124, 49], [-124, 40], [-117, 32], [-110, 24], [-105, 21], [-97, 16],
-    [-90, 14], [-87, 21], [-81, 25], [-80, 31], [-76, 35], [-70, 42], [-67, 45], [-60, 47], [-56, 53],
-    [-64, 60], [-70, 63], [-82, 66], [-95, 72], [-110, 74], [-128, 71], [-150, 72],
-  ],
-  [
-    [-73, 78], [-62, 76], [-52, 72], [-44, 70], [-20, 78], [-30, 83], [-55, 83], [-68, 82], [-73, 78],
-  ],
-  [
-    [-80, 9], [-75, 6], [-70, 0], [-68, -8], [-70, -18], [-72, -30], [-74, -42], [-72, -52], [-68, -55],
-    [-66, -48], [-62, -40], [-56, -34], [-48, -26], [-40, -20], [-36, -8], [-35, -2], [-42, 0], [-50, 2],
-    [-60, 8], [-70, 11], [-77, 8],
-  ],
-  [
-    [-10, 35], [-8, 43], [-6, 52], [-2, 51], [2, 51], [6, 53], [10, 58], [18, 60], [24, 65], [28, 70],
-    [30, 62], [24, 56], [20, 50], [28, 46], [36, 45], [29, 41], [20, 40], [12, 38], [0, 36], [-6, 36],
-  ],
-  [
-    [-17, 15], [-16, 21], [-10, 32], [-6, 35], [0, 32], [10, 33], [25, 32], [33, 30], [43, 12], [51, 12],
-    [42, -2], [40, -15], [35, -22], [32, -29], [28, -33], [20, -35], [16, -28], [12, -18], [13, -6],
-    [9, 4], [8, 13], [-5, 5], [-10, 6], [-16, 12],
-  ],
-  [
-    [40, 41], [48, 42], [60, 45], [80, 50], [100, 52], [130, 55], [160, 62], [178, 66], [170, 60],
-    [155, 50], [145, 44], [140, 35], [132, 34], [126, 34], [122, 30], [110, 20], [104, 2], [100, 13],
-    [96, 20], [88, 22], [80, 22], [72, 26], [66, 25], [55, 26], [48, 30], [44, 36], [40, 37],
-  ],
-  [
-    [68, 24], [72, 21], [77, 8], [80, 10], [82, 16], [88, 22], [92, 24], [80, 26], [73, 24],
-  ],
-  [
-    [130, 31], [132, 34], [136, 35], [140, 36], [142, 41], [145, 43], [142, 39], [139, 35], [136, 34], [132, 31],
-  ],
-  [
-    [113, -22], [124, -16], [132, -12], [142, -11], [146, -16], [153, -25], [150, -36], [146, -39],
-    [140, -38], [130, -32], [124, -33], [115, -34], [114, -28],
-  ],
-  [
-    [-5, 50], [-4, 54], [-3, 58], [-1, 58], [1, 51], [-2, 50], [-5, 50],
-  ],
-];
+const FRAG = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec2 uRes;
+uniform float uRot;
 
-const CITIES: Dot[] = [
-  latLon(40.7, -74),
-  latLon(51.5, -0.1),
-  latLon(25.2, 55.3),
-  latLon(35.7, 139.7),
-  latLon(1.3, 103.8),
-  latLon(-33.9, 151.2),
-  latLon(-23.5, -46.6),
-  latLon(37.8, -122.4),
-].map((p) => ({ ...p, land: true }));
-
-const ARCS: Array<[Dot, Dot]> = [
-  [CITIES[0], CITIES[1]],
-  [CITIES[1], CITIES[2]],
-  [CITIES[2], CITIES[3]],
-  [CITIES[3], CITIES[4]],
-  [CITIES[4], CITIES[5]],
-  [CITIES[6], CITIES[0]],
-  [CITIES[7], CITIES[3]],
-];
-
-function latLon(latDeg: number, lonDeg: number): { x: number; y: number; z: number } {
-  const lat = (latDeg * Math.PI) / 180;
-  const lon = (lonDeg * Math.PI) / 180;
-  const cos = Math.cos(lat);
-  return { x: cos * Math.cos(lon), y: Math.sin(lat), z: cos * Math.sin(lon) };
+float hit(vec3 ro, vec3 rd, float r) {
+  float b = dot(ro, rd);
+  float c = dot(ro, ro) - r * r;
+  float d = b * b - c;
+  if (d < 0.0) return -1.0;
+  return -b - sqrt(d);
 }
 
-function pointInRing(lon: number, lat: number, ring: Array<[number, number]>) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    const intersect = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi + 0.0000001) + xi;
-    if (intersect) inside = !inside;
+void main() {
+  vec2 uv = (gl_FragCoord.xy / uRes) * 2.0 - 1.0;
+  uv.x *= uRes.x / uRes.y;
+  vec3 ro = vec3(0.0, 0.06, 2.45);
+  vec3 rd = normalize(vec3(uv * 1.02, -1.65));
+  float t = hit(ro, rd, 1.0);
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  if (t > 0.0) {
+    vec3 p = ro + rd * t;
+    vec3 n = normalize(p);
+    float tilt = 0.18;
+    float cy = cos(tilt);
+    float sy = sin(tilt);
+    vec3 tilted = vec3(n.x, n.y * cy - n.z * sy, n.y * sy + n.z * cy);
+    float c = cos(uRot);
+    float s = sin(uRot);
+    vec3 q = vec3(tilted.x * c + tilted.z * s, tilted.y, -tilted.x * s + tilted.z * c);
+    float lat = asin(clamp(q.y, -1.0, 1.0));
+    float lon = atan(q.z, q.x);
+    vec2 tuv = vec2(lon / 6.2831853 + 0.5, lat / 3.1415926 + 0.5);
+    vec3 tex = texture2D(uTex, tuv).rgb;
+    vec3 L = normalize(vec3(-0.45, 0.55, 0.7));
+    float ndl = clamp(dot(n, L), 0.0, 1.0);
+    float fres = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 2.15);
+    float lights = smoothstep(0.12, 0.55, max(tex.r, tex.g * 0.85));
+    col = tex * (0.85 + ndl * 1.05);
+    col += vec3(1.0, 0.88, 0.62) * lights * 1.25;
+    col += vec3(0.28, 0.72, 1.0) * fres * 1.05;
+    float spec = pow(clamp(dot(reflect(-L, n), -rd), 0.0, 1.0), 42.0);
+    col += vec3(0.7, 0.9, 1.0) * spec * 0.35;
+    alpha = 1.0;
   }
-  return inside;
-}
 
-function isLand(lat: number, lon: number) {
-  if (lat < -68) return true;
-  return LAND.some((ring) => pointInRing(lon, lat, ring));
-}
-
-function fibonacciSphere(count: number): Dot[] {
-  const pts: Dot[] = [];
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < count; i++) {
-    const y = 1 - (i / (count - 1)) * 2;
-    const radius = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = golden * i;
-    const x = Math.cos(theta) * radius;
-    const z = Math.sin(theta) * radius;
-    const lat = (Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI;
-    const lon = (Math.atan2(z, x) * 180) / Math.PI;
-    pts.push({ x, y, z, land: isLand(lat, lon) });
+  float halo = hit(ro, rd, 1.14);
+  if (halo > 0.0 && t < 0.0) {
+    vec3 p = ro + rd * halo;
+    vec3 n = normalize(p);
+    float fres = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 1.25);
+    col += vec3(0.22, 0.68, 1.0) * fres;
+    alpha = max(alpha, fres * 0.92);
   }
-  return pts;
-}
 
-function rotY(p: Dot, angle: number): Dot {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c, land: p.land };
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(col, alpha);
 }
+`;
 
-function rotX(p: Dot, angle: number): Dot {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return { x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c, land: p.land };
+function compile(gl: WebGLRenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
 }
-
-function slerp(a: Dot, b: Dot, t: number): Dot {
-  const dot = Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z));
-  const omega = Math.acos(dot);
-  if (omega < 1e-4) return { ...a };
-  const sin = Math.sin(omega);
-  const p = Math.sin((1 - t) * omega) / sin;
-  const q = Math.sin(t * omega) / sin;
-  return {
-    x: a.x * p + b.x * q,
-    y: a.y * p + b.y * q,
-    z: a.z * p + b.z * q,
-    land: true,
-  };
-}
-
-const TILT = -0.42;
-const FACING = -1.15;
 
 export function NetworkGlobe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -147,137 +92,67 @@ export function NetworkGlobe() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+    if (!gl) return;
 
-    const motionOff =
-      prefersReduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dots = fibonacciSphere(980);
-    const arcs = ARCS.map(([a, b]) => {
-      const samples: Dot[] = [];
-      for (let i = 0; i <= 42; i++) samples.push(slerp(a, b, i / 42));
-      return samples;
-    });
+    const vs = compile(gl, gl.VERTEX_SHADER, VERT);
+    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return;
+    const program = gl.createProgram();
+    if (!program) return;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
 
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(program, 'aPos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+
+    const uRes = gl.getUniformLocation(program, 'uRes');
+    const uRot = gl.getUniformLocation(program, 'uRot');
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    const motionOff = prefersReduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rot = 2.25;
     let raf = 0;
     let stopped = false;
-    let angle = FACING;
-    let last = performance.now();
-
-    const project = (p: Dot, cx: number, cy: number, radius: number) => {
-      const spun = rotX(rotY(p, angle), TILT);
-      const depth = 2.15 / (2.15 - spun.z);
-      return {
-        x: cx + spun.x * radius * depth,
-        y: cy - spun.y * radius * depth,
-        z: spun.z,
-        land: p.land,
-      };
-    };
 
     const draw = () => {
       const cssW = canvas.clientWidth;
       const cssH = canvas.clientHeight;
       if (cssW < 2 || cssH < 2) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const bufferW = Math.round(cssW * dpr);
-      const bufferH = Math.round(cssH * dpr);
-      if (canvas.width !== bufferW || canvas.height !== bufferH) {
-        canvas.width = bufferW;
-        canvas.height = bufferH;
+      const w = Math.round(cssW * dpr);
+      const h = Math.round(cssH * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      const cx = cssW / 2;
-      const cy = cssH * 0.46;
-      const radius = Math.min(cssW, cssH) * 0.38;
-
-      const atmosphere = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.28);
-      atmosphere.addColorStop(0, 'rgba(62, 198, 255, 0.05)');
-      atmosphere.addColorStop(0.62, 'rgba(62, 198, 255, 0.16)');
-      atmosphere.addColorStop(0.82, 'rgba(126, 224, 230, 0.12)');
-      atmosphere.addColorStop(1, 'rgba(62, 198, 255, 0)');
-      ctx.fillStyle = atmosphere;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2);
-      ctx.fill();
-
-      const sphere = ctx.createRadialGradient(cx - radius * 0.32, cy - radius * 0.38, radius * 0.1, cx, cy, radius);
-      sphere.addColorStop(0, 'rgba(28, 78, 104, 0.55)');
-      sphere.addColorStop(0.55, 'rgba(8, 24, 38, 0.72)');
-      sphere.addColorStop(1, 'rgba(3, 10, 16, 0.92)');
-      ctx.fillStyle = sphere;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      const projected = dots
-        .map((dot) => project(dot, cx, cy, radius))
-        .sort((a, b) => a.z - b.z);
-
-      for (const dot of projected) {
-        const front = dot.z > -0.08;
-        const alpha = dot.land
-          ? front
-            ? 0.55 + Math.max(0, dot.z) * 0.45
-            : 0.12
-          : front
-            ? 0.22 + Math.max(0, dot.z) * 0.45
-            : 0.05;
-        ctx.fillStyle = dot.land ? `rgba(214, 246, 255, ${alpha})` : `rgba(90, 198, 230, ${alpha})`;
-        const size = dot.land ? (front ? 2.15 + dot.z * 0.8 : 0.9) : front ? 1.15 : 0.65;
-        ctx.beginPath();
-        ctx.arc(dot.x, dot.y, size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.save();
-      ctx.shadowColor = 'rgba(62, 198, 255, 0.85)';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 1.25;
-      ctx.strokeStyle = 'rgba(126, 224, 230, 0.9)';
-      for (const samples of arcs) {
-        const line = samples.map((sample) => project(sample, cx, cy, radius * 1.01));
-        ctx.beginPath();
-        let drawing = false;
-        for (const point of line) {
-          if (point.z <= -0.05) {
-            drawing = false;
-            continue;
-          }
-          if (!drawing) {
-            ctx.moveTo(point.x, point.y);
-            drawing = true;
-          } else {
-            ctx.lineTo(point.x, point.y);
-          }
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      for (const city of CITIES) {
-        const point = project(city, cx, cy, radius);
-        if (point.z < 0.05) continue;
-        ctx.fillStyle = '#7ee0e6';
-        ctx.beginPath();
-        ctx.arc(point.x, point.y, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.strokeStyle = 'rgba(126, 224, 230, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.stroke();
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(uRes, w, h);
+      gl.uniform1f(uRot, rot);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
-    const tick = (now: number) => {
+    const tick = () => {
       if (stopped || document.hidden) return;
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      angle += dt * 0.16;
+      rot += 0.0014;
       draw();
       raf = requestAnimationFrame(tick);
     };
@@ -286,7 +161,6 @@ export function NetworkGlobe() {
       cancelAnimationFrame(raf);
       draw();
       if (motionOff || document.hidden) return;
-      last = performance.now();
       raf = requestAnimationFrame(tick);
     };
 
@@ -295,11 +169,17 @@ export function NetworkGlobe() {
       else start();
     };
 
-    const observer = new ResizeObserver(() => {
-      draw();
-    });
+    const image = new Image();
+    image.onload = () => {
+      if (stopped) return;
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      start();
+    };
+    image.src = '/earth-night.jpg';
+
+    const observer = new ResizeObserver(() => draw());
     observer.observe(canvas);
-    start();
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
@@ -307,14 +187,11 @@ export function NetworkGlobe() {
       cancelAnimationFrame(raf);
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      gl.deleteProgram(program);
+      gl.deleteTexture(texture);
+      gl.deleteBuffer(buffer);
     };
   }, [prefersReduced]);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden
-      className="block h-full w-full"
-    />
-  );
+  return <canvas ref={canvasRef} aria-hidden className="block h-full w-full" />;
 }
