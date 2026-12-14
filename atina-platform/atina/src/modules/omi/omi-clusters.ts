@@ -1,4 +1,5 @@
 /** Capability clusters for OMI recommendations. Mirrors web industry-sku-map. */
+import { omiToLatin } from './omi-script';
 
 export type CapabilityCluster =
   | 'regulated_ops'
@@ -153,12 +154,31 @@ export function resolveIndustryCategory(slugOrCategory: string): string | undefi
 }
 
 export function inferClusterFromText(text: string): CapabilityCluster | null {
-  const t = text.toLowerCase();
-  if (/\b(restaurant|cafe|hotel|salon|clinic front desk|reservation|bookings?)\b/.test(t)) {
+  const t = omiToLatin(text)
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+  if (
+    /\b(restaurants?|cafe|hotel|salon|clinic front desk|reservations?|bookings?|restoran\w*|kafic\w*|kafan\w*|picerij\w*|frizer\w*|gaststatte|gasthaus|reservierung\w*)\b/.test(
+      t,
+    )
+  ) {
     return 'local_services';
   }
-  if (/\b(hospital|hospice|clinic|healthcare|medical|pharma|dentist|dental|orthodont)\b/.test(t)) {
+  if (
+    /\b(hospital|hospice|clinic|healthcare|medical|pharma|dentist|dental|orthodont|klinik\w*|ordinacij\w*|stomatolo\w*|zubar\w*|zahnarzt\w*|arztpraxis|praxis)\b/.test(
+      t,
+    )
+  ) {
     return 'regulated_ops';
+  }
+  if (
+    /\b(handwerk\w*|elektriker|installateur\w*|schreiner\w*|tischler\w*|dachdecker\w*|maler(betrieb)?|plumbers?|electricians?|tradesm[ae]n|majstor\w*|vodoinstalater\w*)\b/.test(
+      t,
+    )
+  ) {
+    return 'local_services';
   }
   if (/\b(automotive|mechanic|auto shop|car repair|dealership)\b/.test(t)) return 'local_services';
   if (/\b(shopify|woocommerce|storefront|ecommerce|e-commerce|shop)\b/.test(t)) return 'commerce';
