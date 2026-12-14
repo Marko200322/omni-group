@@ -1,5 +1,7 @@
 import * as db from '../../database/connection';
 import { executeTaskByType } from '../../modules/tasks/execute-task-by-type';
+import { MANUAL_TASK_TYPES } from '../../modules/tasks/task-type-policy';
+import logger from '../../utils/logger';
 
 jest.mock('../../database/connection');
 jest.mock('../../modules/phase-launch/middleware/phase-activation.middleware', () => ({
@@ -47,9 +49,25 @@ describe('executeTaskByType', () => {
     expect(result.verticalSlug).toBe('marketing');
   });
 
+  it.each([...MANUAL_TASK_TYPES])('manual fulfillment task %s does not log an unknown-type warning', async (type) => {
+    const warn = jest.spyOn(logger, 'warn');
+    const result = await executeTaskByType(type, { paymentId: 'p1' });
+    expect(result).toEqual({ manual: true, type });
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Unknown task type'));
+    warn.mockRestore();
+  });
+
   it('unknown type returns generic executed payload', async () => {
     const result = (await executeTaskByType('custom_unknown', {})) as { executed: boolean; type: string };
     expect(result.executed).toBe(true);
     expect(result.type).toBe('custom_unknown');
+  });
+
+  it('record-only platform types complete as recorded without the unknown-type fallback', async () => {
+    for (const type of ['deliverable_fulfillment', 'module_activation']) {
+      const result = (await executeTaskByType(type, {})) as { recorded?: boolean; executed?: boolean };
+      expect(result.recorded).toBe(true);
+      expect(result.executed).toBeUndefined();
+    }
   });
 });

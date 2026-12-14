@@ -223,6 +223,15 @@ export class BillingModule implements IModule {
       validateBody(BillingFulfillmentRejectBodyDto),
       this.controller.rejectFulfillmentJob
     );
+    this.router.post(
+      '/fulfillment/jobs/:paymentId/retry',
+      authenticate,
+      requireAdmin,
+      validateParams(BillingPaymentIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.retryFulfillmentJob
+    );
     this.router.get(
       '/factory-phase/status',
       authenticate,

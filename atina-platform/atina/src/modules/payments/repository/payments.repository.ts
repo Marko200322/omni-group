@@ -369,10 +369,23 @@ export class PaymentsRepository {
     ]);
   }
 
+  /** Returns rowCount 0 when another confirmation already won the transition. */
   markPaymentCompleted(client: PoolClient, paymentId: string) {
     return client.query(
-      `UPDATE payments SET status = 'completed', updated_at = NOW() WHERE id = $1`,
+      `UPDATE payments SET status = 'completed', updated_at = NOW()
+       WHERE id = $1 AND status IN ('pending', 'processing')
+       RETURNING id`,
       [paymentId]
+    );
+  }
+
+  /** Undo a confirm claim whose follow-up (invoice) failed, so the payment can be confirmed again. */
+  revertPaymentCompletion(paymentId: string, previousStatus: string) {
+    return query(
+      `UPDATE payments SET status = $2, updated_at = NOW()
+       WHERE id = $1 AND status = 'completed'
+         AND NOT EXISTS (SELECT 1 FROM invoices WHERE payment_id = $1)`,
+      [paymentId, previousStatus]
     );
   }
 

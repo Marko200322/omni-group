@@ -33,8 +33,14 @@ describe('UsersController', () => {
     mockService.getProfile.mockResolvedValue({ id: 'u1' } as never);
     const r = res();
     await controller.getProfile(authed(), r);
-    expect(mockService.getProfile).toHaveBeenCalledWith('u1');
+    expect(mockService.getProfile).toHaveBeenCalledWith('u1', false);
     expect(r.json).toHaveBeenCalled();
+  });
+
+  it('getProfile requests prodEnvReadiness only for platform admins', async () => {
+    mockService.getProfile.mockResolvedValue({ id: 'u1' } as never);
+    await controller.getProfile(authed('admin'), res());
+    expect(mockService.getProfile).toHaveBeenCalledWith('u1', true);
   });
 
   it('updateProfile', async () => {

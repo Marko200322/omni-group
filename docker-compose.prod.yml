@@ -21,10 +21,13 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    # Bull keeps jobs and job locks in Redis: any eviction policy can silently drop
+    # queued deliverable/outreach jobs or locks (double processing). Writes fail loudly
+    # at maxmemory instead; job retention is bounded (removeOnComplete/removeOnFail).
     command: >-
       redis-server --appendonly yes
       --maxmemory ${REDIS_MAXMEMORY:-512mb}
-      --maxmemory-policy allkeys-lru
+      --maxmemory-policy noeviction
     volumes:
       - redis_data:/data
     healthcheck:

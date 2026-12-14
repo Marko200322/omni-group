@@ -25,7 +25,7 @@ export function buildProformaNumber(reference: string, date = new Date()): strin
 function invoiceBrand() {
   return {
     name: config.app.name || 'Omni Group',
-    url: config.app.url || 'https://omnigroup.io',
+    url: (config.app.webUrl || config.app.url || 'https://omnigroup.io').replace(/\/+$/, ''),
     tagline: 'Digital platform for growth and automation',
     supportEmail: config.paymentNotifyEmail.trim() || config.admin.email || undefined,
   };
@@ -157,7 +157,7 @@ export class PaymentNotificationsService {
 
   async notifyAdminPaymentPending(input: PaymentPendingAdminInput): Promise<void> {
     const adminTo = this.paymentNotifyEmail();
-    const dashboardUrl = `${config.app.url.replace(/\/+$/, '')}/admin`;
+    const dashboardUrl = webAppUrl('/admin');
     const { subject, html, text } = renderAdminPendingEmail({
       brand: invoiceBrand(),
       userEmail: input.userEmail,
@@ -219,7 +219,7 @@ export class PaymentNotificationsService {
   }
 
   async sendInvoiceConfirmationToClient(input: InvoicePaidEmailInput): Promise<void> {
-    const billingUrl = `${config.app.url.replace(/\/+$/, '')}/dashboard/billing`;
+    const billingUrl = webAppUrl('/dashboard/billing');
     const taxNote = resolveInvoiceTaxNote(input.buyer)?.note;
     const { subject, html, text } = renderPaidInvoiceEmail({
       brand: invoiceBrand(),

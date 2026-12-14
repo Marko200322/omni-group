@@ -71,7 +71,7 @@ export class AutomationService {
     const { rows } = await this.repo.getWorkflowTemplate(workflowId, userId);
     if (!rows[0]) throw new NotFoundError('Workflow');
     const workflowData = rows[0].payload as AutomationWorkflowPayload;
-    const context = { userId, ...(dto.context ?? {}) };
+    const context = { ...(dto.context ?? {}), userId };
     const { rows: execRows } = await this.repo.createExecution(
       userId,
       `Execution: ${rows[0].name}`,

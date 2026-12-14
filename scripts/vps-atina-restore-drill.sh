@@ -25,7 +25,8 @@ fi
 VAULT="$BACKUP_DIR/forge-vault-$TS.db"
 REDIS="$BACKUP_DIR/redis-$TS.rdb"
 UPLOADS="$BACKUP_DIR/uploads-$TS.tar.gz"
-for artifact in "$PG_DUMP" "$VAULT" "$REDIS" "$UPLOADS"; do
+DELIVERABLES="$BACKUP_DIR/deliverables-$TS.tar.gz"
+for artifact in "$PG_DUMP" "$VAULT" "$REDIS" "$UPLOADS" "$DELIVERABLES"; do
   test -s "$artifact"
   test -s "$artifact.sha256"
   sha256sum -c "$artifact.sha256"
@@ -51,6 +52,14 @@ if [[ ! "$TABLE_COUNT" =~ ^[0-9]+$ || "$TABLE_COUNT" -lt 1 ]]; then
   echo "RESTORE_DRILL_FAIL restored database has no public tables" >&2
   exit 1
 fi
+LATEST_MIGRATION="$(docker exec "$PG_CONT" psql -U "$DB_USER" -d "$DRILL_DB" -Atc \
+  "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1;")"
+if [[ -z "$LATEST_MIGRATION" ]]; then
+  echo "RESTORE_DRILL_FAIL restored database has no schema_migrations rows" >&2
+  exit 1
+fi
+CORE_ROWS="$(docker exec "$PG_CONT" psql -U "$DB_USER" -d "$DRILL_DB" -Atc \
+  "SELECT 'users=' || (SELECT COUNT(*) FROM users) || ' payments=' || (SELECT COUNT(*) FROM payments) || ' invoices=' || (SELECT COUNT(*) FROM invoices);")"
 
 docker cp "$VAULT" "$ATINA_CONT:/tmp/restore-drill-vault.db"
 VAULT_OK="$(docker exec "$ATINA_CONT" node -e "
@@ -67,5 +76,6 @@ db.get('PRAGMA integrity_check', (error, row) => {
 docker cp "$REDIS" "$REDIS_CONT:/tmp/restore-drill.rdb"
 docker exec "$REDIS_CONT" redis-check-rdb /tmp/restore-drill.rdb >/dev/null
 tar -tzf "$UPLOADS" >/dev/null
+tar -tzf "$DELIVERABLES" >/dev/null
 
-echo "RESTORE_DRILL_OK timestamp=$TS postgres_tables=$TABLE_COUNT forge=ok redis=ok uploads=ok"
+echo "RESTORE_DRILL_OK timestamp=$TS postgres_tables=$TABLE_COUNT latest_migration=$LATEST_MIGRATION $CORE_ROWS forge=ok redis=ok uploads=ok deliverables=ok"

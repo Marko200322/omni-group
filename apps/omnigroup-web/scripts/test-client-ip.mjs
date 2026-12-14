@@ -14,7 +14,7 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 });
 const mod = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-const { pickClientIp, isPlausibleIp, clientIpForwardHeadersFrom, isClientIpForwardingEnabled } = mod;
+const { pickClientIp, isPlausibleIp, clientIpForwardHeadersFrom, isClientIpForwardingEnabled, rateLimitClientIp } = mod;
 
 let passed = 0;
 function test(name, fn) {
@@ -56,6 +56,16 @@ test('forwarding is opt-in via BFF_FORWARD_CLIENT_IP=true', () => {
   });
   assert.deepEqual(clientIpForwardHeadersFrom('garbage', { BFF_FORWARD_CLIENT_IP: 'true' }), {});
   assert.deepEqual(clientIpForwardHeadersFrom(null, { BFF_FORWARD_CLIENT_IP: 'true' }), {});
+});
+
+test('rate-limit key ignores the client-controlled X-Forwarded-For prefix', () => {
+  const h = (values) => new Headers(values);
+  assert.equal(rateLimitClientIp(h({ 'x-forwarded-for': '10.9.1.1, 198.51.100.7' })), '198.51.100.7');
+  assert.equal(rateLimitClientIp(h({ 'x-forwarded-for': '10.9.2.2, 198.51.100.7' })), '198.51.100.7');
+  assert.equal(rateLimitClientIp(h({ 'x-real-ip': '203.0.113.5' })), '203.0.113.5');
+  assert.equal(rateLimitClientIp(h({ 'x-forwarded-for': 'garbage', 'x-real-ip': '203.0.113.5' })), '203.0.113.5');
+  assert.equal(rateLimitClientIp(h({ 'x-real-ip': 'not-an-ip' })), 'unknown');
+  assert.equal(rateLimitClientIp(h({})), 'unknown');
 });
 
 console.log(`\n${passed} passed`);

@@ -138,6 +138,25 @@ function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<str
   };
 }
 
+/**
+ * Supplier identity as of issue time — the printable dashboard invoice renders this snapshot,
+ * so a later COMPANY_* change does not rewrite already-issued invoices.
+ */
+function invoiceIssuerBillingDetails(): Record<string, unknown> {
+  const manual = config.payments.manual;
+  const issuer = {
+    companyLegalName: manual.companyLegalName?.trim() || null,
+    companyTaxId: manual.companyTaxId?.trim() || null,
+    companyRegistrationNumber: manual.companyRegistrationNumber?.trim() || null,
+    companyAddress: manual.companyAddress?.trim() || null,
+  };
+  const hasVatIdentity = Boolean(issuer.companyLegalName && issuer.companyTaxId);
+  return {
+    documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
+    ...(Object.values(issuer).some(Boolean) ? { issuer } : {}),
+  };
+}
+
 function toMoneyNumber(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) {
@@ -377,7 +396,7 @@ export class PaymentsService {
     return buildDeliverableIntroPromoStatus(settings, redeemed);
   }
 
-  private async resolveDeliverableCheckoutPrice(listPriceEur: number) {
+  async resolveDeliverableCheckoutPrice(listPriceEur: number) {
     const settings = readDeliverableIntroPromoSettings();
     const { rows } = await this.db.countCompletedDeliverableCustomers(settings.startIso);
     const redeemed = parseInt(rows[0]?.n ?? '0', 10) || 0;
@@ -928,6 +947,9 @@ export class PaymentsService {
   // ========================
 
   private async getPayPalToken(): Promise<string> {
+    if (!config.paypal.clientId?.trim() || !config.paypal.clientSecret?.trim()) {
+      throw new PaymentError('PayPal is not configured. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET or use manual payment.');
+    }
     const base = config.paypal.mode === 'live'
       ? 'https://api-m.paypal.com'
       : 'https://api-m.sandbox.paypal.com';
@@ -1174,6 +1196,13 @@ export class PaymentsService {
     await this.confirmPendingPayment(paymentId, adminId, 'wise');
   }
 
+  private async markPaymentCompletedOnce(client: PoolClient, paymentId: string): Promise<void> {
+    const res = await this.db.markPaymentCompleted(client, paymentId);
+    if (!res.rowCount) {
+      throw new PaymentError('Payment is already confirmed');
+    }
+  }
+
   async confirmPendingPayment(
     paymentId: string,
     adminId: string,
@@ -1205,10 +1234,6 @@ export class PaymentsService {
       const deliverable = getDeliverable(deliverableId);
       if (!deliverable) throw new NotFoundError('Deliverable metadata');
 
-      await this.db.runInTransaction(async (client) => {
-        await this.db.markPaymentCompleted(client, paymentId);
-      });
-
       const { rows: userRows } = await this.db.getUserById(rows[0].user_id);
       const client = userRows[0];
       const purchasedAt = new Date().toISOString();
@@ -1217,30 +1242,29 @@ export class PaymentsService {
         amount: paymentAmount,
         quantity: 1,
       }];
-      const manual = config.payments.manual;
-      const hasVatIdentity = Boolean(
-        manual.companyLegalName?.trim() && manual.companyTaxId?.trim(),
-      );
 
-      const createdInvoice = await billingService.createInvoice({
-        userId: rows[0].user_id,
-        paymentId,
-        amount: paymentAmount,
-        currency: rows[0].currency,
-        lineItems,
-        billingDetails: {
-          receiptType: 'deliverable_purchase',
-          documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
-          deliverableId,
-          industryCategory: metadata.industryCategory ?? null,
-          billing: deliverable.billing,
-          planName: deliverable.name,
-          planSlug: deliverable.id,
-          billingCycle: deliverable.billing,
-          clientName: resolveFulfillmentClientName(client),
-          clientEmail: client?.email ?? null,
-          ...invoiceBuyerBillingDetails(buyer),
-        },
+      const createdInvoice = await this.db.runInTransaction(async (tx) => {
+        await this.markPaymentCompletedOnce(tx, paymentId);
+        return billingService.createInvoice({
+          userId: rows[0].user_id,
+          paymentId,
+          amount: paymentAmount,
+          currency: rows[0].currency,
+          lineItems,
+          billingDetails: {
+            receiptType: 'deliverable_purchase',
+            ...invoiceIssuerBillingDetails(),
+            deliverableId,
+            industryCategory: metadata.industryCategory ?? null,
+            billing: deliverable.billing,
+            planName: deliverable.name,
+            planSlug: deliverable.id,
+            billingCycle: deliverable.billing,
+            clientName: resolveFulfillmentClientName(client),
+            clientEmail: client?.email ?? null,
+            ...invoiceBuyerBillingDetails(buyer),
+          },
+        }, tx);
       });
 
       if (client?.email) {
@@ -1299,8 +1323,14 @@ export class PaymentsService {
 
     const plan = await billingService.getPlanBySlug(planSlug);
 
-    const activation = await this.db.runInTransaction(async (client) => {
-      await this.db.markPaymentCompleted(client, paymentId);
+    const invoiceLineItems = [{
+      description: `${plan.name} Plan (${billingCycle})`,
+      amount: paymentAmount,
+      quantity: 1,
+    }];
+
+    const { activation, created } = await this.db.runInTransaction(async (client) => {
+      await this.markPaymentCompletedOnce(client, paymentId);
 
       const subscription = await this.activateLocalSubscription(
         client,
@@ -1309,32 +1339,27 @@ export class PaymentsService {
         billingCycle as 'monthly' | 'yearly'
       );
 
-      return subscription;
-    });
+      const invoice = await billingService.createInvoice({
+        userId: rows[0].user_id,
+        subscriptionId: subscription.subscriptionId,
+        paymentId,
+        amount: paymentAmount,
+        currency: rows[0].currency,
+        lineItems: invoiceLineItems,
+        billingDetails: {
+          receiptType: 'purchase_confirmation',
+          ...invoiceIssuerBillingDetails(),
+          planName: plan.name,
+          planSlug: plan.slug,
+          planDescription: plan.description,
+          billingCycle,
+          periodStart: subscription.periodStart.toISOString(),
+          periodEnd: subscription.periodEnd.toISOString(),
+          ...invoiceBuyerBillingDetails(buyer),
+        },
+      }, client);
 
-    const invoiceLineItems = [{
-      description: `${plan.name} Plan (${billingCycle})`,
-      amount: paymentAmount,
-      quantity: 1,
-    }];
-
-    const created = await billingService.createInvoice({
-      userId: rows[0].user_id,
-      subscriptionId: activation.subscriptionId,
-      paymentId,
-      amount: paymentAmount,
-      currency: rows[0].currency,
-      lineItems: invoiceLineItems,
-      billingDetails: {
-        receiptType: 'purchase_confirmation',
-        planName: plan.name,
-        planSlug: plan.slug,
-        planDescription: plan.description,
-        billingCycle,
-        periodStart: activation.periodStart.toISOString(),
-        periodEnd: activation.periodEnd.toISOString(),
-        ...invoiceBuyerBillingDetails(buyer),
-      },
+      return { activation: subscription, created: invoice };
     });
 
     const invoiceRecord = {

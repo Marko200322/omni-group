@@ -26,6 +26,9 @@ import logger from '../../../utils/logger';
 
 export type { FulfillmentEnqueueInput };
 
+/** A pending/running job not updated for this long is treated as orphaned (process restart mid-run). */
+export const STALE_JOB_MINUTES = 15;
+
 type FulfillmentRunOutcome = {
   result: FulfillmentResult;
   checklist: FulfillmentChecklistResult | null;
@@ -616,6 +619,35 @@ export class DeliverableFulfillmentService {
       });
     });
 
+    return true;
+  }
+
+  /** Admin "retry delivery" for a failed or stuck job; the run itself continues in the background. */
+  async retryDelivery(paymentId: string): Promise<boolean> {
+    const job = await this.repo.resetForManualRetry(paymentId, STALE_JOB_MINUTES);
+    if (!job) return false;
+
+    const [user, industryCategory] = await Promise.all([
+      this.lookupUser(job.user_id),
+      this.repo.getPaymentIndustryCategory(paymentId),
+    ]);
+    logger.info('Fulfillment manual retry queued', { paymentId, deliverable: job.deliverable_id });
+
+    void this.enqueueAndRun({
+      paymentId,
+      userId: job.user_id,
+      purchaseType: job.purchase_type,
+      deliverableId: job.deliverable_id,
+      planSlug: job.plan_slug,
+      industryCategory,
+      clientName: this.resolveBrandFromUser(user),
+      clientEmail: user?.email ?? null,
+    }).catch((err: unknown) => {
+      logger.error('Fulfillment manual retry failed', {
+        paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
     return true;
   }
 
