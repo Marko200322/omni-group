@@ -36,19 +36,19 @@ export function HomePageClient({ catalogStats }: Props) {
       icon: 'industries',
     },
     {
-      label: 'Packages',
-      value: `${publicCatalog.sellablePackages.toLocaleString('en-US')}+`,
+      label: 'Industry packages',
+      value: publicCatalog.sellablePackages.toLocaleString('en-US'),
       icon: 'packages',
-    },
-    {
-      label: 'Coverage',
-      value: 'Global',
-      icon: 'coverage',
     },
     {
       label: 'Capabilities',
       value: String(publicCatalog.basePackages),
       icon: 'capabilities',
+    },
+    {
+      label: 'Niche landings',
+      value: String(catalogStats.verticalLandings),
+      icon: 'landings',
     },
   ];
 
@@ -58,16 +58,29 @@ export function HomePageClient({ catalogStats }: Props) {
         lede={
           <>
             <Link href="/products" className="text-slate-200 hover:text-white">
-              {publicCatalog.sellablePackages.toLocaleString('en-US')}+ Premium Business Solutions
+              {publicCatalog.sellablePackages.toLocaleString('en-US')} premium business solutions
             </Link>
             {'. '}
             <Link href="/solutions" className="text-slate-200 hover:text-white">
-              {publicCatalog.industryGroups} Industries
+              {publicCatalog.industryGroups} industries
             </Link>
             .
           </>
         }
-        detail="Infinite Possibilities."
+        detail={
+          <Link href="/products" className="hover:text-[#7ee0e6]">
+            {publicCatalog.basePackages} capabilities × {publicCatalog.industryGroups} industries
+          </Link>
+        }
+        priceNote={
+          <>
+            Workspace plans from {starterUsd} / {starterEur} a month.{' '}
+            <Link href="/pricing" className="text-slate-400 underline-offset-2 hover:text-[#7ee0e6] hover:underline">
+              Compare plans
+            </Link>
+            .
+          </>
+        }
         stats={stats}
       />
 
@@ -83,9 +96,7 @@ export function HomePageClient({ catalogStats }: Props) {
               Three pillars of <span className="text-[#7ee0e6]">one platform</span>
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-slate-400">
-              Industry packages use the same {publicCatalog.basePackages} capabilities × {publicCatalog.industryGroups}{' '}
-              industries. Workspace plans from {starterUsd} / {starterEur} a month, with{' '}
-              {catalogStats.verticalLandings} niche landings.
+              Customer operations, delivery, and optional expert help — connected around one source of truth.
             </p>
           </motion.div>
           <div className="grid gap-6 md:grid-cols-3">
