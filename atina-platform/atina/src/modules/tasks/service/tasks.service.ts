@@ -1,5 +1,6 @@
 import { NotFoundError, PlanLimitError } from '../../../utils/errors';
 import { addJob } from '../../../queue/queue';
+import { isManualTaskType, isRecordOnlyTaskType } from '../task-type-policy';
 import logger from '../../../utils/logger';
 import type { TasksListQueryType } from '../dto/tasks.dto';
 
@@ -43,6 +44,14 @@ export class TasksService {
     });
 
     const task = rows[0];
+    if (isManualTaskType(data.type)) {
+      return task;
+    }
+    if (isRecordOnlyTaskType(data.type)) {
+      const result = { recorded: true, type: data.type };
+      await this.updateTaskStatus(task.id, 'completed', result);
+      return { ...task, status: 'completed', result };
+    }
     if (!data.scheduledAt) {
       await this.queueTask(task);
     }

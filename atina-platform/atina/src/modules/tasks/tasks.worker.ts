@@ -2,6 +2,7 @@ import { getQueue } from '../../queue/queue';
 import logger from '../../utils/logger';
 import { registerAuxiliaryQueueWorkers } from '../../queue/register-workers';
 import { executeTaskByType } from './execute-task-by-type';
+import { isManualTaskType } from './task-type-policy';
 import type { TasksService } from './service/tasks.service';
 
 export { executeTaskByType } from './execute-task-by-type';
@@ -12,6 +13,10 @@ export function setupTasksWorker(service: TasksService): void {
     const queue = getQueue('tasks');
     queue.process(async (job) => {
       const { taskId, type, payload } = job.data;
+      if (isManualTaskType(type)) {
+        await service.updateTaskStatus(taskId, 'pending');
+        return;
+      }
       logger.info(`Processing task ${taskId} of type ${type}`);
       await service.updateTaskStatus(taskId, 'running');
       try {

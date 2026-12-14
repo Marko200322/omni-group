@@ -85,6 +85,55 @@ export class NotificationsService {
     logger.info('Email sent', { to, subject, attachments: attachments?.length ?? 0 });
   }
 
+  /**
+   * Cold outbound only: Resend (preferred) or SMTP, with custom headers (List-Unsubscribe).
+   * Throws when nothing was handed to a provider — callers must never mark such a message as sent.
+   * The comms aggregator is skipped because it cannot carry the unsubscribe headers.
+   */
+  async sendOutboundEmail(input: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    from: string;
+    fromName: string;
+    headers: Record<string, string>;
+  }): Promise<{ provider: 'resend' | 'smtp'; providerMessageId: string | null }> {
+    const apiKey = config.resend.apiKey?.trim();
+    if (apiKey) {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: `"${input.fromName}" <${input.from}>`,
+          to: [input.to],
+          subject: input.subject,
+          html: input.html,
+          text: input.text,
+          headers: input.headers,
+        }),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        throw new Error(`Resend rejected outbound email (${res.status}) ${detail.slice(0, 200)}`.trim());
+      }
+      const body = (await res.json().catch(() => ({}))) as { id?: string };
+      return { provider: 'resend', providerMessageId: body.id ?? null };
+    }
+    if (this.isSmtpConfigured()) {
+      const info = await this.transporter.sendMail({
+        from: `"${input.fromName}" <${input.from}>`,
+        to: input.to,
+        subject: input.subject,
+        html: input.html,
+        text: input.text,
+        headers: input.headers,
+      });
+      return { provider: 'smtp', providerMessageId: (info as { messageId?: string })?.messageId ?? null };
+    }
+    throw new Error('No outbound email provider configured (RESEND_API_KEY or SMTP_*)');
+  }
+
   private async sendViaResend(
     to: string,
     subject: string,
