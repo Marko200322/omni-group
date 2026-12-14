@@ -89,3 +89,19 @@ export type AutonomyCycleStep = {
   status: 'ok' | 'skipped' | 'failed';
   detail?: Record<string, unknown>;
 };
+
+export const AddOutreachSuppressionDto = z
+  .object({
+    email: z.string().trim().email().max(255).optional(),
+    domain: z
+      .string()
+      .trim()
+      .min(3)
+      .max(255)
+      .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i)
+      .optional(),
+    reason: z.enum(['unsubscribe', 'objection', 'bounce', 'complaint', 'manual']).default('manual'),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((v) => Boolean(v.email) !== Boolean(v.domain), { message: 'Provide exactly one of email or domain' });

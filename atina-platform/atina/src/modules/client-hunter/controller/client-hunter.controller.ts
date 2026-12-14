@@ -72,7 +72,6 @@ export class ClientHunterController {
       city?: string;
       roleTitle?: string;
       salaryGrossMonthlyEur?: number;
-      atinaPriceRatio?: number;
       senderName?: string;
     };
     const email = await generateJobHuntEmail({
@@ -82,7 +81,6 @@ export class ClientHunterController {
       city: body.city,
       roleTitle: body.roleTitle,
       salaryGrossMonthlyEur: body.salaryGrossMonthlyEur,
-      atinaPriceRatio: body.atinaPriceRatio,
       senderName: body.senderName,
     });
     sendSuccess(res, email, 'Job hunt email generated');

@@ -1,3 +1,6 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { MONITORING_LAYERS } from '../../modules/monitoring/lib/constants';
 import { MonitoringService } from '../../modules/monitoring/service/monitoring.service';
 
 // eslint-disable-next-line no-var
@@ -23,6 +26,7 @@ jest.mock('../../modules/monitoring/repository/monitoring.repository', () => {
     insertEngineRun: jest.fn(),
     latestEngineRun: jest.fn(),
     appendAudit: jest.fn(),
+    ensureService: jest.fn(),
   };
   return {
     MonitoringRepository: jest.fn().mockImplementation(() => repo),
@@ -182,5 +186,18 @@ describe('MonitoringService', () => {
     const overview = await service.getOverview();
     expect(overview.overall.state).toBe('MONITORING_DEGRADED');
     expect(overview.healthyClaimAllowed).toBe(false);
+  });
+
+  it('seeds catalog services only with layers allowed by the monitoring_services CHECK', async () => {
+    const sql = readFileSync(join(__dirname, '../../database/migrations/045_monitoring_engine.sql'), 'utf8');
+    const check = /layer[^,]*?CHECK \(layer IN \(([^)]*)\)\)/s.exec(sql)?.[1] ?? '';
+    const allowed = [...check.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    expect(allowed.sort()).toEqual([...MONITORING_LAYERS].sort());
+
+    repo.ensureService.mockResolvedValue({ rows: [], rowCount: 1 });
+    await service.ensureCatalogServices();
+    const layers = repo.ensureService.mock.calls.map(([s]: [{ layer: string }]) => s.layer);
+    expect(layers.length).toBeGreaterThan(0);
+    for (const layer of layers) expect(allowed).toContain(layer);
   });
 });

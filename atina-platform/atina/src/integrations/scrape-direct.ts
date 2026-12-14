@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { ScraperJobPayload } from './scrape-types';
+import { extractJobPostingsFromHtml, isAssetUrl } from '../modules/client-hunter/lib/job-posting-extract';
 
 export async function scrapeWithAxiosDirect(
   payload: ScraperJobPayload
@@ -18,13 +19,14 @@ export async function scrapeWithAxiosDirect(
   const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || '';
   const links = [...html.matchAll(/href=["']([^"']+)["']/gi)]
     .map((m) => m[1])
-    .filter((l) => l.startsWith('http'))
+    .filter((l) => l.startsWith('http') && !isAssetUrl(l))
     .slice(0, payload.extractLinks ? 50 : 0);
 
   return {
     url: payload.url,
     title,
     links,
+    jobPostings: extractJobPostingsFromHtml(html, payload.url),
     statusCode: response.status,
     contentLength: html.length,
     delivery: 'axios',

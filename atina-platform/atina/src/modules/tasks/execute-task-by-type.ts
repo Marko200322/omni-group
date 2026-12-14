@@ -11,11 +11,15 @@ import {
   executeTitanixPipeline,
   executeCrmPipeline,
 } from './task-executors';
+import { isRecordOnlyTaskType } from './task-type-policy';
 
 export async function executeTaskByType(
   type: string,
   payload: Record<string, unknown>
 ): Promise<unknown> {
+  if (isRecordOnlyTaskType(type)) {
+    return { recorded: true, type };
+  }
   switch (type) {
     case 'send_email':
       return executeSendEmail(payload);
