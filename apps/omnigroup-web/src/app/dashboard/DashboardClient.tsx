@@ -303,7 +303,7 @@ export default function DashboardClient({
         <GlassCard delay={0.2}>
           <h2 className="font-display text-lg font-semibold text-white">Billing &amp; payments</h2>
           <p className="mt-2 text-sm text-slate-400">
-            Your subscription, invoices, and payment history. Pay by card (Stripe). Bank transfer is not required.
+            Your subscription, invoices, and payment history. The payment methods available for your account are listed below.
           </p>
           {sessionUser && !isDemo ? (
             <Suspense fallback={<p className="mt-4 text-sm text-slate-500">Loading billing…</p>}>
@@ -327,7 +327,7 @@ export default function DashboardClient({
         <GlassCard delay={0.22}>
           <h2 className="font-display text-lg font-semibold text-white">Documents</h2>
           <p className="mt-2 text-sm text-slate-400">
-            Billing receipts/invoices from Atina, plus optional uploads for briefs and contracts.
+            Receipts and invoices from your orders, plus optional uploads for briefs and contracts.
           </p>
           {sessionUser && !isDemo ? <ClientDocumentsPanel /> : null}
           <div className="mt-4">

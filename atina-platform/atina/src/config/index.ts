@@ -309,7 +309,7 @@ export const config = {
       currency: optional('MANUAL_PAYMENT_CURRENCY', 'EUR'),
       note: optional(
         'MANUAL_PAYMENT_NOTE',
-        'Uključi referencu u opis uplate. Pretplata se aktivira nakon potvrde admina (do 24h).'
+        'Include the payment reference in the transfer description. Your order is activated after we confirm the payment (usually within 24h).'
       ),
       companyLegalName: optional('COMPANY_LEGAL_NAME', ''),
       companyTaxId: optional('COMPANY_TAX_ID', ''),

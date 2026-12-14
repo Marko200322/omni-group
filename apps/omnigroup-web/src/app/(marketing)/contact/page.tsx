@@ -39,6 +39,7 @@ export default async function ContactPage({ searchParams }: Props) {
           category={sp.category}
           vertical={sp.vertical}
           topic={sp.topic}
+          supportEmail={company.supportEmail}
         />
       </div>
     </div>

@@ -33,5 +33,6 @@ assert(form.includes('invalid_email'), 'Form must surface invalid email');
 assert(form.includes('message_too_short'), 'Form must surface short-message errors');
 assert(form.includes('disabled={status === \'loading\' || !consent}'), 'Submit must stay blocked without consent');
 assert(middleware.includes("'/api/contact'"), 'Contact route must be rate-limited');
+assert(!form.includes('e.currentTarget.reset()'), 'Form must not read the event currentTarget after await (it is null by then, success turned into a network error)');
 
 console.log('test-contact-validation: ok');

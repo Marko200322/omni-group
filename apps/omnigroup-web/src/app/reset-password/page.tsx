@@ -49,6 +49,7 @@ function ResetForm() {
 
   return (
     <motion.form
+      method="post"
       variants={fadeUp}
       className="glass-strong mt-10 space-y-4 p-6"
       onSubmit={async (e) => {

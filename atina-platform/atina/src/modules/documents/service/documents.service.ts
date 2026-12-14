@@ -60,8 +60,8 @@ export class DocumentsService {
           ? `/api/atina/billing/invoices/${encodeURIComponent(String((inv as { id?: string }).id ?? ''))}`
           : '/dashboard/billing',
         vatNote: vatReady
-          ? 'Seller legal entity + Tax ID are set — formal tax invoice path enabled.'
-          : 'Seller VAT/legal entity not set yet (Marko P2). Soft start issues payment receipts, not formal e-invoices.',
+          ? 'Issued as a tax invoice with the seller legal entity and tax ID.'
+          : 'Issued as a payment receipt; a formal tax invoice is available on request.',
       };
     });
 

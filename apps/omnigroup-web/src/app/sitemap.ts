@@ -12,6 +12,7 @@ const PUBLIC_ROUTES = [
   '/contact',
   '/login',
   '/solutions',
+  '/portfolio',
   '/legal/terms',
   '/legal/privacy',
   '/legal/cookies',

@@ -170,7 +170,7 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
       'Contact not ready for CRM sync',
       'Services/pricing pages missing',
       'No workspace project link',
-      'Google Business Profile setup undefined',
+      'Google Business Profile is not set up',
       'No path to monthly content refresh',
     ],
     businessOutcome: '5+ page business site with services, pricing, contact — live and linked to factory',
@@ -184,7 +184,7 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
       'No working cart / order path',
       'No inventory or tax/shipping on orders',
       'Shop branded as admin/demo placeholder',
-      'Stripe Connect/LIVE sold as included instead of CONFIGURATION REQUIRED',
+      'Card payments on your own merchant account are not included',
     ],
     businessOutcome:
       'Complete live storefront with 4+ industry products, cart, inventory, tax/shipping settings, and working order path',

@@ -59,6 +59,7 @@ export type ContactFormQuery = {
   category?: string;
   vertical?: string;
   topic?: string;
+  supportEmail?: string;
 };
 
 function normalizeTopic(raw: string): string {
@@ -70,6 +71,7 @@ export function ContactForm({
   category: categoryProp = '',
   vertical: verticalProp = '',
   topic: topicProp = '',
+  supportEmail = '',
 }: ContactFormQuery) {
   const serviceId = serviceProp.trim();
   const categorySlug = categoryProp.trim();
@@ -109,6 +111,7 @@ export function ContactForm({
 
   return (
     <motion.form
+      method="post"
       initial={{ opacity: 0, x: 24 }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true }}
@@ -119,7 +122,8 @@ export function ContactForm({
         setStatus('loading');
         setErrMsg('');
         setOkMsg('');
-        const fd = new FormData(e.currentTarget);
+        const form = e.currentTarget;
+        const fd = new FormData(form);
         const payload = {
           name: String(fd.get('name') || ''),
           email: String(fd.get('email') || ''),
@@ -146,37 +150,41 @@ export function ContactForm({
             data = raw ? (JSON.parse(raw) as { ok?: boolean; error?: string; message?: string }) : {};
           } catch {
             setStatus('err');
-            setErrMsg('invalid_response');
+            setErrMsg('Unexpected server response. Please try again shortly.');
             return;
           }
           if (!res.ok || !data.ok) {
             setStatus('err');
             const err = data.error || `HTTP ${res.status}`;
             if (err === 'contact_email_env_incomplete' || err === 'contact_delivery_unconfigured') {
-              setErrMsg('email delivery is temporarily unavailable — please email us directly');
+              setErrMsg(
+                supportEmail
+                  ? `Our contact form is temporarily unavailable. Please email us at ${supportEmail}.`
+                  : 'Our contact form is temporarily unavailable. Please email us directly.',
+              );
             } else if (err === 'email_provider_error' || err === 'email_send_failed') {
-              setErrMsg('email delivery failed — please try again shortly');
+              setErrMsg('Sending failed. Please try again shortly.');
             } else             if (err === 'consent_required') {
-              setErrMsg('please confirm we can contact you about this inquiry');
+              setErrMsg('Please confirm we can contact you about this inquiry.');
             } else if (err === 'invalid_email') {
-              setErrMsg('please enter a valid email address');
+              setErrMsg('Please enter a valid email address.');
             } else if (err === 'name_and_email_required') {
-              setErrMsg('name and email are required');
+              setErrMsg('Name and email are required.');
             } else if (err === 'message_too_short' || err === 'message_required') {
-              setErrMsg(`please add a bit more detail (at least ${CONTACT_MESSAGE_MIN_LEN} characters)`);
+              setErrMsg(`Please add a bit more detail (at least ${CONTACT_MESSAGE_MIN_LEN} characters).`);
             } else if (err === 'message_too_long') {
-              setErrMsg(`message is too long (max ${CONTACT_MESSAGE_MAX_LEN} characters)`);
+              setErrMsg(`Your message is too long (max ${CONTACT_MESSAGE_MAX_LEN} characters).`);
             } else if (err === 'budget_invalid' || err === 'timeline_invalid') {
-              setErrMsg('please choose a valid budget or timeline option');
+              setErrMsg('Please choose a valid budget or timeline option.');
             } else {
-              setErrMsg('please try again shortly');
+              setErrMsg('Please try again shortly.');
             }
             return;
           }
           setStatus('ok');
           trackConversion('generate_lead');
           setOkMsg('Message received. We will get back to you soon.');
-          e.currentTarget.reset();
+          form.reset();
           setMessage(defaultMessage);
           setIndustry(categorySlug);
           setBudget('');
@@ -275,6 +283,7 @@ export function ContactForm({
             initial="hidden"
             animate="visible"
             exit="hidden"
+            role="alert"
             className="text-sm text-red-400"
           >
             {errMsg || 'Unable to send the message right now. Please try again or email us directly.'}
@@ -287,6 +296,7 @@ export function ContactForm({
             initial="hidden"
             animate="visible"
             exit="hidden"
+            role="status"
             className="text-sm text-emerald-400"
           >
             {okMsg || 'Message sent. We will get back to you soon.'}

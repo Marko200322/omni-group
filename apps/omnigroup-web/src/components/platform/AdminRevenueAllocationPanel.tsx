@@ -60,6 +60,7 @@ export function AdminRevenueAllocationPanel({ disabled }: Props) {
           disabled={disabled || loading}
           onClick={() => void refresh()}
           className="btn-glass px-2 py-1 text-xs disabled:opacity-50"
+          aria-label="Refresh revenue allocation"
         >
           <RefreshCw className={`inline h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
         </button>

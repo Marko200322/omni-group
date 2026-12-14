@@ -70,6 +70,7 @@ function RegisterForm() {
 
   return (
     <motion.form
+      method="post"
       variants={fadeUp}
       className="glass-strong mt-10 max-w-md space-y-4 p-6"
       onSubmit={async (e) => {

@@ -50,6 +50,14 @@ function withEnv(value, fn) {
   }
 }
 
+await test('German market path is /de only', () => {
+  assert.equal(deMarket.isGermanMarketPath('/de'), true);
+  assert.equal(deMarket.isGermanMarketPath('/de/impressum'), true);
+  assert.equal(deMarket.isGermanMarketPath('/pricing'), false);
+  assert.equal(deMarket.isGermanMarketPath('/delivery'), false);
+  assert.equal(deMarket.isGermanMarketPath('/de-extra'), false);
+});
+
 await test('NEXT_PUBLIC_DE_MARKET_ENABLED is opt-in (only "true")', () => {
   assert.equal(withEnv(undefined, deMarket.isDeMarketEnabled), false);
   assert.equal(withEnv('', deMarket.isDeMarketEnabled), false);
@@ -64,6 +72,7 @@ await test('every page and the layout 404 when the flag is off', () => {
     assert.ok(src.includes('isDeMarketEnabled()') && src.includes('notFound()'), `${name} must gate on the flag`);
   }
   assert.ok(layout.includes('lang="de"'), 'DE layout must mark content as German');
+  assert.match(layout, /document\.documentElement\.lang\s*=\s*'de'/, 'DE layout must set the page language');
 });
 
 await test('German copy covers exactly the 23 base packages of the catalog', () => {

@@ -19,6 +19,7 @@ import { foundingDiscountedAmount } from '@/lib/founding-client-promo';
 import { useFoundingPromoStatus } from '@/hooks/useFoundingPromoStatus';
 import { isSubscriptionCurrentlyActive, saasPlanLabel } from '@/lib/billing-status';
 import { csrfFetch } from '@/lib/csrf-fetch';
+import { transferInstructionRows } from '@/lib/transfer-instructions';
 
 function atinaCheckoutError(json: { error?: string; detail?: string }, fallback: string): string {
   return describeAtinaError(json.error ?? fallback);
@@ -696,13 +697,11 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
             <li>
               Amount: {Number(wiseCheckout.amount).toFixed(2)} {wiseCheckout.currency}
             </li>
-            {Object.entries(wiseCheckout.instructions).map(([k, v]) =>
-              v ? (
-                <li key={k}>
-                  {k}: {v}
-                </li>
-              ) : null
-            )}
+            {transferInstructionRows(wiseCheckout.instructions).map((row) => (
+              <li key={row.key}>
+                {row.label}: {row.value}
+              </li>
+            ))}
           </ul>
           <p className="mt-4 text-xs text-slate-400">
             Send the transfer using the details above. An admin confirms payment after verifying it on the bank
@@ -727,13 +726,11 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
             <li>
               Amount: {Number(checkout.amount).toFixed(2)} {checkout.currency}
             </li>
-            {Object.entries(checkout.instructions).map(([k, v]) =>
-              v ? (
-                <li key={k}>
-                  {k}: {v}
-                </li>
-              ) : null
-            )}
+            {transferInstructionRows(checkout.instructions).map((row) => (
+              <li key={row.key}>
+                {row.label}: {row.value}
+              </li>
+            ))}
           </ul>
           {!sent ? (
             <button

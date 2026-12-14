@@ -58,6 +58,12 @@ const OrderIdParamsDto = z
   })
   .strict();
 
+const DeliverableIdParamsDto = z
+  .object({
+    deliverableId: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/),
+  })
+  .strict();
+
 const PaymentIdParamsDto = z
   .object({
     paymentId: z.string().uuid(),
@@ -202,6 +208,14 @@ export class PaymentsModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getDeliverableIntroPromo
+    );
+    this.router.get(
+      '/deliverable-price/:deliverableId',
+      paymentsLimiter,
+      validateParams(DeliverableIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getDeliverablePrice
     );
     this.router.post(
       '/manual/checkout',

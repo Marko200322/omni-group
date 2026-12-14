@@ -8,5 +8,5 @@
   <rect x="400" y="600" width="280" height="8" rx="2" fill="#6366f1" opacity="0.25"/>
   <circle cx="150" cy="180" r="60" fill="#a78bfa" opacity="0.15"/>
   <rect x="580" y="120" width="140" height="200" rx="8" fill="#312e81" opacity="0.5"/>
-  <text x="100" y="460" fill="#a5b4fc" font-family="system-ui,sans-serif" font-size="22">Prodaja � home office</text>
+  <text x="100" y="460" fill="#a5b4fc" font-family="system-ui,sans-serif" font-size="22">Sales team</text>
 </svg>
