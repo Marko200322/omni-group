@@ -1,8 +1,8 @@
 /**
  * Maintenance: 3 optional tiers for one-time packages; included in monthly subscriptions.
- * Keep in sync: apps/omnigroup-web/src/lib/package-maintenance-tiers.ts
  */
 import type { DeliverableBilling } from './deliverable-catalog';
+import { resolveBaseDeliverableId } from './industry-package-id';
 import { getPackageDeliverySpec } from './package-delivery-spec';
 
 export type MaintenanceTierId = 'essential' | 'professional' | 'premium';
@@ -63,10 +63,9 @@ export function isMaintenanceIncludedInSubscription(billing: DeliverableBilling)
 }
 
 function maintenanceBaseEur(deliverableId: string): number {
-  const complex = ['setup-custom', 'website-ecommerce', 'custom-software', 'integration'].includes(
-    deliverableId,
-  );
-  const medium = ['setup-full', 'website-business', 'white-label-setup', 'landing'].includes(deliverableId);
+  const baseId = resolveBaseDeliverableId(deliverableId);
+  const complex = ['setup-custom', 'website-ecommerce', 'custom-software', 'integration'].includes(baseId);
+  const medium = ['setup-full', 'website-business', 'white-label-setup', 'landing'].includes(baseId);
   if (complex) return 750;
   if (medium) return 450;
   return 299;
