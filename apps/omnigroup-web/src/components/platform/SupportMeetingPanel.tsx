@@ -145,6 +145,9 @@ export function SupportMeetingPanel({ disabled }: Props) {
   const [description, setDescription] = useState('');
   const [provider, setProvider] = useState('manual');
   const [hostType, setHostType] = useState<'human' | 'ai_avatar'>('human');
+  const [quotaNote, setQuotaNote] = useState(
+    'One free call per account each week, so one person cannot book five. A live avatar is included once in that week, up to 30 minutes. Avatar time is paid on our side.',
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -164,12 +167,26 @@ export function SupportMeetingPanel({ disabled }: Props) {
     (async () => {
       try {
         const methodsRes = await fetch('/api/atina/video-meetings/support/methods');
-        const methodsJson = (await methodsRes.json()) as { ok?: boolean; data?: { methods?: MeetingMethod[] } };
+        const methodsJson = (await methodsRes.json()) as {
+          ok?: boolean;
+          data?: {
+            methods?: MeetingMethod[];
+            freeMeetingsPerWeek?: number;
+            freeMaxMinutes?: number;
+            avatarMaxMinutes?: number;
+          };
+        };
         if (cancelled) return;
         if (methodsJson.ok && methodsJson.data?.methods) {
           const list = methodsJson.data.methods.filter((m) => m.available);
           setMethods(list);
           if (list.length > 0) setProvider(list[0].id);
+          const calls = methodsJson.data.freeMeetingsPerWeek ?? 1;
+          const minutes = methodsJson.data.avatarMaxMinutes ?? methodsJson.data.freeMaxMinutes ?? 30;
+          const callLabel = calls === 1 ? 'One free call' : `${calls} free calls`;
+          setQuotaNote(
+            `${callLabel} per account each week, so one person cannot book five. A live avatar is included once in that week, up to ${minutes} minutes. Avatar time is paid on our side.`,
+          );
         }
       } catch {
         if (!cancelled) setError('Could not load support options.');
@@ -239,6 +256,9 @@ export function SupportMeetingPanel({ disabled }: Props) {
       <motion.div className="border-t border-white/5 pt-6">
         <h3 className="font-display text-base font-semibold text-white">Schedule a live call with our team</h3>
         <p className="mt-1 text-sm text-slate-500">Zoom, Google Meet, or manual scheduling — alongside the AI avatar.</p>
+        <p className="mt-1 text-sm text-slate-400">
+          {quotaNote}
+        </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div className="space-y-3">
             <label htmlFor={`${fieldId}-topic`} className="block text-xs font-medium uppercase tracking-wide text-slate-500">Call topic</label>

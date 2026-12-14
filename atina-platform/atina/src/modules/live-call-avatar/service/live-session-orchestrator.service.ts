@@ -13,6 +13,14 @@ import {
 import type { LiveAvatarProviderId, LiveCallPlatform } from '../providers/live-provider.types';
 import type { StartLiveCallSessionDtoType, LiveCallTurnDtoType } from '../dto/live-call.dto';
 import { stopRecallBot } from '../providers/recall-bot.provider';
+import {
+  AVATAR_DURATION_LIMIT_MESSAGE,
+  AVATAR_WEEKLY_LIMIT_MESSAGE,
+  assertWeeklyQuota,
+  avatarCallExpired,
+  normalizeWeeklyCap,
+  weeklyQuotaSince,
+} from '../../video-meetings/lib/meeting-quota';
 import logger from '../../../utils/logger';
 
 function parsePayload(raw: Record<string, unknown> | string): Record<string, unknown> {
@@ -43,9 +51,18 @@ export class LiveSessionOrchestratorService {
       liveReady,
       humanHandoffEnabled: config.liveCallAvatar.humanHandoffEnabled,
       maxDurationMinutes: config.liveCallAvatar.maxDurationMinutes,
+      freeSessionsPerWeek: normalizeWeeklyCap(config.liveCallAvatar.freeSessionsPerWeek),
+      freeMeetingsPerWeek: normalizeWeeklyCap(config.videoMeetings.freeMeetingsPerWeek),
       recallConfigured: config.liveCallAvatar.recallApiKey.trim().length > 8,
       providers,
     };
+  }
+
+  async assertFreeLiveAvatar(userId: string, providerId: string): Promise<void> {
+    if (providerId === 'stub') return;
+    const { rows } = await this.repo.countBillableSince(userId, weeklyQuotaSince());
+    const used = parseInt(rows[0]?.count ?? '0', 10);
+    assertWeeklyQuota(used, config.liveCallAvatar.freeSessionsPerWeek, AVATAR_WEEKLY_LIMIT_MESSAGE);
   }
 
   async startSession(userId: string, dto: StartLiveCallSessionDtoType) {
@@ -53,6 +70,7 @@ export class LiveSessionOrchestratorService {
     const agentType = dto.agentType as AgentType;
     const agent = await getAvatarAgentAsync(agentType, dto.agentId ?? 'mila');
     const provider = resolveLiveProvider(dto.liveProvider);
+    await this.assertFreeLiveAvatar(userId, provider.id);
     const photoUrl = resolveAvatarPhotoUrl(agent.avatarUrl, agent.photoUrl);
 
     let credentials;
@@ -139,6 +157,10 @@ export class LiveSessionOrchestratorService {
     if (!session) throw new NotFoundError('Live session');
     if (session.status !== 'active') {
       throw new ValidationError(`Live session is ${session.status}`);
+    }
+    if (avatarCallExpired(session.started_at ?? session.created_at, session.max_duration_minutes)) {
+      await this.repo.updateStatus(sessionId, 'ended', { endedReason: 'max_duration' });
+      throw new ValidationError(AVATAR_DURATION_LIMIT_MESSAGE, { quota: 'duration' });
     }
 
     const payload = parsePayload(session.provider_payload);

@@ -355,6 +355,10 @@ export const config = {
     supportAgentsJson: optional('SUPPORT_AGENTS_JSON', ''),
     salesAgentsJson: optional('SALES_AGENTS_JSON', ''),
     defaultDurationMinutes: optionalNumber('MEETING_DEFAULT_DURATION_MIN', 30),
+    /** Free booked calls per account per rolling week. One keeps the calendar open for everyone. */
+    freeMeetingsPerWeek: optionalNumber('MEETING_FREE_PER_WEEK', 1),
+    /** A free call cannot run longer than this, even if the client asks for more. */
+    freeMaxMinutes: optionalNumber('MEETING_FREE_MAX_MINUTES', 30),
     support: {
       agentName: optional('SUPPORT_AGENT_NAME', 'Mila'),
       agentTitle: optional('SUPPORT_AGENT_TITLE', 'Technical support'),
@@ -658,6 +662,8 @@ export const config = {
     allowStub: optionalBool('LIVE_CALL_AVATAR_ALLOW_STUB', true),
     providerChain: optional('LIVE_AVATAR_PROVIDER_CHAIN', 'heygen,d-id,stub'),
     maxDurationMinutes: optionalNumber('LIVE_CALL_MAX_MINUTES', 30),
+    /** Real HeyGen / D-ID sessions per account per rolling week. Stub sessions do not count. */
+    freeSessionsPerWeek: optionalNumber('LIVE_AVATAR_FREE_SESSIONS_PER_WEEK', 1),
     humanHandoffEnabled: optionalBool('LIVE_CALL_HUMAN_HANDOFF_ENABLED', true),
     heygenLiveApiKey: optional('HEYGEN_LIVE_API_KEY', ''),
     heygenDefaultAvatarId: optional('HEYGEN_DEFAULT_AVATAR_ID', ''),
