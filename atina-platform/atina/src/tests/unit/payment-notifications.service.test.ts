@@ -87,6 +87,46 @@ describe('PaymentNotificationsService', () => {
     );
   });
 
+  it('links in admin pending and client invoice emails point at the web app, not the API host', async () => {
+    (config as { app: { webUrl?: string; url: string } }).app.url = 'https://api.omnigroup.test';
+    (config as { app: { webUrl?: string; url: string } }).app.webUrl = 'https://omnigroup.test/';
+
+    await service.notifyAdminPaymentPending({
+      userEmail: 'client@test.com',
+      userName: 'Marko',
+      planName: 'Pro',
+      billingCycle: 'monthly',
+      amount: 49.99,
+      currency: 'EUR',
+      reference: 'ATINA-REF-1',
+      paymentId: 'pay-1',
+    });
+    await service.sendInvoiceConfirmationToClient({
+      toEmail: 'client@test.com',
+      toName: 'Marko',
+      invoiceNumber: 'INV-202612-0001',
+      planName: 'Pro',
+      planSlug: 'pro',
+      billingCycle: 'monthly',
+      amount: 49.99,
+      total: 49.99,
+      currency: 'EUR',
+      paymentId: 'pay-1',
+      lineItems: [{ description: 'Pro Plan (monthly)', amount: 49.99, quantity: 1 }],
+      periodStart: '2026-12-01T00:00:00.000Z',
+      periodEnd: '2027-01-01T00:00:00.000Z',
+      purchasedAt: '2026-12-01T12:00:00.000Z',
+    });
+
+    const [adminMail, invoiceMail] = sendEmail.mock.calls;
+    expect(adminMail[2]).toContain('https://omnigroup.test/admin');
+    expect(invoiceMail[2]).toContain('https://omnigroup.test/dashboard/billing');
+    for (const call of sendEmail.mock.calls) {
+      expect(`${call[2]}${call[3]}`).not.toContain('https://api.omnigroup.test/');
+    }
+    delete (config as { app: { webUrl?: string } }).app.webUrl;
+  });
+
   it('sendInvoiceConfirmationToClient emails purchase receipt with line items', async () => {
     await service.sendInvoiceConfirmationToClient({
       toEmail: 'client@test.com',

@@ -313,6 +313,28 @@ describe('CoreEngine', () => {
       );
     });
 
+    it('error handler returns 400/413/415 for body-parser client errors instead of 500', async () => {
+      const app = engine.getApp();
+      const malformed = await request(app).post('/api/v1/__body_probe').set('Content-Type', 'application/json').send('{"email":');
+      expect(malformed.status).toBe(400);
+      expect(malformed.body.error?.code).toBe('INVALID_REQUEST_BODY');
+
+      const tooLarge = await request(app)
+        .post('/api/v1/__body_probe')
+        .set('Content-Type', 'application/json')
+        .send(`{"x":"${'a'.repeat(11 * 1024 * 1024)}"}`);
+      expect(tooLarge.status).toBe(413);
+      expect(tooLarge.body.error?.code).toBe('PAYLOAD_TOO_LARGE');
+
+      const badEncoding = await request(app)
+        .post('/api/v1/__body_probe')
+        .set('Content-Type', 'application/json')
+        .set('Content-Encoding', 'br-unknown')
+        .send('{}');
+      expect(badEncoding.status).toBe(415);
+      expect(badEncoding.body.error?.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+    });
+
     it('start invokes listen callback and captures signal handlers', async () => {
       const listenSpy = jest.spyOn(express.application, 'listen').mockImplementation(function (
         this: express.Application,

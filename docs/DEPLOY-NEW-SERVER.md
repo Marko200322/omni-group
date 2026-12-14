@@ -365,7 +365,8 @@ Test kupovina pravi pravi zapis u bazi — označi je u adminu kao test ili kori
 
 ## 11. Backup (svaki dan + van servera)
 
-Skripte iz repoa prave dump Postgres-a, Forge vault-a, Redis-a i upload-a, sa sha256 i čuvanjem 14 dana.
+Skripte iz repoa prave dump Postgres-a, Forge vault-a, Redis-a, upload-a i isporuka klijentima (`deliverable_data`,
+`/app/data/client-deliverables` — PDF-ovi i paketi koje je klijent platio), sa sha256 i čuvanjem 14 dana.
 Nedeljni restore drill proverava da se dump može vratiti.
 
 ```bash
@@ -438,6 +439,15 @@ docker cp "$DUMP" omni-group-postgres-1:/tmp/restore.dump
 $C exec postgres pg_restore -U atina_user -d atina_saas_db --clean --if-exists /tmp/restore.dump
 $C exec postgres rm -f /tmp/restore.dump
 $C up -d atina-api web
+```
+
+Isporuke klijentima i Forge vault su van baze — vrati ih iz istog backup seta (isti `TS` u imenu fajla), dok su
+`atina-api` i `web` zaustavljeni:
+
+```bash
+TS=$(basename "$DUMP" | sed -E 's/^atina-.*-([0-9]{8}-[0-9]{6})\.dump$/\1/')
+docker run --rm --volumes-from omni-group-atina-api-1 -v "$PWD/backups/postgres:/backup" alpine:3.20 \
+  sh -c "tar -xzf /backup/deliverables-$TS.tar.gz -C /app/data/client-deliverables && cp /backup/forge-vault-$TS.db /var/omni/forge/vault.db"
 ```
 
 Sve uplate/porudžbine posle tog dump-a se gube — zato backup pre svakog deploy-a (§12).

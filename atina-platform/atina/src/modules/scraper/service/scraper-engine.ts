@@ -1,10 +1,12 @@
 import axios from 'axios';
 import { getScraperClient } from '../../../integrations';
+import { assertPublicHttpUrl, publicDestinationAxiosConfig } from '../../../utils/ssrf-guard';
 
 export async function scrapeWithAxios(
   url: string,
   selectors?: Record<string, string>
 ): Promise<Record<string, unknown>> {
+  assertPublicHttpUrl(url);
   const scraper = getScraperClient();
   if (scraper.isConfigured()) {
     const remote = await scraper.scrape({ url, selectors });
@@ -12,6 +14,7 @@ export async function scrapeWithAxios(
   }
 
   const response = await axios.get(url, {
+    ...publicDestinationAxiosConfig(),
     timeout: 15000,
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; ATINA-Bot/1.0)',
@@ -54,7 +57,9 @@ export async function scrapeWithAxios(
 
 export async function previewUrl(url: string): Promise<Record<string, unknown>> {
   try {
+    assertPublicHttpUrl(url);
     const response = await axios.get(url, {
+      ...publicDestinationAxiosConfig(),
       timeout: 8000,
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ATINA-Bot/1.0)' },
     });

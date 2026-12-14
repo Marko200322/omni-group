@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { query } from '../../../database/connection';
 
 export type PlanRow = {
@@ -115,14 +116,21 @@ export class BillingRepository {
     );
   }
 
-  countInvoicesByNumberPrefix(prefix: string) {
-    return query<{ count: string }>(
-      `SELECT COUNT(*) FROM invoices WHERE invoice_number LIKE $1`,
-      [`${prefix}-%`]
-    );
+  /** Serializes invoice numbering until the caller's transaction ends. */
+  lockInvoiceNumbering(client: PoolClient) {
+    return client.query(`SELECT pg_advisory_xact_lock(hashtext('atina:invoice_number'))`);
   }
 
-  insertInvoice(params: {
+  maxInvoiceSequenceForPrefix(prefix: string, client?: PoolClient) {
+    const sql = `SELECT COALESCE(MAX(substring(invoice_number FROM '-([0-9]+)$')::int), 0) AS max_seq
+       FROM invoices WHERE invoice_number LIKE $1`;
+    const params = [`${prefix}-%`];
+    return client
+      ? client.query<{ max_seq: number | string }>(sql, params)
+      : query<{ max_seq: number | string }>(sql, params);
+  }
+
+  insertInvoice(client: PoolClient, params: {
     invoiceNumber: string;
     userId: string;
     subscriptionId: string | null;
@@ -135,7 +143,7 @@ export class BillingRepository {
     billingDetailsJson: string;
     stripeInvoiceId: string | null;
   }) {
-    return query(
+    return client.query(
       `INSERT INTO invoices
          (invoice_number, user_id, subscription_id, payment_id, amount,
           tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id)

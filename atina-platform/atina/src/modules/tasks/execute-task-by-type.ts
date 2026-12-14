@@ -11,7 +11,7 @@ import {
   executeTitanixPipeline,
   executeCrmPipeline,
 } from './task-executors';
-import { isRecordOnlyTaskType } from './task-type-policy';
+import { isManualTaskType, isRecordOnlyTaskType } from './task-type-policy';
 
 export async function executeTaskByType(
   type: string,
@@ -45,6 +45,9 @@ export async function executeTaskByType(
       // Fresh agent per job so AI client/config is read at solve time (not module load).
       return new SupportTicketAgentService().solveFromJobPayload(type, payload);
     default:
+      if (isManualTaskType(type)) {
+        return { manual: true, type };
+      }
       logger.warn(`Unknown task type: ${type}`);
       return { executed: true, type };
   }

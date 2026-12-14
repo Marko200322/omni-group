@@ -11,7 +11,8 @@ import { runAllProbes, type ProbeResult } from '../lib/probes';
 import { redactSecrets } from '../lib/redact';
 import { MonitoringRepository } from '../repository/monitoring.repository';
 
-type Actor = { userId: string; role: string };
+/** `userId` is null for the background scheduler (no users row to reference). */
+type Actor = { userId: string | null; role: string };
 
 const OPEN_INCIDENT_STATUSES = new Set([
   'detected',

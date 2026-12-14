@@ -49,7 +49,7 @@ export const AtinaSystemStatusDto = z.object({
       createdAt: z.string(),
     })
   ),
-  prodEnvReadiness: ProdEnvReadinessDto,
+  prodEnvReadiness: ProdEnvReadinessDto.optional(),
 });
 
 export type CreateAtinaSystemDtoType = z.infer<typeof CreateAtinaSystemDto>;
