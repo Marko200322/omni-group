@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
+import { publicQuotaDetail } from '@/lib/meeting-quota-message';
 
 export async function POST(req: Request, ctx: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await ctx.params;
@@ -33,6 +34,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ sessionId: str
   );
 
   if (!r.ok) {
+    const quota = publicQuotaDetail(r.message);
+    if (quota) {
+      return NextResponse.json({ ok: false, error: 'duration_limit', detail: quota }, { status: 429 });
+    }
     return clientSafeBffError('turn_failed', r.message, r.status || 502);
   }
 

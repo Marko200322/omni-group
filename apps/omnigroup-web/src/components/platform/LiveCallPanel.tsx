@@ -10,6 +10,8 @@ type LiveStatus = {
   liveReady?: boolean;
   humanHandoffEnabled?: boolean;
   maxDurationMinutes?: number;
+  freeSessionsPerWeek?: number;
+  freeMeetingsPerWeek?: number;
   recallConfigured?: boolean;
   providers?: Array<{ id: string; label: string; configured: boolean; mode: string }>;
 };
@@ -228,6 +230,8 @@ export function LiveCallPanel({ disabled, agentType = 'support' }: Props) {
           <h3 className="font-display text-base font-semibold text-white">Live call avatar — Mila</h3>
           <p className="mt-1 text-sm text-slate-400">
             Real-time talking avatar for Zoom & Google Meet (Recall.ai). Separate from the text assistant.
+            One live avatar conversation per account each week, up to {status.maxDurationMinutes ?? 30} minutes.
+            Avatar time is paid on our side.
           </p>
           {status?.providers && (
             <p className="mt-2 text-xs text-slate-500">

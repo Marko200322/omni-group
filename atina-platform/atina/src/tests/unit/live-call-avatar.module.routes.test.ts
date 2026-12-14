@@ -71,6 +71,8 @@ describe('LiveCallAvatarModule HTTP routes', () => {
       liveReady: false,
       humanHandoffEnabled: true,
       maxDurationMinutes: 30,
+      freeSessionsPerWeek: 1,
+      freeMeetingsPerWeek: 1,
       recallConfigured: false,
       providers: [],
     });

@@ -11,6 +11,13 @@ import {
 import logger from '../../../utils/logger';
 import { AvatarAgentService } from './avatar-agent.service';
 import { LiveMeetingBridgeService } from '../../live-call-avatar/service/live-meeting-bridge.service';
+import {
+  MEETING_WEEKLY_LIMIT_MESSAGE,
+  assertWeeklyQuota,
+  clampMinutes,
+  normalizeWeeklyCap,
+  weeklyQuotaSince,
+} from '../lib/meeting-quota';
 
 type MeetingType = 'support' | 'sales';
 
@@ -73,6 +80,9 @@ export class VideoMeetingsService {
 
     return {
       meetingType,
+      freeMeetingsPerWeek: normalizeWeeklyCap(config.videoMeetings.freeMeetingsPerWeek),
+      freeMaxMinutes: config.videoMeetings.freeMaxMinutes,
+      avatarMaxMinutes: config.liveCallAvatar.maxDurationMinutes,
       methods,
       liveAvatar: liveAvatarAvailable
         ? {
@@ -86,10 +96,18 @@ export class VideoMeetingsService {
     };
   }
 
+  private async assertFreeMeeting(userId: string): Promise<void> {
+    const { rows } = await this.repo.countOpenSince(userId, weeklyQuotaSince());
+    const used = parseInt(rows[0]?.count ?? '0', 10);
+    assertWeeklyQuota(used, config.videoMeetings.freeMeetingsPerWeek, MEETING_WEEKLY_LIMIT_MESSAGE);
+  }
+
   async book(userId: string, meetingType: MeetingType, dto: BookMeetingDtoType) {
     if (meetingType === 'sales' && !config.videoMeetings.salesEnabled) {
       throw new ValidationError('Sales meeting booking is not enabled yet.');
     }
+
+    await this.assertFreeMeeting(userId);
 
     if (dto.hostType === 'ai_avatar') {
       const provider =
@@ -99,7 +117,11 @@ export class VideoMeetingsService {
         description: dto.description,
         provider,
         scheduledAt: dto.scheduledAt,
-        durationMinutes: dto.durationMinutes,
+        durationMinutes: clampMinutes(
+          dto.durationMinutes,
+          config.videoMeetings.defaultDurationMinutes,
+          Math.min(config.videoMeetings.freeMaxMinutes, config.liveCallAvatar.maxDurationMinutes),
+        ),
         agentId: dto.agentId ?? 'mila',
         agentType: meetingType,
         liveProvider: dto.liveProvider,
@@ -108,7 +130,11 @@ export class VideoMeetingsService {
     }
 
     const agent = this.agentProfile(meetingType);
-    const duration = dto.durationMinutes ?? config.videoMeetings.defaultDurationMinutes;
+    const duration = clampMinutes(
+      dto.durationMinutes,
+      config.videoMeetings.defaultDurationMinutes,
+      config.videoMeetings.freeMaxMinutes,
+    );
     const scheduledAt = dto.scheduledAt ? new Date(dto.scheduledAt) : new Date(Date.now() + 24 * 60 * 60 * 1000);
     if (Number.isNaN(scheduledAt.getTime())) {
       throw new ValidationError('scheduledAt is invalid');
