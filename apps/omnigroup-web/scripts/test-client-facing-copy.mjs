@@ -107,7 +107,17 @@ test('German market nav is German and the English nav stays English', () => {
   );
   const en = nav.marketingNavForPath('/pricing');
   assert.equal(en.portal.label, 'Client portal');
-  assert.equal(en.links[0].label, 'Home');
+  assert.equal(en.links[0].label, 'Platform');
+  assert.deepEqual(
+    en.links.map((l) => ({ href: l.href, label: l.label })),
+    [
+      { href: '/products', label: 'Platform' },
+      { href: '/services', label: 'Marketplace' },
+      { href: '/solutions', label: 'Solutions' },
+      { href: '/solutions', label: 'Industries' },
+      { href: '/contact', label: 'Support' },
+    ],
+  );
   assert.equal(nav.assistantAskLabel('/de', 'Omi'), 'Omi fragen');
   assert.equal(nav.assistantAskLabel('/', 'Omi'), 'Ask Omi');
 });

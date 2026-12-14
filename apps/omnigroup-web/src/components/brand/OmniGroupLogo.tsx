@@ -19,7 +19,7 @@ export function OmniGroupLogo({ href = '/', size = 'sm', showWordmark = true, cl
     <div className={`flex items-center gap-2.5 ${className}`}>
       <OmniGroupLogoMark size={markSize} />
       {showWordmark && (
-        <span className="font-display text-lg font-bold tracking-tight text-gradient animate-gradient-text whitespace-nowrap">
+        <span className="font-display text-lg font-bold tracking-tight text-[#3ec6ff] whitespace-nowrap">
           Omni Group Tech
         </span>
       )}

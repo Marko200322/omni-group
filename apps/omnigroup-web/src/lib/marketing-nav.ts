@@ -12,20 +12,21 @@ export type MarketingNav = {
   register: MarketingNavLink;
   logoHref: string;
   menuLabel: string;
+  /** English primary action. German chrome keeps register as the primary control. */
+  getStarted?: MarketingNavLink;
 };
 
 const ENGLISH_NAV: MarketingNav = {
   links: [
-    { href: '/', label: 'Home' },
     { href: '/products', label: 'Platform' },
+    { href: '/services', label: 'Marketplace' },
     { href: '/solutions', label: 'Solutions' },
-    { href: '/portfolio', label: 'Portfolio' },
-    { href: '/pricing', label: 'Pricing' },
-    { href: '/services', label: 'Expert services' },
-    { href: '/contact', label: 'Contact' },
+    { href: '/solutions', label: 'Industries' },
+    { href: '/contact', label: 'Support' },
   ],
   portal: { href: '/login', label: 'Client portal' },
   register: { href: '/register', label: 'Create workspace' },
+  getStarted: { href: '/contact', label: 'Get Started' },
   logoHref: '/',
   menuLabel: 'Menu',
 };
