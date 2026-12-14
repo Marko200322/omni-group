@@ -4,6 +4,7 @@ import * as db from '../../database/connection';
 jest.mock('../../database/connection');
 
 const mockQuery = db.query as jest.MockedFunction<typeof db.query>;
+const mockTransaction = db.transaction as jest.MockedFunction<typeof db.transaction>;
 
 describe('BillingService', () => {
   let service: BillingService;
@@ -48,14 +49,25 @@ describe('BillingService', () => {
   });
 
   describe('generateInvoiceNumber', () => {
+    const ym = () =>
+      `${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+
     it('should generate correctly formatted invoice number', async () => {
-      mockQuery.mockResolvedValue({ rows: [{ count: '5' }], rowCount: 1 } as any);
+      mockQuery.mockResolvedValue({ rows: [{ max_seq: 5 }], rowCount: 1 } as any);
 
       const number = await service.generateInvoiceNumber();
-      const year = new Date().getFullYear();
-      const month = String(new Date().getMonth() + 1).padStart(2, '0');
 
-      expect(number).toMatch(new RegExp(`^INV-${year}${month}-\\d{4}$`));
+      expect(number).toBe(`INV-${ym()}-0006`);
+    });
+
+    it('continues after the highest existing sequence, not the row count (no reuse after gaps)', async () => {
+      const tx = { query: jest.fn().mockResolvedValue({ rows: [{ max_seq: '41' }], rowCount: 1 }) };
+
+      const number = await service.generateInvoiceNumber(tx as any);
+
+      expect(number).toBe(`INV-${ym()}-0042`);
+      expect(tx.query).toHaveBeenCalledWith(expect.stringContaining('MAX('), [`INV-${ym()}-%`]);
+      expect(mockQuery).not.toHaveBeenCalled();
     });
   });
 
@@ -191,45 +203,40 @@ describe('BillingService', () => {
   });
 
   describe('createInvoice', () => {
-    const mockTransaction = db.transaction as jest.MockedFunction<typeof db.transaction>;
+    const txClient = () => {
+      const q = jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ max_seq: 0 }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ id: 'inv1' }], rowCount: 1 });
+      return { query: q };
+    };
 
-    function fakeTxClient(nextSeq: number) {
-      const clientQuery = jest.fn(async (sql: string, params?: unknown[]) => {
-        if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
-        if (sql.includes('MAX(')) return { rows: [{ seq: nextSeq }], rowCount: 1 };
-        return { rows: [{ id: 'inv1', invoice_number: params?.[0] }], rowCount: 1 };
-      });
-      mockTransaction.mockImplementation(async (cb: any) => cb({ query: clientQuery }));
-      return clientQuery;
-    }
-
-    it('inserts and returns row', async () => {
-      fakeTxClient(1);
+    it('inserts and returns row inside its own transaction holding the numbering lock', async () => {
+      const tx = txClient();
+      mockTransaction.mockImplementation(async (fn: any) => fn(tx));
       const row = await service.createInvoice({
         userId: 'u1',
         amount: 100,
         lineItems: [{ description: 'a', amount: 50, quantity: 2 }],
       });
-      expect(row).toMatchObject({ id: 'inv1' });
+      expect(row).toEqual({ id: 'inv1' });
+      expect(mockTransaction).toHaveBeenCalledTimes(1);
+      expect(tx.query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
+      expect(tx.query.mock.calls[2][0]).toContain('INSERT INTO invoices');
+      expect(tx.query.mock.calls[2][1][0]).toMatch(/^INV-\d{6}-0001$/);
+      expect(mockQuery).not.toHaveBeenCalled();
     });
 
-    it('allocates the number under an advisory lock from MAX, not COUNT, inside one transaction', async () => {
-      const clientQuery = fakeTxClient(42);
-      const row = await service.createInvoice({
-        userId: 'u1',
-        amount: 100,
-        lineItems: [{ description: 'a', amount: 100, quantity: 1 }],
-      });
-      const year = new Date().getFullYear();
-      const month = String(new Date().getMonth() + 1).padStart(2, '0');
-      expect(row.invoice_number).toBe(`INV-${year}${month}-0042`);
-      const sqls = clientQuery.mock.calls.map((c) => String(c[0]));
-      expect(sqls[0]).toContain('pg_advisory_xact_lock');
-      expect(clientQuery.mock.calls[0][1]).toEqual([`invoice_number:INV-${year}${month}`]);
-      expect(sqls[1]).toContain('MAX(');
-      expect(sqls[1]).not.toContain('COUNT(');
-      expect(sqls[2]).toContain('INSERT INTO invoices');
-      expect(mockQuery).not.toHaveBeenCalled();
+    it('uses the caller transaction when a client is passed', async () => {
+      const tx = txClient();
+      const row = await service.createInvoice(
+        { userId: 'u1', amount: 10, lineItems: [{ description: 'a', amount: 10, quantity: 1 }] },
+        tx as any,
+      );
+      expect(row).toEqual({ id: 'inv1' });
+      expect(mockTransaction).not.toHaveBeenCalled();
+      expect(tx.query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
     });
 
     it('rejects negative amount', async () => {

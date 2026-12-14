@@ -1,3 +1,5 @@
+import type { PoolClient } from 'pg';
+import { transaction } from '../../../database/connection';
 import { NotFoundError, ValidationError } from '../../../utils/errors';
 import { BillingRepository, type PlanRow } from '../repository/billing.repository';
 import {
@@ -26,10 +28,6 @@ function normalizePlan(row: PlanRow): Plan {
     price_monthly: Number(row.price_monthly ?? 0),
     price_yearly: Number(row.price_yearly ?? 0),
   };
-}
-
-function invoiceNumberPrefix(now = new Date()): string {
-  return `INV-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export class BillingService {
@@ -160,10 +158,16 @@ export class BillingService {
     return true;
   }
 
-  async generateInvoiceNumber(): Promise<string> {
-    const prefix = invoiceNumberPrefix();
-    const { rows } = await this.repo.countInvoicesByNumberPrefix(prefix);
-    const seq = String(parseInt(rows[0].count, 10) + 1).padStart(4, '0');
+  /**
+   * Next number for the current month. Only race-free when `client` holds the
+   * invoice numbering lock (see `createInvoice`); without it this is a preview.
+   */
+  async generateInvoiceNumber(client?: PoolClient): Promise<string> {
+    const year = new Date().getFullYear();
+    const month = String(new Date().getMonth() + 1).padStart(2, '0');
+    const prefix = `INV-${year}${month}`;
+    const { rows } = await this.repo.maxInvoiceSequenceForPrefix(prefix, client);
+    const seq = String(Number(rows[0]?.max_seq ?? 0) + 1).padStart(4, '0');
     return `${prefix}-${seq}`;
   }
 
@@ -177,7 +181,7 @@ export class BillingService {
     lineItems: Array<{ description: string; amount: number; quantity: number }>;
     billingDetails?: Record<string, unknown>;
     stripeInvoiceId?: string;
-  }) {
+  }, client?: PoolClient) {
     if (!data.userId?.trim()) {
       throw new ValidationError('Invoice requires userId');
     }
@@ -204,19 +208,25 @@ export class BillingService {
       }
     }
 
-    const total = data.amount + (data.taxAmount || 0);
-    const { rows } = await this.repo.insertInvoiceWithNextNumber(invoiceNumberPrefix(), {
-      userId: data.userId,
-      subscriptionId: data.subscriptionId ?? null,
-      paymentId: data.paymentId ?? null,
-      amount: data.amount,
-      taxAmount: data.taxAmount || 0,
-      total,
-      currency: data.currency || 'EUR',
-      lineItemsJson: JSON.stringify(data.lineItems),
-      billingDetailsJson: JSON.stringify(data.billingDetails || {}),
-      stripeInvoiceId: data.stripeInvoiceId ?? null,
-    });
-    return rows[0];
+    const insert = async (tx: PoolClient) => {
+      await this.repo.lockInvoiceNumbering(tx);
+      const invoiceNumber = await this.generateInvoiceNumber(tx);
+      const total = data.amount + (data.taxAmount || 0);
+      const { rows } = await this.repo.insertInvoice(tx, {
+        invoiceNumber,
+        userId: data.userId,
+        subscriptionId: data.subscriptionId ?? null,
+        paymentId: data.paymentId ?? null,
+        amount: data.amount,
+        taxAmount: data.taxAmount || 0,
+        total,
+        currency: data.currency || 'EUR',
+        lineItemsJson: JSON.stringify(data.lineItems),
+        billingDetailsJson: JSON.stringify(data.billingDetails || {}),
+        stripeInvoiceId: data.stripeInvoiceId ?? null,
+      });
+      return rows[0];
+    };
+    return client ? insert(client) : transaction(insert);
   }
 }

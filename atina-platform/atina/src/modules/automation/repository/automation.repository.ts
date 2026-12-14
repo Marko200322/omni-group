@@ -30,6 +30,10 @@ export class AutomationRepository {
     );
   }
 
+  getOwnerContact(userId: string) {
+    return query<{ email: string; role: string }>(`SELECT email, role FROM users WHERE id = $1`, [userId]);
+  }
+
   getWorkflowTemplate(id: string, userId: string) {
     return query(
       `SELECT * FROM tasks WHERE id = $1 AND user_id = $2 AND type = 'workflow_template'`,

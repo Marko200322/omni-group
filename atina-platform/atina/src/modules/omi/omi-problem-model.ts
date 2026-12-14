@@ -2,6 +2,7 @@
  * Problem → capability → catalog scoring.
  * Internal scores are never shown to visitors.
  */
+import { omiToLatin } from './omi-script';
 
 export type OmiProblemConcept =
   | 'REPETITIVE_MANUAL_WORK'
@@ -107,7 +108,9 @@ const HEAVY_SKU = new Set(['custom-software', 'setup-custom', 'website-ecommerce
 const AUTOMATION_SKU = new Set(['integration', 'workflow-design', 'setup-full']);
 
 export function normalizeOmiProblemText(message: string): string {
-  return message
+  return omiToLatin(message)
+    .replace(/[đĐ]/g, 'd')
+    .replace(/ß/g, 'ss')
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -177,21 +180,33 @@ export function classifyOmiProblems(message: string): OmiProblemClassification {
   }
 
   if (/\b(repeat|repetitive|same question|faq|inbox)\b/.test(n)) add('REPETITIVE_CUSTOMER_QUESTIONS');
-  if (/\b(reservation|booking|appoint)\b/.test(n)) add('BOOKING_FRICTION');
+  if (
+    /\b(reservations?|bookings?|appoint\w*|book (a )?table|rezervac\w*|rezervis\w*|zakaz\w*|termin\w*|buchung\w*|reservier\w*)\b/.test(
+      n,
+    )
+  ) {
+    add('BOOKING_FRICTION');
+  }
   if (
     /\b(leads?|inquir(?:y|ies)|missed calls?|lose leads|gubimo lead)\b/.test(n) ||
     /\b(sales follow[- ]?up|follow[- ]?up|nobody calls|no one (calls|responds)|calls them back)\b/.test(n)
   ) {
     add('MISSED_INQUIRIES');
   }
-  if (/\b(invoice|billing|pay)\b/.test(n) && !/\b(after payment|posle)\b/.test(n)) add('BILLING_SCATTERED');
+  const paymentMethodQuestion =
+    /\b(pay(ing)? (by|with|via|using)|can i pay|how (do|can) i pay|payment (method|option)s?|bank transfer|by card)\b/.test(n);
+  if (/\b(invoice|billing|pay)\b/.test(n) && !/\b(after payment|posle)\b/.test(n) && !paymentMethodQuestion) {
+    add('BILLING_SCATTERED');
+  }
   if (
-    /\b(website|landing page|online presence|nema sajt|nemam sajt|no (website|site))\b/.test(n)
+    /\b(websites?|landing page|online presence|nema sajt|nemam sajt|no (website|site)|sajt\w*|web ?sajt\w*|veb ?sajt\w*|(web|internet) stranic\w*|webseite\w*|homepage|internetseite\w*|internetauftritt)\b/.test(
+      n,
+    )
   ) {
     add('WEAK_WEB_PRESENCE');
   }
   if (
-    /\b(visitor|posetil|convert|konverzij|hardly anyone buys|niko ne kupuje|few purchases|lots of traffic)\b/.test(
+    /\b(visitors?|posetil\w*|convert\w*|conversions?|konverzij\w*|bounce\w*|hardly anyone buys|niko ne kupuje|few purchases|lots of traffic)\b/.test(
       n,
     )
   ) {
@@ -241,6 +256,10 @@ export type OmiScoreHints = {
 
 function wantsCustom(message: string): boolean {
   return /\b(custom|bespoke|po meri|codebase|from scratch)\b/i.test(message);
+}
+
+export function isOmiPackageNamedInMessage(message: string, id: string, name: string): boolean {
+  return namedInMessage(message, id, name);
 }
 
 function namedInMessage(message: string, id: string, name: string): boolean {

@@ -19,6 +19,7 @@ OUT="$BACKUP_DIR/atina-${DB_NAME}-${TS}.dump"
 VAULT_OUT="$BACKUP_DIR/forge-vault-${TS}.db"
 REDIS_OUT="$BACKUP_DIR/redis-${TS}.rdb"
 UPLOAD_OUT="$BACKUP_DIR/uploads-${TS}.tar.gz"
+DELIVERABLES_OUT="$BACKUP_DIR/deliverables-${TS}.tar.gz"
 
 docker exec "$PG_CONT" pg_dump -U "$DB_USER" -d "$DB_NAME" -Fc -f /tmp/atina-backup.dump
 docker cp "$PG_CONT:/tmp/atina-backup.dump" "$OUT"
@@ -27,10 +28,15 @@ docker exec "$PG_CONT" rm -f /tmp/atina-backup.dump
 # SQLite online backup avoids copying the Forge vault while a write is active.
 docker exec "$ATINA_CONT" node -e "
 const sqlite3 = require('sqlite3');
-const db = new sqlite3.Database('/var/omni/forge/vault.db');
-db.backup('/tmp/forge-vault-backup.db', (error) => {
-  db.close();
-  if (error) { console.error(error); process.exitCode = 1; }
+const db = new sqlite3.Database('/var/omni/forge/vault.db', sqlite3.OPEN_READONLY);
+// db.backup()'s callback fires when the backup is initialised, not finished; closing there
+// throws SQLITE_BUSY. step(-1) copies every page, finish() releases it, then close.
+const backup = db.backup('/tmp/forge-vault-backup.db');
+backup.step(-1, (error) => {
+  if (error || !backup.completed) { console.error(error || 'forge vault backup incomplete'); process.exitCode = 1; }
+  backup.finish(() => db.close((closeError) => {
+    if (closeError) { console.error(closeError); process.exitCode = 1; }
+  }));
 });
 "
 docker cp "$ATINA_CONT:/tmp/forge-vault-backup.db" "$VAULT_OUT"
@@ -45,7 +51,11 @@ docker exec "$REDIS_CONT" rm -f /tmp/redis-backup.rdb
 docker run --rm --volumes-from "$WEB_CONT" -v "$BACKUP_DIR:/backup" alpine:3.20 \
   tar -czf "/backup/$(basename "$UPLOAD_OUT")" -C /var/omni/uploads .
 
-for artifact in "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT"; do
+# Paid fulfillment artifacts (PDFs/packs clients download) live in the API's deliverable_data volume.
+docker run --rm --volumes-from "$ATINA_CONT" -v "$BACKUP_DIR:/backup" alpine:3.20 \
+  tar -czf "/backup/$(basename "$DELIVERABLES_OUT")" -C /app/data/client-deliverables .
+
+for artifact in "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT" "$DELIVERABLES_OUT"; do
   test -s "$artifact"
   sha256sum "$artifact" > "${artifact}.sha256"
 done
@@ -54,7 +64,8 @@ find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" \
   \( -name 'atina-*.dump' -o -name 'atina-*.dump.sha256' \
      -o -name 'forge-vault-*.db' -o -name 'forge-vault-*.db.sha256' \
      -o -name 'redis-*.rdb' -o -name 'redis-*.rdb.sha256' \
-     -o -name 'uploads-*.tar.gz' -o -name 'uploads-*.tar.gz.sha256' \) -delete
+     -o -name 'uploads-*.tar.gz' -o -name 'uploads-*.tar.gz.sha256' \
+     -o -name 'deliverables-*.tar.gz' -o -name 'deliverables-*.tar.gz.sha256' \) -delete
 
-ls -lh "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT"
-echo "BACKUP_OK postgres=$OUT forge=$VAULT_OUT redis=$REDIS_OUT uploads=$UPLOAD_OUT"
+ls -lh "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT" "$DELIVERABLES_OUT"
+echo "BACKUP_OK postgres=$OUT forge=$VAULT_OUT redis=$REDIS_OUT uploads=$UPLOAD_OUT deliverables=$DELIVERABLES_OUT"

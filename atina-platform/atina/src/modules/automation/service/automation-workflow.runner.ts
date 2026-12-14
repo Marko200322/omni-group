@@ -1,6 +1,8 @@
 import axios from 'axios';
 import { getCommsClient } from '../../../integrations';
 import logger from '../../../utils/logger';
+import { assertPublicHttpUrl, publicDestinationAxiosConfig } from '../../../utils/ssrf-guard';
+import { isPlatformAdminRole } from '../../auth/lib/org-permissions';
 import { NotificationsService } from '../../notifications/service/notifications.service';
 import type { AutomationWorkflowPayload, AutomationWorkflowStep } from '../dto/automation.dto';
 import { AutomationRepository } from '../repository/automation.repository';
@@ -37,6 +39,16 @@ export class AutomationWorkflowRunner {
     return results;
   }
 
+  /** Platform mail goes out under the company domain: client workflows may only email their own address. */
+  private async ownerMaySendTo(userId: unknown, to: string): Promise<boolean> {
+    if (typeof userId !== 'string' || !userId) return false;
+    const { rows } = await this.repo.getOwnerContact(userId);
+    const owner = rows[0];
+    if (!owner) return false;
+    if (isPlatformAdminRole(owner.role)) return true;
+    return to.toLowerCase() === String(owner.email ?? '').trim().toLowerCase();
+  }
+
   private async executeStep(
     step: AutomationWorkflowStep,
     context: Record<string, unknown>
@@ -50,6 +62,9 @@ export class AutomationWorkflowRunner {
         );
         if (!to) {
           return { sent: false, error: 'missing_to' };
+        }
+        if (!(await this.ownerMaySendTo(context.userId, to))) {
+          return { sent: false, to, error: 'recipient_not_allowed' };
         }
         const comms = getCommsClient();
         const notifications = new NotificationsService();
@@ -70,7 +85,9 @@ export class AutomationWorkflowRunner {
             ? (step.config.headers as Record<string, string>)
             : undefined;
         const data = this.resolveConfigValue(step.config.body, context);
+        assertPublicHttpUrl(url);
         const res = await axios.request({
+          ...publicDestinationAxiosConfig(),
           url,
           method: method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
           headers,

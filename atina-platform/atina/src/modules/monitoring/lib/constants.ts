@@ -5,6 +5,21 @@ export const MONITORING_ENGINE_VERSION = '1.0.0' as const;
 export const SEVERITIES = ['info', 'warning', 'high', 'critical'] as const;
 export type MonitoringSeverity = (typeof SEVERITIES)[number];
 
+/** Must match the CHECK on monitoring_services.layer (migration 045). */
+export const MONITORING_LAYERS = [
+  'infrastructure',
+  'database',
+  'api',
+  'payments',
+  'email',
+  'omi',
+  'business',
+  'security',
+  'reinvestment',
+  'monitoring',
+] as const;
+export type MonitoringLayer = (typeof MONITORING_LAYERS)[number];
+
 export const HEALTH_STATUSES = [
   'healthy',
   'warning',

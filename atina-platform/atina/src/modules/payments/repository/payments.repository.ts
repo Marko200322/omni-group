@@ -369,11 +369,12 @@ export class PaymentsRepository {
     ]);
   }
 
-  /** Atomic pending/processing → completed claim; rowCount 0 means another confirm already won. */
+  /** Returns rowCount 0 when another confirmation already won the transition. */
   markPaymentCompleted(client: PoolClient, paymentId: string) {
     return client.query(
       `UPDATE payments SET status = 'completed', updated_at = NOW()
-       WHERE id = $1 AND status IN ('pending', 'processing')`,
+       WHERE id = $1 AND status IN ('pending', 'processing')
+       RETURNING id`,
       [paymentId]
     );
   }

@@ -11,23 +11,15 @@ import {
   executeTitanixPipeline,
   executeCrmPipeline,
 } from './task-executors';
-
-/**
- * Audit-trail tasks written by deliverable fulfillment / client bootstrap. The work already happened
- * in the caller; the queue only moves them to `completed`, so there is nothing to execute.
- */
-export const RECORD_ONLY_TASK_TYPES = new Set([
-  'deliverable_fulfillment',
-  'module_activation',
-  'setup_quick_onboarding',
-  'lead_gen_ops',
-  'support_window',
-]);
+import { isManualTaskType, isRecordOnlyTaskType } from './task-type-policy';
 
 export async function executeTaskByType(
   type: string,
   payload: Record<string, unknown>
 ): Promise<unknown> {
+  if (isRecordOnlyTaskType(type)) {
+    return { recorded: true, type };
+  }
   switch (type) {
     case 'send_email':
       return executeSendEmail(payload);
@@ -53,8 +45,8 @@ export async function executeTaskByType(
       // Fresh agent per job so AI client/config is read at solve time (not module load).
       return new SupportTicketAgentService().solveFromJobPayload(type, payload);
     default:
-      if (RECORD_ONLY_TASK_TYPES.has(type)) {
-        return { executed: true, type, recordOnly: true };
+      if (isManualTaskType(type)) {
+        return { manual: true, type };
       }
       logger.warn(`Unknown task type: ${type}`);
       return { executed: true, type };

@@ -1,8 +1,8 @@
 import type { JobBoardPlatform } from '../data/job-board-catalog';
 import { getJobBoardPlatform } from '../data/job-board-catalog';
 import { config } from '../../../config';
-import { computeJobHuntEconomics } from '../lib/job-hunt-copy';
 import { extractHotClientContactEmail, passesHotClientPersistGate } from '../lib/company-email';
+import { isJobBoardOperator, isPlatformSelf } from '../lib/job-posting-extract';
 import { HotClientsRepository, type InsertHotClientInput } from '../repository/hot-clients.repository';
 
 export type HotClientHeatInput = {
@@ -57,6 +57,16 @@ export class HotClientsService {
     const platform = getJobBoardPlatform(input.platformSlug);
     const platformKind =
       platform?.kind ?? (typeof input.metadata?.platform_kind === 'string' ? input.metadata.platform_kind : null);
+    if (platform && isPlatformSelf(input.companyName, null, platform)) {
+      return null;
+    }
+    const hiringCompanyUrl = typeof input.metadata?.hiring_company_url === 'string' ? input.metadata.hiring_company_url : null;
+    if (isJobBoardOperator(input.companyName, hiringCompanyUrl)) {
+      return null;
+    }
+    if (!platform && !input.companyName?.trim()) {
+      return null;
+    }
     const contactEmail = extractHotClientContactEmail(input);
     if (
       !passesHotClientPersistGate(
@@ -75,6 +85,16 @@ export class HotClientsService {
       return null;
     }
 
+    if (input.companyName?.trim()) {
+      const { rows: existing } = await this.repo.findExisting({
+        userId: input.userId,
+        companyName: input.companyName,
+        jobUrl: input.jobUrl,
+        roleTitle: input.roleTitle,
+      });
+      if (existing[0]) return { ...existing[0], deduplicated: true as const };
+    }
+
     const heatInput: HotClientHeatInput = {
       ...input,
       hasEmail: contactEmail ? true : input.hasEmail,
@@ -82,7 +102,6 @@ export class HotClientsService {
     const heatScore = computeHeatScore(heatInput, platform);
     const heatBand = resolveHeatBand(heatScore);
     const salary = input.salaryGrossMonthlyEur ?? null;
-    const atinaMonthlyEur = salary ? computeJobHuntEconomics(salary).atinaMonthlyEur : null;
 
     const payload: InsertHotClientInput = {
       userId: input.userId,
@@ -98,7 +117,7 @@ export class HotClientsService {
       jobUrl: input.jobUrl,
       jobPostingExcerpt: input.jobPostingExcerpt,
       salaryGrossMonthlyEur: salary,
-      atinaMonthlyEur,
+      atinaMonthlyEur: null,
       heatScore,
       heatBand,
       verticalSlug: input.verticalSlug,

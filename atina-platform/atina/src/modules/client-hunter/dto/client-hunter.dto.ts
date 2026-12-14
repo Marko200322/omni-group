@@ -78,7 +78,7 @@ export type CreateClientHunterDtoType = z.infer<typeof CreateClientHunterDto>;
 export type RunClientHunterDtoType = z.infer<typeof RunClientHunterDto>;
 export type ClientHunterStatusDtoType = z.infer<typeof ClientHunterStatusDto>;
 
-/** Preview German job-intercept outreach (Gemini surgical copy). */
+/** Preview job-intercept outreach copy (catalog packages, no prices or unverifiable claims). */
 export const GermanJobPostingPreviewDto = z
   .object({
     jobPostingText: z.string().trim().min(50).max(8000),
@@ -86,7 +86,6 @@ export const GermanJobPostingPreviewDto = z
     city: z.string().trim().max(120).optional(),
     roleTitle: z.string().trim().max(200).optional(),
     salaryGrossMonthlyEur: z.number().finite().min(800).max(25000).optional(),
-    atinaPriceRatio: z.number().finite().min(0.12).max(0.35).optional(),
     locale: z.string().trim().max(10).optional(),
     senderName: z.string().trim().max(120).optional(),
   })

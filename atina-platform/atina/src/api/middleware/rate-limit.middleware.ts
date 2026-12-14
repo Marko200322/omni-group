@@ -144,3 +144,14 @@ export const authSessionLimiter = rateLimit({
   keyGenerator: (req) => `${clientKey(req)}:${req.user?.userId || 'anonymous'}`,
   skip: skipRateLimit,
 });
+
+/** Public outreach unsubscribe (link + RFC 8058 one-click POST). */
+export const outreachUnsubscribeLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: toInt(process.env.OUTREACH_UNSUBSCRIBE_RATE_LIMIT_MAX, 30),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipRateLimit,
+  keyGenerator: clientKey,
+  handler: rateLimitHandler,
+});
