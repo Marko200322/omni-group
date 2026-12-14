@@ -44,7 +44,7 @@ describe('OMI catalog recommendation', () => {
         'I own a small restaurant. We receive many repetitive questions, lose leads and do not have a proper digital system. I have €2000.',
     });
     const reply = formatOmiAdvisorReply(result);
-    expect(reply).toMatch(/What I understand/);
+    expect(reply).not.toMatch(/What I understand|I own a small restaurant/);
     expect(reply).toMatch(/bottleneck|Problems I identified|repetitive/i);
     expect(reply).toMatch(/€\d+/);
     expect(reply).toMatch(/\/products|\/contact/);

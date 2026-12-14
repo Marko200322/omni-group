@@ -377,7 +377,7 @@ export class PaymentsService {
     return buildDeliverableIntroPromoStatus(settings, redeemed);
   }
 
-  private async resolveDeliverableCheckoutPrice(listPriceEur: number) {
+  async resolveDeliverableCheckoutPrice(listPriceEur: number) {
     const settings = readDeliverableIntroPromoSettings();
     const { rows } = await this.db.countCompletedDeliverableCustomers(settings.startIso);
     const redeemed = parseInt(rows[0]?.n ?? '0', 10) || 0;
