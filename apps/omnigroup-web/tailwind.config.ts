@@ -32,8 +32,8 @@ const config: Config = {
         },
       },
       boxShadow: {
-        glow: '0 0 40px rgba(62, 198, 255, 0.28)',
-        'glow-cyan': '0 0 40px rgba(62, 198, 255, 0.22)',
+        glow: '0 0 40px rgba(139, 92, 246, 0.25)',
+        'glow-cyan': '0 0 40px rgba(34, 211, 238, 0.2)',
       },
     },
   },

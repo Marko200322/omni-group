@@ -102,12 +102,12 @@ export function SaaSPlanPricing({ currency: currencyProp, onCurrencyChange }: Pr
               key={plan.slug}
               className={`relative flex h-full flex-col rounded-2xl border p-6 ${
                 plan.highlighted
-                  ? 'border-cyan-300/50 bg-cyan-400/10 shadow-glow'
+                  ? 'border-violet-400/50 bg-violet-500/10 shadow-glow'
                   : 'border-white/10 bg-white/[0.03]'
               }`}
             >
               {plan.highlighted ? (
-                <span className="absolute right-4 top-4 rounded-full bg-cyan-300/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
+                <span className="absolute right-4 top-4 rounded-full bg-violet-400/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-violet-200">
                   Best value
                 </span>
               ) : null}
