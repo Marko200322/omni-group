@@ -167,6 +167,7 @@ export class NotificationsService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15_000),
       });
 
       if (!res.ok) {

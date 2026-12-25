@@ -3,6 +3,7 @@ import { query } from '../../../database/connection';
 export type OutboundStatus =
   | 'draft'
   | 'queued'
+  | 'sending'
   | 'sent'
   | 'failed'
   | 'dead_letter'
@@ -117,6 +118,32 @@ export class OutboundQueueRepository {
     );
   }
 
+  /**
+   * Claim due queued rows so two workers cannot send the same message.
+   * Rows stuck in `sending` for 15 minutes return to `queued`.
+   */
+  async claimQueued(limit: number) {
+    await query(
+      `UPDATE outbound_messages
+       SET status = 'queued', updated_at = NOW()
+       WHERE status = 'sending' AND updated_at < NOW() - INTERVAL '15 minutes'`,
+    );
+    return query<OutboundMessageRow>(
+      `UPDATE outbound_messages
+       SET status = 'sending', updated_at = NOW()
+       WHERE id IN (
+         SELECT id FROM outbound_messages
+         WHERE status = 'queued'
+           AND (next_attempt_at IS NULL OR next_attempt_at <= NOW())
+         ORDER BY created_at ASC
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED
+       )
+       RETURNING *`,
+      [limit],
+    );
+  }
+
   listDrafts(limit: number) {
     return query<OutboundMessageRow>(
       `SELECT * FROM outbound_messages
@@ -124,6 +151,28 @@ export class OutboundQueueRepository {
        ORDER BY created_at ASC
        LIMIT $1`,
       [limit]
+    );
+  }
+
+  /** Dev-fallback path claims drafts the same way production claims queued rows. */
+  async claimDrafts(limit: number) {
+    await query(
+      `UPDATE outbound_messages
+       SET status = 'draft', updated_at = NOW()
+       WHERE status = 'sending' AND updated_at < NOW() - INTERVAL '15 minutes'`,
+    );
+    return query<OutboundMessageRow>(
+      `UPDATE outbound_messages
+       SET status = 'sending', updated_at = NOW()
+       WHERE id IN (
+         SELECT id FROM outbound_messages
+         WHERE status = 'draft'
+         ORDER BY created_at ASC
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED
+       )
+       RETURNING *`,
+      [limit],
     );
   }
 

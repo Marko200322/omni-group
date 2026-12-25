@@ -77,6 +77,13 @@ describe('aggregator integrations', () => {
       await expect(client.postPing({})).resolves.toBeNull();
     });
 
+    it('does not retry POST unless the caller opts in', async () => {
+      axiosRequest.mockRejectedValueOnce(new Error('timeout'));
+      const client = new TestClient();
+      await expect(client.postPing({})).resolves.toBeNull();
+      expect(axiosRequest).toHaveBeenCalledTimes(1);
+    });
+
     it('retries until success on transient errors', async () => {
       jest.useFakeTimers();
       axiosRequest

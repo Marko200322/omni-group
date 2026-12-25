@@ -4,6 +4,8 @@ import { bffForwardHeaders } from '@/lib/bff-forward-headers';
 
 type Params = { params: Promise<{ slug: string }> };
 
+const ORDER_TIMEOUT_MS = 8000;
+
 export async function POST(req: Request, { params }: Params) {
   const { slug } = await params;
   const apiBase = resolveAtinaApiBase();
@@ -19,13 +21,11 @@ export async function POST(req: Request, { params }: Params) {
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...bffForwardHeaders() },
       body: JSON.stringify(body),
       cache: 'no-store',
+      signal: AbortSignal.timeout(ORDER_TIMEOUT_MS),
     });
-    const json = (await res.json()) as { success?: boolean; data?: unknown; error?: { message?: string } };
+    const json = (await res.json().catch(() => ({}))) as { success?: boolean; data?: unknown };
     if (!res.ok) {
-      return NextResponse.json(
-        { ok: false, error: json.error?.message ?? 'order_failed' },
-        { status: res.status || 502 },
-      );
+      return NextResponse.json({ ok: false, error: 'order_failed' }, { status: res.status || 502 });
     }
     return NextResponse.json({ ok: true, data: json.data ?? json });
   } catch {

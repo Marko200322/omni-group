@@ -770,6 +770,12 @@ export class PaymentsService {
 
     if (!subRows[0]) return;
 
+    const existing = await this.db.findPaymentByProviderPaymentId('stripe', invoice.id);
+    if (existing.rows[0]) {
+      logger.info('Stripe invoice payment already recorded', { stripeInvoiceId: invoice.id });
+      return;
+    }
+
     const { rows: paymentRows } = await this.db.insertStripeCompletedPayment({
       userId: subRows[0].user_id,
       subscriptionId: subRows[0].id,
@@ -957,6 +963,7 @@ export class PaymentsService {
     const res = await axios.post(`${base}/v1/oauth2/token`, 'grant_type=client_credentials', {
       auth: { username: config.paypal.clientId, password: config.paypal.clientSecret },
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: 30_000,
     });
 
     return res.data.access_token;
@@ -1026,7 +1033,7 @@ export class PaymentsService {
           cancel_url: webAppUrl('/dashboard/billing/cancel'),
         },
       },
-      { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+      { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, timeout: 30_000 }
     );
 
     const order = res.data;
@@ -1088,7 +1095,7 @@ export class PaymentsService {
       const res = await axios.post(
         `${base}/v2/checkout/orders/${orderId}/capture`,
         {},
-        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
+        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, timeout: 30_000 }
       );
 
       const captureData = res.data;
@@ -1109,7 +1116,10 @@ export class PaymentsService {
     const plan = await billingService.getPlanBySlug(planSlug);
 
     await this.db.runInTransaction(async (client) => {
-      await this.db.completePayPalCapture(client, orderId, chargeId ?? null);
+      const captured = await this.db.completePayPalCapture(client, orderId, chargeId ?? null);
+      if (!captured.rowCount) {
+        throw new PaymentError('PayPal order is already captured');
+      }
 
       const now = new Date();
       const periodEnd = new Date(now);
@@ -1158,12 +1168,30 @@ export class PaymentsService {
         currency,
       });
       if (remote && typeof remote.paymentId === 'string') {
-        return remote as {
-          paymentId: string;
-          reference: string;
-          amount: number;
-          currency: string;
-          instructions: Record<string, unknown>;
+        const { rows } = await this.db.insertPendingWisePayment({
+          userId,
+          amount,
+          currency: currency.toUpperCase(),
+          description: `Wise transfer for ${plan.name} plan`,
+          metadataJson: JSON.stringify({
+            planSlug,
+            billingCycle,
+            industryCategory: industryCategory ?? null,
+            reference,
+            remotePaymentId: remote.paymentId,
+            via: 'finance_aggregator',
+            ...buyerMeta,
+          }),
+        });
+        return {
+          paymentId: rows[0].id,
+          reference: typeof remote.reference === 'string' ? remote.reference : reference,
+          amount: typeof remote.amount === 'number' ? remote.amount : amount,
+          currency: typeof remote.currency === 'string' ? remote.currency : currency,
+          instructions:
+            remote.instructions && typeof remote.instructions === 'object'
+              ? (remote.instructions as Record<string, unknown>)
+              : buildTransferInstructions(reference, amount, currency, plan.name),
         };
       }
     }
@@ -1880,6 +1908,17 @@ export class PaymentsService {
   private async handleDeliverableStripeCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
     const paymentId = session.metadata?.paymentId;
     if (!paymentId || session.payment_status !== 'paid') return;
+
+    const { rows: pendingRows } = await this.db.getPaymentForConfirm(paymentId, 'stripe');
+    const expectedCents = Math.round(Number(pendingRows[0]?.amount ?? NaN) * 100);
+    if (!pendingRows[0] || !Number.isFinite(expectedCents) || session.amount_total !== expectedCents) {
+      logger.warn('Stripe deliverable webhook amount mismatch', {
+        paymentId,
+        amountTotal: session.amount_total ?? null,
+        expectedCents: Number.isFinite(expectedCents) ? expectedCents : null,
+      });
+      return;
+    }
 
     const subscriptionId = stripeSubscriptionId(session.subscription as string | Stripe.Subscription | null);
     if (subscriptionId) {

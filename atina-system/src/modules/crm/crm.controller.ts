@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { CrmService } from './crm.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
 import { PatchLeadDto } from './dto/patch-lead.dto';
 
 @Controller('leads')
+@UseGuards(AuthGuard('jwt'))
 export class CrmController {
   constructor(private readonly crm: CrmService) {}
 

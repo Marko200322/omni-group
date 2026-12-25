@@ -3,7 +3,7 @@ import { KriptomanClient, resetKriptomanClientForTests } from '../../integration
 
 jest.mock('../../config', () => ({
   config: {
-    app: { url: 'http://localhost:3000', isDev: false },
+    app: { url: 'http://localhost:3000', isDev: true },
     aggregators: { finance: { url: '', key: '' } },
     kriptoman: {
       enabled: true,
@@ -57,5 +57,22 @@ describe('KriptomanClient', () => {
     expect(event.invoiceId).toBe('inv-9');
     expect(event.externalId).toBe('pay-9');
     expect(client.isPaidStatus(event.status)).toBe(true);
+  });
+
+  it('does not treat unpaid or underpaid as paid', () => {
+    const client = new KriptomanClient();
+    expect(client.isPaidStatus('unpaid')).toBe(false);
+    expect(client.isPaidStatus('underpaid')).toBe(false);
+    expect(client.isPaidStatus('prepaid')).toBe(false);
+    expect(client.isPaidStatus('paid')).toBe(true);
+  });
+
+  it('rejects webhooks when the secret is empty', () => {
+    const client = new KriptomanClient();
+    const cfg = jest.requireMock('../../config') as { config: { kriptoman: { webhookSecret: string } } };
+    const previous = cfg.config.kriptoman.webhookSecret;
+    cfg.config.kriptoman.webhookSecret = '';
+    expect(client.verifyWebhookSignature('{}', 'abc')).toBe(false);
+    cfg.config.kriptoman.webhookSecret = previous;
   });
 });

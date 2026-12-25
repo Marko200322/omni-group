@@ -78,6 +78,8 @@ const mockRepo = {
   countSentTodayToDomain: jest.fn(),
   countByStatus: jest.fn(),
   listQueued: jest.fn(),
+  claimQueued: jest.fn(),
+  claimDrafts: jest.fn(),
   listDrafts: jest.fn(),
   updateStatus: jest.fn().mockResolvedValue({ rows: [] }),
   recordTransientFailure: jest.fn().mockResolvedValue({ rows: [] }),
@@ -90,6 +92,7 @@ jest.mock('../../../../modules/autonomy-loop/repository/outbound-queue.repositor
 
 const mockSuppressions = {
   findMatch: jest.fn(),
+  findMatches: jest.fn(),
   addEmail: jest.fn().mockResolvedValue({ rows: [{ id: 's1' }] }),
   addDomain: jest.fn().mockResolvedValue({ rows: [{ id: 's2' }] }),
   list: jest.fn().mockResolvedValue({ rows: [] }),
@@ -138,9 +141,19 @@ describe('outbound-queue.service', () => {
         { status: 'queued', count: '2' },
       ],
     });
-    mockRepo.listQueued.mockResolvedValue({ rows: [] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [] });
+    mockRepo.claimDrafts.mockResolvedValue({ rows: [] });
     mockRepo.listDrafts.mockResolvedValue({ rows: [] });
     mockSuppressions.findMatch.mockResolvedValue({ rows: [] });
+    mockSuppressions.findMatches.mockImplementation(async (emails: string[]) => {
+      const rows = [];
+      for (const email of emails) {
+        const match = await mockSuppressions.findMatch(email);
+        if (match.rows[0]) rows.push({ ...match.rows[0], email: match.rows[0].email ?? email });
+      }
+      return { rows };
+    });
     mockVerifyEmail.mockResolvedValue({ email: 'x', status: 'valid', provider: 'neverbounce', deliverable: true });
     mockSendEmail.mockResolvedValue(undefined);
     mockSendOutboundEmail.mockResolvedValue({ provider: 'resend', providerMessageId: 're_1' });
@@ -178,7 +191,7 @@ describe('outbound-queue.service', () => {
     enableSending();
     cfg().payments.manual.companyTaxId = '';
     cfg().outreach.unsubscribeBaseUrl = '';
-    mockRepo.listQueued.mockResolvedValue({ rows: [queuedMessage()] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [queuedMessage()] });
 
     await expect(new OutboundQueueService().processSendQueue()).rejects.toThrow(
       /COMPANY_TAX_ID.*OUTREACH_UNSUBSCRIBE_BASE_URL/,
@@ -197,7 +210,7 @@ describe('outbound-queue.service', () => {
 
   it('sends a compliant message with footer, one-click List-Unsubscribe headers and provenance', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({ rows: [queuedMessage()] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [queuedMessage()] });
 
     const result = await new OutboundQueueService().processSendQueue();
 
@@ -247,7 +260,7 @@ describe('outbound-queue.service', () => {
     ['info@gmail.com', 'blocked_recipient_policy'],
   ])('blocks %s permanently (%s) without sending', async (email, reason) => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({ rows: [queuedMessage({ lead_email: email })] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [queuedMessage({ lead_email: email })] });
 
     const result = await new OutboundQueueService().processSendQueue();
 
@@ -263,7 +276,7 @@ describe('outbound-queue.service', () => {
 
   it('blocks suppressed recipients (unsubscribe / objection) before verification', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({ rows: [queuedMessage()] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [queuedMessage()] });
     mockSuppressions.findMatch.mockResolvedValue({ rows: [{ id: 's1', reason: 'unsubscribe' }] });
 
     const result = await new OutboundQueueService().processSendQueue();
@@ -280,7 +293,7 @@ describe('outbound-queue.service', () => {
 
   it('blocks messages without a recorded lawful basis or source URL', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({
+    mockRepo.claimQueued.mockResolvedValue({
       rows: [queuedMessage({ source_url: null }), queuedMessage({ id: 'out-2', lawful_basis: null })],
     });
 
@@ -293,7 +306,7 @@ describe('outbound-queue.service', () => {
 
   it('blocks German recipients on legitimate interest unless counsel enables it; consent passes', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({
+    mockRepo.claimQueued.mockResolvedValue({
       rows: [
         queuedMessage({ lead_email: 'info@mueller-logistik.de' }),
         queuedMessage({ id: 'out-2', lead_email: 'kontakt@beispiel-bau.de', lawful_basis: 'consent' }),
@@ -314,7 +327,7 @@ describe('outbound-queue.service', () => {
 
   it('defers (keeps queued) when the per-domain daily cap is reached', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({ rows: [queuedMessage()] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [queuedMessage()] });
     mockRepo.countSentTodayToDomain.mockResolvedValue({ rows: [{ count: '1' }] });
 
     const result = await new OutboundQueueService().processSendQueue();
@@ -330,7 +343,7 @@ describe('outbound-queue.service', () => {
 
   it('defers when no verifier is configured and blocks invalid / catch-all results', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValue({ rows: [queuedMessage()] });
+    mockRepo.claimQueued.mockResolvedValue({ rows: [queuedMessage()] });
     mockVerifyEmail.mockResolvedValueOnce(null);
     expect(await new OutboundQueueService().processSendQueue()).toMatchObject({ sent: 0, deferred: 1 });
 
@@ -344,7 +357,7 @@ describe('outbound-queue.service', () => {
 
   it('requeues transient provider failures through the retry policy (never marks them sent)', async () => {
     enableSending();
-    mockRepo.listQueued.mockResolvedValueOnce({ rows: [queuedMessage()] });
+    mockRepo.claimQueued.mockResolvedValueOnce({ rows: [queuedMessage()] });
     mockSendOutboundEmail.mockRejectedValueOnce(new Error('No outbound email provider configured'));
 
     const result = await new OutboundQueueService().processSendQueue();

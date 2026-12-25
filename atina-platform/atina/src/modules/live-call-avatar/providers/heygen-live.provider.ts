@@ -15,6 +15,7 @@ async function heygenFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const key = heygenKey();
   const res = await fetch(`${HEYGEN_API}${path}`, {
     ...init,
+    signal: init?.signal ?? AbortSignal.timeout(20_000),
     headers: {
       'Content-Type': 'application/json',
       'X-Api-Key': key,

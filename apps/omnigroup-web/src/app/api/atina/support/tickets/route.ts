@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
+import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 
 /** GET /api/atina/support/tickets — client support ticket queue. */
 export async function GET(req: Request) {
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
 
   const r = await fetchAtinaForBff<unknown>(`/api/v1/support/tickets?${qs.toString()}`, session);
   if (!r.ok) {
-    return NextResponse.json({ ok: false, error: r.message ?? 'tickets_failed' }, { status: 502 });
+    return clientSafeBffError('tickets_failed', r.message, r.status || 502);
   }
   return NextResponse.json({ ok: true, data: r.data, meta: r.meta ?? null });
 }
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
   });
 
   if (!r.ok) {
-    return NextResponse.json({ ok: false, error: r.message ?? 'ticket_create_failed' }, { status: 502 });
+    return clientSafeBffError('ticket_create_failed', r.message, r.status || 502);
   }
   return NextResponse.json({ ok: true, data: r.data }, { status: 201 });
 }

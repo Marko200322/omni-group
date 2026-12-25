@@ -26,6 +26,28 @@ export class OutreachSuppressionRepository {
     );
   }
 
+  /** One round-trip for a draft batch. Caller matches email or parent domain. */
+  findMatches(emails: string[]) {
+    const normalized = [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
+    if (normalized.length === 0) {
+      return Promise.resolve({ rows: [] as OutreachSuppressionRow[], rowCount: 0 });
+    }
+    const domains = [...new Set(normalized.map((email) => email.slice(email.lastIndexOf('@') + 1)))];
+    return query<OutreachSuppressionRow>(
+      `SELECT * FROM outreach_suppressions
+       WHERE (email IS NOT NULL AND LOWER(email) = ANY($1::text[]))
+          OR (
+            email IS NULL
+            AND EXISTS (
+              SELECT 1 FROM unnest($2::text[]) AS d(domain)
+              WHERE LOWER(outreach_suppressions.domain) = d.domain
+                 OR RIGHT(d.domain, LENGTH(outreach_suppressions.domain) + 1) = '.' || LOWER(outreach_suppressions.domain)
+            )
+          )`,
+      [normalized, domains],
+    );
+  }
+
   addEmail(email: string, reason: SuppressionReason, source: string, note?: string | null) {
     const e = email.trim().toLowerCase();
     return query<OutreachSuppressionRow>(

@@ -122,8 +122,9 @@ describe('PaymentsService FINANCE aggregator', () => {
       currency: 'USD',
       instructions: { iban: 'X' },
     });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 'wise-local' }], rowCount: 1 } as never);
     const out = await service.createWiseTransfer('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pro', 'monthly');
-    expect(out.paymentId).toBe('wise-remote');
-    expect(mockQuery).not.toHaveBeenCalled();
+    expect(out.paymentId).toBe('wise-local');
+    expect(mockQuery).toHaveBeenCalled();
   });
 });

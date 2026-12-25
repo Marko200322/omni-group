@@ -51,6 +51,18 @@ function attachCsrfCookie(res: NextResponse, req: NextRequest): NextResponse {
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  if (pathname === '/api/atina/billing/quote' || pathname === '/api/atina/billing/quotes') {
+    const ip = clientIpFromRequest(req);
+    const max = Math.max(30, Number(process.env.BFF_QUOTE_RATE_LIMIT_MAX || 60) || 60);
+    const rl = checkRateLimit(`quote:${ip}`, max, 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'rate_limited', retryAfterSec: rl.retryAfterSec },
+        { status: 429 },
+      );
+    }
+  }
+
   if (pathname.startsWith('/api/') && req.method !== 'GET' && req.method !== 'HEAD') {
     if (AUTH_RATE_LIMIT_PATHS.has(pathname)) {
       const ip = clientIpFromRequest(req);

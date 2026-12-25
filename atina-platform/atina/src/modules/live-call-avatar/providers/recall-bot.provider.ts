@@ -46,6 +46,7 @@ export async function createRecallBot(input: {
       Authorization: `Token ${recallKey()}`,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
   });
 
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & {
@@ -72,6 +73,7 @@ export async function getRecallBot(botId: string): Promise<Record<string, unknow
   if (!isRecallConfigured()) throw new Error('RECALL_API_KEY is not configured');
   const res = await fetch(`${recallBase()}/bot/${encodeURIComponent(botId)}/`, {
     headers: { Authorization: `Token ${recallKey()}` },
+    signal: AbortSignal.timeout(15_000),
   });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) throw new Error(`Recall bot get failed: ${res.status}`);
@@ -83,6 +85,7 @@ export async function stopRecallBot(botId: string): Promise<void> {
   await fetch(`${recallBase()}/bot/${encodeURIComponent(botId)}/leave_call/`, {
     method: 'POST',
     headers: { Authorization: `Token ${recallKey()}` },
+    signal: AbortSignal.timeout(15_000),
   }).catch((err) => {
     logger.warn('Recall bot leave_call', { botId, error: err instanceof Error ? err.message : String(err) });
   });
