@@ -8,9 +8,9 @@ import { clientIpForwardHeadersFrom } from './client-ip';
  * them because the BFF connects from a private Docker address (`TRUST_PROXY` default).
  * Outside a request scope (build, cron) there is no visitor, so nothing is forwarded.
  */
-export function bffForwardHeaders(): Record<string, string> {
+export async function bffForwardHeaders(): Promise<Record<string, string>> {
   try {
-    return clientIpForwardHeadersFrom(headers().get('x-forwarded-for'));
+    return clientIpForwardHeadersFrom((await headers()).get('x-forwarded-for'));
   } catch {
     return {};
   }

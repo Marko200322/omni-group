@@ -70,7 +70,7 @@ async function fetchAtina<T>(
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
-        ...bffForwardHeaders(),
+        ...(await bffForwardHeaders()),
         ...(rest.headers ?? {}),
       },
       cache: 'no-store',

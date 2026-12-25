@@ -173,7 +173,7 @@ export function sessionCookieOptions(session: Pick<AuthSession, 'exp'>) {
 
 export async function setSessionCookie(session: AuthSession): Promise<void> {
   const token = await sealSession(session);
-  cookies().set(SESSION_COOKIE, token, sessionCookieOptions(session));
+  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(session));
 }
 
 /**
@@ -190,7 +190,7 @@ export async function trySetSessionCookie(session: AuthSession): Promise<boolean
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  cookies().set(SESSION_COOKIE, '', {
+  (await cookies()).set(SESSION_COOKIE, '', {
     httpOnly: true,
     secure: sessionCookieSecure(),
     sameSite: 'lax',
@@ -211,7 +211,7 @@ export type GetServerSessionOptions = {
 export async function getServerSession(
   opts: GetServerSessionOptions = {},
 ): Promise<AuthSession | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = await openSession(token);
   if (!session) return null;
   if (opts.skipRevocationCheck || session.demo) return session;

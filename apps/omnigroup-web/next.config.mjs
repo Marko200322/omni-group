@@ -52,9 +52,6 @@ function loadOmnigroupEnvFromAggregator() {
 const nextConfig = {
   distDir,
   ...(useStandalone ? { output: 'standalone' } : {}),
-  experimental: {
-    instrumentationHook: true,
-  },
   env: loadOmnigroupEnvFromAggregator(),
   async redirects() {
     return [

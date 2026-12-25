@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   try {
     const res = await fetch(`${apiBase}/api/v1/public-site/solutions${qs ? `?${qs}` : ''}`, {
       cache: 'no-store',
-      headers: { Accept: 'application/json', ...bffForwardHeaders() },
+      headers: { Accept: 'application/json', ...(await bffForwardHeaders()) },
     });
     const json = await res.json();
     if (!res.ok) {

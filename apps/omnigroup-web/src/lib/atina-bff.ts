@@ -25,7 +25,7 @@ export async function fetchAtinaPublicJson<T>(
     const res = await fetch(`${resolveAtinaApiBase()}${path}`, {
       ...rest,
       signal: controller.signal,
-      headers: { Accept: 'application/json', ...bffForwardHeaders(), ...(rest.headers ?? {}) },
+      headers: { Accept: 'application/json', ...(await bffForwardHeaders()), ...(rest.headers ?? {}) },
       cache: 'no-store',
     });
     let body: { success?: boolean; data?: T } | null = null;
@@ -49,7 +49,7 @@ export async function fetchAtinaPublicJson<T>(
 async function refreshForBff(session: AuthSession): Promise<AuthSession | null> {
   const outcome = await refreshSessionOnce(
     session,
-    atinaRefreshTransport(resolveAtinaApiBase(), bffForwardHeaders()),
+    atinaRefreshTransport(resolveAtinaApiBase(), await bffForwardHeaders()),
   );
   if (outcome.status !== 'refreshed') return null;
   await trySetSessionCookie(outcome.session);
