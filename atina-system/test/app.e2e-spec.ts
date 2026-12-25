@@ -147,7 +147,7 @@ function stopCronJobs(app: INestApplication): void {
     });
 
     it('POST /auth/login returns 429 when over auth rate limit', async () => {
-      process.env.AUTH_RATE_MAX_PER_WINDOW = '2';
+      process.env.AUTH_RATE_MAX_PER_WINDOW = '4';
       const email = uniqueEmail();
       const srv = app.getHttpServer();
       await request(srv)
@@ -162,6 +162,10 @@ function stopCronJobs(app: INestApplication): void {
         .post('/auth/login')
         .send({ email, password: 'password12' })
         .expect(201);
+      await request(srv)
+        .post('/auth/login')
+        .send({ email, password: 'wrong-pass-1' })
+        .expect(401);
       await request(srv)
         .post('/auth/login')
         .send({ email, password: 'wrong-pass-1' })
