@@ -41,13 +41,16 @@ describe('OMI catalog recommendation', () => {
   it('writes an advisor reply that cites verified prices and next step', () => {
     const result = recommendOmiProducts({
       message:
-        'I own a small restaurant. We receive many repetitive questions, lose leads and do not have a proper digital system. I have €2000.',
+        'I own a small restaurant. We receive many repetitive questions, lose leads and do not have a proper digital system. I have €2000. Which package should I buy?',
     });
+    expect(result.consultStage).toBe('recommend');
     const reply = formatOmiAdvisorReply(result);
     expect(reply).not.toMatch(/What I understand|I own a small restaurant/);
-    expect(reply).toMatch(/bottleneck|Problems I identified|repetitive/i);
+    expect(reply).toMatch(/bottleneck|repetitive|missed|main problem/i);
     expect(reply).toMatch(/€\d+/);
     expect(reply).toMatch(/\/products|\/contact/);
+    expect(result.products[0]?.id).toMatch(/^[a-z0-9-]+$/);
+    expect(result.products[0]?.exclusions).toBeDefined();
     expect(reply).not.toMatch(/discount|guarantee|unlimited/i);
   });
 
