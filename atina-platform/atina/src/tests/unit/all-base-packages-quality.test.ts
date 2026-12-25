@@ -55,7 +55,14 @@ describe('all base packages — local quality matrix', () => {
           generationHints: hints,
         });
       case 'integration':
+      case 'custom-scoped':
         return docs.generateIntegrationGuide({
+          clientName: client,
+          industryCategory: industry,
+          generationHints: hints,
+        });
+      case 'custom-combo':
+        return docs.generateAuditReport({
           clientName: client,
           industryCategory: industry,
           generationHints: hints,
@@ -184,7 +191,7 @@ describe('all base packages — local quality matrix', () => {
   }
 
   it('probes every base catalog package and writes evidence', async () => {
-    expect(BASE_DELIVERABLE_CATALOG.length).toBe(23);
+    expect(BASE_DELIVERABLE_CATALOG.length).toBe(25);
 
     for (const pkg of BASE_DELIVERABLE_CATALOG) {
       const id = pkg.id;
@@ -323,7 +330,7 @@ describe('all base packages — local quality matrix', () => {
 
     // eslint-disable-next-line no-console
     console.log(md);
-    expect(rows).toHaveLength(23);
+    expect(rows).toHaveLength(BASE_DELIVERABLE_CATALOG.length);
     expect(failed).toBe(0);
   }, 180000);
 });

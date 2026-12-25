@@ -111,6 +111,35 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
     businessOutcome:
       'Integration guide + usable config JSON (env map, webhooks, retry) + onboarding checklist — tools not pre-connected',
   },
+  'custom-combo': {
+    primaryProblemTemplate:
+      '{industry} needs several one-time deliverables together but wants one honest combined checkout',
+    secondaryProblems: [
+      'Buying packages separately duplicates onboarding',
+      'No single quote for portal + landing + audit',
+      'Afraid of a made-up bundle discount',
+      'Needs line-item prices that match the catalog',
+      'Wants maintenance only after delivery',
+      'Unclear which SKUs can ship together',
+      'No written list of what is not included',
+    ],
+    businessOutcome:
+      'One checkout paying the sum of selected industry SKUs; each part fulfills with its own handler',
+  },
+  'custom-scoped': {
+    primaryProblemTemplate: '{industry} needs a fixed-scope technical pack — not an open-ended build contract',
+    secondaryProblems: [
+      'Scope creep on “custom” requests',
+      'No written cap on workflows or connectors',
+      'Engineers lack a single integration blueprint',
+      'Kickoff ticket missing before work starts',
+      'Billing line unclear for bounded deliverables',
+      'No exclusion list for certification or pentest',
+      'Maintenance path after go-live not defined',
+    ],
+    businessOutcome:
+      'Po meri pack with written scope cap, kickoff, integration guide + config JSON (one bounded workflow or connector map)',
+  },
   'workflow-design': {
     primaryProblemTemplate: '{industry} processes live in people’s heads, not documented workflows',
     secondaryProblems: [

@@ -232,6 +232,8 @@ export function runUltimatrixGate(phase: FactoryPhase = getFactoryPhase()): Ulti
   }
 
   for (const spec of PACKAGE_DELIVERY_SPECS) {
+    // Checkout price = sum of comboParts industry anchors, not a single M6 list price.
+    if (spec.deliverableId === 'custom-combo') continue;
     const m6 = spec.anchorByPhase?.M6;
     if (typeof m6 !== 'number' || m6 <= 0) {
       failures.push({

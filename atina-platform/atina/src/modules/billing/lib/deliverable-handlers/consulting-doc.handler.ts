@@ -42,7 +42,7 @@ async function deliverDocPack(
 }
 
 export const consultingDocFulfillmentHandler: DeliverableFulfillmentHandler = {
-  ids: ['audit', 'workflow-design', 'integration'] as const,
+  ids: ['audit', 'workflow-design', 'integration', 'custom-scoped'] as const,
 
   async fulfill(ctx: FulfillmentContext): Promise<FulfillmentResult> {
     if (ctx.deliverableId === 'audit') {

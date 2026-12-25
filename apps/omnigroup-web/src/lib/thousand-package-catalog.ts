@@ -1,5 +1,5 @@
 /**
- * Client mirror: 23×50 = 1150 first-class industry packages (base capability × industry).
+ * Client mirror: 25×50 = 1250 first-class industry packages (base capability × industry).
  * Keep in sync with atina-platform/.../thousand-package-catalog.ts
  */
 import { INDUSTRY_CATEGORIES, type IndustryCategoryMeta } from './category-pricing';
@@ -28,8 +28,10 @@ export function buildThousandPackageCatalog(
     for (const base of baseCatalog) {
       const problemsSolved = problemsFor(base.id, industry);
       if (problemsSolved.length < 5) continue;
+      const anchorEur = base.id === 'custom-combo' ? 0 : base.anchorEur;
       out.push({
         ...base,
+        anchorEur,
         id: buildIndustryPackageId(base.id, industry.slug),
         name: `${industry.name} — ${base.name}`,
         nameSr: `${industry.nameSr} — ${base.nameSr}`,

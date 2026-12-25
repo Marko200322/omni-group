@@ -51,6 +51,26 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Markdown source not available for editing',
     ],
   },
+  'custom-combo': {
+    primary: 'Needs several one-time deliverables with one honest combined checkout',
+    secondary: [
+      'Buying packages separately duplicates onboarding',
+      'No single quote for portal + landing + audit',
+      'Afraid of a made-up bundle discount',
+      'Needs line-item prices that match the catalog',
+      'Wants maintenance only after delivery',
+    ],
+  },
+  'custom-scoped': {
+    primary: 'Needs a fixed-scope technical pack — not an open-ended build contract',
+    secondary: [
+      'Scope creep on custom requests',
+      'No written cap on workflows or connectors',
+      'Engineers lack a single integration blueprint',
+      'Kickoff missing before work starts',
+      'No exclusion list for certification or pentest',
+    ],
+  },
   integration: {
     primary: 'Tools do not talk to each other — data is copied manually',
     secondary: [

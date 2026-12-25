@@ -41,13 +41,13 @@ export const PRICING_TIER_META: Record<
     label: 'Premium',
     labelSr: 'Premium',
     multiplier: 1.04,
-    description: 'Finance, legal, tech — compliance-heavy scope.',
+    description: 'Finance, legal, tech — portal, audit, and workflow docs (not legal sign-off).',
   },
   regulated: {
     label: 'Regulated',
     labelSr: 'Regulisane industrije',
     multiplier: 1.1,
-    description: 'Healthcare, public sector, energy — SLA and audit trail.',
+    description: 'Healthcare, public sector, energy — technical audit and SOP docs only.',
   },
   nonprofit: {
     label: 'Nonprofit',

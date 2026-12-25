@@ -168,6 +168,10 @@ export const config = {
     omiSimpleModel: optional('OMI_SIMPLE_MODEL', ''),
     omiPrimaryModel: optional('OMI_PRIMARY_MODEL', ''),
     omiExpertModel: optional('OMI_EXPERT_MODEL', ''),
+    /** CRO recommend stage: Sonnet writer (falls back to OMI_PRIMARY_MODEL → AI_MODEL). */
+    omiRecommendWriterModel: optional('OMI_RECOMMEND_WRITER_MODEL', ''),
+    /** CRO recommend stage: Fable corrector (falls back to OMI_SIMPLE_MODEL → anthropic/claude-fable-5-2). */
+    omiRecommendCorrectorModel: optional('OMI_RECOMMEND_CORRECTOR_MODEL', ''),
     omiHistoryTurns: optionalNumber('OMI_HISTORY_TURNS', 6),
     omiMaxContextChars: optionalNumber('OMI_MAX_CONTEXT_CHARS', 3500),
     /** Dedicated Omi chat API (separate from factory OpenRouter key). Empty → falls back to main AI_KEY/AI_URL. */
@@ -690,6 +694,22 @@ export const config = {
     industriesPerTick: optionalNumber('LEAD_MACHINE_INDUSTRIES_PER_TICK', 2),
     dailyIndustryCap: optionalNumber('LEAD_MACHINE_DAILY_INDUSTRY_CAP', 40),
     intervalMs: optionalNumber('LEAD_MACHINE_INTERVAL_MS', 900_000),
+  },
+  ownerInbound: {
+    /** Owner Telegram + email → Omi reply (internal ops; no outreach). */
+    enabled: optionalBool('OMI_OWNER_INBOUND_ENABLED', false),
+    /** When true, webhooks compute replies but do not call Telegram/Resend send APIs. */
+    dryRun: optionalBool('OMI_OWNER_INBOUND_DRY_RUN', false),
+    telegramWebhookSecret: optional('TELEGRAM_WEBHOOK_SECRET', ''),
+    /** Comma-separated sender emails allowed for inbound owner mail. Empty → ADMIN_EMAIL + CONTACT_EMAIL_TO. */
+    allowedSenderEmails: parseCsvList(optional('OMI_OWNER_INBOUND_EMAILS', ''), []),
+    /** Resend inbound webhook signing secret (falls back to RESEND_WEBHOOK_SECRET). */
+    resendInboundWebhookSecret: optional(
+      'RESEND_INBOUND_WEBHOOK_SECRET',
+      optional('RESEND_WEBHOOK_SECRET', ''),
+    ),
+    /** Inbound mailbox on your Resend receiving domain (for documentation / routing checks). */
+    inboundMailbox: optional('OMI_OWNER_INBOUND_MAILBOX', ''),
   },
   liveCallAvatar: {
     enabled: optionalBool('LIVE_CALL_AVATAR_ENABLED', false),

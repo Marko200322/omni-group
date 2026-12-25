@@ -65,7 +65,10 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
       case 'workflow-design':
         return { kind: 'doc' as const, doc: await docs.generateWorkflowDesign({ clientName: client, industryCategory: industry, generationHints: hints }), order };
       case 'integration':
+      case 'custom-scoped':
         return { kind: 'doc' as const, doc: await docs.generateIntegrationGuide({ clientName: client, industryCategory: industry, generationHints: hints }), order };
+      case 'custom-combo':
+        return { kind: 'doc' as const, doc: await docs.generateAuditReport({ clientName: client, industryCategory: industry, generationHints: hints }), order };
       case 'setup-quick':
         return { kind: 'doc' as const, doc: await docs.generateSetupPack({ tier: 'quick', clientName: client, industryCategory: industry, generationHints: hints }), order };
       case 'setup-full':
@@ -154,7 +157,7 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
 
   it(`evaluates shard ${SHARD_INDEX}`, async () => {
     const catalog = listFullPackageCatalog();
-    expect(catalog.length).toBeGreaterThanOrEqual(1000); // catalog grew: 1000 → 1150 (23 base × 50 industries)
+    expect(catalog.length).toBeGreaterThanOrEqual(1250); // 25 base × 50 industries
 
     const slice = catalog.filter((_, i) => i % SHARD_COUNT === SHARD_INDEX);
     const rows: Row[] = [];
@@ -169,7 +172,7 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
       if (!resolveDeliverableFulfillmentHandler(pkg.id)) failures.push('no_handler');
       if (!getAcceptanceContract(baseId)) failures.push('no_acceptance_contract');
       if (!getPackageDeliverySpec(baseId)) failures.push('no_delivery_spec');
-      if (!(pkg.anchorEur > 0)) failures.push('bad_price');
+      if (!(pkg.anchorEur > 0) && baseId !== 'custom-combo') failures.push('bad_price');
 
       const problems = pkg.problemsSolved?.length ?? 0;
       if (problems < MIN_PROBLEMS_COVERED || problems > MAX_PROBLEMS_COVERED) {
@@ -192,11 +195,13 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
         if (!blob.includes(built.order.shortRef)) failures.push('order_unbound');
 
         const thrKey =
-          baseId === 'bundle-ops-clarity'
+          baseId === 'bundle-ops-clarity' || baseId === 'custom-combo'
             ? 'audit'
-            : baseId === 'bundle-portal-presence' || baseId === 'bundle-sales-launch'
-              ? 'landing'
-              : baseId;
+            : baseId === 'custom-scoped'
+              ? 'integration'
+              : baseId === 'bundle-portal-presence' || baseId === 'bundle-sales-launch'
+                ? 'landing'
+                : baseId;
         const thr = DOC_SUBSTANCE_THRESHOLDS[thrKey];
         if (thr) {
           if (!documentSubstancePasses(q, thr)) failures.push('substance_fail');

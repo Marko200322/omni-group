@@ -13,6 +13,7 @@ export async function POST(req: Request) {
     deliverableId?: string;
     industryCategory?: string;
     maintenanceTierId?: string;
+    comboParts?: string[];
   } = {};
   try {
     body = (await req.json()) as typeof body;
@@ -39,6 +40,9 @@ export async function POST(req: Request) {
         deliverableId,
         ...(industryCategory ? { industryCategory } : {}),
         ...(typeof body.maintenanceTierId === 'string' ? { maintenanceTierId: body.maintenanceTierId } : {}),
+        ...(Array.isArray(body.comboParts) && body.comboParts.length >= 2
+          ? { comboParts: body.comboParts.filter((p) => typeof p === 'string') }
+          : {}),
       }),
     },
   );

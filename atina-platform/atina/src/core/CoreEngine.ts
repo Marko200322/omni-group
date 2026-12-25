@@ -26,6 +26,7 @@ import { BillingModule } from '../modules/billing/billing.module';
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module';
 import { PaymentsModule } from '../modules/payments/payments.module';
 import { VideoMeetingsModule } from '../modules/video-meetings/video-meetings.module';
+import { OwnerInboundModule } from '../modules/owner-inbound/owner-inbound.module';
 import { LiveCallAvatarModule } from '../modules/live-call-avatar/live-call-avatar.module';
 import { TasksModule } from '../modules/tasks/tasks.module';
 import { DocumentsModule } from '../modules/documents/documents.module';
@@ -154,6 +155,7 @@ export class CoreEngine {
     moduleRegistry.register(new SubscriptionsModule());
     moduleRegistry.register(new PaymentsModule());
     moduleRegistry.register(new VideoMeetingsModule());
+    moduleRegistry.register(new OwnerInboundModule());
     moduleRegistry.register(new LiveCallAvatarModule());
     moduleRegistry.register(new TasksModule());
     moduleRegistry.register(new DocumentsModule());
@@ -250,6 +252,7 @@ export class CoreEngine {
     this.app.use('/api/v1/payments/stripe/webhook', express.raw({ type: 'application/json' }));
     this.app.use('/api/v1/payments/kriptoman/webhook', express.raw({ type: 'application/json' }));
     this.app.use('/api/v1/marketing/webhooks/resend', express.raw({ type: 'application/json' }));
+    this.app.use('/api/v1/owner-inbound/webhooks/resend-inbound', express.raw({ type: 'application/json' }));
     this.app.use(express.json({ limit: '10mb' }));
     this.app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

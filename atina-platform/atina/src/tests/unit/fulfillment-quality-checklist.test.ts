@@ -1,4 +1,5 @@
 import { listAcceptanceContracts, allDeliverableIdsInContract } from '../../modules/billing/lib/deliverable-acceptance-contract';
+import { DELIVERABLE_CATALOG } from '../../modules/billing/lib/deliverable-catalog';
 import { runFulfillmentQualityChecklist } from '../../modules/billing/lib/fulfillment-quality-checklist';
 import { DOC_SUBSTANCE_THRESHOLDS } from '../../modules/billing/lib/deliverable-handlers/artifact-helpers';
 import { expectedBundleStepIds } from '../../modules/billing/lib/deliverable-handlers/bundle-steps';
@@ -271,7 +272,7 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
     };
   }
 
-  if (deliverableId === 'integration') {
+  if (deliverableId === 'integration' || deliverableId === 'custom-scoped') {
     return {
       ...base,
       projectId: 'proj-integration',
@@ -296,6 +297,23 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
           hasWebhookEndpoints: true,
           hasOnboardingChecklist: true,
         },
+      },
+    };
+  }
+
+  if (deliverableId === 'custom-combo') {
+    return {
+      ...base,
+      projectId: 'proj-custom-combo',
+      artifacts: [...base.artifacts, commercialCompanionArtifact()],
+      metadata: {
+        ...passingDocQuality(deliverableId),
+        ...serviceCompanionMeta('ticket-custom-combo-1'),
+        bundleSteps: [
+          { deliverableId: 'landing', status: 'completed' },
+          { deliverableId: 'audit', status: 'completed' },
+        ],
+        bundleParts: 2,
       },
     };
   }
@@ -516,8 +534,8 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
 
 describe('fulfillment quality checklist — catalog contract', () => {
   it('covers all deliverables in acceptance contract', () => {
-    expect(allDeliverableIdsInContract().length).toBe(23);
-    expect(listAcceptanceContracts().length).toBe(23);
+    expect(allDeliverableIdsInContract().length).toBe(DELIVERABLE_CATALOG.length);
+    expect(listAcceptanceContracts().length).toBe(DELIVERABLE_CATALOG.length);
   });
 
   for (const contract of listAcceptanceContracts()) {
