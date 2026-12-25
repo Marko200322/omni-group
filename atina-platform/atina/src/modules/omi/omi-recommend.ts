@@ -28,6 +28,7 @@ import { omiCheckoutListPriceEur, quoteOmiPackage, type OmiCommerceFacts } from 
 import { formatOmiCommerceFactsBlock } from './omi-commerce-facts';
 import type { OmiReplyLanguage } from './omi-extras';
 import { omiToLatin } from './omi-script';
+import { OMI_COMBINABLE_CUSTOM_PACKAGE_ID } from './omi-catalog-hooks';
 import { composeOmiVisitorReply } from './omi-visitor-reply';
 
 /** Public SaaS book — keep in sync with apps/omnigroup-web/src/lib/saas-plans.ts */
@@ -340,6 +341,7 @@ export function recommendOmiProducts(input: OmiRecommendInput): OmiRecommendResu
     products = [...profileCards, ...products.filter((p) => !ids.has(p.id))];
   }
   products = products.map((p) => withCheckoutQuote(p, input.commerce));
+  products = maybePrependCombinableCustom(products, classified, message, input.commerce);
   if (budget != null && budget > 0) {
     products = products.filter((p) => (p.chargeEur ?? p.priceEur) <= budget);
   }
@@ -394,6 +396,28 @@ function namedBasePackage(message: string): string | undefined {
           d.nameSr !== d.name &&
           normalizeOmiProblemText(message).includes(normalizeOmiProblemText(d.nameSr))),
     )?.id;
+}
+
+/** When the combinable custom SKU exists in catalog, surface it for bespoke / multi-capability asks. */
+function maybePrependCombinableCustom(
+  products: OmiProductCard[],
+  classified: OmiProblemClassification,
+  message: string,
+  commerce?: OmiCommerceFacts | null,
+): OmiProductCard[] {
+  const customId = OMI_COMBINABLE_CUSTOM_PACKAGE_ID.trim();
+  if (!customId || !getDeliverable(customId)) return products;
+  const bespoke =
+    /\b(custom|bespoke|po meri|kombin\w*|combine\w*|several modules|vise modul\w*|više modul\w*)\b/i.test(message);
+  const multiCapability = classified.capabilities.length >= 3;
+  if (!bespoke && !multiCapability) return products;
+  if (products.some((p) => p.id === customId)) return products;
+  const card = cardFor(
+    customId,
+    'Combinable scope when several verified capabilities must ship together — checkout uses this catalog id.',
+  );
+  if (!card) return products;
+  return [withCheckoutQuote(card, commerce), ...products];
 }
 
 function withCheckoutQuote(card: OmiProductCard, commerce?: OmiCommerceFacts | null): OmiProductCard {
