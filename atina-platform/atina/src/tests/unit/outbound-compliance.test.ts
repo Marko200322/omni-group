@@ -73,6 +73,15 @@ describe('outbound-compliance', () => {
     expect(
       evaluateLawfulBasis({ ...base, lawfulBasis: 'legitimate_interest_b2b', dach: true, dachAllowLegitimateInterest: true }).ok,
     ).toBe(true);
+    expect(
+      evaluateLawfulBasis({
+        ...base,
+        lawfulBasis: 'legitimate_interest_b2b',
+        dach: true,
+        dachAllowLegitimateInterest: false,
+        dachOwnerB2bPublicOverride: true,
+      }).ok,
+    ).toBe(true);
     expect(evaluateLawfulBasis({ ...base, lawfulBasis: 'scraped', dach: false })).toEqual({
       ok: false,
       reason: 'missing_lawful_basis',

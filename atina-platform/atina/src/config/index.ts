@@ -595,6 +595,11 @@ export const config = {
      * Keep false unless counsel signs off; then only consent/existing_customer leads are sent there.
      */
     dachAllowLegitimateInterest: optionalBool('OUTREACH_DACH_ALLOW_LEGITIMATE_INTEREST', false),
+    /**
+     * Owner override (off by default): allow legitimate_interest_b2b to public role inboxes in DE/AT/CH.
+     * Requires working unsubscribe URL + sender Impressum on every cold email (existing compliance gates).
+     */
+    dachOwnerB2bPublicOverride: optionalBool('OUTREACH_DACH_OWNER_B2B_PUBLIC_OVERRIDE', false),
   },
   instantly: {
     apiKey: optional('INSTANTLY_API_KEY', ''),

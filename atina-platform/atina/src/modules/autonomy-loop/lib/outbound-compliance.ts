@@ -88,16 +88,28 @@ export function normalizeLawfulBasis(v: unknown): LawfulBasis | null {
 
 export type LawfulBasisCheck = { ok: true; basis: LawfulBasis } | { ok: false; reason: string };
 
+export function dachAllowsLegitimateInterestB2b(input: {
+  dachAllowLegitimateInterest: boolean;
+  dachOwnerB2bPublicOverride?: boolean;
+}): boolean {
+  return Boolean(input.dachAllowLegitimateInterest || input.dachOwnerB2bPublicOverride);
+}
+
 export function evaluateLawfulBasis(input: {
   lawfulBasis: unknown;
   sourceUrl: string | null | undefined;
   dach: boolean;
   dachAllowLegitimateInterest: boolean;
+  dachOwnerB2bPublicOverride?: boolean;
 }): LawfulBasisCheck {
   const basis = normalizeLawfulBasis(input.lawfulBasis);
   if (!basis) return { ok: false, reason: 'missing_lawful_basis' };
   if (!input.sourceUrl?.trim()) return { ok: false, reason: 'missing_source_url' };
-  if (input.dach && basis === 'legitimate_interest_b2b' && !input.dachAllowLegitimateInterest) {
+  if (
+    input.dach &&
+    basis === 'legitimate_interest_b2b' &&
+    !dachAllowsLegitimateInterestB2b(input)
+  ) {
     return { ok: false, reason: 'dach_requires_consent' };
   }
   return { ok: true, basis };
