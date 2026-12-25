@@ -126,7 +126,7 @@ describe('AuthController', () => {
     authServiceMock.refreshTokens.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresIn: '15m' });
     const r = res();
     await controller.refreshToken({ body: { refreshToken: 'rt1' } } as Request, r);
-    expect(authServiceMock.refreshTokens).toHaveBeenCalledWith('rt1');
+    expect(authServiceMock.refreshTokens).toHaveBeenCalledWith('rt1', '', '');
   });
 
   it('logout does not call service when refreshToken missing', async () => {
