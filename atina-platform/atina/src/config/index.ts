@@ -691,6 +691,22 @@ export const config = {
     dailyIndustryCap: optionalNumber('LEAD_MACHINE_DAILY_INDUSTRY_CAP', 40),
     intervalMs: optionalNumber('LEAD_MACHINE_INTERVAL_MS', 900_000),
   },
+  ownerInbound: {
+    /** Owner Telegram + email → Omi reply (internal ops; no outreach). */
+    enabled: optionalBool('OMI_OWNER_INBOUND_ENABLED', false),
+    /** When true, webhooks compute replies but do not call Telegram/Resend send APIs. */
+    dryRun: optionalBool('OMI_OWNER_INBOUND_DRY_RUN', false),
+    telegramWebhookSecret: optional('TELEGRAM_WEBHOOK_SECRET', ''),
+    /** Comma-separated sender emails allowed for inbound owner mail. Empty → ADMIN_EMAIL + CONTACT_EMAIL_TO. */
+    allowedSenderEmails: parseCsvList(optional('OMI_OWNER_INBOUND_EMAILS', ''), []),
+    /** Resend inbound webhook signing secret (falls back to RESEND_WEBHOOK_SECRET). */
+    resendInboundWebhookSecret: optional(
+      'RESEND_INBOUND_WEBHOOK_SECRET',
+      optional('RESEND_WEBHOOK_SECRET', ''),
+    ),
+    /** Inbound mailbox on your Resend receiving domain (for documentation / routing checks). */
+    inboundMailbox: optional('OMI_OWNER_INBOUND_MAILBOX', ''),
+  },
   liveCallAvatar: {
     enabled: optionalBool('LIVE_CALL_AVATAR_ENABLED', false),
     allowStub: optionalBool('LIVE_CALL_AVATAR_ALLOW_STUB', true),
