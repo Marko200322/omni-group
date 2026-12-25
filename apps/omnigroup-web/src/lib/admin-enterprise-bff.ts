@@ -139,9 +139,9 @@ export async function adminEnterprisePatch(
   if (!result.ok) {
     return clientSafeBffError(`${kind}_update_failed`, result.message, result.status || 502);
   }
-  const body: { ok: true; data: unknown; message?: string } = { ok: true, data: result.data };
+  const success: { ok: true; data: unknown; message?: string } = { ok: true, data: result.data };
   if (process.env.NODE_ENV !== 'production') {
-    body.message = result.message ?? 'Updated';
+    success.message = result.message ?? 'Updated';
   }
-  return NextResponse.json(body);
+  return NextResponse.json(success);
 }

@@ -24,7 +24,8 @@ assert.ok(
 
 const adminPatch = readFileSync(join(root, 'src/lib/admin-enterprise-bff.ts'), 'utf8');
 assert.ok(
-  adminPatch.includes("process.env.NODE_ENV !== 'production'"),
+  adminPatch.includes("process.env.NODE_ENV !== 'production'") &&
+    /return NextResponse\.json\(success\)/.test(adminPatch),
   'admin enterprise PATCH must omit upstream message in production success responses',
 );
 
