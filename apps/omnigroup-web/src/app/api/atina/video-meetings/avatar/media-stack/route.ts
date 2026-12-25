@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/bff-admin-gate';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
+import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 
 export async function GET() {
   const gate = await requireAdminSession();
@@ -11,7 +12,7 @@ export async function GET() {
     gate.session,
   );
   if (!r.ok || !r.data) {
-    return NextResponse.json({ ok: false, error: r.message ?? 'media_stack_failed' }, { status: r.status || 502 });
+    return clientSafeBffError('media_stack_failed', r.message, r.status || 502);
   }
   return NextResponse.json({ ok: true, data: r.data });
 }
