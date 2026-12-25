@@ -92,30 +92,12 @@ describe('CoreEngine', () => {
       await engine.initialize();
     });
 
-    it('getApp exposes /health', async () => {
+    it('getApp exposes /health with dependency status only', async () => {
       const res = await request(engine.getApp()).get('/health');
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('ok');
-      expect(res.body.redis).toBe('up');
-      expect(res.body.environment).toBeDefined();
-      expect(res.body.forge).toMatchObject({
-        vaultPath: 'C:/tmp/test-forge-vault.db',
-        vaultSignal: 'available',
-        lastForgeEventAgeMs: 1234,
-        lastForgeEventFresh: true,
-      });
-    });
-
-    it('getApp /health falls back when forge diagnostics throw', async () => {
-      getForgeHealthDetailsMock.mockRejectedValueOnce(new Error('forge unavailable'));
-      const res = await request(engine.getApp()).get('/health');
-      expect(res.status).toBe(200);
-      expect(res.body.forge).toEqual({
-        vaultPath: null,
-        vaultSignal: 'unavailable',
-        lastForgeEventAgeMs: null,
-        lastForgeEventFresh: null,
-      });
+      expect(Object.keys(res.body).sort()).toEqual(['db', 'redis', 'status', 'timestamp']);
+      expect(res.body).toMatchObject({ status: 'ok', db: 'up', redis: 'up' });
+      expect(JSON.stringify(res.body)).not.toContain('test-forge-vault');
     });
 
     it('getApp /health returns 503 when Redis is unavailable', async () => {
@@ -127,7 +109,40 @@ describe('CoreEngine', () => {
       expect(res.body.redis).toBe('down');
     });
 
-    it('getApp exposes /metrics in prometheus text format', async () => {
+    it('getApp hides /metrics from proxied (public) requests without a token', async () => {
+      const proxied = await request(engine.getApp()).get('/metrics').set('X-Forwarded-For', '203.0.113.9');
+      expect(proxied.status).toBe(404);
+      expect(proxied.text).not.toContain('atina_up');
+      const viaForwarded = await request(engine.getApp()).get('/metrics').set('Forwarded', 'for=203.0.113.9');
+      expect(viaForwarded.status).toBe(404);
+    });
+
+    it('getApp serves /metrics to proxied requests carrying METRICS_TOKEN', async () => {
+      const saved = config.monitoring.metricsToken;
+      config.monitoring.metricsToken = 'scrape-secret';
+      try {
+        const wrong = await request(engine.getApp())
+          .get('/metrics')
+          .set('X-Forwarded-For', '203.0.113.9')
+          .set('Authorization', 'Bearer nope');
+        expect(wrong.status).toBe(404);
+        const bearer = await request(engine.getApp())
+          .get('/metrics')
+          .set('X-Forwarded-For', '203.0.113.9')
+          .set('Authorization', 'Bearer scrape-secret');
+        expect(bearer.status).toBe(200);
+        expect(bearer.text).toContain('atina_up 1');
+        const header = await request(engine.getApp())
+          .get('/metrics')
+          .set('X-Forwarded-For', '203.0.113.9')
+          .set('X-Metrics-Token', 'scrape-secret');
+        expect(header.status).toBe(200);
+      } finally {
+        config.monitoring.metricsToken = saved;
+      }
+    });
+
+    it('getApp exposes /metrics in prometheus text format to direct internal requests', async () => {
       const res = await request(engine.getApp()).get('/metrics');
       expect(res.status).toBe(200);
       expect(res.text).toContain('atina_up 1');
@@ -149,7 +164,6 @@ describe('CoreEngine', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.links).toMatchObject({
         health: '/health',
-        metrics: '/metrics',
         api: '/api/v1',
       });
       expect(res.body.message).toContain('ATINA API backend');

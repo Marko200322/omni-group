@@ -433,6 +433,8 @@ export const config = {
       'WORKFLOW_TEMPLATE_SUCCESS_ALERT_THRESHOLD',
       80
     ),
+    /** Bearer token for GET /metrics from outside the internal network (empty = internal only). */
+    metricsToken: optional('METRICS_TOKEN', ''),
   },
   /** Admin marketing intelligence — observe/recommend only (autonomyLevel default 1). */
   marketing: {

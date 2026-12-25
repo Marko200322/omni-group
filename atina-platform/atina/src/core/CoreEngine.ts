@@ -90,6 +90,7 @@ import { FollowUpModule } from '../modules/follow-up/follow-up.module';
 import { FollowUpAutomationModule } from '../modules/follow-up-automation/follow-up-automation.module';
 import { CursorAgentModule } from '../modules/cursor-agent/cursor-agent.module';
 import { createPhaseActivationGuard } from '../modules/phase-launch/middleware/phase-activation.middleware';
+import { metricsAccessAllowed } from '../utils/metrics-access';
 
 const BODY_PARSER_ERRORS: Record<number, { code: string; message: string }> = {
   400: { code: 'INVALID_REQUEST_BODY', message: 'Malformed request body' },
@@ -296,7 +297,6 @@ export class CoreEngine {
           message: 'ATINA API backend. Open the web app in your browser or call API routes below.',
           links: {
             health: '/health',
-            metrics: '/metrics',
             api: '/api/v1',
             web: process.env.WEB_APP_URL ?? 'http://localhost:3010',
           },
@@ -322,46 +322,28 @@ export class CoreEngine {
       } catch {
         redisHealthy = false;
       }
-      let forge = {
-        vaultPath: null as string | null,
-        vaultSignal: 'unavailable' as 'available' | 'unavailable',
-        lastForgeEventAgeMs: null as number | null,
-        lastForgeEventFresh: null as boolean | null,
-      };
-      try {
-        const probed = await moduleRegistry.runHealthProbe('forge');
-        if (probed) {
-          forge = {
-            vaultPath: (probed.vaultPath as string | null) ?? null,
-            vaultSignal: (probed.vaultSignal as 'available' | 'unavailable') ?? 'unavailable',
-            lastForgeEventAgeMs: (probed.lastForgeEventAgeMs as number | null) ?? null,
-            lastForgeEventFresh: (probed.lastForgeEventFresh as boolean | null) ?? null,
-          };
-        }
-      } catch {
-        // Keep /health resilient even if forge diagnostics fail unexpectedly.
-      }
-
+      // Public and unauthenticated: dependency up/down only. Version, environment, uptime and
+      // forge/vault diagnostics live behind admin auth at /api/v1/admin/health.
       const dependenciesHealthy = dbHealthy && redisHealthy;
       res.status(dependenciesHealthy ? 200 : 503).json({
         status: dependenciesHealthy ? 'ok' : 'degraded',
         db: dbHealthy ? 'up' : 'down',
         redis: redisHealthy ? 'up' : 'down',
-        version: '1.0.0',
-        uptime: process.uptime(),
         timestamp: new Date().toISOString(),
-        environment: config.app.env,
-        forge,
       });
     }
     );
 
-    // Prometheus-style metrics for uptime monitors (no secrets)
+    // Prometheus-style metrics: METRICS_TOKEN or a direct internal-network connection.
     this.app.get(
       '/metrics',
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
-      async (_req: Request, res: Response) => {
+      async (req: Request, res: Response) => {
+        if (!metricsAccessAllowed(req, config.monitoring.metricsToken)) {
+          res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } });
+          return;
+        }
         let dbUp = 1;
         try {
           dbUp = (await testConnection()) ? 1 : 0;

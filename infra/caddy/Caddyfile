@@ -8,6 +8,17 @@ www.{$SITE_DOMAIN} {
 	redir https://{$SITE_DOMAIN}{uri} permanent
 }
 
+(metrics_guard) {
+	# /metrics needs METRICS_TOKEN from outside (Atina also checks the token and
+	# treats every proxied request as external). Untokened requests stop here.
+	@metrics_untokened {
+		path /metrics /metrics/*
+		not header Authorization *
+		not header X-Metrics-Token *
+	}
+	respond @metrics_untokened 404
+}
+
 {$SITE_DOMAIN} {
 	# Public API also reachable on the marketing host (BFF / same-origin paths)
 	handle /api/v1/* {
@@ -20,5 +31,6 @@ www.{$SITE_DOMAIN} {
 }
 
 {$API_DOMAIN} {
+	import metrics_guard
 	reverse_proxy atina-api:3000
 }
