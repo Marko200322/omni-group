@@ -210,6 +210,12 @@ export class PaymentsController {
     sendSuccess(res, null, 'Payment confirmed and subscription activated');
   };
 
+  rejectPendingPayment = async (req: Request, res: Response): Promise<void> => {
+    const body = z.object({ reason: z.string().trim().min(3).max(2000) }).parse(req.body);
+    await this.service.rejectPendingPayment(req.params.paymentId, req.user!.userId, body.reason);
+    sendSuccess(res, null, 'Payment rejected');
+  };
+
   createKriptomanCheckout = async (req: Request, res: Response): Promise<void> => {
     const body = KriptomanCheckoutDto.parse(req.body);
     const result = await this.service.createKriptomanCheckout(

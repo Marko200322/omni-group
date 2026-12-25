@@ -9,6 +9,7 @@ import {
   renderAdminPendingEmail,
   renderManualCheckoutInvoiceEmail,
   renderPaidInvoiceEmail,
+  escapeHtml,
   type InvoiceLineItem,
 } from '../templates/invoice-email.template';
 import { generateInvoicePdfBuffer, generateProformaPdfBuffer } from './invoice-pdf.service';
@@ -313,6 +314,43 @@ export class PaymentNotificationsService {
         error: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  async sendPaymentRejectedToClient(input: {
+    toEmail: string;
+    toName: string;
+    productLabel: string;
+    amount: number;
+    currency: string;
+    reason: string;
+    paymentId: string;
+  }): Promise<void> {
+    const brand = invoiceBrand();
+    const subject = `Payment update — ${input.productLabel}`;
+    const amount = formatMoney(input.amount, input.currency);
+    const support = brand.supportEmail ?? brand.url;
+    const text = [
+      `Hello ${input.toName},`,
+      '',
+      `We reviewed your pending payment (${amount} for ${input.productLabel}) and could not confirm it.`,
+      '',
+      `Reason: ${input.reason}`,
+      '',
+      `Reference: ${input.paymentId}`,
+      '',
+      `If you believe this is a mistake, reply to this email or contact us at ${support}.`,
+      '',
+      brand.name,
+      brand.url,
+    ].join('\n');
+    const html = [
+      `<p>Hello ${escapeHtml(input.toName)},</p>`,
+      `<p>We reviewed your pending payment (<strong>${escapeHtml(amount)}</strong> for <strong>${escapeHtml(input.productLabel)}</strong>) and could not confirm it.</p>`,
+      `<p><strong>Reason:</strong> ${escapeHtml(input.reason)}</p>`,
+      `<p style="font-size:12px;color:#666">Reference: ${escapeHtml(input.paymentId)}</p>`,
+      `<p>If you believe this is a mistake, contact us at <a href="mailto:${escapeHtml(support)}">${escapeHtml(support)}</a>.</p>`,
+    ].join('');
+    await this.notifications.sendEmail(input.toEmail, subject, html, text);
   }
 
   async sendDeliverableQaPendingToAdmin(input: {

@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import axios from 'axios';
 import type { PoolClient } from 'pg';
 import { config } from '../../../config';
+import { query } from '../../../database/connection';
 import { PaymentsRepository } from '../repository/payments.repository';
 import { AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { getFinanceClient, getKriptomanClient } from '../../../integrations';
@@ -1904,6 +1905,82 @@ export class PaymentsService {
       if (msg.includes('already confirmed')) return;
       throw err;
     }
+  }
+
+  async rejectPendingPayment(paymentId: string, adminId: string, reason: string): Promise<void> {
+    const trimmed = reason.trim();
+    if (trimmed.length < 3) throw new ValidationError('Rejection reason is required');
+
+    const { rows } = await this.db.getPaymentForAdminReject(paymentId);
+    if (!rows[0]) throw new NotFoundError('Payment');
+    const row = rows[0];
+    if (row.status === 'completed') throw new PaymentError('Payment is already confirmed');
+    if (row.status !== 'pending' && row.status !== 'processing') {
+      throw new PaymentError(`Payment cannot be rejected from status '${row.status}'`);
+    }
+
+    const metadata = parsePaymentMetadata(row.metadata as Record<string, unknown> | string);
+    const patch = {
+      ...metadata,
+      rejectionReason: trimmed,
+      rejectedAt: new Date().toISOString(),
+      rejectedBy: adminId,
+    };
+
+    const rejected = await this.db.markPaymentRejected(paymentId, patch);
+    if (!rejected.rowCount) {
+      throw new PaymentError('Payment is already confirmed or rejected');
+    }
+
+    await query(
+      `INSERT INTO audit_events (actor_user_id, event_type, entity_type, entity_id, severity, payload)
+       VALUES ($1, 'admin_payment_rejected', 'payment', $2, 'info', $3)`,
+      [
+        adminId,
+        paymentId,
+        JSON.stringify({
+          reason: trimmed,
+          provider: row.provider,
+          userId: row.user_id,
+          amount: row.amount,
+          currency: row.currency,
+        }),
+      ],
+    );
+
+    const deliverableId = typeof metadata.deliverableId === 'string' ? metadata.deliverableId : null;
+    const planSlug = typeof metadata.planSlug === 'string' ? metadata.planSlug : null;
+    const deliverable = deliverableId ? getDeliverable(deliverableId) : null;
+    const productLabel =
+      deliverable?.name ?? planSlug ?? row.description ?? 'your order';
+
+    if (row.email) {
+      dispatchPaymentSideEffect(
+        paymentNotifications.sendPaymentRejectedToClient({
+          toEmail: row.email,
+          toName: row.name,
+          productLabel,
+          amount: toMoneyNumber(row.amount),
+          currency: row.currency,
+          reason: trimmed,
+          paymentId,
+        }),
+        'payment_rejected_email',
+      );
+    }
+
+    dispatchPaymentSideEffect(
+      paymentNotifications.createInAppPaymentNotification(
+        row.user_id,
+        'payment_pending',
+        'Payment not confirmed',
+        `We could not confirm your payment for ${productLabel}. Reason: ${trimmed}`,
+        { paymentId, rejectionReason: trimmed, status: 'failed' },
+      ),
+      'payment_rejected_in_app',
+    );
+
+    logger.info('Payment rejected by admin', { paymentId, adminId, provider: row.provider });
   }
 
   async markManualPaymentSent(paymentId: string, userId: string): Promise<void> {

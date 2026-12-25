@@ -471,6 +471,39 @@ export class PaymentsRepository {
     );
   }
 
+  getPaymentForAdminReject(paymentId: string) {
+    return query<{
+      id: string;
+      user_id: string;
+      amount: string;
+      currency: string;
+      status: string;
+      provider: string;
+      metadata: unknown;
+      description: string | null;
+      email: string;
+      name: string;
+    }>(
+      `SELECT p.id, p.user_id, p.amount, p.currency, p.status, p.provider, p.metadata, p.description,
+              u.email, u.name
+       FROM payments p
+       JOIN users u ON u.id = p.user_id
+       WHERE p.id = $1`,
+      [paymentId],
+    );
+  }
+
+  markPaymentRejected(paymentId: string, metadataPatch: Record<string, unknown>) {
+    return query<{ id: string }>(
+      `UPDATE payments
+       SET status = 'failed', updated_at = NOW(),
+           metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb
+       WHERE id = $1 AND status IN ('pending', 'processing')
+       RETURNING id`,
+      [paymentId, JSON.stringify(metadataPatch)],
+    );
+  }
+
   insertKriptomanPendingPayment(params: {
     userId: string;
     amount: number;
