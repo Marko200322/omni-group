@@ -315,21 +315,29 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `050`) i admin nalog
+## 9. Migracije (kroz `054`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … `050`.
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`054_refresh_token_mfa`** (admin 2FA u refresh tokenima:
+kolona `refresh_tokens.mfa_verified`).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 050_reinvestment_audit_actor_no_fk_cascade, count = 52
+# Očekivano: max = 054_refresh_token_mfa, count = 56
 
 $C --profile setup run --rm seed
 ```
 
 `seed` upisuje planove, module i **admin nalog** iz `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Pokreni ga **samo prvi put**:
 ponovni seed vraća admin lozinku na vrednost iz env-a.
+
+**Admin email mora biti validan** (npr. `admin@atina.io`) — `admin@localhost` pada na API validaciji. U produkciji admin
+mora da prođe **2FA enrollment** (`/two-factor-setup`) pre punog pristupa.
+
+**Jezici weba (lansiranje):** podrazumevani marketing jezik je **engleski** (`html lang="en"`, rute bez prefiksa).
+**Srpski** nije posebna `/sr` ruta — koristi se u kopiju portalu i formatima (npr. `sr-RS` datumi). **Nemački** DE
+market je ispod `/de/*` samo kad je `NEXT_PUBLIC_DE_MARKET_ENABLED=true` (inače `/de` vraća 404).
 
 ---
 
