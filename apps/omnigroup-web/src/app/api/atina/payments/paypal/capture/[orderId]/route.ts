@@ -3,9 +3,10 @@ import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
 
-type Params = { params: { orderId: string } };
+type Params = { params: Promise<{ orderId: string }> };
 
-export async function POST(_req: Request, { params }: Params) {
+export async function POST(_req: Request, props: Params) {
+  const params = await props.params;
   const session = await getServerSession();
   if (!session || session.demo) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });

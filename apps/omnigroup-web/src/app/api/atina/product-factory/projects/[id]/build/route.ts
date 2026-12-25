@@ -3,9 +3,10 @@ import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { requireAdminSession } from '@/lib/bff-admin-gate';
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
-export async function POST(_req: Request, { params }: Params) {
+export async function POST(_req: Request, props: Params) {
+  const params = await props.params;
   const gate = await requireAdminSession();
   if ('error' in gate) return gate.error;
   const { session } = gate;

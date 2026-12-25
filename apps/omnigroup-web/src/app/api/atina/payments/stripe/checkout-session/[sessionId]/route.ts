@@ -19,14 +19,14 @@ type CheckoutSessionStatus = {
 
 export async function GET(
   _req: Request,
-  ctx: { params: Promise<{ sessionId: string }> | { sessionId: string } },
+  ctx: { params: Promise<Promise<{ sessionId: string }> | { sessionId: string }> },
 ) {
   const session = await getServerSession();
   if (!session || session.demo) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  const params = await Promise.resolve(ctx.params);
+  const params = await Promise.resolve((await ctx.params));
   const sessionId = params.sessionId?.trim() ?? '';
   if (!/^cs_[a-zA-Z0-9_]+$/.test(sessionId)) {
     return NextResponse.json({ ok: false, error: 'invalid_session_id' }, { status: 400 });

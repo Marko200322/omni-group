@@ -18,7 +18,7 @@ export async function POST(req: Request, { params }: Params) {
   try {
     const res = await fetch(`${apiBase}/api/v1/public-site/client-sites/${encodeURIComponent(slug)}/orders`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...bffForwardHeaders() },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(await bffForwardHeaders()) },
       body: JSON.stringify(body),
       cache: 'no-store',
       signal: AbortSignal.timeout(ORDER_TIMEOUT_MS),

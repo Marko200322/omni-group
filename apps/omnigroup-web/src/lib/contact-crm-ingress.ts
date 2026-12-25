@@ -65,7 +65,7 @@ export async function pushContactToCrm(
         Accept: 'application/json',
         'Content-Type': 'application/json',
         Authorization: `Bearer ${login.accessToken}`,
-        ...bffForwardHeaders(),
+        ...(await bffForwardHeaders()),
       },
       body: JSON.stringify({
         firstName,

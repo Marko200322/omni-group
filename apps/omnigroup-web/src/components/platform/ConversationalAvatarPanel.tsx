@@ -57,7 +57,7 @@ function AvatarScene({
   agent: AgentInfo | null;
   activeVideo: string | null;
   speaking: boolean;
-  videoRef: React.RefObject<HTMLVideoElement>;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
   large?: boolean;
   onVideoEnded?: () => void;
 }) {

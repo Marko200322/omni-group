@@ -11,13 +11,13 @@ function unwrapInvoice(payload: unknown): InvoiceDetail | null {
 }
 
 /** GET /api/atina/billing/invoices/:id — printable HTML invoice for clients. */
-export async function GET(req: Request, ctx: { params: Promise<{ id: string }> | { id: string } }) {
+export async function GET(req: Request, ctx: { params: Promise<Promise<{ id: string }> | { id: string }> }) {
   const session = await getServerSession();
   if (!session || session.demo) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  const params = await Promise.resolve(ctx.params);
+  const params = await Promise.resolve((await ctx.params));
   const id = String(params.id || '').trim();
   if (!id) {
     return NextResponse.json({ ok: false, error: 'missing_id' }, { status: 400 });

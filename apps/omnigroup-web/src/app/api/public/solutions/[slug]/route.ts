@@ -10,7 +10,7 @@ export async function GET(_req: Request, context: RouteContext) {
   try {
     const res = await fetch(`${apiBase}/api/v1/public-site/solutions/${encodeURIComponent(slug)}`, {
       cache: 'no-store',
-      headers: { Accept: 'application/json', ...bffForwardHeaders() },
+      headers: { Accept: 'application/json', ...(await bffForwardHeaders()) },
     });
     const json = await res.json();
     if (!res.ok) {
