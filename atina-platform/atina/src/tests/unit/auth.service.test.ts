@@ -625,72 +625,117 @@ describe('AuthService', () => {
   });
 
   describe('refreshTokens', () => {
+    const activeUser = () => ({
+      id: 'u1',
+      email: 'a@b.com',
+      password_hash: 'p',
+      name: 'A',
+      role: 'user',
+      plan_id: null,
+      plan_slug: 'starter',
+      is_active: true,
+      is_email_verified: true,
+      email_verification_token: null,
+      password_reset_token: null,
+      password_reset_expires: null,
+      last_login_at: new Date(),
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+
     it('should throw AuthenticationError for invalid refresh token', async () => {
-      mockRepo.findRefreshToken.mockResolvedValue(null);
+      mockRepo.claimRefreshTokenForRotation.mockResolvedValue({ kind: 'invalid' });
 
       await expect(
         service.refreshTokens('invalid-token')
       ).rejects.toThrow(AuthenticationError);
     });
 
-    it('rotates tokens when refresh valid', async () => {
-      mockRepo.findRefreshToken.mockResolvedValue({
-        user_id: 'u1',
-        token_hash: 'h',
-        expires_at: new Date(),
-      } as any);
-      mockRepo.findUserById.mockResolvedValue({
-        id: 'u1',
-        email: 'a@b.com',
-        password_hash: 'p',
-        name: 'A',
-        role: 'user',
-        plan_id: null,
-        plan_slug: 'starter',
-        is_active: true,
-        is_email_verified: true,
-        email_verification_token: null,
-        password_reset_token: null,
-        password_reset_expires: null,
-        last_login_at: new Date(),
-        created_at: new Date(),
-        updated_at: new Date(),
-      });
-      mockRepo.revokeRefreshToken.mockResolvedValue(undefined);
-      mockRepo.saveRefreshToken.mockResolvedValue(undefined);
-
-      const t = await service.refreshTokens('some-refresh');
-      expect(t.accessToken).toBeDefined();
-      expect(mockRepo.revokeRefreshToken).toHaveBeenCalled();
+    it('rejects an empty refresh token without touching the database', async () => {
+      await expect(service.refreshTokens('  ')).rejects.toThrow(AuthenticationError);
+      expect(mockRepo.claimRefreshTokenForRotation).not.toHaveBeenCalled();
     });
 
-    it('throws when user inactive after refresh lookup', async () => {
-      mockRepo.findRefreshToken.mockResolvedValue({ user_id: 'u1' } as any);
-      mockRepo.findUserById.mockResolvedValue({
-        id: 'u1',
-        email: 'a@b.com',
-        password_hash: 'p',
-        name: 'A',
-        role: 'user',
-        plan_id: null,
-        is_active: false,
-        is_email_verified: true,
-        email_verification_token: null,
-        password_reset_token: null,
-        password_reset_expires: null,
-        last_login_at: null,
-        created_at: new Date(),
-        updated_at: new Date(),
-      } as any);
+    it('rotates within the same family and keeps remember-me', async () => {
+      mockRepo.claimRefreshTokenForRotation.mockResolvedValue({
+        kind: 'claimed',
+        record: {
+          id: 'rt1',
+          user_id: 'u1',
+          token_hash: 'h',
+          expires_at: new Date(),
+          is_revoked: true,
+          family_id: 'fam-1',
+          remember_me: true,
+        },
+      });
+      mockRepo.findUserById.mockResolvedValue(activeUser());
+      mockRepo.saveRefreshToken.mockResolvedValue(undefined);
 
-      await expect(service.refreshTokens('rt')).rejects.toThrow(AuthenticationError);
+      const t = await service.refreshTokens('some-refresh', '10.0.0.9', 'UA/1');
+      expect(t.accessToken).toBeDefined();
+      expect(mockRepo.claimRefreshTokenForRotation).toHaveBeenCalledWith(expect.any(String), 30);
+      const saved = mockRepo.saveRefreshToken.mock.calls[0][0];
+      expect(saved).toMatchObject({ userId: 'u1', familyId: 'fam-1', rememberMe: true, ip: '10.0.0.9', userAgent: 'UA/1' });
+      const days = (saved.expiresAt.getTime() - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(89);
+      const refreshSign = (jwt.sign as jest.Mock).mock.calls.find((c) => c[2]?.jwtid);
+      expect(refreshSign?.[2].expiresIn).toBe('90d');
+    });
+
+    it('treats a token rotated moments ago as a race: 401 without revoking the session', async () => {
+      mockRepo.claimRefreshTokenForRotation.mockResolvedValue({
+        kind: 'superseded',
+        record: { id: 'rt1', user_id: 'u1', token_hash: 'h', expires_at: new Date(), is_revoked: true, family_id: 'fam-1' },
+      });
+
+      await expect(service.refreshTokens('old')).rejects.toMatchObject({
+        statusCode: 401,
+        code: 'REFRESH_TOKEN_SUPERSEDED',
+      });
+      expect(mockRepo.revokeRefreshFamily).not.toHaveBeenCalled();
+      expect(mockRepo.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('revokes the whole family and audits when a rotated token is reused later', async () => {
+      mockRepo.claimRefreshTokenForRotation.mockResolvedValue({
+        kind: 'reused',
+        record: { id: 'rt1', user_id: 'u1', token_hash: 'h', expires_at: new Date(), is_revoked: true, family_id: 'fam-1' },
+      });
+      mockRepo.revokeRefreshFamily.mockResolvedValue(1);
+      mockRepo.insertSecurityAudit.mockResolvedValue(undefined);
+
+      await expect(service.refreshTokens('stolen', '1.2.3.4')).rejects.toThrow(
+        expect.objectContaining({ message: 'Invalid or expired refresh token' })
+      );
+      expect(mockRepo.revokeRefreshFamily).toHaveBeenCalledWith('fam-1', 'reuse_detected');
+      expect(mockRepo.insertSecurityAudit).toHaveBeenCalledWith(
+        'u1',
+        'auth_refresh_token_reuse',
+        'warning',
+        expect.objectContaining({ familyId: 'fam-1', ip: '1.2.3.4' }),
+      );
+      expect(mockRepo.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('throws when user inactive after refresh claim', async () => {
+      mockRepo.claimRefreshTokenForRotation.mockResolvedValue({
+        kind: 'claimed',
+        record: { id: 'rt1', user_id: 'u1' } as any,
+      });
+      mockRepo.findUserById.mockResolvedValue({ ...activeUser(), is_active: false } as any);
+
       await expect(service.refreshTokens('rt')).rejects.toThrow(
         expect.objectContaining({ message: 'Invalid or expired refresh token' })
       );
+      expect(mockRepo.saveRefreshToken).not.toHaveBeenCalled();
     });
 
     it('throws generic error when refresh row exists but user was removed', async () => {
-      mockRepo.findRefreshToken.mockResolvedValue({ user_id: 'deleted' } as any);
+      mockRepo.claimRefreshTokenForRotation.mockResolvedValue({
+        kind: 'claimed',
+        record: { id: 'rt1', user_id: 'deleted' } as any,
+      });
       mockRepo.findUserById.mockResolvedValue(null);
       await expect(service.refreshTokens('rt')).rejects.toThrow(
         expect.objectContaining({ message: 'Invalid or expired refresh token' })
@@ -698,11 +743,24 @@ describe('AuthService', () => {
     });
   });
 
+  describe('isRefreshSessionActive', () => {
+    it('asks the repository with the grace window', async () => {
+      mockRepo.isRefreshTokenUsable.mockResolvedValue(true);
+      await expect(service.isRefreshSessionActive('rt')).resolves.toBe(true);
+      expect(mockRepo.isRefreshTokenUsable).toHaveBeenCalledWith(expect.any(String), 30);
+    });
+
+    it('is false for an empty token', async () => {
+      await expect(service.isRefreshSessionActive('')).resolves.toBe(false);
+      expect(mockRepo.isRefreshTokenUsable).not.toHaveBeenCalled();
+    });
+  });
+
   describe('logout', () => {
-    it('revokes refresh token', async () => {
-      mockRepo.revokeRefreshToken.mockResolvedValue(undefined);
+    it('revokes every token of the login session', async () => {
+      mockRepo.revokeRefreshFamilyByToken.mockResolvedValue(undefined);
       await service.logout('refresh');
-      expect(mockRepo.revokeRefreshToken).toHaveBeenCalled();
+      expect(mockRepo.revokeRefreshFamilyByToken).toHaveBeenCalledWith(expect.any(String), 'logout');
     });
   });
 

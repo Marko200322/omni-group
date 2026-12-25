@@ -125,8 +125,15 @@ describe('AuthController', () => {
   it('refreshToken', async () => {
     mockService.refreshTokens.mockResolvedValue({ access: 'a' } as any);
     const r = res();
-    await controller.refreshToken({ body: { refreshToken: 'rt' } } as Request, r);
-    expect(mockService.refreshTokens).toHaveBeenCalledWith('rt');
+    await controller.refreshToken(
+      {
+        body: { refreshToken: 'rt' },
+        ip: '10.1.2.3',
+        headers: { 'user-agent': 'jest-agent' },
+      } as unknown as Request,
+      r,
+    );
+    expect(mockService.refreshTokens).toHaveBeenCalledWith('rt', '10.1.2.3', 'jest-agent');
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Tokens refreshed' })
     );

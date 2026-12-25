@@ -116,9 +116,11 @@ export const config = {
   },
   jwt: {
     secret: optional('JWT_SECRET', 'change-me-in-production'),
-    expiresIn: optional('JWT_EXPIRES_IN', '7d'),
+    expiresIn: optional('JWT_EXPIRES_IN', '15m'),
     refreshSecret: optional('JWT_REFRESH_SECRET', 'refresh-change-me'),
     refreshExpiresIn: optional('JWT_REFRESH_EXPIRES_IN', '30d'),
+    /** A rotated refresh token presented again within this window is a race, not theft. */
+    refreshReuseGraceSeconds: optionalNumber('JWT_REFRESH_REUSE_GRACE_SECONDS', 30),
   },
   database: {
     host: optional('DB_HOST', 'localhost'),

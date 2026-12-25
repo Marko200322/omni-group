@@ -107,7 +107,7 @@ export class AuthService {
     await this.repo.saveRefreshToken({
       userId: user.id,
       tokenHash: this.hashToken(tokens.refreshToken),
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      expiresAt: this.refreshExpiry(false),
       ip: '',
       userAgent: '',
     });
@@ -310,32 +310,61 @@ export class AuthService {
     logger.info('Two-factor authentication disabled', { userId });
   }
 
-  async refreshTokens(refreshToken: string): Promise<AuthTokens> {
+  async refreshTokens(refreshToken: string, ip = '', userAgent = ''): Promise<AuthTokens> {
+    const invalid = () => new AuthenticationError('Invalid or expired refresh token');
+    if (!refreshToken?.trim()) throw invalid();
     const tokenHash = this.hashToken(refreshToken);
-    const record = await this.repo.findRefreshToken(tokenHash);
+    const claim = await this.repo.claimRefreshTokenForRotation(
+      tokenHash,
+      config.jwt.refreshReuseGraceSeconds,
+    );
 
-    if (!record) {
-      throw new AuthenticationError('Invalid or expired refresh token');
+    if (claim.kind === 'superseded') {
+      throw new AuthenticationError('Refresh token was already rotated', 'REFRESH_TOKEN_SUPERSEDED');
     }
+    if (claim.kind === 'reused') {
+      const familyId = claim.record.family_id ?? claim.record.id;
+      const revoked = await this.repo.revokeRefreshFamily(familyId, 'reuse_detected');
+      logger.warn('Refresh token reuse detected; session revoked', {
+        userId: claim.record.user_id,
+        familyId,
+        revoked,
+      });
+      try {
+        await this.repo.insertSecurityAudit(claim.record.user_id, 'auth_refresh_token_reuse', 'warning', {
+          familyId,
+          revokedTokens: revoked,
+          ip,
+          userAgent: userAgent.slice(0, 200),
+        });
+      } catch (error) {
+        logger.warn('Failed to write refresh reuse audit', {
+          error: error instanceof Error ? error.message : 'unknown',
+        });
+      }
+      throw invalid();
+    }
+    if (claim.kind !== 'claimed') throw invalid();
 
+    const record = claim.record;
     const user = await this.repo.findUserById(record.user_id);
     if (!user || !user.is_active) {
       // Same message as missing token to avoid leaking account state via refresh flow.
-      throw new AuthenticationError('Invalid or expired refresh token');
+      throw invalid();
     }
 
-    // Rotate token
-    await this.repo.revokeRefreshToken(tokenHash);
-
     await this.attachWorkspace(user);
-    const tokens = this.generateTokens(this.toJwtPayload(user));
+    const rememberMe = record.remember_me === true;
+    const tokens = this.generateTokens(this.toJwtPayload(user), rememberMe);
 
     await this.repo.saveRefreshToken({
       userId: user.id,
       tokenHash: this.hashToken(tokens.refreshToken),
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      ip: '',
-      userAgent: '',
+      expiresAt: this.refreshExpiry(rememberMe),
+      ip,
+      userAgent,
+      familyId: record.family_id ?? record.id,
+      rememberMe,
     });
 
     return tokens;
@@ -343,14 +372,24 @@ export class AuthService {
 
   async logout(refreshToken: string): Promise<void> {
     const tokenHash = this.hashToken(refreshToken);
-    await this.repo.revokeRefreshToken(tokenHash);
+    await this.repo.revokeRefreshFamilyByToken(tokenHash, 'logout');
   }
 
-  /** True when the refresh token is still stored, unrevoked, and unexpired. */
+  /**
+   * True when the refresh token is still usable: unrevoked and unexpired, or rotated within the
+   * grace window while its session lives on (a parallel request may still carry the old cookie).
+   */
   async isRefreshSessionActive(refreshToken: string): Promise<boolean> {
     if (!refreshToken?.trim()) return false;
-    const row = await this.repo.findRefreshToken(this.hashToken(refreshToken));
-    return Boolean(row);
+    return this.repo.isRefreshTokenUsable(
+      this.hashToken(refreshToken),
+      config.jwt.refreshReuseGraceSeconds,
+    );
+  }
+
+  private refreshExpiry(rememberMe: boolean): Date {
+    const days = rememberMe ? 90 : 30;
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   }
 
   async forgotPassword(email: string): Promise<{ message: string; resetToken?: string }> {
@@ -525,16 +564,13 @@ export class AuthService {
     await this.attachWorkspace(user);
     const tokens = this.generateTokens(this.toJwtPayload(user), rememberMe);
 
-    const refreshExpiresAt = rememberMe
-      ? new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)
-      : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
     await this.repo.saveRefreshToken({
       userId: user.id,
       tokenHash: this.hashToken(tokens.refreshToken),
-      expiresAt: refreshExpiresAt,
+      expiresAt: this.refreshExpiry(rememberMe),
       ip,
       userAgent,
+      rememberMe,
     });
 
     if (isFirstLogin) {

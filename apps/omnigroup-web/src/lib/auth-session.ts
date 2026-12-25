@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { REMEMBER_ME_SESSION_TTL_MS, SESSION_TTL_MS } from './session-refresh';
 
 export const SESSION_COOKIE = 'og_session';
 
@@ -16,13 +17,14 @@ export type AuthSession = {
   demo: boolean;
   accessToken?: string;
   refreshToken?: string;
+  /** Keeps the longer cookie lifetime when the session slides on refresh. */
+  rememberMe?: boolean;
   user: SessionUser;
   exp: number;
 };
 
 const SESSION_VERSION = 1;
 const DEMO_TTL_MS = 24 * 60 * 60 * 1000;
-const AUTH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function sessionSecret(): string {
   return (
@@ -133,18 +135,19 @@ export function buildAuthSession(input: {
   user: SessionUser;
   rememberMe?: boolean;
 }): AuthSession {
-  const ttl = input.rememberMe ? 30 * 24 * 60 * 60 * 1000 : AUTH_TTL_MS;
+  const ttl = input.rememberMe ? REMEMBER_ME_SESSION_TTL_MS : SESSION_TTL_MS;
   return {
     v: SESSION_VERSION,
     demo: false,
     accessToken: input.accessToken,
     refreshToken: input.refreshToken,
+    ...(input.rememberMe ? { rememberMe: true } : {}),
     user: input.user,
     exp: Date.now() + ttl,
   };
 }
 
-function sessionCookieSecure(): boolean {
+export function sessionCookieSecure(): boolean {
   const flag = (process.env.COOKIE_SECURE ?? '').trim().toLowerCase();
   if (flag === 'false' || flag === '0') return false;
   if (flag === 'true' || flag === '1') return true;
@@ -156,16 +159,32 @@ function sessionCookieSecure(): boolean {
   return process.env.NODE_ENV === 'production';
 }
 
-export async function setSessionCookie(session: AuthSession): Promise<void> {
-  const token = await sealSession(session);
-  const maxAge = Math.max(60, Math.floor((session.exp - Date.now()) / 1000));
-  cookies().set(SESSION_COOKIE, token, {
+export function sessionCookieOptions(session: Pick<AuthSession, 'exp'>) {
+  return {
     httpOnly: true,
     secure: sessionCookieSecure(),
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     path: '/',
-    maxAge,
-  });
+    maxAge: Math.max(60, Math.floor((session.exp - Date.now()) / 1000)),
+  };
+}
+
+export async function setSessionCookie(session: AuthSession): Promise<void> {
+  const token = await sealSession(session);
+  cookies().set(SESSION_COOKIE, token, sessionCookieOptions(session));
+}
+
+/**
+ * Server components cannot set cookies; there the middleware has already refreshed the session,
+ * so a failed write only means this render keeps the tokens it was given.
+ */
+export async function trySetSessionCookie(session: AuthSession): Promise<boolean> {
+  try {
+    await setSessionCookie(session);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function clearSessionCookie(): Promise<void> {
