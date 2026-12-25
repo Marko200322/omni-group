@@ -10,6 +10,7 @@ import {
   persistSupportHealthCheck,
 } from './artifact-helpers';
 import type { DeliverableFulfillmentHandler, FulfillmentContext, FulfillmentResult } from './types';
+import { industryCategoryToClosedLoopSlug } from '../../../../shared/industry/industry-catalog';
 import logger from '../../../../utils/logger';
 
 const docs = new DeliverableDocumentGeneratorService();
@@ -258,8 +259,7 @@ export const retainerFulfillmentHandler: DeliverableFulfillmentHandler = {
       ctx.deliverableId === 'lead-gen-retainer'
     ) {
       try {
-        const verticalSlug =
-          ctx.industryCategory?.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') ?? 'general-business';
+        const verticalSlug = industryCategoryToClosedLoopSlug(ctx.industryCategory);
         await autonomy.runClosedLoopForVertical(ctx.userId, verticalSlug, { runDeploy: false });
       } catch (err) {
         logger.warn('Retainer autonomy bootstrap skipped', {

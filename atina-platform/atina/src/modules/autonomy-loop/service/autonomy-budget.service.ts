@@ -70,6 +70,14 @@ export class AutonomyBudgetService {
     };
   }
 
+  async getClosedLoopVerticalSpendThisMonthUsd(): Promise<number> {
+    const start = new Date();
+    start.setUTCDate(1);
+    start.setUTCHours(0, 0, 0, 0);
+    const { rows } = await this.repo.sumClosedLoopVerticalSpendSince(start.toISOString());
+    return roundUsd(parseFloat(rows[0]?.total ?? '0'));
+  }
+
   async canOperate(): Promise<{ ok: boolean; reason?: string; status: BudgetStatus }> {
     const status = await this.getStatus();
     if (status.hardStop) {

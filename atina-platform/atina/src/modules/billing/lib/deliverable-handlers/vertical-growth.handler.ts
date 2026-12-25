@@ -105,9 +105,7 @@ export const verticalPackFulfillmentHandler: DeliverableFulfillmentHandler = {
     });
 
     try {
-      const verticalSlug =
-        ctx.industryCategory?.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') ?? 'general-business';
-      await autonomy.runClosedLoopForVertical(ctx.userId, verticalSlug, { runDeploy: false });
+      await autonomy.runClosedLoopForVertical(ctx.userId, pack.verticalSlug, { runDeploy: false });
     } catch (err) {
       logger.warn('Vertical pack autonomy loop skipped', {
         error: err instanceof Error ? err.message : String(err),
