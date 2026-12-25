@@ -17,9 +17,9 @@ import {
 } from '../../modules/client-hunter/lib/package-pitch';
 
 describe('package-pitch', () => {
-  it('only pitches packages that exist in the live 23-package catalog', () => {
+  it('only pitches packages that exist in the live base catalog', () => {
     const ids = new Set(BASE_DELIVERABLE_CATALOG.map((d) => d.id));
-    expect(ids.size).toBe(23);
+    expect(ids.size).toBe(BASE_DELIVERABLE_CATALOG.length);
     const roles = ['Datenerfassung', 'Kundenservice', 'Online Marketing', 'Vertrieb Innendienst', 'Webdesigner', 'Backend Developer', 'Lagerist'];
     for (const roleTitle of roles) {
       const pkgs = selectPitchPackages({ roleTitle }, 'de');

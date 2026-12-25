@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateAgentReply } from '../../modules/video-meetings/providers/avatar-ai-chat.provider';
 import { getDeliverable, listDeliverables } from '../../modules/billing/lib/deliverable-catalog';
+import { resolveBaseDeliverableId } from '../../modules/billing/lib/industry-package-id';
 import { CLUSTER_SKUS, capabilityClusterFor, inferClusterFromText } from '../../modules/omi/omi-clusters';
 import { buildOmiConsultPacket, buildOmiVerifiedContext, sanitizeOmiPageContext } from '../../modules/omi/omi-page-context';
 import { formatOmiAdvisorReply, recommendOmiProducts } from '../../modules/omi/omi-recommend';
@@ -146,7 +147,11 @@ describe('OMI red team — industries and recommendations', () => {
   it('keeps every recommendable cluster SKU inside the canonical catalog', () => {
     const ids = Object.values(CLUSTER_SKUS).flatMap((rows) => rows.map((r) => r.id));
     expect(ids.every((id) => Boolean(getDeliverable(id)))).toBe(true);
-    expect(listDeliverables().every((d) => d.anchorEur > 0)).toBe(true);
+    expect(
+      listDeliverables().every(
+        (d) => d.anchorEur > 0 || resolveBaseDeliverableId(d.id) === 'custom-combo',
+      ),
+    ).toBe(true);
   });
 });
 

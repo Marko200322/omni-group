@@ -15,6 +15,8 @@ export const SERVICE_COMPANION_IDS = new Set([
   'audit',
   'workflow-design',
   'integration',
+  'custom-scoped',
+  'custom-combo',
   'sales-enablement',
   'bundle-ops-clarity',
   'seo-audit',
