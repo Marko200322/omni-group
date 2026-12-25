@@ -21,6 +21,11 @@ import { listJobBoardPlatforms, countJobBoardPlatforms, type JobBoardKind } from
 import { listHuntLocaleCodes } from '../data/hunt-locales';
 import { HotClientsService } from './hot-clients.service';
 import { isCompanyEmail, isExcludedHuntPlatformKind } from '../lib/company-email';
+import {
+  effectiveHuntExcludeKinds,
+  isPlatformAllowedForAutomatedHunt,
+  rankPublicJobPostingsForHunt,
+} from '../lib/hunt-platform-filter';
 import { isAssetUrl, resolveHiringCompanies } from '../lib/job-posting-extract';
 
 const DEFAULT_PLATFORMS_PER_RUN = 12;
@@ -89,9 +94,10 @@ export class ClientHunterService {
       if (dto.mode === 'hunt') {
         const scraper = getScraperClient();
         if (scraper.isConfigured() || config.features.scraper) {
-          const excludeKinds = (config.hunt.excludePlatformKinds ?? ['government']).filter(
-            (k): k is JobBoardKind =>
-              ['job_board', 'freelance', 'government', 'aggregator', 'application_portal'].includes(k),
+          const configuredExcludes = config.hunt.excludePlatformKinds ?? ['government'];
+          const excludeKinds = effectiveHuntExcludeKinds(
+            configuredExcludes,
+            config.hunt.scrapeAggregatorsEnabled,
           );
           const platformList = listJobBoardPlatforms({
             region: dto.region,
@@ -100,7 +106,15 @@ export class ClientHunterService {
             enabledOnly: true,
             excludeKinds: dto.platforms?.length ? undefined : excludeKinds,
             limit: dto.maxPlatforms ?? DEFAULT_PLATFORMS_PER_RUN,
-          });
+          }).filter((platform) =>
+            dto.platforms?.length
+              ? isPlatformAllowedForAutomatedHunt(
+                  platform,
+                  config.hunt.scrapeAggregatorsEnabled,
+                  configuredExcludes,
+                )
+              : true,
+          );
 
           for (const platform of platformList) {
             const data = await scraper.scrape({ url: platform.seedUrl, extractLinks: true, javascript: true });
@@ -118,7 +132,22 @@ export class ClientHunterService {
                 if (!resolved.postings.length) {
                   hotClientsSkipped.push(`${platform.slug}:no_hiring_company`);
                 }
-                for (const posting of resolved.postings) {
+                const rankedPostings = rankPublicJobPostingsForHunt(
+                  resolved.postings,
+                  platform,
+                  {
+                    hotRankEnabled: config.hunt.hotRankEnabled,
+                    huntIntensity: dto.intensity,
+                    maxPerPlatform: config.hunt.hotRankMaxPerPlatform,
+                    baseHeatInput: {
+                      userId,
+                      platformSlug: platform.slug,
+                      locale: platform.locale,
+                      region: platform.region,
+                    },
+                  },
+                );
+                for (const posting of rankedPostings) {
                   try {
                     const hotRow = await this.hotClients.recordFromHunt({
                       userId,

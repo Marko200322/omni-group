@@ -69,9 +69,11 @@ export class HuntingReadinessService {
         label: 'Scraper (lead hunting)',
         status: scraper.isConfigured() ? 'ready' : scraperDirect ? 'partial' : 'missing',
         hint: scraper.isConfigured()
-          ? 'Aggregator active'
+          ? config.hunt.scrapeAggregatorsEnabled
+            ? 'Aggregator active (LinkedIn/Indeed scrape opt-in ON)'
+            : 'Aggregator active — LinkedIn/Indeed aggregators skipped unless HUNT_SCRAPE_AGGREGATORS_ENABLED=true'
           : scraperDirect
-            ? 'Axios direct fallback (dev) — set SCRAPER_URL for production'
+            ? 'Axios direct fallback (dev) — set SCRAPER_URL for production; SCRAPER_DIRECT_FALLBACK_ENABLED must stay off in prod'
             : 'SCRAPER_URL + SCRAPER_KEY or ENABLE_SCRAPER=true',
       },
       {
