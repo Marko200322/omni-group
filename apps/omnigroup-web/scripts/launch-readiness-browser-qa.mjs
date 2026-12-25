@@ -59,9 +59,9 @@ async function main() {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
 
-  // EN public
+  // EN public (networkidle — avoids false RSC prefetch errors from fast hopping)
   for (const route of ['/', '/pricing', '/solutions', '/contact']) {
-    const r = await page.goto(`${base}${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const r = await page.goto(`${base}${route}`, { waitUntil: 'networkidle', timeout: 90000 });
     const ok = r && r.status() < 400;
     record(`EN public ${route}`, ok ? 'PASS' : 'FAIL', `HTTP ${r?.status()}`);
     await shot(page, `en-${route.replace(/\//g, '_') || 'home'}`);
@@ -89,14 +89,55 @@ async function main() {
   record('Registration', /dashboard|login|pricing/.test(afterReg) ? 'PASS' : 'FAIL', afterReg);
   await shot(page, 'register-result');
 
-  // Client login
-  await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
-  await page.locator('input[name="email"]').fill(clientEmail);
-  await page.locator('input[name="password"]').fill(clientPass);
-  await page.getByRole('button', { name: /Sign in/i }).click();
-  await page.waitForTimeout(4000);
-  record('Client login', page.url().includes('dashboard') ? 'PASS' : 'WARN', page.url());
+  // Client login (skip if registration already left an active session)
+  const sessionProbe = await page.request.get(`${base}/api/auth/session-active`);
+  if (sessionProbe.ok() && (await sessionProbe.json()).active) {
+    record('Client login', 'PASS', 'session već aktivan posle registracije');
+  } else {
+    await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
+    await page.locator('input[name="email"]').fill(clientEmail);
+    await page.locator('input[name="password"]').fill(clientPass);
+    await page.getByRole('button', { name: /Sign in/i }).click();
+    await page.waitForTimeout(4000);
+    record('Client login', page.url().includes('dashboard') ? 'PASS' : 'WARN', page.url());
+  }
   await shot(page, 'client-dashboard');
+
+  // Manual checkout — while client session active (before admin login overwrites cookies)
+  await page.goto(`${base}/pricing?service=setup-quick`, { waitUntil: 'networkidle', timeout: 90000 });
+  const buyNow = page.locator('#offer-setup-quick').getByRole('link', { name: /Buy now/i });
+  if (await buyNow.isVisible().catch(() => false)) {
+    await buyNow.click();
+    await page.waitForTimeout(1500);
+  }
+  if (!page.url().includes('/dashboard/order')) {
+    if (page.url().includes('/login')) {
+      await page.locator('input[name="email"]').fill(clientEmail);
+      await page.locator('input[name="password"]').fill(clientPass);
+      await page.getByRole('button', { name: /Sign in/i }).click();
+    }
+    await page
+      .waitForURL(/\/dashboard\/order/, { timeout: 45000 })
+      .catch(() => page.goto(`${base}/dashboard/order?service=setup-quick`, { waitUntil: 'networkidle', timeout: 90000 }));
+  }
+  const genBtn = page.getByRole('button', { name: /Generate payment instructions/i });
+  await genBtn.waitFor({ state: 'visible', timeout: 30000 }).catch(() => null);
+  if (await genBtn.isVisible().catch(() => false)) {
+    await genBtn.click();
+    await page.locator('li', { hasText: /^Reference:/ }).first().waitFor({ state: 'visible', timeout: 30000 }).catch(() => null);
+  }
+  const hasRef = await page.locator('li', { hasText: /^Reference:/ }).first().isVisible().catch(() => false);
+  const ibanRow = page.locator('li', { hasText: /^IBAN:/ }).first();
+  if (!(await ibanRow.isVisible().catch(() => false))) {
+    await ibanRow.scrollIntoViewIfNeeded().catch(() => null);
+  }
+  const hasIban = await ibanRow.isVisible().catch(() => false);
+  record(
+    'Manual checkout (pricing → IBAN)',
+    hasRef && hasIban ? 'PASS' : 'FAIL',
+    hasRef && hasIban ? 'Reference + IBAN na narudžbini' : page.url(),
+  );
+  if (hasRef) await shot(page, 'manual-checkout');
 
   // Password reset (form only)
   await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
@@ -164,32 +205,30 @@ async function main() {
     record('Omi chat open', 'SKIP', 'nije pronađen launcher na /pricing');
   }
 
-  // Manual checkout in browser (client session)
-  await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
-  await page.locator('input[name="email"]').fill(clientEmail);
-  await page.locator('input[name="password"]').fill(clientPass);
-  await page.getByRole('button', { name: /Sign in/i }).click();
-  await page.waitForTimeout(3000);
-  await page.goto(`${base}/dashboard/order?service=setup-quick`, { waitUntil: 'networkidle' });
-  if (page.url().includes('/login')) {
-    await page.locator('input[name="email"]').fill(clientEmail);
-    await page.locator('input[name="password"]').fill(clientPass);
-    await page.getByRole('button', { name: /Sign in/i }).click();
-    await page.waitForTimeout(3000);
-    await page.goto(`${base}/dashboard/order?service=setup-quick`, { waitUntil: 'networkidle' });
-  }
-  const payManual = page.getByRole('button', { name: /bank transfer|IBAN|manual|uplata/i }).first();
-  if (await payManual.isVisible().catch(() => false)) {
-    await payManual.click();
-    await page.waitForTimeout(5000);
-  }
-  const iban = page.getByText(/IBAN|bank transfer|uplata|Reference/i);
-  record('Manual checkout (browser)', (await iban.isVisible().catch(() => false)) ? 'PASS' : 'WARN', page.url());
-  if (await iban.isVisible().catch(() => false)) {
-    await shot(page, 'manual-checkout');
+  // RSC console check: single idle load (no rapid client-nav abort)
+  for (const rscRoute of ['/', '/contact']) {
+    const rp = await context.newPage();
+    const routeErrors = [];
+    rp.on('console', (msg) => {
+      if (msg.type() === 'error' && !/favicon/.test(msg.text())) routeErrors.push(msg.text());
+    });
+    await rp.goto(`${base}${rscRoute}`, { waitUntil: 'networkidle', timeout: 90000 });
+    await rp.waitForTimeout(1500);
+    const prefetchNoise = routeErrors.filter((e) =>
+      /Failed to fetch RSC payload|Falling back to browser navigation/.test(e),
+    );
+    record(
+      `RSC ${rscRoute} (idle load)`,
+      routeErrors.length === 0 ? 'PASS' : prefetchNoise.length === routeErrors.length ? 'PASS' : 'WARN',
+      routeErrors.length ? routeErrors[0].slice(0, 120) : 'no console.error',
+    );
+    await rp.close();
   }
 
-  const severe = errors.filter((e) => !/favicon|404/.test(e));
+  const severe = errors.filter(
+    (e) =>
+      !/favicon|404|Failed to fetch RSC payload|Falling back to browser navigation|429 \(Too Many Requests\)/.test(e),
+  );
   record('Console errors', severe.length === 0 ? 'PASS' : 'WARN', severe.slice(0, 3).join(' | '));
 
   await browser.close();

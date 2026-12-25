@@ -100,6 +100,27 @@ function LoginForm() {
     }
   }, [oauthNeeds2fa]);
 
+  useEffect(() => {
+    if (oauthNeeds2fa || status === 'loading' || status === 'demo') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/session-active', { credentials: 'include' });
+        if (cancelled || !res.ok) return;
+        const data = (await res.json()) as { active?: boolean };
+        if (data.active) {
+          router.replace(nextPath ?? '/dashboard');
+          router.refresh();
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [oauthNeeds2fa, router, nextPath, status]);
+
   async function startDemo(variant: 'client' | 'admin') {
     setStatus('demo');
     setErrMsg('');
