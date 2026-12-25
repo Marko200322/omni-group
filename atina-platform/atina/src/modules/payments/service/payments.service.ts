@@ -16,11 +16,11 @@ import {
 } from '../../billing/lib/saas-price-book';
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
 import { industrySlugFromDeliverableId } from '../../billing/lib/industry-package-id';
-import { canCheckoutPackage, getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
 import {
   isCustomComboDeliverable,
   resolveCustomComboPricing,
 } from '../../billing/lib/custom-combo-checkout';
+import { canCheckoutPackage, getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
 import { resolveOptionalMaintenanceTier } from '../../billing/lib/package-maintenance-tiers';
 import { buildDeliverableStripeSessionParams } from '../lib/deliverable-stripe-checkout';
 import {
@@ -431,10 +431,15 @@ export class PaymentsService {
   ) {
     const deliverable = getDeliverable(deliverableId);
     if (!deliverable) throw new NotFoundError('Deliverable');
-    const comboMeta = resolveDeliverableListPriceEur(deliverable.id, {
-      comboParts: opts?.comboParts,
-      industryCategory: opts?.industryCategory,
-    });
+    let comboMeta: ReturnType<typeof resolveDeliverableListPriceEur>;
+    try {
+      comboMeta = resolveDeliverableListPriceEur(deliverable.id, {
+        comboParts: opts?.comboParts,
+        industryCategory: opts?.industryCategory,
+      });
+    } catch (err) {
+      throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable quote');
+    }
     const priced = await this.resolveDeliverableCheckoutPrice(comboMeta.listPriceEur);
     return {
       deliverableId: deliverable.id,
@@ -1511,6 +1516,11 @@ export class PaymentsService {
   // MANUAL (bez firme / pre Stripe-a)
   // ========================
 
+  async userHasStripeCustomer(userId: string): Promise<boolean> {
+    const { rows } = await this.db.getStripeCustomerId(userId);
+    return Boolean(rows[0]?.stripe_customer_id?.trim());
+  }
+
   getPaymentMethods() {
     const mode = config.payments.mode;
     const manual = getManualPaymentConfig();
@@ -1681,12 +1691,12 @@ export class PaymentsService {
     input: {
       deliverableId: string;
       industryCategory?: string;
+      comboParts?: string[];
       paymentProvider?: PaymentProviderId;
       marketIntensity?: number;
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
-      comboParts?: string[];
     } & BuyerBillingInput
   ) {
     const manualCfg = getManualPaymentConfig();
@@ -1714,10 +1724,15 @@ export class PaymentsService {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
     }
 
-    const priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
-      comboParts: input.comboParts,
-      industryCategory: input.industryCategory,
-    });
+    let priceMeta: ReturnType<typeof resolveDeliverableListPriceEur>;
+    try {
+      priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
+        comboParts: input.comboParts,
+        industryCategory: input.industryCategory,
+      });
+    } catch (err) {
+      throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
+    }
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = config.payments.manual.currency || 'EUR';
@@ -1820,11 +1835,11 @@ export class PaymentsService {
     input: {
       deliverableId: string;
       industryCategory?: string;
+      comboParts?: string[];
       marketIntensity?: number;
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
-      comboParts?: string[];
     }
   ) {
     if (!config.stripe.secretKey) {
@@ -1850,10 +1865,15 @@ export class PaymentsService {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
     }
 
-    const priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
-      comboParts: input.comboParts,
-      industryCategory: input.industryCategory,
-    });
+    let priceMeta: ReturnType<typeof resolveDeliverableListPriceEur>;
+    try {
+      priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
+        comboParts: input.comboParts,
+        industryCategory: input.industryCategory,
+      });
+    } catch (err) {
+      throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
+    }
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = 'EUR';

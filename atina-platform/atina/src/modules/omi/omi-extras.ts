@@ -1,5 +1,6 @@
 import { getDeliverable } from '../billing/lib/deliverable-catalog';
 import { omiCheckoutListPriceEur } from './omi-commerce-facts';
+import type { OmiGuidedCheckoutMeta } from './omi-guided-checkout';
 import type { OmiRecommendResult } from './omi-recommend';
 
 /** Prompt / persona contract version (bump when PUBLIC_SITE_* rules change). */
@@ -45,6 +46,7 @@ export type OmiResponseMeta = {
   noSuitable: boolean;
   confidence: OmiRecommendResult['confidence'];
   summaryHook: boolean;
+  guidedCheckout?: OmiGuidedCheckoutMeta;
 };
 
 export type OmiChatTurn = { role: 'user' | 'assistant'; content: string };

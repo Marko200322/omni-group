@@ -1,5 +1,6 @@
 /**
  * Buyer-built package combos: sum of real industry SKU anchors at checkout.
+ * Active only when `custom-combo` exists in the deliverable catalog (see PR #60).
  */
 import { listBaseDeliverables } from './base-deliverable-catalog';
 import { getIndustryCategory } from './category-pricing';

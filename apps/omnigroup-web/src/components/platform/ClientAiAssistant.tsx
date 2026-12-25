@@ -20,13 +20,28 @@ import {
 import { ASSISTANT_NAME } from '@/lib/brand';
 import { assistantAskLabel } from '@/lib/marketing-nav';
 import { hasAnalyticsConsent } from '@/lib/cookie-consent';
+import { useCookieConsentPending } from '@/lib/use-cookie-consent-pending';
 import { buildOmiUiPageContext, omiQuickActions } from '@/lib/omi-page-context';
 import { csrfFetch } from '@/lib/csrf-fetch';
+import {
+  OmiGuidedReviewCard,
+  type OmiGuidedReviewCardData,
+} from '@/components/platform/OmiGuidedReviewCard';
+
+type OmiGuidedCheckoutMeta = {
+  phase?: string;
+  reviewCard?: OmiGuidedReviewCardData;
+};
 
 type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  omi?: {
+    offerHandoff?: boolean;
+    noSuitable?: boolean;
+    guidedCheckout?: OmiGuidedCheckoutMeta;
+  };
 };
 
 type AgentInfo = {
@@ -44,6 +59,7 @@ type OmiMeta = {
   promptVersion?: string;
   recommendEngineVersion?: string;
   abVersion?: string;
+  guidedCheckout?: OmiGuidedCheckoutMeta;
 };
 
 type Props = {
@@ -265,7 +281,11 @@ export function ClientAiAssistant({ userName }: Props) {
         if (json.data.omi?.offerHandoff || json.data.omi?.noSuitable) {
           setOfferHandoff(true);
         }
-        setMessages((prev) => [...prev, json.data!.message]);
+        const assistantMsg = {
+          ...json.data!.message,
+          omi: json.data.message.omi ?? json.data.omi,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
       } catch (err) {
         setError(friendlyError(err instanceof Error ? err.message : undefined));
       } finally {
@@ -340,8 +360,15 @@ export function ClientAiAssistant({ userName }: Props) {
 
   const firstName = userName?.split(' ')[0];
   const displayName = ASSISTANT_NAME;
-  const fabBottomClass = isClientPortal ? 'bottom-6' : 'bottom-5';
+  const cookieConsentPending = useCookieConsentPending();
+  const fabBottomClass = isClientPortal
+    ? 'bottom-6'
+    : cookieConsentPending
+      ? 'bottom-[7.75rem] sm:bottom-[8.25rem]'
+      : 'bottom-5';
   const fabSideClass = isClientPortal ? 'right-6' : 'left-4 right-auto sm:left-6';
+  const assistantLayerClass = 'z-[60]';
+  const chatLayerClass = 'z-[70]';
   const chips = omiQuickActions(pathname);
   const escalateHref = isClientPortal ? '/dashboard/support' : '/contact';
   const subtitle = error
@@ -357,7 +384,7 @@ export function ClientAiAssistant({ userName }: Props) {
         <button
           type="button"
           onClick={openPanel}
-          className={`fixed z-40 flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-[#0b0d11]/95 px-4 py-2 text-slate-100 backdrop-blur-md transition hover:border-cyan-400/40 hover:text-white ${fabBottomClass} ${fabSideClass}`}
+          className={`fixed ${assistantLayerClass} flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-[#0b0d11]/95 px-4 py-2 text-slate-100 backdrop-blur-md transition hover:border-cyan-400/40 hover:text-white ${fabBottomClass} ${fabSideClass}`}
           aria-label={assistantAskLabel(pathname, displayName)}
         >
           <MessageCircle className="h-5 w-5 shrink-0 text-cyan-300" />
@@ -369,7 +396,7 @@ export function ClientAiAssistant({ userName }: Props) {
         <button
           type="button"
           onClick={() => setMinimized(false)}
-          className={`fixed z-50 flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-[#0b0d11]/95 px-4 py-2 text-slate-100 backdrop-blur-md ${fabBottomClass} ${fabSideClass}`}
+          className={`fixed ${assistantLayerClass} flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-[#0b0d11]/95 px-4 py-2 text-slate-100 backdrop-blur-md ${fabBottomClass} ${fabSideClass}`}
           aria-label={`Restore ${displayName}`}
         >
           <MessageCircle className="h-5 w-5 shrink-0 text-cyan-300" />
@@ -384,7 +411,7 @@ export function ClientAiAssistant({ userName }: Props) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 16, scale: 0.98 }}
             transition={motionOff}
-            className="fixed inset-x-3 bottom-3 z-50 flex h-[min(560px,calc(100dvh-5.5rem))] w-auto flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d11]/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(560px,calc(100vh-3rem))] sm:w-[min(380px,calc(100vw-2rem))]"
+            className={`fixed inset-x-3 bottom-3 ${chatLayerClass} flex h-[min(560px,calc(100dvh-5.5rem))] w-auto flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d11]/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(560px,calc(100vh-3rem))] sm:w-[min(380px,calc(100vw-2rem))] ${cookieConsentPending && !isClientPortal ? 'max-sm:bottom-[8.5rem]' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-label={`${displayName} chat`}
@@ -463,6 +490,13 @@ export function ClientAiAssistant({ userName }: Props) {
                   >
                     {m.text}
                   </div>
+                  {m.role === 'assistant' && m.omi?.guidedCheckout?.reviewCard ? (
+                    <OmiGuidedReviewCard
+                      card={m.omi.guidedCheckout.reviewCard}
+                      audience={audience}
+                      phase={m.omi.guidedCheckout.phase}
+                    />
+                  ) : null}
                   {m.role === 'assistant' && !m.id.startsWith('local-') && (
                     <div className="flex items-center gap-1 px-1">
                       {feedbackDone[m.id] ? (
