@@ -37,7 +37,10 @@ $h = Invoke-RestMethod "$api/health" -TimeoutSec 30
 if ($h.status -ne 'ok') { Fail 'api/health' ($h | ConvertTo-Json -Compress) }
 Ok 'api/health' ("db={0}" -f $h.db)
 
-$m = Invoke-WebRequest "$api/metrics" -UseBasicParsing -TimeoutSec 20
+# /metrics answers only internal connections or callers with METRICS_TOKEN.
+$metricsHeaders = @{}
+if ($env:METRICS_TOKEN) { $metricsHeaders['Authorization'] = "Bearer $($env:METRICS_TOKEN)" }
+$m = Invoke-WebRequest "$api/metrics" -Headers $metricsHeaders -UseBasicParsing -TimeoutSec 20
 if ($m.StatusCode -ne 200 -or $m.Content -notmatch 'atina_up 1') { Fail 'api/metrics' "$($m.StatusCode)" }
 Ok 'api/metrics' 'atina_up'
 

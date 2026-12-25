@@ -116,6 +116,7 @@ shows M6. The API logs a warning at boot in production when it is missing.
 | `DELIVERABLE_FULFILLMENT_REQUIRE_QA` | Hold deliveries for admin approval before the client sees them. Recommended `true` for the first clients. | optional (false) |
 | `DELIVERABLE_FULFILLMENT_AUTO_CHECKLIST` / `_BLOCK_UNTIL_CHECKLIST` / `_MAX_CHECKLIST_RETRIES` / `_MAX_RETRY_ATTEMPTS` / `_LEARNING_LOOP` / `_MEMORY_NAMESPACE` | Quality-gate behaviour. | optional (safe defaults) |
 | `MONITORING_ENABLED` / `MONITORING_SCHEDULER_ENABLED` / `MONITORING_SCHEDULER_INTERVAL_MS` | Health probes + admin Monitoring panel (compose passes the interval). | optional (on, 300000) |
+| `METRICS_TOKEN` | `GET /metrics` answers only direct internal connections (loopback/private network, no proxy headers) or callers sending `Authorization: Bearer <token>` / `X-Metrics-Token`. Caddy drops untokened `/metrics` with 404. Set it only for an external scraper. Public `/health` returns `status`, `db`, `redis`, `timestamp` only; details stay at admin `/api/v1/admin/health`. | optional (internal only) |
 | `RETAINER_SCHEDULER_ENABLED` / `RETAINER_SCHEDULER_INTERVAL_MS` | Monthly retainer deliverable refresh (does not charge). | optional (on, daily) |
 | `UPLOAD_STORAGE` / `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Client document uploads (needs the upload volume). | optional |
 | `FORGE_VAULT_PATH` | Titan Forge SQLite vault path; must not be set to an empty string. | optional |

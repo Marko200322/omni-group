@@ -81,7 +81,7 @@ describe('CoreEngine full stack integration', () => {
     const res = await request(engine.getApp()).get('/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
-    expect(res.body.environment).toBeDefined();
+    expect(res.body.environment).toBeUndefined();
   });
 
   it('GET /api/v1 lists all required module slugs', async () => {
