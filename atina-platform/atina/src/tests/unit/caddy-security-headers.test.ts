@@ -14,6 +14,30 @@ describe('infra/caddy/Caddyfile security headers', () => {
     expect(caddy).toMatch(/import security_headers/);
   });
 
+  it('sets the same header values inside a Caddy header block', () => {
+    const snippet = caddy.match(/\(security_headers\)\s*\{([\s\S]*?)\n\}/);
+    expect(snippet).toBeTruthy();
+    const body = snippet![1];
+    expect(body).toMatch(/^\s*header\s*\{/m);
+    expect(body).toContain(
+      'Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"',
+    );
+    expect(body).toContain('X-Content-Type-Options "nosniff"');
+    expect(body).toContain('X-Frame-Options "SAMEORIGIN"');
+    expect(body).toContain('Referrer-Policy "strict-origin-when-cross-origin"');
+    expect(body).toContain(
+      'Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"',
+    );
+    expect(body).toContain(
+      'Content-Security-Policy "default-src \'self\'; base-uri \'self\'; frame-ancestors \'self\'; form-action \'self\'"',
+    );
+    // Header names are not valid Caddy directives; they must live inside header {}.
+    const withoutHeaderBlock = body.replace(/header\s*\{[\s\S]*?\}/, '');
+    expect(withoutHeaderBlock).not.toMatch(
+      /Strict-Transport-Security|X-Content-Type-Options|X-Frame-Options|Referrer-Policy|Permissions-Policy|Content-Security-Policy/,
+    );
+  });
+
   it('blocks untokened /metrics on the API host', () => {
     expect(caddy).toMatch(/\(metrics_guard\)/);
     expect(caddy).toMatch(/respond @metrics_untokened 404/);
