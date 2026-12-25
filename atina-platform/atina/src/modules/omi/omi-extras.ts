@@ -1,11 +1,12 @@
 import { getDeliverable } from '../billing/lib/deliverable-catalog';
 import { omiCheckoutListPriceEur } from './omi-commerce-facts';
+import type { OmiGuidedCheckoutMeta } from './omi-guided-checkout';
 import type { OmiRecommendResult } from './omi-recommend';
 
 /** Prompt / persona contract version (bump when PUBLIC_SITE_* rules change). */
 export const OMI_PROMPT_VERSION = 'omi-prompt-2026-12-10';
 /** Deterministic recommend + consult mapping version. */
-export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-12-10';
+export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-12-25';
 /** Cheap A/B scaffolding only — not a full experiment platform. */
 export const OMI_AB_VERSION = 'omi-ab-control';
 
@@ -35,6 +36,7 @@ export type OmiResponseMeta = {
   noSuitable: boolean;
   confidence: OmiRecommendResult['confidence'];
   summaryHook: boolean;
+  guidedCheckout?: OmiGuidedCheckoutMeta;
 };
 
 export type OmiChatTurn = { role: 'user' | 'assistant'; content: string };

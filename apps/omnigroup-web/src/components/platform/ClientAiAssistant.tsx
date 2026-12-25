@@ -22,11 +22,25 @@ import { assistantAskLabel } from '@/lib/marketing-nav';
 import { hasAnalyticsConsent } from '@/lib/cookie-consent';
 import { buildOmiUiPageContext, omiQuickActions } from '@/lib/omi-page-context';
 import { csrfFetch } from '@/lib/csrf-fetch';
+import {
+  OmiGuidedReviewCard,
+  type OmiGuidedReviewCardData,
+} from '@/components/platform/OmiGuidedReviewCard';
+
+type OmiGuidedCheckoutMeta = {
+  phase?: string;
+  reviewCard?: OmiGuidedReviewCardData;
+};
 
 type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  omi?: {
+    offerHandoff?: boolean;
+    noSuitable?: boolean;
+    guidedCheckout?: OmiGuidedCheckoutMeta;
+  };
 };
 
 type AgentInfo = {
@@ -44,6 +58,7 @@ type OmiMeta = {
   promptVersion?: string;
   recommendEngineVersion?: string;
   abVersion?: string;
+  guidedCheckout?: OmiGuidedCheckoutMeta;
 };
 
 type Props = {
@@ -265,7 +280,11 @@ export function ClientAiAssistant({ userName }: Props) {
         if (json.data.omi?.offerHandoff || json.data.omi?.noSuitable) {
           setOfferHandoff(true);
         }
-        setMessages((prev) => [...prev, json.data!.message]);
+        const assistantMsg = {
+          ...json.data!.message,
+          omi: json.data.message.omi ?? json.data.omi,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
       } catch (err) {
         setError(friendlyError(err instanceof Error ? err.message : undefined));
       } finally {
@@ -463,6 +482,13 @@ export function ClientAiAssistant({ userName }: Props) {
                   >
                     {m.text}
                   </div>
+                  {m.role === 'assistant' && m.omi?.guidedCheckout?.reviewCard ? (
+                    <OmiGuidedReviewCard
+                      card={m.omi.guidedCheckout.reviewCard}
+                      audience={audience}
+                      phase={m.omi.guidedCheckout.phase}
+                    />
+                  ) : null}
                   {m.role === 'assistant' && !m.id.startsWith('local-') && (
                     <div className="flex items-center gap-1 px-1">
                       {feedbackDone[m.id] ? (

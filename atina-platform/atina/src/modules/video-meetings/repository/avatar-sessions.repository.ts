@@ -92,4 +92,14 @@ export class AvatarSessionsRepository {
       [sessionId, limit]
     );
   }
+
+  listMessagesWithMetadata(sessionId: string, limit = 24) {
+    return query<Pick<AvatarMessageRow, 'role' | 'text' | 'metadata'>>(
+      `SELECT role, text, metadata FROM avatar_conversation_messages
+       WHERE session_id = $1 AND role IN ('user', 'assistant')
+       ORDER BY created_at ASC
+       LIMIT $2`,
+      [sessionId, limit]
+    );
+  }
 }

@@ -22,7 +22,7 @@ import {
 } from '../providers/avatar-ai-aggregator.provider';
 import { AvatarClientMemoryProvider } from '../providers/avatar-client-memory.provider';
 import { getAiClient } from '../../../integrations';
-import { buildOmiConsultPacket, sanitizeOmiPageContext } from '../../omi/omi-page-context';
+import { buildOmiConsultPacket, sanitizeOmiPageContext, type OmiConsultPacket } from '../../omi/omi-page-context';
 import type { OmiResponseMeta } from '../../omi/omi-extras';
 import { summarizeOmiConversation } from '../../omi/omi-extras';
 import { loadOmiCommerceFacts, type OmiCommerceFacts, type OmiCommerceSource } from '../../omi/omi-commerce-facts';
@@ -31,6 +31,8 @@ import {
   recordOmiAiUsage,
   throwIfBlocked,
 } from '../../omi/omi-budget-guard';
+import { readGuidedCheckoutFromMeta, runOmiGuidedCheckoutTurn } from '../../omi/omi-guided-checkout';
+import { PaymentsService } from '../../payments/service/payments.service';
 
 export type AvatarCapabilities = {
   chat: boolean;
@@ -68,6 +70,18 @@ function sessionAgentId(metadata: Record<string, unknown> | string): string | un
 
 function sessionFreshConsultation(metadata: Record<string, unknown> | string): boolean {
   return parseSessionMeta(metadata).freshConsultation === true;
+}
+
+function priorGuidedCheckoutFromRows(
+  rows: Array<{ role: string; metadata?: Record<string, unknown> | string }>,
+) {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (rows[i]?.role !== 'assistant') continue;
+    const meta = parseSessionMeta(rows[i].metadata ?? {});
+    const guided = readGuidedCheckoutFromMeta(meta.omi as Record<string, unknown> | undefined);
+    if (guided && guided.phase !== 'idle') return guided;
+  }
+  return null;
 }
 
 function withSiteAssistantIdentity(agent: AvatarAgentDefinition): AvatarAgentDefinition {
@@ -130,6 +144,44 @@ export class AvatarAgentService {
   private readonly repo = new AvatarSessionsRepository();
   private readonly clientMemory = new AvatarClientMemoryProvider();
   private commerceSource: OmiCommerceSource | null = null;
+
+  private async mergeGuidedCheckoutTurn(
+    trimmed: string,
+    packet: OmiConsultPacket,
+    sessionId: string,
+    userId: string | null,
+    pageContext?: unknown,
+  ): Promise<{ packet: OmiConsultPacket; overrideReply: string | null }> {
+    try {
+      const { rows } = await this.repo.listMessagesWithMetadata(sessionId);
+      const prior = priorGuidedCheckoutFromRows(rows);
+      const payments = new PaymentsService();
+      const stripeCustomerConnected = userId ? await payments.userHasStripeCustomer(userId) : false;
+      const commerce = packet.result.products.length
+        ? await this.omiCommerceFacts()
+        : await this.omiCommerceFacts();
+      const guided = await runOmiGuidedCheckoutTurn({
+        message: trimmed,
+        recommend: packet.result,
+        page: sanitizeOmiPageContext(pageContext),
+        commerce,
+        priorGuided: prior,
+        userId,
+        stripeCustomerConnected,
+        payments,
+      });
+      const nextMeta =
+        guided.meta.phase === 'idle'
+          ? packet.meta
+          : { ...packet.meta, guidedCheckout: guided.meta };
+      return { packet: { ...packet, meta: nextMeta }, overrideReply: guided.overrideReply };
+    } catch (err) {
+      logger.warn('omi.guided_checkout_failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return { packet, overrideReply: null };
+    }
+  }
 
   /** Checkout pricing + payment methods for Omi; chat still answers (list prices only) if this fails. */
   private async omiCommerceFacts(): Promise<OmiCommerceFacts | null> {
@@ -392,13 +444,15 @@ export class AvatarAgentService {
       .filter((h) => h.role === 'user' || h.role === 'assistant')
       .map((h) => ({ role: h.role as 'user' | 'assistant', content: h.text }));
 
-    const packet = buildOmiConsultPacket(
+    let packet = buildOmiConsultPacket(
       trimmed,
       sanitizeOmiPageContext(pageContext),
       history.filter((h) => h.role === 'user').map((h) => h.content),
       history.length,
       await this.omiCommerceFacts(),
     );
+  const guidedPublic = await this.mergeGuidedCheckoutTurn(trimmed, packet, sessionId, null, pageContext);
+    packet = guidedPublic.packet;
     logger.info('omi.recommend', {
       audience: 'public',
       sessionId,
@@ -423,7 +477,7 @@ export class AvatarAgentService {
       verifiedContext: packet.context,
       audience: 'public',
       budgetCeiling: admit.modelTier,
-      allowAi: admit.allowAi,
+      allowAi: admit.allowAi && !guidedPublic.overrideReply,
       maxTokens: admit.maxOutputTokens,
     });
 
@@ -431,10 +485,12 @@ export class AvatarAgentService {
       agent.avatarUrl = turn.avatarUrl.trim();
     }
 
+    const assistantText = guidedPublic.overrideReply ?? turn.text;
+
     const { rows: assistantRows } = await this.repo.insertMessage({
       sessionId,
       role: 'assistant',
-      text: turn.text,
+      text: assistantText,
       audioMime: turn.audioMime,
       audioBase64: turn.audioBase64,
       videoUrl: turn.videoUrl,
@@ -538,13 +594,15 @@ export class AvatarAgentService {
       agent.persona.trim() ||
       (agentType === 'support' ? DEFAULT_SUPPORT_PERSONA : DEFAULT_SALES_PERSONA);
 
-    const packet = buildOmiConsultPacket(
+    let packet = buildOmiConsultPacket(
       trimmed,
       sanitizeOmiPageContext(pageContext),
       history.filter((h) => h.role === 'user').map((h) => h.content),
       history.length,
       await this.omiCommerceFacts(),
     );
+    const guidedPortal = await this.mergeGuidedCheckoutTurn(trimmed, packet, sessionId, userId, pageContext);
+    packet = guidedPortal.packet;
     logger.info('omi.recommend', {
       audience: 'portal',
       sessionId,
@@ -580,7 +638,7 @@ export class AvatarAgentService {
       ].join('\n'),
       audience: 'portal',
       budgetCeiling: admit.modelTier,
-      allowAi: admit.allowAi,
+      allowAi: admit.allowAi && !guidedPortal.overrideReply,
       maxTokens: admit.maxOutputTokens,
     });
 
@@ -588,10 +646,12 @@ export class AvatarAgentService {
       agent.avatarUrl = turn.avatarUrl.trim();
     }
 
+    const portalAssistantText = guidedPortal.overrideReply ?? turn.text;
+
     const { rows: assistantRows } = await this.repo.insertMessage({
       sessionId,
       role: 'assistant',
-      text: turn.text,
+      text: portalAssistantText,
       audioMime: turn.audioMime,
       audioBase64: turn.audioBase64,
       videoUrl: turn.videoUrl,
