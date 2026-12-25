@@ -21,10 +21,6 @@ import {
   resolveCustomComboPricing,
 } from '../../billing/lib/custom-combo-checkout';
 import { canCheckoutPackage, getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
-import {
-  isCustomComboDeliverable,
-  resolveCustomComboPricing,
-} from '../../billing/lib/custom-combo-checkout';
 import { resolveOptionalMaintenanceTier } from '../../billing/lib/package-maintenance-tiers';
 import { buildDeliverableStripeSessionParams } from '../lib/deliverable-stripe-checkout';
 import {
@@ -1701,7 +1697,6 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
-      comboParts?: string[];
     } & BuyerBillingInput
   ) {
     const manualCfg = getManualPaymentConfig();
