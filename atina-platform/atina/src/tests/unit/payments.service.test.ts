@@ -88,6 +88,7 @@ const paymentNotifyApi = {
   notifyAdminPaymentPending: jest.fn().mockResolvedValue(undefined),
   sendInvoiceConfirmationToClient: jest.fn().mockResolvedValue(undefined),
   createInAppPaymentNotification: jest.fn().mockResolvedValue(undefined),
+  sendPaymentRejectedToClient: jest.fn().mockResolvedValue(undefined),
   buildPurchaseConfirmedMessage: jest.fn().mockReturnValue('Purchased: Pro (Monthly subscription).'),
 };
 
@@ -1847,6 +1848,70 @@ describe('PaymentsService', () => {
       expect(billingApi.createInvoice).toHaveBeenCalledWith(
         expect.objectContaining({ paymentId: 'pay-plan', subscriptionId: 'sub_tx' }),
         tx,
+      );
+    });
+  });
+
+  describe('rejectPendingPayment', () => {
+    it('marks a processing payment failed, writes audit, and emails the client', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'pay-rej',
+              user_id: 'u1',
+              amount: '99',
+              currency: 'EUR',
+              status: 'processing',
+              provider: 'manual',
+              metadata: { deliverableId: 'setup-quick', reference: 'REF1' },
+              description: 'Manual checkout',
+              email: 'client@test.com',
+              name: 'Client',
+            },
+          ],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({ rows: [{ id: 'pay-rej' }], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
+
+      await service.rejectPendingPayment('pay-rej', 'admin-9', 'Amount mismatch');
+
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining("status = 'failed'"),
+        expect.arrayContaining(['pay-rej']),
+      );
+      expect(mockQuery).toHaveBeenCalledWith(
+        expect.stringContaining('admin_payment_rejected'),
+        expect.arrayContaining(['admin-9', 'pay-rej']),
+      );
+      expect(paymentNotifyApi.sendPaymentRejectedToClient).toHaveBeenCalledWith(
+        expect.objectContaining({ toEmail: 'client@test.com', reason: 'Amount mismatch' }),
+      );
+      expect(paymentNotifyApi.createInAppPaymentNotification).toHaveBeenCalled();
+    });
+
+    it('refuses to reject an already completed payment', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'pay-done',
+            user_id: 'u1',
+            amount: '10',
+            currency: 'EUR',
+            status: 'completed',
+            provider: 'manual',
+            metadata: {},
+            description: null,
+            email: 'a@b.com',
+            name: 'A',
+          },
+        ],
+        rowCount: 1,
+      } as never);
+
+      await expect(service.rejectPendingPayment('pay-done', 'admin-1', 'too late')).rejects.toThrow(
+        'already confirmed',
       );
     });
   });

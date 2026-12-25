@@ -31,6 +31,8 @@ const KriptomanCheckoutDto = CheckoutDto.extend({
   cryptoCurrency: z.string().min(2).max(12).optional(),
 }).strict();
 
+const RejectPaymentDto = z.object({ reason: z.string().trim().min(3).max(2000) }).strict();
+
 const DeliverableCheckoutDto = z
   .object({
     deliverableId: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/),
@@ -269,6 +271,18 @@ export class PaymentsModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.confirmManualPayment
+    );
+    this.router.post(
+      '/reject/:paymentId',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      requireAdmin,
+      validateParams(PaymentIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(RejectPaymentDto),
+      this.controller.rejectPendingPayment
     );
 
     // Kriptoman (crypto)
