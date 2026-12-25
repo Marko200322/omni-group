@@ -115,3 +115,13 @@ export function resolveCustomComboPricing(input: {
     lineItems,
   };
 }
+
+export function sumComboComponentAnchors(componentPackageIds: string[]): number {
+  let total = 0;
+  for (const id of componentPackageIds) {
+    const price = getPackageAnchorEur(id);
+    if (price <= 0) throw new Error(`Invalid combo component price: ${id}`);
+    total += price;
+  }
+  return total;
+}

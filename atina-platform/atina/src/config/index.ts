@@ -168,6 +168,10 @@ export const config = {
     omiSimpleModel: optional('OMI_SIMPLE_MODEL', ''),
     omiPrimaryModel: optional('OMI_PRIMARY_MODEL', ''),
     omiExpertModel: optional('OMI_EXPERT_MODEL', ''),
+    /** CRO recommend stage: Sonnet writer (falls back to OMI_PRIMARY_MODEL → AI_MODEL). */
+    omiRecommendWriterModel: optional('OMI_RECOMMEND_WRITER_MODEL', ''),
+    /** CRO recommend stage: Fable corrector (falls back to OMI_SIMPLE_MODEL → anthropic/claude-fable-5-2). */
+    omiRecommendCorrectorModel: optional('OMI_RECOMMEND_CORRECTOR_MODEL', ''),
     omiHistoryTurns: optionalNumber('OMI_HISTORY_TURNS', 6),
     omiMaxContextChars: optionalNumber('OMI_MAX_CONTEXT_CHARS', 3500),
     /** Dedicated Omi chat API (separate from factory OpenRouter key). Empty → falls back to main AI_KEY/AI_URL. */

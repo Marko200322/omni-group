@@ -75,10 +75,10 @@ await test('every page and the layout 404 when the flag is off', () => {
   assert.match(layout, /document\.documentElement\.lang\s*=\s*'de'/, 'DE layout must set the page language');
 });
 
-await test('German copy covers exactly the 23 base packages of the catalog', () => {
+await test('German copy covers exactly the 25 base packages of the catalog', () => {
   const rawBlock = catalog.slice(catalog.indexOf('DELIVERABLE_CATALOG_RAW'), catalog.indexOf('];'));
   const ids = [...rawBlock.matchAll(/\{ id: '([^']+)'/g)].map((m) => m[1]);
-  assert.equal(ids.length, 23, `expected 23 base packages, catalog has ${ids.length}`);
+  assert.equal(ids.length, 25, `expected 25 base packages, catalog has ${ids.length}`);
   assert.deepEqual(Object.keys(deMarket.DE_PACKAGE_COPY).sort(), [...ids].sort());
   for (const [id, copy] of Object.entries(deMarket.DE_PACKAGE_COPY)) {
     assert.ok(copy.title.trim() && copy.description.trim().length > 40, `${id} needs title + description`);

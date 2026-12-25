@@ -20,7 +20,11 @@ const DeliverableCheckoutDto = z
     tamEstimateUsd: z.number().finite().optional(),
     competitionScore: z.number().min(0).max(100).optional(),
     maintenanceTierId: z.enum(['essential', 'professional', 'premium']).optional(),
-    comboParts: z.array(z.string().trim().min(2).max(64)).min(2).max(5).optional(),
+    comboParts: z
+      .array(z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/))
+      .min(2)
+      .max(5)
+      .optional(),
     buyerCompany: z.string().trim().min(1).max(120).optional(),
     buyerVatId: z.string().trim().min(1).max(64).optional(),
     buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
@@ -169,7 +173,22 @@ export class PaymentsController {
   };
 
   getDeliverablePrice = async (req: Request, res: Response): Promise<void> => {
-    sendSuccess(res, await this.service.getDeliverablePriceQuote(req.params.deliverableId));
+    const comboPartsRaw = req.query.comboParts;
+    const comboParts =
+      typeof comboPartsRaw === 'string'
+        ? comboPartsRaw.split(',').map((s) => s.trim()).filter(Boolean)
+        : Array.isArray(comboPartsRaw)
+          ? comboPartsRaw.flatMap((v) => (typeof v === 'string' ? v.split(',') : [])).map((s) => s.trim()).filter(Boolean)
+          : undefined;
+    const industryCategory =
+      typeof req.query.industryCategory === 'string' ? req.query.industryCategory : undefined;
+    sendSuccess(
+      res,
+      await this.service.getDeliverablePriceQuote(req.params.deliverableId, {
+        comboParts,
+        industryCategory,
+      }),
+    );
   };
 
   createManualCheckout = async (req: Request, res: Response): Promise<void> => {

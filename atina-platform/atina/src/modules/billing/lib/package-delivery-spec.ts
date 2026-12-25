@@ -227,6 +227,55 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     fullCheckout: true,
   },
   {
+    deliverableId: 'custom-scoped',
+    description:
+      'Bounded Po meri: written scope cap (max one workflow or connector map), kickoff, integration guide + config JSON — fulfills as integration handler; not unlimited custom build.',
+    descriptionSr:
+      'Ograničen Po meri: pisan cap obima (najviše jedan workflow ili mapa konektora), kickoff, integration vodič + config JSON — isporuka kao integration; nije neograničen custom build.',
+    includes: [
+      'Written scope cap PDF section (max one bounded workflow or connector map)',
+      'Kickoff ticket + workspace + invoice',
+      'Integration guide PDF + integration-config.json (documented, not live)',
+      'Exclusion list (no pentest, no legal/medical certification)',
+      'Checkout optional maintenance tier after delivery',
+    ],
+    excludes: [
+      'Unlimited custom software development',
+      'Production deploy on client infra without their team',
+      'Legal, medical, or financial advice',
+      'Regulatory compliance sign-off or penetration test',
+      'Live OAuth/API wiring without client credentials',
+    ],
+    anchorByPhase: { M2: 790, M4: 890, M6: 990 },
+    minCheckoutPhase: 'M2',
+    leanCheckout: true,
+    fullCheckout: true,
+  },
+  {
+    deliverableId: 'custom-combo',
+    description:
+      'Pick 2–5 one-time packages for your industry; list price at checkout = sum of each industry SKU anchor (e.g. landing + audit). Fulfillment runs each part.',
+    descriptionSr:
+      'Izaberite 2–5 jednokratnih paketa za industriju; cena = zbir anchor cena svakog SKU-a (npr. landing + audit). Isporuka pokreće svaki deo.',
+    includes: [
+      'comboParts[] in checkout body (base ids or full industry ids)',
+      'Line-item list prices from catalog anchors',
+      'Single payment covering all selected parts',
+      'Sequential fulfillment per component handler',
+      'Optional maintenance tier after delivery (checkout add-on)',
+    ],
+    excludes: [
+      'Volume discount or invented bundle price',
+      'Monthly retainers inside the combo',
+      'Unlimited custom development',
+      'Legal/medical certification or pentest',
+    ],
+    anchorByPhase: { M2: 0, M4: 0, M6: 0 },
+    minCheckoutPhase: 'M2',
+    leanCheckout: true,
+    fullCheckout: true,
+  },
+  {
     deliverableId: 'workflow-design',
     description:
       'SERVICE + DOCS: kickoff ticket, workspace, invoice + workflow/SOP PDF pack — documents accompany the engagement.',
