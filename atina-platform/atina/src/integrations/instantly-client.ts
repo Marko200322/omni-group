@@ -62,6 +62,7 @@ export class InstantlyClient {
       method: 'POST',
       headers: this.headers(),
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
     });
 
     const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;

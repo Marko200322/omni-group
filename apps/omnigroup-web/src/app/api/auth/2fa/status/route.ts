@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from '@/lib/auth-session';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
+import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 
 export async function GET() {
   const session = await getServerSession();
@@ -16,10 +17,7 @@ export async function GET() {
     session,
   );
   if (!r.ok) {
-    return NextResponse.json(
-      { ok: false, error: r.message ?? 'two_factor_status_failed' },
-      { status: r.status || 502 },
-    );
+    return clientSafeBffError('two_factor_status_failed', r.message, r.status || 502);
   }
   return NextResponse.json({
     ok: true,

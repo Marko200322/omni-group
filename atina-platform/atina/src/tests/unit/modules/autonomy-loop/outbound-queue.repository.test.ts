@@ -20,6 +20,15 @@ describe('OutboundQueueRepository retry policy', () => {
     );
   });
 
+  it('claims queued rows with skip locked so two workers cannot send the same message', async () => {
+    await new OutboundQueueRepository().claimQueued(25);
+
+    const claimSql = String(mockQuery.mock.calls[1][0]);
+    expect(claimSql).toContain('FOR UPDATE SKIP LOCKED');
+    expect(claimSql).toContain("status = 'sending'");
+    expect(mockQuery.mock.calls[1][1]).toEqual([25]);
+  });
+
   it('increments attempts and dead-letters messages at max attempts', async () => {
     await new OutboundQueueRepository().recordTransientFailure('out-1', 'provider unavailable');
 

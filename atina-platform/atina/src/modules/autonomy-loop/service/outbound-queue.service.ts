@@ -34,6 +34,18 @@ import {
   type SuppressionReason,
 } from '../repository/outreach-suppression.repository';
 
+function suppressionMatches(
+  row: { email: string | null; domain: string | null },
+  email: string,
+): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (row.email && row.email.trim().toLowerCase() === normalized) return true;
+  if (row.email || !row.domain) return false;
+  const domain = normalized.slice(normalized.lastIndexOf('@') + 1);
+  const blocked = row.domain.trim().toLowerCase();
+  return domain === blocked || domain.endsWith(`.${blocked}`);
+}
+
 function splitLeadName(full?: string | null): { firstName?: string; lastName?: string } {
   const parts = (full ?? '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return {};
@@ -284,7 +296,7 @@ export class OutboundQueueService {
     const skipped: Array<{ email: string | null; reason: string }> = [];
     const companyOnly = config.hunt.companyEmailsOnly !== false;
     const roleParts = parseRoleLocalParts(config.outreach.allowedRoleLocalParts);
-    const eligible: LeadRecord[] = [];
+    const candidates: LeadRecord[] = [];
     for (const lead of input.leads) {
       if (!(companyOnly ? isCompanyEmail(lead.email) : Boolean(lead.email?.trim()))) {
         skipped.push({ email: lead.email, reason: 'not_company_email' });
@@ -295,8 +307,14 @@ export class OutboundQueueService {
         skipped.push({ email: lead.email, reason: role.reason });
         continue;
       }
-      const { rows: suppressed } = await this.suppressions.findMatch(lead.email!);
-      if (suppressed[0]) {
+      candidates.push(lead);
+    }
+    const { rows: suppressionRows } = await this.suppressions.findMatches(
+      candidates.map((lead) => lead.email!),
+    );
+    const eligible: LeadRecord[] = [];
+    for (const lead of candidates) {
+      if (suppressionRows.some((row) => suppressionMatches(row, lead.email!))) {
         skipped.push({ email: lead.email, reason: 'suppressed' });
         continue;
       }
@@ -363,8 +381,8 @@ export class OutboundQueueService {
     }
 
     const { rows: queued } = devFallback
-      ? await this.repo.listDrafts(Math.min(slots, 10))
-      : await this.repo.listQueued(slots);
+      ? await this.repo.claimDrafts(Math.min(slots, 10))
+      : await this.repo.claimQueued(slots);
     let sent = 0;
     let failed = 0;
     let blocked = 0;

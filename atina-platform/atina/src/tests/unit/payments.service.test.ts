@@ -675,6 +675,7 @@ describe('PaymentsService', () => {
           rows: [{ user_id: 'u1', plan_id: 'p1', id: 's1' }],
           rowCount: 1,
         } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 'pay_new' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ n: '1' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ email: 'a@b.c', name: 'Ada' }], rowCount: 1 } as never);
@@ -712,6 +713,7 @@ describe('PaymentsService', () => {
           rows: [{ user_id: 'u1', plan_id: 'p1', id: 's1' }],
           rowCount: 1,
         } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 'pay_exp' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ n: '1' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ email: 'a@b.c', name: 'Ada' }], rowCount: 1 } as never);
@@ -1133,7 +1135,7 @@ describe('PaymentsService', () => {
         } as never);
       const clientQuery = jest
         .fn()
-        .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [{ id: 's' }], rowCount: 1 } as never)
         .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
       mockTransaction.mockImplementation(async (fn) => {

@@ -16,6 +16,7 @@ function didAuthHeader(): string {
 async function didFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${DID_API}${path}`, {
     ...init,
+    signal: init?.signal ?? AbortSignal.timeout(20_000),
     headers: {
       'Content-Type': 'application/json',
       Authorization: didAuthHeader(),

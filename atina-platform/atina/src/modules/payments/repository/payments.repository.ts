@@ -172,6 +172,15 @@ export class PaymentsRepository {
     );
   }
 
+  findPaymentByProviderPaymentId(provider: string, providerPaymentId: string) {
+    return query<{ id: string; status: string }>(
+      `SELECT id, status FROM payments
+       WHERE provider = $1 AND provider_payment_id = $2
+       LIMIT 1`,
+      [provider, providerPaymentId],
+    );
+  }
+
   insertStripeCompletedPayment(params: {
     userId: string;
     subscriptionId: string;
@@ -317,7 +326,7 @@ export class PaymentsRepository {
   completePayPalCapture(client: PoolClient, orderId: string, chargeId: string | null) {
     return client.query(
       `UPDATE payments SET status = 'completed', provider_charge_id = $2, updated_at = NOW()
-       WHERE provider_payment_id = $1`,
+       WHERE provider_payment_id = $1 AND provider = 'paypal' AND status = 'pending'`,
       [orderId, chargeId]
     );
   }

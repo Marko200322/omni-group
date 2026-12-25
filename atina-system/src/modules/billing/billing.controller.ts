@@ -6,12 +6,15 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { BillingService } from './billing.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { PatchInvoiceDto } from './dto/patch-invoice.dto';
 
 @Controller('invoices')
+@UseGuards(AuthGuard('jwt'))
 export class BillingController {
   constructor(private readonly billing: BillingService) {}
 

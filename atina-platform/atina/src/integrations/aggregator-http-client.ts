@@ -49,7 +49,9 @@ export class AggregatorHttpClient {
 
     const url = this.resolveUrl(path);
     const timeout = config?.timeout ?? 30000;
-    const maxAttempts = config?.maxAttempts ?? this.maxAttempts;
+    // Mutating calls are not retried unless the caller opts in. A retried POST can
+    // create a second PayPal order, Wise transfer, or outbound notification.
+    const maxAttempts = config?.maxAttempts ?? (method === 'GET' ? this.maxAttempts : 1);
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
