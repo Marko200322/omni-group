@@ -12,7 +12,8 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-atina_user}']
+      # pg_isready without -d defaults to DB name = role name (atina_user), which spams FATAL logs.
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-atina_user} -d ${DB_NAME:-atina_saas_db}']
       interval: 10s
       timeout: 5s
       retries: 5
