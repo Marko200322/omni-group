@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+:root {
+  --bg-deep: #02060f;
+  --bg-navy: #050b18;
+  --accent-cyan: #22d3ee;
+  --accent-blue: #3b82f6;
+  --glow: rgba(34, 211, 238, 0.45);
+  --text-muted: #94a3b8;
+}
+
+@theme inline {
+  --color-bg-deep: var(--bg-deep);
+  --color-bg-navy: var(--bg-navy);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-accent-blue: var(--accent-blue);
+  --color-text-muted: var(--text-muted);
+  --font-sans: var(--font-inter);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg-deep);
+  color: #f1f5f9;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+.beta-page-bg {
+  background:
+    radial-gradient(ellipse 80% 50% at 70% 20%, rgba(59, 130, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(34, 211, 238, 0.08), transparent 50%),
+    linear-gradient(180deg, #02060f 0%, #050b18 40%, #02060f 100%);
+}
+
+.glow-text {
+  text-shadow: 0 0 40px var(--glow);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 100%);
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 0 32px rgba(34, 211, 238, 0.55);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.btn-ghost:hover {
+  border-color: rgba(34, 211, 238, 0.6);
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.stat-divider {
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.35), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
