@@ -18,7 +18,19 @@ function otpauthQrDataUrl(otpauthUrl: string): string {
   }
 }
 
-export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
+export function TwoFactorSettings({
+  isDemo,
+  required = false,
+  onEnabled,
+  onAlreadyEnabled,
+}: {
+  isDemo: boolean;
+  /** Mandatory enrollment (admins): no turn-off form, wording says it is required. */
+  required?: boolean;
+  onEnabled?: () => void;
+  /** Required mode, 2FA already on: the session predates it, so the user must sign in again with a code. */
+  onAlreadyEnabled?: () => void;
+}) {
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -98,6 +110,7 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
       setOtpauthUrl('');
       setConfirmCode('');
       setStatus({ enabled: true, pending: false, demo: false });
+      onEnabled?.();
     } finally {
       setBusy(false);
     }
@@ -159,15 +172,26 @@ export function TwoFactorSettings({ isDemo }: { isDemo: boolean }) {
         <div>
           <h3 className="font-display text-base font-semibold text-white">Two-factor authentication</h3>
           <p className="mt-1 text-sm text-slate-400">
-            Protect client data with a 6-digit code from Google Authenticator, 1Password, or Authy. Optional, and
-            recommended for every workspace.
+            Protect client data with a 6-digit code from Google Authenticator, 1Password, or Authy.{' '}
+            {required ? 'Required for administrator accounts.' : 'Optional, and recommended for every workspace.'}
           </p>
         </div>
       </div>
 
       {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
 
-      {status?.enabled && !backupCodes.length ? (
+      {required && status?.enabled && !backupCodes.length ? (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-emerald-300">
+            Authenticator is already on for this account. Sign in again and enter a code to continue.
+          </p>
+          <button type="button" className="btn-primary text-sm" onClick={() => onAlreadyEnabled?.()}>
+            Sign in again
+          </button>
+        </div>
+      ) : null}
+
+      {!required && status?.enabled && !backupCodes.length ? (
         <form className="mt-4 space-y-3" onSubmit={(e) => void disable(e)}>
           <p className="text-sm text-emerald-300">Authenticator is on. Sign-in now requires a code after your password.</p>
           <input

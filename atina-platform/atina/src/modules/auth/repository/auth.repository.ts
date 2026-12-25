@@ -32,6 +32,7 @@ export interface RefreshTokenRecord {
   remember_me?: boolean;
   revoked_at?: Date | null;
   revoked_reason?: string | null;
+  mfa_verified?: boolean;
 }
 
 export type RefreshRotationClaim =
@@ -116,11 +117,13 @@ export class AuthRepository {
     userAgent: string;
     familyId?: string;
     rememberMe?: boolean;
+    mfaVerified?: boolean;
   }): Promise<void> {
     if (data.familyId) {
       await query(
-        `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent, family_id, remember_me)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        `INSERT INTO refresh_tokens
+           (user_id, token_hash, expires_at, ip_address, user_agent, family_id, remember_me, mfa_verified)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
           data.userId,
           data.tokenHash,
@@ -129,14 +132,23 @@ export class AuthRepository {
           data.userAgent,
           data.familyId,
           data.rememberMe === true,
+          data.mfaVerified === true,
         ]
       );
       return;
     }
     await query(
-      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent, remember_me)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [data.userId, data.tokenHash, data.expiresAt, data.ip, data.userAgent, data.rememberMe === true]
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent, remember_me, mfa_verified)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        data.userId,
+        data.tokenHash,
+        data.expiresAt,
+        data.ip,
+        data.userAgent,
+        data.rememberMe === true,
+        data.mfaVerified === true,
+      ]
     );
   }
 

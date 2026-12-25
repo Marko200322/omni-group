@@ -14,6 +14,7 @@ export type AtinaLoginUser = {
   isEmailVerified: boolean;
   organizationId?: string | null;
   orgRole?: string | null;
+  twoFactorEnrollmentRequired?: boolean;
 };
 
 export type AtinaLoginResult = {

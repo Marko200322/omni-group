@@ -14,5 +14,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (session.demo || !isAdminRole(session.user.role)) {
     redirect('/dashboard');
   }
+  if (session.user.mfaEnrollmentRequired) {
+    redirect('/two-factor-setup');
+  }
   return <>{children}</>;
 }

@@ -51,7 +51,9 @@ export class AuthController {
 
   confirmTwoFactorSetup = async (req: Request, res: Response): Promise<void> => {
     const { code } = req.body;
-    const result = await this.service.confirmTwoFactorSetup(req.user!.userId, code);
+    const ip = req.ip || req.socket?.remoteAddress || '';
+    const userAgent = headerFirst(req.headers?.['user-agent']) || '';
+    const result = await this.service.confirmTwoFactorSetup(req.user!.userId, code, ip, userAgent);
     sendSuccess(res, result, 'Two-factor authentication enabled');
   };
 

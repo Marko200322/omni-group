@@ -26,13 +26,18 @@ export function generateTotpCode(secret: string, atMs = Date.now()): string {
 }
 
 export function verifyTotpCode(secret: string, code: string, atMs = Date.now(), window = 1): boolean {
+  return matchTotpStep(secret, code, atMs, window) !== null;
+}
+
+/** Time step the code belongs to (within ±window), or null when it does not match. */
+export function matchTotpStep(secret: string, code: string, atMs = Date.now(), window = 1): number | null {
   const normalized = String(code ?? '').replace(/\s+/g, '');
-  if (!/^\d{6}$/.test(normalized)) return false;
+  if (!/^\d{6}$/.test(normalized)) return null;
   const step = Math.floor(atMs / 1000 / STEP_SECONDS);
   for (let offset = -window; offset <= window; offset += 1) {
-    if (timingSafeEqual(hotp(secret, step + offset), normalized)) return true;
+    if (timingSafeEqual(hotp(secret, step + offset), normalized)) return step + offset;
   }
-  return false;
+  return null;
 }
 
 export function generateBackupCodes(count = 8): string[] {
