@@ -1,6 +1,6 @@
 'use client';
 
-import { formatPlanMoney, getSaaSPlanPrice } from '@/lib/saas-plans';
+import { formatPlanMoney, getCheckoutPlanPrice } from '@/lib/saas-plans';
 import {
   foundingDiscountedAmount,
   getFoundingClientDiscountPct,
@@ -27,7 +27,7 @@ export function FoundingClientPromoBanner({ industryCategory, currency = 'USD' }
   const remaining = status?.remaining;
   const soldOut = status?.active === false && status?.enabled === true;
   const regulated = Boolean(industryCategory && isRegulatedIndustryCategory(industryCategory));
-  const list = getSaaSPlanPrice('pro', 'monthly', currency);
+  const list = getCheckoutPlanPrice('pro', 'monthly', currency, industryCategory);
   const founding = foundingDiscountedAmount(list, discountPct);
 
   return (

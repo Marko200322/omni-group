@@ -8,6 +8,7 @@ import { getFinanceClient, getKriptomanClient } from '../../../integrations';
 import { BillingService } from '../../billing/service/billing.service';
 import { getIndustryCategory, type PlanSlug } from '../../billing/lib/category-pricing';
 import {
+  getCheckoutPlanPrice,
   getSaaSPrice,
   normalizeBillingCurrency,
   type BillingCurrency,
@@ -95,11 +96,10 @@ function resolveCheckoutAmount(
   _industryCategory?: string | null,
 ): number {
   const slug = plan.slug as PlanSlug;
-  const list =
-    ['starter', 'pro', 'enterprise'].includes(slug)
-      ? getSaaSPrice(slug, billingCycle, currency)
-      : toMoneyNumber(billingCycle === 'yearly' ? plan.price_yearly : plan.price_monthly);
-  return list;
+  if (['starter', 'pro', 'enterprise'].includes(slug)) {
+    return getCheckoutPlanPrice(slug, billingCycle, currency, _industryCategory);
+  }
+  return toMoneyNumber(billingCycle === 'yearly' ? plan.price_yearly : plan.price_monthly);
 }
 
 function categoryCheckoutLabel(industryCategory?: string | null): string {
@@ -168,34 +168,6 @@ function toMoneyNumber(value: unknown): number {
 function webAppUrl(path: string): string {
   const base = (config.app.webUrl || config.app.url).replace(/\/+$/, '');
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
-}
-
-function isPlaceholderStripePriceId(id: string | null | undefined): boolean {
-  if (!id?.trim()) return true;
-  return ['price_starter', 'price_pro', 'price_enterprise'].includes(id.trim());
-}
-
-const ENV_STRIPE_PRICE_KEY: Record<
-  string,
-  Record<'monthly' | 'yearly', keyof typeof config.stripe.priceIds>
-> = {
-  starter: { monthly: 'starter', yearly: 'starterYearly' },
-  pro: { monthly: 'pro', yearly: 'proYearly' },
-  enterprise: { monthly: 'enterprise', yearly: 'enterpriseYearly' },
-};
-
-function resolveStripePriceId(
-  plan: { stripe_price_id_monthly?: string | null; stripe_price_id_yearly?: string | null },
-  planSlug: string,
-  billingCycle: 'monthly' | 'yearly',
-): string | null {
-  const fromDb =
-    billingCycle === 'yearly' ? plan.stripe_price_id_yearly : plan.stripe_price_id_monthly;
-  if (!isPlaceholderStripePriceId(fromDb)) return fromDb!;
-  const envKey = ENV_STRIPE_PRICE_KEY[planSlug]?.[billingCycle];
-  const envId = envKey ? config.stripe.priceIds[envKey] : undefined;
-  if (!isPlaceholderStripePriceId(envId)) return envId!;
-  return null;
 }
 
 function buildTransferInstructions(
@@ -437,9 +409,8 @@ export class PaymentsService {
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
-    const priceId = resolveStripePriceId(plan, planSlug, billingCycle);
-    const useDynamicPrice =
-      currency !== 'EUR' || Boolean(industryCategory?.trim()) || !priceId;
+    // Fixed Stripe price IDs are the unadjusted SaaS book. Checkout charges the
+    // industry-page amount from getPlanPriceForCategory, so the session uses price_data.
     const buyerMeta = buyerBillingMeta(buyer);
     const foundingSettings = this.foundingSettings();
     const foundingInventory = foundingSettings.enabled ? await this.foundingCouponInventory() : null;
@@ -462,21 +433,19 @@ export class PaymentsService {
       customerId = customer.id;
     }
 
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = useDynamicPrice
-      ? [
-          {
-            price_data: {
-              currency: currency.toLowerCase(),
-              product_data: {
-                name: `${plan.name}${categoryCheckoutLabel(industryCategory)}`,
-              },
-              unit_amount: Math.round(amount * 100),
-              recurring: { interval: billingCycle === 'yearly' ? 'year' : 'month' },
-            },
-            quantity: 1,
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      {
+        price_data: {
+          currency: currency.toLowerCase(),
+          product_data: {
+            name: `${plan.name}${categoryCheckoutLabel(industryCategory)}`,
           },
-        ]
-      : [{ price: priceId!, quantity: 1 }];
+          unit_amount: Math.round(amount * 100),
+          recurring: { interval: billingCycle === 'yearly' ? 'year' : 'month' },
+        },
+        quantity: 1,
+      },
+    ];
 
     const session = await requireStripe().checkout.sessions.create({
       customer: customerId,

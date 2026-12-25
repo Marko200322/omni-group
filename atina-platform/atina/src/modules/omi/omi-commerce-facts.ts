@@ -104,7 +104,7 @@ export async function loadOmiCommerceFacts(source: OmiCommerceSource): Promise<O
   return facts;
 }
 
-/** Checkout list price: industry SKUs (`landing__healthcare`) are charged from the base delivery spec. */
+/** Checkout list price: industry SKUs use the same category multiplier as the catalog page. */
 export function omiCheckoutListPriceEur(deliverableId: string): number {
   const anchor = getPackageAnchorEur(deliverableId);
   if (anchor > 0) return anchor;

@@ -7,6 +7,12 @@
 import { config } from '../../../config';
 import { applyAnchorDiscount } from './anchor-pricing';
 import {
+  PRICING_TIER_META,
+  resolvePricingTier,
+  roundCategoryPrice,
+} from './category-pricing';
+import { getCategoryMarketIndex } from './market-pricing';
+import {
   FACTORY_PHASE_ORDER,
   getFactoryPhase,
   phaseGte,
@@ -769,16 +775,32 @@ export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase =
   const spec = getPackageDeliverySpec(deliverableId);
   if (!spec?.anchorByPhase) return 0;
   const idx = FACTORY_PHASE_ORDER.indexOf(phase);
+  let base = 0;
   for (let i = idx; i >= 0; i--) {
     const key = FACTORY_PHASE_ORDER[i];
     const v = spec.anchorByPhase[key];
-    if (v != null) return applyAnchorDiscount(v);
+    if (v != null) {
+      base = applyAnchorDiscount(v);
+      break;
+    }
   }
-  for (const key of FACTORY_PHASE_ORDER) {
-    const v = spec.anchorByPhase[key];
-    if (v != null) return applyAnchorDiscount(v);
+  if (base <= 0) {
+    for (const key of FACTORY_PHASE_ORDER) {
+      const v = spec.anchorByPhase[key];
+      if (v != null) {
+        base = applyAnchorDiscount(v);
+        break;
+      }
+    }
   }
-  return 0;
+  if (base <= 0) return 0;
+  // Industry SKUs (`landing__healthcare`) use the same multiplier as the catalog page.
+  const sep = deliverableId.trim().indexOf('__');
+  if (sep <= 0) return base;
+  const industrySlug = deliverableId.trim().slice(sep + 2);
+  const tier = resolvePricingTier(industrySlug);
+  const mult = PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(industrySlug);
+  return roundCategoryPrice(base * mult);
 }
 
 export function getMonthlyBudgetEur(): number {

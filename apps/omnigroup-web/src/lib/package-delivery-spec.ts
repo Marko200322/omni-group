@@ -17,6 +17,8 @@ import type { ProdMode } from './prod-mode';
 import { getProdMode } from './prod-mode';
 import { saleStatusFromFlags, type OfferSaleStatus } from './sale-status';
 import { parseIndustryPackageId } from './thousand-package-catalog';
+import { PRICING_TIER_META, resolvePricingTier, roundCategoryPrice } from './category-pricing';
+import { getCategoryMarketIndex } from './market-pricing';
 
 export type { OfferSaleStatus } from './sale-status';
 
@@ -772,21 +774,35 @@ export function getPackageDeliverySpec(deliverableId: string): PackageDeliverySp
   return BY_ID.get(resolveDeliverySpecId(deliverableId)) ?? null;
 }
 
-/** Effective EUR price for current (or given) factory phase. */
+/** Effective EUR price for current (or given) factory phase. Industry SKUs match the catalog page. */
 export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase = getFactoryPhase()): number {
   const spec = getPackageDeliverySpec(deliverableId);
   if (!spec?.anchorByPhase) return 0;
   const idx = FACTORY_PHASE_ORDER.indexOf(phase);
+  let base = 0;
   for (let i = idx; i >= 0; i--) {
     const key = FACTORY_PHASE_ORDER[i];
     const v = spec.anchorByPhase[key];
-    if (v != null) return applyAnchorDiscount(v);
+    if (v != null) {
+      base = applyAnchorDiscount(v);
+      break;
+    }
   }
-  for (const key of FACTORY_PHASE_ORDER) {
-    const v = spec.anchorByPhase[key];
-    if (v != null) return applyAnchorDiscount(v);
+  if (base <= 0) {
+    for (const key of FACTORY_PHASE_ORDER) {
+      const v = spec.anchorByPhase[key];
+      if (v != null) {
+        base = applyAnchorDiscount(v);
+        break;
+      }
+    }
   }
-  return 0;
+  if (base <= 0) return 0;
+  const parsed = parseIndustryPackageId(deliverableId);
+  if (!parsed) return base;
+  const tier = resolvePricingTier(parsed.industrySlug);
+  const mult = PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(parsed.industrySlug);
+  return roundCategoryPrice(base * mult);
 }
 
 export type ResolvedPackageOffer = {

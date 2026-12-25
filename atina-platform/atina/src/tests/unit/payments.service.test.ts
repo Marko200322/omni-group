@@ -205,7 +205,11 @@ describe('PaymentsService', () => {
       expect(testStripeApi.checkout.sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
           customer: 'cus_old',
-          line_items: [{ price: 'price_m', quantity: 1 }],
+          line_items: [
+            expect.objectContaining({
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 23900 }),
+            }),
+          ],
         })
       );
     });
@@ -221,7 +225,11 @@ describe('PaymentsService', () => {
       expect(testStripeApi.customers.create).toHaveBeenCalled();
       expect(testStripeApi.checkout.sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          line_items: [{ price: 'price_y', quantity: 1 }],
+          line_items: [
+            expect.objectContaining({
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 239000 }),
+            }),
+          ],
         })
       );
     });
@@ -269,7 +277,11 @@ describe('PaymentsService', () => {
       expect(testStripeApi.coupons.retrieve).toHaveBeenCalledWith('omni_founding_15_12m');
       expect(testStripeApi.checkout.sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          line_items: [{ price: 'price_m', quantity: 1 }],
+          line_items: [
+            expect.objectContaining({
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 23900 }),
+            }),
+          ],
           discounts: [{ coupon: 'omni_founding_15_12m' }],
           metadata: expect.objectContaining({ foundingPromo: '1' }),
         }),
@@ -300,7 +312,7 @@ describe('PaymentsService', () => {
       expect(payload.metadata?.foundingPromo).toBeUndefined();
     });
 
-    it('uses yearly env price id instead of monthly', async () => {
+    it('charges the yearly category price even when a Stripe price id exists', async () => {
       const priceIds = config.stripe.priceIds as {
         pro?: string;
         proYearly?: string;
@@ -323,7 +335,11 @@ describe('PaymentsService', () => {
         await service.createStripeCheckoutSession('u1', 'pro', 'yearly');
         expect(testStripeApi.checkout.sessions.create).toHaveBeenCalledWith(
           expect.objectContaining({
-            line_items: [{ price: 'price_env_y', quantity: 1 }],
+            line_items: [
+              expect.objectContaining({
+                price_data: expect.objectContaining({ currency: 'eur', unit_amount: 239000 }),
+              }),
+            ],
           }),
         );
       } finally {
@@ -352,7 +368,7 @@ describe('PaymentsService', () => {
             expect.objectContaining({
               price_data: expect.objectContaining({
                 currency: 'eur',
-                unit_amount: 24900,
+                unit_amount: 23900,
               }),
             }),
           ],
@@ -360,7 +376,26 @@ describe('PaymentsService', () => {
       );
     });
 
-    it('uses the USD SaaS price book when checkout currency is USD', async () => {
+    it('charges the healthcare category price shown on the industry page', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ email: 'a@b.com', name: 'A', stripe_customer_id: 'cus_old' }],
+        rowCount: 1,
+      } as never);
+
+      await service.createStripeCheckoutSession('u1', 'pro', 'monthly', 'healthcare');
+
+      expect(testStripeApi.checkout.sessions.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          line_items: [
+            expect.objectContaining({
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 39700 }),
+            }),
+          ],
+        }),
+      );
+    });
+
+    it('converts the category EUR price when checkout currency is USD', async () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ email: 'a@b.com', name: 'A', stripe_customer_id: 'cus_old' }],
         rowCount: 1,
@@ -374,7 +409,7 @@ describe('PaymentsService', () => {
             expect.objectContaining({
               price_data: expect.objectContaining({
                 currency: 'usd',
-                unit_amount: 27900,
+                unit_amount: 26800,
               }),
             }),
           ],
@@ -1171,7 +1206,7 @@ describe('PaymentsService', () => {
       expect(out.instructions.reference).toBe(out.reference);
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
-        expect.arrayContaining([2490])
+        expect.arrayContaining([2390])
       );
     });
 
@@ -1185,7 +1220,7 @@ describe('PaymentsService', () => {
 
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
-        expect.arrayContaining([249])
+        expect.arrayContaining([239])
       );
     });
 
@@ -1297,8 +1332,8 @@ describe('PaymentsService', () => {
         expect(quote).toMatchObject({
           deliverableId: 'audit__healthcare',
           currency: 'EUR',
-          listPriceEur: 890,
-          chargeEur: 730,
+          listPriceEur: 1420,
+          chargeEur: 1164,
           introApplied: true,
           discountPct: 18,
         });
@@ -1383,9 +1418,15 @@ describe('PaymentsService', () => {
           rowCount: 1,
         } as never);
 
-      const out = await service.createManualCheckout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pro', 'monthly');
+      const out = await service.createManualCheckout(
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'pro',
+        'monthly',
+        'healthcare',
+      );
 
       expect(out.paymentId).toBe('manual-pay-1');
+      expect(out.amount).toBe(397);
       expect(out.reference).toContain('ATINA-');
       expect(out.instructions.accountName).toBeTruthy();
       expect(paymentNotifyApi.sendManualCheckoutInstructions).toHaveBeenCalled();
