@@ -32,6 +32,12 @@ if (process.env.NODE_ENV === 'production') {
       'ADMIN_PASSWORD must be set and must not use the development default when NODE_ENV=production.'
     );
   }
+  const redisPass = process.env.REDIS_PASSWORD?.trim();
+  if (!redisPass) {
+    throw new Error(
+      'REDIS_PASSWORD must be set when NODE_ENV=production (Redis auth is required in docker-compose.prod).'
+    );
+  }
   if (!process.env.FACTORY_PHASE?.trim()) {
     // Without it the phase is inferred (autonomy+scraper off → M0/M1), so checkout prices
     // silently diverge from the web build (NEXT_PUBLIC_FACTORY_PHASE, default M6).
