@@ -56,6 +56,26 @@ function hostOf(url: string | null | undefined): string {
   }
 }
 
+/**
+ * Registrable domain for hunt de-dupe. A naive last-two-labels split treats every
+ * `.co.uk` / `.com.au` host as the same site (`co.uk`, `com.au`), so UK/AU employers
+ * were dropped as the job board itself.
+ */
+const MULTI_PART_SECOND_LEVEL = new Set([
+  'co', 'com', 'org', 'net', 'ac', 'gov', 'gob', 'edu', 'ltd', 'plc', 'me', 'or', 'ne', 'go',
+]);
+
+export function registrableDomain(host: string): string {
+  const parts = host.toLowerCase().split('.').filter(Boolean);
+  if (parts.length <= 2) return parts.join('.');
+  const tld = parts[parts.length - 1] ?? '';
+  const sld = parts[parts.length - 2] ?? '';
+  if (tld.length === 2 && MULTI_PART_SECOND_LEVEL.has(sld)) {
+    return parts.slice(-3).join('.');
+  }
+  return parts.slice(-2).join('.');
+}
+
 function collectJobPostingNodes(node: unknown, out: Record<string, unknown>[], depth = 0): void {
   if (!node || depth > 6) return;
   if (Array.isArray(node)) {
@@ -156,8 +176,7 @@ export function isPlatformSelf(
   const platformHost = hostOf(platform.seedUrl);
   const companyHost = hostOf(companyUrl);
   if (platformHost && companyHost) {
-    const root = (h: string) => h.split('.').slice(-2).join('.');
-    if (root(platformHost) === root(companyHost)) return true;
+    if (registrableDomain(platformHost) === registrableDomain(companyHost)) return true;
   }
   return false;
 }
@@ -178,7 +197,7 @@ function coreBrand(name: string): string {
     .join(' ');
 }
 
-const rootDomain = (h: string) => h.split('.').slice(-2).join('.');
+const rootDomain = (h: string) => registrableDomain(h);
 
 /**
  * True when the company is the operator of ANY catalog job board (e.g. StepStone GmbH advertising on Indeed).

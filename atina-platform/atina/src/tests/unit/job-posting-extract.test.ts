@@ -5,6 +5,7 @@ import {
   isAssetUrl,
   isJobBoardOperator,
   isPlatformSelf,
+  registrableDomain,
   resolveHiringCompanies,
 } from '../../modules/client-hunter/lib/job-posting-extract';
 import { getJobBoardPlatform } from '../../modules/client-hunter/data/job-board-catalog';
@@ -78,6 +79,35 @@ describe('job-posting-extract', () => {
     expect(isPlatformSelf('Recruiting Team', 'https://de.indeed.com/cmp/x', indeed)).toBe(true);
     expect(isPlatformSelf('', null, indeed)).toBe(true);
     expect(isPlatformSelf('Müller Logistik GmbH', 'https://mueller-logistik.example', indeed)).toBe(false);
+  });
+
+  it('does not treat every .co.uk or .com.au employer as the job board itself', () => {
+    const reed = getJobBoardPlatform('reed_uk')!;
+    const seek = getJobBoardPlatform('seek_au')!;
+    expect(registrableDomain('reed.co.uk')).toBe('reed.co.uk');
+    expect(registrableDomain('northwind-analytics.co.uk')).toBe('northwind-analytics.co.uk');
+    expect(registrableDomain('seek.com.au')).toBe('seek.com.au');
+    expect(isPlatformSelf('Northwind Analytics Ltd', 'https://www.northwind-analytics.co.uk', reed)).toBe(false);
+    expect(isJobBoardOperator('Northwind Analytics Ltd', 'https://www.northwind-analytics.co.uk')).toBe(false);
+    expect(isPlatformSelf('Harbour Logistics Pty', 'https://www.harbour-logistics.com.au', seek)).toBe(false);
+    expect(isPlatformSelf('Reed.co.uk', 'https://www.reed.co.uk/company', reed)).toBe(true);
+    const resolved = resolveHiringCompanies(
+      {
+        url: reed.seedUrl,
+        jobPostings: [
+          {
+            title: 'Operations Coordinator',
+            companyName: 'Northwind Analytics Ltd',
+            companyUrl: 'https://www.northwind-analytics.co.uk',
+            postingUrl: 'https://www.reed.co.uk/jobs/northwind-analytics-operations',
+            city: 'London',
+            description: 'Coordinate client reporting for a London analytics firm.',
+          },
+        ],
+      },
+      reed,
+    );
+    expect(resolved.postings.map((p) => p.companyName)).toEqual(['Northwind Analytics Ltd']);
   });
 
   it('treats the operator of any catalog board as a non-client, without matching ordinary employers', () => {
