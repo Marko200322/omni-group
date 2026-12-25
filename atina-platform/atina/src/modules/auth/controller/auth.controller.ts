@@ -63,7 +63,9 @@ export class AuthController {
 
   refreshToken = async (req: Request, res: Response): Promise<void> => {
     const { refreshToken } = req.body;
-    const tokens = await this.service.refreshTokens(refreshToken);
+    const ip = req.ip || req.socket?.remoteAddress || '';
+    const userAgent = headerFirst(req.headers?.['user-agent']) || '';
+    const tokens = await this.service.refreshTokens(refreshToken, ip, userAgent);
     sendSuccess(res, tokens, 'Tokens refreshed');
   };
 

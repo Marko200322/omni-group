@@ -1,8 +1,18 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { SESSION_COOKIE, openSession, isAdminRole } from '@/lib/auth-session';
+import {
+  SESSION_COOKIE,
+  openSession,
+  isAdminRole,
+  sealSession,
+  sessionCookieOptions,
+  type AuthSession,
+} from '@/lib/auth-session';
 import { CSRF_COOKIE, CSRF_EXEMPT_PATHS, csrfValid, newCsrfToken } from '@/lib/bff-csrf';
 import { checkRateLimit, clientIpFromRequest } from '@/lib/bff-rate-limit';
+import { resolveAtinaApiBase } from '@/lib/atina-api-base';
+import { clientIpForwardHeadersFrom } from '@/lib/client-ip';
+import { accessTokenNeedsRefresh, atinaRefreshTransport, refreshSessionOnce } from '@/lib/session-refresh';
 
 const PROTECTED_PREFIXES = ['/dashboard', '/admin', '/dev'];
 const AUTH_RATE_LIMIT_PATHS = new Set([
@@ -34,6 +44,60 @@ function sameOrigin(req: NextRequest): boolean {
     }
   }
   return process.env.NODE_ENV !== 'production';
+}
+
+/** Auth routes manage the session themselves; refreshing in front of them would race logout/login. */
+function skipsSilentRefresh(pathname: string): boolean {
+  return pathname.startsWith('/api/auth/') && !pathname.startsWith('/api/auth/2fa');
+}
+
+function replaceCookie(header: string | null, name: string, value: string): string {
+  const parts = (header ?? '')
+    .split(';')
+    .map((p) => p.trim())
+    .filter((p) => p && !p.startsWith(`${name}=`));
+  parts.push(`${name}=${value}`);
+  return parts.join('; ');
+}
+
+type SilentRefresh = {
+  session: AuthSession | null;
+  /** New sealed cookie value when the tokens were rotated during this request. */
+  sealed?: string;
+  /** Atina rejected the refresh token: the session is over. */
+  ended?: boolean;
+};
+
+async function silentRefresh(req: NextRequest, pathname: string): Promise<SilentRefresh> {
+  const session = await openSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!session || session.demo || skipsSilentRefresh(pathname) || !accessTokenNeedsRefresh(session)) {
+    return { session };
+  }
+  const outcome = await refreshSessionOnce(
+    session,
+    atinaRefreshTransport(resolveAtinaApiBase(), clientIpForwardHeadersFrom(req.headers.get('x-forwarded-for'))),
+  );
+  if (outcome.status === 'refreshed') {
+    return { session: outcome.session, sealed: await sealSession(outcome.session) };
+  }
+  if (outcome.status === 'invalid') return { session: null, ended: true };
+  return { session };
+}
+
+function forwardSession(req: NextRequest, refresh: SilentRefresh): NextResponse {
+  if (!refresh.sealed) return NextResponse.next();
+  const headers = new Headers(req.headers);
+  headers.set('cookie', replaceCookie(req.headers.get('cookie'), SESSION_COOKIE, refresh.sealed));
+  return NextResponse.next({ request: { headers } });
+}
+
+function withSessionCookie(res: NextResponse, refresh: SilentRefresh): NextResponse {
+  if (refresh.sealed && refresh.session) {
+    res.cookies.set(SESSION_COOKIE, refresh.sealed, sessionCookieOptions(refresh.session));
+  } else if (refresh.ended) {
+    res.cookies.set(SESSION_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0, sameSite: 'lax' });
+  }
+  return res;
 }
 
 function attachCsrfCookie(res: NextResponse, req: NextRequest): NextResponse {
@@ -100,39 +164,39 @@ export async function middleware(req: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
+  const refresh =
+    isProtected || pathname.startsWith('/api/') ? await silentRefresh(req, pathname) : { session: null };
+  const finish = (res: NextResponse) => attachCsrfCookie(withSessionCookie(res, refresh), req);
+
   if (!isProtected) {
-    return attachCsrfCookie(NextResponse.next(), req);
+    return finish(forwardSession(req, refresh));
   }
 
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
-  const session = await openSession(token);
-  if (!session) {
+  const toLogin = () => {
     const loginUrl = req.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', pathname + req.nextUrl.search);
-    return attachCsrfCookie(NextResponse.redirect(loginUrl), req);
+    return NextResponse.redirect(loginUrl);
+  };
+
+  const session = refresh.session;
+  if (!session) {
+    return finish(toLogin());
   }
 
   // After logout Atina revokes the refresh token; reject stolen sealed cookies.
   if (!session.demo) {
     try {
+      const cookieHeader = refresh.sealed
+        ? replaceCookie(req.headers.get('cookie'), SESSION_COOKIE, refresh.sealed)
+        : req.headers.get('cookie') || '';
       const activeRes = await fetch(new URL('/api/auth/session-active', req.url), {
         method: 'GET',
-        headers: { cookie: req.headers.get('cookie') || '' },
+        headers: { cookie: cookieHeader },
         cache: 'no-store',
       });
       if (!activeRes.ok) {
-        const loginUrl = req.nextUrl.clone();
-        loginUrl.pathname = '/login';
-        loginUrl.searchParams.set('next', pathname + req.nextUrl.search);
-        const redirect = NextResponse.redirect(loginUrl);
-        redirect.cookies.set(SESSION_COOKIE, '', {
-          httpOnly: true,
-          path: '/',
-          maxAge: 0,
-          sameSite: 'lax',
-        });
-        return attachCsrfCookie(redirect, req);
+        return attachCsrfCookie(withSessionCookie(toLogin(), { session: null, ended: true }), req);
       }
     } catch {
       // Soft availability if the probe fails — sealed cookie still required above.
@@ -141,20 +205,17 @@ export async function middleware(req: NextRequest) {
 
   if (pathname.startsWith('/admin') || pathname.startsWith('/dev')) {
     if (session.demo && process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_AUTH !== 'true') {
-      const loginUrl = req.nextUrl.clone();
-      loginUrl.pathname = '/login';
-      loginUrl.searchParams.set('next', pathname + req.nextUrl.search);
-      return attachCsrfCookie(NextResponse.redirect(loginUrl), req);
+      return finish(toLogin());
     }
     if (!isAdminRole(session.user.role)) {
       const dashUrl = req.nextUrl.clone();
       dashUrl.pathname = '/dashboard';
       dashUrl.search = '';
-      return attachCsrfCookie(NextResponse.redirect(dashUrl), req);
+      return finish(NextResponse.redirect(dashUrl));
     }
   }
 
-  return attachCsrfCookie(NextResponse.next(), req);
+  return finish(forwardSession(req, refresh));
 }
 
 export const config = {

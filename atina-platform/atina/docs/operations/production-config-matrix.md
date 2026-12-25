@@ -31,7 +31,7 @@ Safe defaults policy:
 | `APP_NAME` | No | No | `ATINA` | Branding/display only. |
 | `JWT_SECRET` | Yes | Yes | `change-me-in-development` | Strong random secret; never default in production. |
 | `JWT_REFRESH_SECRET` | Yes | Yes | `refresh-change-me-dev` | Must be different from access token secret. |
-| `JWT_EXPIRES_IN` | No | No | `7d` | Keep aligned with security policy. |
+| `JWT_EXPIRES_IN` | No | No | `15m` | Keep aligned with security policy. |
 | `JWT_REFRESH_EXPIRES_IN` | No | No | `30d` | Keep aligned with session policy. |
 
 ## 2) Database and Redis

@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/bff-admin-gate';
-import { fetchAtinaAuthenticated } from '@/lib/atina-auth';
+import { fetchAtinaForBff } from '@/lib/atina-bff';
 
 export async function GET() {
   const gate = await requireAdminSession();
   if ('error' in gate) return gate.error;
 
-  const r = await fetchAtinaAuthenticated<Record<string, unknown>>(
+  const r = await fetchAtinaForBff<Record<string, unknown>>(
     '/api/v1/video-meetings/avatar/media-stack',
     gate.session,
   );

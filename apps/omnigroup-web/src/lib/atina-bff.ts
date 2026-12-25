@@ -1,10 +1,11 @@
 import 'server-only';
 
 import type { AuthSession } from './auth-session';
-import { setSessionCookie } from './auth-session';
-import { atinaRefreshTokens, fetchAtinaAuthenticated, type AtinaFetchMeta } from './atina-auth';
+import { trySetSessionCookie } from './auth-session';
+import { fetchAtinaAuthenticated, type AtinaFetchMeta } from './atina-auth';
 import { resolveAtinaApiBase } from './atina-api-base';
 import { bffForwardHeaders } from './bff-forward-headers';
+import { accessTokenNeedsRefresh, atinaRefreshTransport, refreshSessionOnce } from './session-refresh';
 
 const PUBLIC_FETCH_TIMEOUT_MS = 8000;
 
@@ -45,7 +46,20 @@ export async function fetchAtinaPublicJson<T>(
   }
 }
 
-/** BFF helper: retry once after refreshing JWT when Atina returns 401. */
+async function refreshForBff(session: AuthSession): Promise<AuthSession | null> {
+  const outcome = await refreshSessionOnce(
+    session,
+    atinaRefreshTransport(resolveAtinaApiBase(), bffForwardHeaders()),
+  );
+  if (outcome.status !== 'refreshed') return null;
+  await trySetSessionCookie(outcome.session);
+  return outcome.session;
+}
+
+/**
+ * BFF helper: refreshes the access token when it is about to expire, and retries once after a
+ * refresh when Atina still answers 401.
+ */
 export async function fetchAtinaForBff<T>(
   path: string,
   session: AuthSession,
@@ -59,12 +73,14 @@ export async function fetchAtinaForBff<T>(
   session: AuthSession;
 }> {
   let current = session;
+  if (accessTokenNeedsRefresh(current)) {
+    current = (await refreshForBff(current)) ?? current;
+  }
   let r = await fetchAtinaAuthenticated<T>(path, current, init);
   if (r.status === 401 && current.refreshToken && !current.demo) {
-    const tokens = await atinaRefreshTokens(current.refreshToken);
-    if (tokens) {
-      current = { ...current, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
-      await setSessionCookie(current);
+    const refreshed = await refreshForBff(current);
+    if (refreshed) {
+      current = refreshed;
       r = await fetchAtinaAuthenticated<T>(path, current, init);
     }
   }

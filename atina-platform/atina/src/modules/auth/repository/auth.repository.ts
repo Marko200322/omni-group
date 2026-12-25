@@ -28,7 +28,19 @@ export interface RefreshTokenRecord {
   token_hash: string;
   expires_at: Date;
   is_revoked: boolean;
+  family_id?: string;
+  remember_me?: boolean;
+  revoked_at?: Date | null;
+  revoked_reason?: string | null;
 }
+
+export type RefreshRotationClaim =
+  | { kind: 'claimed'; record: RefreshTokenRecord }
+  /** Rotated moments ago (another tab or a parallel request won the race). */
+  | { kind: 'superseded'; record: RefreshTokenRecord }
+  /** Rotated long ago, or revoked: whoever holds it should not. */
+  | { kind: 'reused'; record: RefreshTokenRecord }
+  | { kind: 'invalid' };
 
 function isMissingOrgSchema(error: unknown): boolean {
   const err = error as { code?: string; message?: string };
@@ -102,11 +114,29 @@ export class AuthRepository {
     expiresAt: Date;
     ip: string;
     userAgent: string;
+    familyId?: string;
+    rememberMe?: boolean;
   }): Promise<void> {
+    if (data.familyId) {
+      await query(
+        `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent, family_id, remember_me)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          data.userId,
+          data.tokenHash,
+          data.expiresAt,
+          data.ip,
+          data.userAgent,
+          data.familyId,
+          data.rememberMe === true,
+        ]
+      );
+      return;
+    }
     await query(
-      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [data.userId, data.tokenHash, data.expiresAt, data.ip, data.userAgent]
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, ip_address, user_agent, remember_me)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [data.userId, data.tokenHash, data.expiresAt, data.ip, data.userAgent, data.rememberMe === true]
     );
   }
 
@@ -119,12 +149,108 @@ export class AuthRepository {
     return rows[0] || null;
   }
 
+  /**
+   * Atomically revokes the presented token so two concurrent refreshes cannot both rotate it.
+   * The loser is told whether the token was rotated within the grace window (benign race)
+   * or earlier (reuse).
+   */
+  async claimRefreshTokenForRotation(tokenHash: string, graceSeconds: number): Promise<RefreshRotationClaim> {
+    const claimed = await query<RefreshTokenRecord>(
+      `UPDATE refresh_tokens
+       SET is_revoked = true, revoked_at = NOW(), revoked_reason = 'rotated'
+       WHERE token_hash = $1 AND is_revoked = false AND expires_at > NOW()
+       RETURNING *`,
+      [tokenHash]
+    );
+    if (claimed.rows[0]) return { kind: 'claimed', record: claimed.rows[0] };
+
+    const { rows } = await query<RefreshTokenRecord & { within_grace: boolean }>(
+      `SELECT *,
+              (revoked_reason = 'rotated'
+               AND revoked_at > NOW() - make_interval(secs => $2::int)) AS within_grace
+       FROM refresh_tokens
+       WHERE token_hash = $1`,
+      [tokenHash, Math.max(0, Math.floor(graceSeconds))]
+    );
+    const row = rows[0];
+    if (!row) return { kind: 'invalid' };
+    if (!row.is_revoked) return { kind: 'invalid' }; // present but expired
+    if (row.within_grace) return { kind: 'superseded', record: row };
+    if (row.revoked_reason === 'rotated') return { kind: 'reused', record: row };
+    return { kind: 'invalid' };
+  }
+
+  /** Active, or rotated within the grace window (a parallel request still holds the old cookie). */
+  async isRefreshTokenUsable(tokenHash: string, graceSeconds: number): Promise<boolean> {
+    const { rows } = await query<{ ok: boolean }>(
+      `SELECT true AS ok FROM refresh_tokens
+       WHERE token_hash = $1
+         AND expires_at > NOW()
+         AND (
+           is_revoked = false
+           OR (revoked_reason = 'rotated' AND revoked_at > NOW() - make_interval(secs => $2::int)
+               AND EXISTS (
+                 SELECT 1 FROM refresh_tokens f
+                 WHERE f.family_id = refresh_tokens.family_id AND f.is_revoked = false
+               ))
+         )
+       LIMIT 1`,
+      [tokenHash, Math.max(0, Math.floor(graceSeconds))]
+    );
+    return Boolean(rows[0]?.ok);
+  }
+
+  async revokeRefreshFamily(familyId: string, reason: string): Promise<number> {
+    const result = await query(
+      `UPDATE refresh_tokens
+       SET is_revoked = true, revoked_at = COALESCE(revoked_at, NOW()), revoked_reason = COALESCE(revoked_reason, $2)
+       WHERE family_id = $1 AND is_revoked = false`,
+      [familyId, reason]
+    );
+    return result.rowCount ?? 0;
+  }
+
   async revokeRefreshToken(tokenHash: string): Promise<void> {
-    await query('UPDATE refresh_tokens SET is_revoked = true WHERE token_hash = $1', [tokenHash]);
+    await query(
+      `UPDATE refresh_tokens
+       SET is_revoked = true, revoked_at = COALESCE(revoked_at, NOW()), revoked_reason = COALESCE(revoked_reason, 'logout')
+       WHERE token_hash = $1`,
+      [tokenHash]
+    );
+  }
+
+  /** Logout ends the whole session (every rotation of this login), not just the latest token. */
+  async revokeRefreshFamilyByToken(tokenHash: string, reason: string): Promise<void> {
+    await query(
+      `UPDATE refresh_tokens
+       SET is_revoked = true, revoked_at = COALESCE(revoked_at, NOW()), revoked_reason = COALESCE(revoked_reason, $2)
+       WHERE family_id = (SELECT family_id FROM refresh_tokens WHERE token_hash = $1)
+         AND is_revoked = false`,
+      [tokenHash, reason]
+    );
   }
 
   async revokeAllUserTokens(userId: string): Promise<void> {
-    await query('UPDATE refresh_tokens SET is_revoked = true WHERE user_id = $1', [userId]);
+    await query(
+      `UPDATE refresh_tokens
+       SET is_revoked = true, revoked_at = COALESCE(revoked_at, NOW()), revoked_reason = COALESCE(revoked_reason, 'password_change')
+       WHERE user_id = $1 AND is_revoked = false`,
+      [userId]
+    );
+  }
+
+  async insertSecurityAudit(
+    userId: string,
+    eventType: string,
+    severity: 'info' | 'warning' | 'critical',
+    payload: Record<string, unknown>,
+  ): Promise<void> {
+    await query(
+      `INSERT INTO audit_events
+       (actor_user_id, event_type, entity_type, entity_id, severity, payload)
+       VALUES ($1::uuid, $2, 'user', $1::text, $3, $4)`,
+      [userId, eventType, severity, JSON.stringify(payload)]
+    );
   }
 
   async setPasswordResetToken(userId: string, token: string, expiresAt: Date): Promise<void> {

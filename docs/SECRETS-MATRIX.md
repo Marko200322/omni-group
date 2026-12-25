@@ -57,7 +57,7 @@
 |----------|-----------------|--------|---------------------|-----------|
 | `JWT_SECRET` | **DA** | random 32+ char hex | **min 32 znaka**, NE smeju biti placeholder iz `.env.example` (boot pada) | auth middleware |
 | `JWT_REFRESH_SECRET` | **DA** | drugi random 32+ char | isto kao gore | refresh token logika |
-| `JWT_EXPIRES_IN` | NE | `7d` | string | token issuer |
+| `JWT_EXPIRES_IN` | NE | `15m` | string | token issuer |
 | `JWT_REFRESH_EXPIRES_IN` | NE | `30d` | string | isto |
 
 > **Generiši:** `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` — daje 64 hex znaka (32 bajta entropije).

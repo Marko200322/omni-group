@@ -195,20 +195,6 @@ export async function atinaIsRefreshSessionActive(refreshToken: string | undefin
   }
 }
 
-export async function atinaRefreshTokens(
-  refreshToken: string,
-): Promise<{ accessToken: string; refreshToken: string } | null> {
-  const r = await fetchAtina<{ accessToken: string; refreshToken: string; expiresIn?: string }>(
-    '/api/v1/auth/refresh',
-    {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    },
-  );
-  if (!r.ok || !r.data?.accessToken || !r.data.refreshToken) return null;
-  return { accessToken: r.data.accessToken, refreshToken: r.data.refreshToken };
-}
-
 export async function atinaOAuthLogin(input: {
   provider: 'google' | 'github';
   providerUserId: string;
