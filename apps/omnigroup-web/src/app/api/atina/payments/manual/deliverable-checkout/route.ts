@@ -15,6 +15,7 @@ export async function POST(req: Request) {
     industryCategory?: string;
     paymentProvider?: string;
     maintenanceTierId?: string;
+    comboParts?: string[];
     buyerCompany?: unknown;
     buyerVatId?: unknown;
     buyerBillingAddress?: unknown;
@@ -52,6 +53,9 @@ export async function POST(req: Request) {
         paymentProvider: 'manual',
         ...(industryCategory ? { industryCategory } : {}),
         ...(typeof body.maintenanceTierId === 'string' ? { maintenanceTierId: body.maintenanceTierId } : {}),
+        ...(Array.isArray(body.comboParts) && body.comboParts.length >= 2
+          ? { comboParts: body.comboParts.filter((p) => typeof p === 'string') }
+          : {}),
         ...buyer,
       }),
     },
