@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, ChevronDown, Search } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, Bell, ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 
 const NAV = [
@@ -14,77 +15,87 @@ const NAV = [
 function LogoMark() {
   return (
     <svg
-      width="28"
-      height="28"
-      viewBox="0 0 32 32"
+      width="32"
+      height="32"
+      viewBox="0 0 36 36"
       fill="none"
       aria-hidden
-      className="shrink-0 drop-shadow-[0_0_12px_rgba(34,211,238,0.8)]"
+      className="shrink-0 drop-shadow-[0_0_14px_rgba(46,231,255,0.9)]"
     >
       <path
-        d="M16 2L28 26H4L16 2Z"
-        stroke="#22d3ee"
-        strokeWidth="1.5"
-        fill="rgba(34,211,238,0.15)"
+        d="M18 3L33 30H3L18 3Z"
+        stroke="#2ee7ff"
+        strokeWidth="1.4"
+        fill="rgba(46,231,255,0.12)"
       />
-      <path d="M16 10v12M11 18h10" stroke="#67e8f9" strokeWidth="1.2" />
+      <path
+        d="M18 9v15M12 19.5h12"
+        stroke="#7df9ff"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-white/5 bg-bg-deep/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <header className="absolute top-0 right-0 left-0 z-50">
+      <motion.div
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-5 lg:px-10"
+      >
         <Link
           href="#"
-          className="flex items-center gap-2 text-sm font-semibold tracking-wide text-white sm:text-base"
+          className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[0.06em] text-white"
           aria-label="OMNI GROUP TECH home"
         >
           <LogoMark />
-          <span>OMNI GROUP TECH</span>
+          <span className="font-display">OMNI GROUP TECH</span>
         </Link>
 
         <nav
-          className="hidden items-center gap-6 lg:flex"
+          className="hidden items-center justify-center gap-7 lg:flex"
           aria-label="Primary (preview)"
         >
           {NAV.map((item) => (
             <button
               key={item}
               type="button"
-              className="flex items-center gap-0.5 text-sm text-slate-300 transition hover:text-cyan-300"
-              aria-disabled
+              className="flex items-center gap-1 text-[13px] font-normal tracking-wide text-slate-300/95 transition hover:text-cyan-200"
             >
               {item}
-              <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden />
+              <ChevronDown className="h-3.5 w-3.5 opacity-50" aria-hidden />
             </button>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2">
           <button
             type="button"
-            className="rounded-full p-2 text-slate-300 transition hover:bg-white/5 hover:text-white"
+            className="rounded-full p-2 text-slate-300 transition hover:text-white"
             aria-label="Search (preview)"
           >
-            <Search className="h-5 w-5" />
+            <Search className="h-[18px] w-[18px] stroke-[1.75]" />
           </button>
           <button
             type="button"
-            className="hidden rounded-full p-2 text-slate-300 transition hover:bg-white/5 hover:text-white sm:block"
+            className="hidden rounded-full p-2 text-slate-300 transition hover:text-white sm:block"
             aria-label="Notifications (preview)"
           >
-            <Bell className="h-5 w-5" />
+            <Bell className="h-[18px] w-[18px] stroke-[1.75]" />
           </button>
           <button
             type="button"
-            className="btn-primary rounded-full px-4 py-2 text-sm font-medium text-slate-950 transition sm:px-5"
+            className="btn-primary font-display ml-1 flex items-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-semibold text-slate-950"
           >
             Get Started
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
         </div>
-      </div>
+      </motion.div>
     </header>
   );
 }

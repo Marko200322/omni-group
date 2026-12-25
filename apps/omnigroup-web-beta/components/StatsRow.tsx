@@ -1,49 +1,50 @@
-import { Box, Globe2, Layers, MapPin } from "lucide-react";
 import { CATALOG_STATS } from "@/lib/catalog-stats";
+import { Box, Globe2, MapPin, Sparkles } from "lucide-react";
 
 const stats = [
   {
     icon: Globe2,
     label: `${CATALOG_STATS.industryCategories} Industries`,
-    hint: "From INDUSTRY_CATEGORIES in catalog",
+    hint: "INDUSTRY_CATEGORIES count",
   },
   {
     icon: Box,
     label: `${CATALOG_STATS.sellableSkus.toLocaleString()}+ Packages`,
-    hint: "Sellable industry × product SKUs in matrix",
+    hint: "Sellable matrix SKUs",
   },
   {
     icon: MapPin,
     label: "Global Coverage",
-    hint: "Positioning — not a deployed footprint claim",
+    hint: "Positioning label",
   },
   {
-    icon: Layers,
+    icon: Sparkles,
     label: `${CATALOG_STATS.basePackages} Base Solutions`,
-    hint: "Core catalog products (replaces mockup uptime stat)",
+    hint: "Replaces mockup uptime claim",
   },
 ] as const;
 
 export function StatsRow() {
   return (
     <section
-      className="border-y border-white/5 bg-slate-950/40 py-6 backdrop-blur-sm"
+      className="stats-bar absolute right-0 bottom-0 left-0 z-20"
       aria-label="Catalog highlights"
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 sm:px-6 md:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-y-5 px-6 py-5 sm:grid-cols-4 sm:gap-0 sm:px-10 sm:py-6">
         {stats.map((stat, i) => (
           <div
             key={stat.label}
-            className={`relative flex flex-col items-center gap-2 text-center sm:flex-row sm:text-left ${
-              i > 0 ? "md:border-l md:border-white/10 md:pl-6" : ""
+            className={`flex items-center justify-center gap-3 sm:justify-start ${
+              i > 0 ? "sm:border-l sm:border-cyan-400/15 sm:pl-8" : ""
             }`}
           >
             <stat.icon
-              className="h-8 w-8 shrink-0 text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]"
+              className="stat-icon-glow h-7 w-7 shrink-0 text-cyan-300 sm:h-8 sm:w-8"
+              strokeWidth={1.5}
               aria-hidden
             />
             <div>
-              <p className="text-sm font-semibold text-white sm:text-base">
+              <p className="font-display text-[15px] font-semibold tracking-wide text-white sm:text-base">
                 {stat.label}
               </p>
               <p className="sr-only">{stat.hint}</p>

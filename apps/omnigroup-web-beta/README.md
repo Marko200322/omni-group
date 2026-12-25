@@ -18,6 +18,12 @@ Open [http://localhost:3020](http://localhost:3020).
 npm run build && npm start
 ```
 
+## Hero visual
+
+- Photorealistic Earth uses textures in `public/textures/` (see `TEXTURES-LICENSE.md`).
+- WebGL loads after user interaction or idle timeout; `public/hero-fallback.webp` is the static LCP layer.
+- `prefers-reduced-motion` keeps the static image only.
+
 ## Honesty notes
 
 - Catalog stats (`50` industries, `1,150` sellable SKUs, `23` base products) mirror repo/API evidence; see `lib/catalog-stats.ts`.

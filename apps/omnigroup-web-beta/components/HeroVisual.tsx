@@ -1,54 +1,91 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
 
 const GlobeCanvas = dynamic(
   () => import("./GlobeCanvas").then((m) => m.GlobeCanvas),
-  {
-    ssr: false,
-    loading: () => <HeroVisualPlaceholder />,
-  },
+  { ssr: false },
 );
 
-function HeroVisualPlaceholder() {
-  return (
-    <div
-      className="flex h-[280px] w-full items-center justify-center rounded-2xl border border-cyan-500/20 bg-slate-900/40 sm:h-[380px] lg:h-[480px]"
-      aria-hidden
-    >
-      <span className="text-sm text-cyan-400/70">Loading globe preview…</span>
-    </div>
-  );
-}
-
 export function HeroVisual() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [showGlobe, setShowGlobe] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [mount3d, setMount3d] = useState(false);
+  const [canvasVisible, setCanvasVisible] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setShowGlobe(true);
-          obs.disconnect();
-        }
-      },
-      { rootMargin: "120px" },
+    if (new URLSearchParams(window.location.search).get("enable3d") === "1") {
+      setMount3d(true);
+    }
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReducedMotion(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+
+    if (mq.matches) {
+      return () => mq.removeEventListener("change", apply);
+    }
+
+    const enable = () => setMount3d(true);
+    const onInteract = () => {
+      enable();
+      cleanup();
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      "pointerdown",
+      "scroll",
+      "keydown",
+    ];
+
+    let idleId: number | undefined;
+    const cleanup = () => {
+      events.forEach((e) => window.removeEventListener(e, onInteract));
+      window.clearTimeout(fallbackTimer);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+    };
+
+    events.forEach((e) =>
+      window.addEventListener(e, onInteract, { once: true, passive: true }),
     );
-    obs.observe(el);
-    return () => obs.disconnect();
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(enable, { timeout: 12000 });
+    }
+    const fallbackTimer = window.setTimeout(enable, 12000);
+
+    return () => {
+      mq.removeEventListener("change", apply);
+      cleanup();
+    };
   }, []);
 
   return (
-    <div ref={ref} className="relative mx-auto w-full max-w-xl lg:max-w-none">
+    <div
+      className="relative h-full min-h-[360px] w-full lg:min-h-[calc(100dvh-5rem)]"
+      aria-label="Glowing Earth with night city skyline"
+    >
+      <Image
+        src="/hero-fallback.webp"
+        alt=""
+        fill
+        priority
+        sizes="(max-width: 1024px) 100vw, 58vw"
+        className="object-cover object-[62%_42%]"
+      />
       <div
-        className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-cyan-500/20 blur-[80px]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#01040a] via-[#01040a]/70 to-transparent"
         aria-hidden
       />
-      {showGlobe ? <GlobeCanvas /> : <HeroVisualPlaceholder />}
+      {!reducedMotion && mount3d && (
+        <div
+          className="absolute inset-0 transition-opacity duration-1000 ease-out"
+          style={{ opacity: canvasVisible ? 1 : 0 }}
+        >
+          <GlobeCanvas onReady={() => setCanvasVisible(true)} />
+        </div>
+      )}
     </div>
   );
 }
