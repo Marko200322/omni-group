@@ -1,6 +1,7 @@
 'use client';
 
-import { INDUSTRY_CATEGORIES, PRICING_TIER_META } from '@/lib/category-pricing';
+import { PRICING_TIER_META } from '@/lib/category-pricing';
+import { listBuyerVisibleIndustryCategories } from '@/lib/industry-buyer-catalog';
 import { categoryLabel, tierLabel } from '@/lib/display-text';
 
 type Props = {
@@ -12,12 +13,13 @@ type Props = {
 
 /** Clickable industry directory — professional browse, not a 1000-card dump. */
 export function IndustryBrowseGrid({ value, onChange, limit }: Props) {
-  const cats = limit && limit > 0 ? INDUSTRY_CATEGORIES.slice(0, limit) : INDUSTRY_CATEGORIES;
+  const visible = listBuyerVisibleIndustryCategories();
+  const cats = limit && limit > 0 ? visible.slice(0, limit) : visible;
 
   return (
     <div>
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-        {INDUSTRY_CATEGORIES.length} industries — select one
+        {visible.length} industries — select one
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {cats.map((cat) => {
@@ -42,9 +44,9 @@ export function IndustryBrowseGrid({ value, onChange, limit }: Props) {
           );
         })}
       </div>
-      {limit && limit < INDUSTRY_CATEGORIES.length ? (
+      {limit && limit < visible.length ? (
         <p className="mt-2 text-xs text-slate-500">
-          Showing {limit} of {INDUSTRY_CATEGORIES.length} — use the dropdown for the full list.
+          Showing {limit} of {visible.length} — use the dropdown for the full list.
         </p>
       ) : null}
     </div>

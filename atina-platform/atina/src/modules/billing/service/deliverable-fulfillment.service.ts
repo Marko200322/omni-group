@@ -350,6 +350,7 @@ export class DeliverableFulfillmentService {
         industryCategory,
         planSlug: input.planSlug ?? null,
         purchaseType: input.purchaseType,
+        comboComponentPackageIds: input.comboComponentPackageIds ?? null,
       };
 
       const handler = resolveDeliverableFulfillmentHandler(deliverableId);

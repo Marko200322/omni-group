@@ -25,6 +25,7 @@ import {
   MAX_PROBLEMS_COVERED,
   MIN_PROBLEMS_COVERED,
 } from './package-industry-problems';
+import { buildIndustryPackagePublicText } from './package-catalog-copy';
 
 export const TARGET_PACKAGE_COUNT = BASE_DELIVERABLE_COUNT * INDUSTRY_CATEGORIES.length;
 
@@ -46,22 +47,23 @@ function buildIndustryPackage(
   const labelSr = cat.nameSr || label;
   const tier = resolvePricingTier(industrySlug);
   const mult = PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(industrySlug);
-  const anchorEur = roundCategoryPrice(base.anchorEur * mult);
+  const anchorEur =
+    base.id === 'custom-combo' ? 0 : roundCategoryPrice(base.anchorEur * mult);
 
-  const problemPreview = problemsSolved
-    .slice(0, 3)
-    .map((p) => p.replace(/^[^:]+:\s*/, ''))
-    .join('; ');
+  const publicText = buildIndustryPackagePublicText({
+    base,
+    industrySlug,
+    label,
+    labelSr,
+    problemsSolved,
+  });
 
   return {
     ...base,
     id,
-    name: `${label} — ${base.name}`,
-    nameSr: `${labelSr} — ${base.nameSr}`,
-    description: [
-      `Industry package for ${label}: ${base.description}`,
-      `Solves ${problemsSolved.length} problems including: ${problemPreview}.`,
-    ].join(' '),
+    name: publicText.name,
+    nameSr: publicText.nameSr,
+    description: publicText.description,
     bestFor: `companies in ${label} that need ${base.name.toLowerCase()}`,
     anchorEur,
     baseDeliverableId: base.id,

@@ -29,7 +29,7 @@ export const DE_CATEGORY_LABELS: Record<DeCategory, string> = {
 export type DePackageCopy = { title: string; description: string };
 
 /**
- * German copy for the 23 base packages in deliverable-catalog.ts — same scope as the English descriptions,
+ * German copy for the 25 base packages in deliverable-catalog.ts — same scope as the English descriptions,
  * including their limits. Prices are never stored here; they come from getPublicListPriceEur.
  */
 export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
@@ -144,6 +144,16 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
     title: 'Bewertungs- & Reputationsmanagement',
     description:
       'Konzept für Bewertungsanfragen, Antwortvorlagen, Prüfung Ihres Google-Unternehmensprofils und Monitoring-Dashboard. Automatisierte Bewertungsanfragen erfordern die Anbindung der jeweiligen Plattform.',
+  },
+  'custom-scoped': {
+    title: 'Individuell / nach Maß (begrenzter Umfang)',
+    description:
+      'Fest definierter Po-meri-Umfang mit schriftlichem Leistungsdeckel (max. ein Workflow oder eine Connector-Karte), Kickoff, Integrationsleitfaden und Konfigurationsdatei – kein unbegrenzter Softwareentwicklungsvertrag.',
+  },
+  'custom-combo': {
+    title: 'Individuelles Paket (Kombination)',
+    description:
+      'Wählen Sie 2–5 einmalige Leistungen für Ihre Branche; die Kasse berechnet die Summe der Listenpreise der jeweiligen Branchen-SKUs – ohne erfundenen Bundle-Rabatt.',
   },
 };
 

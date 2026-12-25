@@ -444,6 +444,20 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
       CR.serviceCompanion,
     ],
   },
+  'custom-scoped': {
+    deliverableId: 'custom-scoped',
+    name: 'Custom / Po meri (scoped)',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'custom-scoped')!.description,
+    billing: 'one_time',
+    criteria: [...COMMERCIAL_BASE, CR.pdf, CR.docSubstance, CR.integrationConfig, CR.serviceCompanion],
+  },
+  'custom-combo': {
+    deliverableId: 'custom-combo',
+    name: 'Custom combo (pick & combine)',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'custom-combo')!.description,
+    billing: 'one_time',
+    criteria: [...COMMERCIAL_BASE, CR.pdf, CR.bundleSteps, CR.serviceCompanion],
+  },
 };
 
 export function getAcceptanceContract(deliverableId: string): DeliverableAcceptanceContract | null {

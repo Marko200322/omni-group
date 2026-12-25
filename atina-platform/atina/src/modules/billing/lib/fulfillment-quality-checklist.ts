@@ -64,6 +64,8 @@ const PDF_CATALOG_IDS = new Set([
   'seo-audit',
   'email-marketing',
   'reputation-management',
+  'custom-scoped',
+  'custom-combo',
 ]);
 
 /** Consulting / doc / site-handoff packs with minimum PDF+markdown body floors. */
@@ -71,6 +73,7 @@ const DOC_SUBSTANCE_IDS = new Set([
   'audit',
   'workflow-design',
   'integration',
+  'custom-scoped',
   'setup-quick',
   'setup-full',
   'setup-custom',
@@ -900,26 +903,38 @@ export function runFulfillmentQualityChecklist(
   }
 
   const expectedBundleSteps = expectedBundleStepIds(baseId);
-  if (expectedBundleSteps.length > 0) {
+  if (expectedBundleSteps.length > 0 || baseId === 'custom-combo') {
     const steps = result.metadata?.bundleSteps as
       | Array<{ deliverableId?: string; status?: string }>
       | undefined;
     const stepsOk =
-      Array.isArray(steps) &&
-      steps.length === expectedBundleSteps.length &&
-      expectedBundleSteps.every(
-        (id, i) => steps[i]?.deliverableId === id && steps[i]?.status === 'completed',
-      );
+      baseId === 'custom-combo'
+        ? Array.isArray(steps) &&
+          steps.length >= 2 &&
+          steps.every((s) => s.status === 'completed' && Boolean(s.deliverableId))
+        : Array.isArray(steps) &&
+          steps.length === expectedBundleSteps.length &&
+          expectedBundleSteps.every(
+            (id, i) => steps[i]?.deliverableId === id && steps[i]?.status === 'completed',
+          );
     items.push({
       id: 'bundle_steps_complete',
       passed: stepsOk,
       message: stepsOk
-        ? `All bundle steps completed: ${expectedBundleSteps.join(' + ')}`
-        : `Bundle requires completed child steps [${expectedBundleSteps.join(', ')}] — got ${
-            Array.isArray(steps)
-              ? steps.map((s) => `${s.deliverableId}:${s.status}`).join(', ') || 'empty'
-              : 'missing bundleSteps metadata'
-          }`,
+        ? baseId === 'custom-combo'
+          ? `Custom combo steps completed: ${(steps ?? []).map((s) => s.deliverableId).join(' + ')}`
+          : `All bundle steps completed: ${expectedBundleSteps.join(' + ')}`
+        : baseId === 'custom-combo'
+          ? `Custom combo requires ≥2 completed child steps — got ${
+              Array.isArray(steps)
+                ? steps.map((s) => `${s.deliverableId}:${s.status}`).join(', ') || 'empty'
+                : 'missing bundleSteps metadata'
+            }`
+          : `Bundle requires completed child steps [${expectedBundleSteps.join(', ')}] — got ${
+              Array.isArray(steps)
+                ? steps.map((s) => `${s.deliverableId}:${s.status}`).join(', ') || 'empty'
+                : 'missing bundleSteps metadata'
+            }`,
     });
   }
 
@@ -977,7 +992,7 @@ export function runFulfillmentQualityChecklist(
     });
   }
 
-  if (baseId === 'integration') {
+  if (baseId === 'integration' || baseId === 'custom-scoped') {
     items.push({
       id: 'integration_config',
       passed: result.artifacts.some((a) => a.type.includes('integration') || a.filename.includes('integration')),

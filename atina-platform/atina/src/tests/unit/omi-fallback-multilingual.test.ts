@@ -167,7 +167,7 @@ describe('Omi fallback transcripts (reported regressions)', () => {
     expect(skus).toEqual(['landing', 'website-business', 'bundle-portal-presence']);
     expect(skus).not.toContain('support-priority');
     expect(text).toMatch(/Na osnovu onoga što ste napisali/);
-    expect(text).toMatch(/Landing \+ copy — €1,058 jednokratno \(uvodna cena/);
+    expect(text).toMatch(/Nišni landing sajt — €1,058 jednokratno \(uvodna cena/);
     expect(text).toMatch(/redovna cena €1,290/);
     expect(text).toMatch(/nijedan od ovih paketa ne uključuje sistem za rezervacije/);
     expect(text).not.toMatch(/I'm Omi|Tell me/);
@@ -207,7 +207,7 @@ describe('Omi fallback transcripts (reported regressions)', () => {
     expect(packet.meta.replyScript).toBe('cyrillic');
     expect(packet.meta.recommendReasons[0]?.skuId).toBe('landing');
     expect(text).toMatch(/На основу онога што сте написали/);
-    expect(text).toMatch(/Landing \+ copy — €1,058 једнократно/);
+    expect(text).toMatch(/Nišni landing sajt — €1,058 једнократно/);
     expect(text).toMatch(/\/products#landing/);
   });
 

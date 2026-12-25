@@ -17,6 +17,10 @@ import {
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
 import { industrySlugFromDeliverableId } from '../../billing/lib/industry-package-id';
 import { canCheckoutPackage, getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
+import {
+  isCustomComboDeliverable,
+  resolveCustomComboPricing,
+} from '../../billing/lib/custom-combo-checkout';
 import { resolveOptionalMaintenanceTier } from '../../billing/lib/package-maintenance-tiers';
 import { buildDeliverableStripeSessionParams } from '../lib/deliverable-stripe-checkout';
 import {
@@ -291,6 +295,49 @@ function normalizePaymentIndustry(raw?: string | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function comboComponentPackageIdsFromMetadata(metadata: Record<string, unknown>): string[] | null {
+  const raw = metadata.comboComponentPackageIds;
+  if (Array.isArray(raw)) {
+    const ids = raw.map((v) => String(v).trim()).filter(Boolean);
+    return ids.length ? ids : null;
+  }
+  return null;
+}
+
+function resolveDeliverableListPriceEur(
+  deliverableId: string,
+  input: { comboParts?: string[] | null; industryCategory?: string | null },
+): {
+  listPriceEur: number;
+  comboPartBaseIds?: string[];
+  comboComponentPackageIds?: string[];
+  comboLineItems?: Array<{ deliverableId: string; listPriceEur: number }>;
+  industryCategory?: string;
+} {
+  if (isCustomComboDeliverable(deliverableId)) {
+    let combo: ReturnType<typeof resolveCustomComboPricing>;
+    try {
+      combo = resolveCustomComboPricing({
+        deliverableId,
+        industryCategory: input.industryCategory,
+        comboParts: input.comboParts,
+      });
+    } catch (err) {
+      throw new PaymentError(err instanceof Error ? err.message : 'Invalid custom combo');
+    }
+    return {
+      listPriceEur: combo.listPriceEur,
+      comboPartBaseIds: combo.partBaseIds,
+      comboComponentPackageIds: combo.componentPackageIds,
+      comboLineItems: combo.lineItems,
+      industryCategory: combo.industrySlug,
+    };
+  }
+  const listPriceEur = getPackageAnchorEur(deliverableId);
+  if (listPriceEur <= 0) throw new PaymentError('Unknown deliverable price');
+  return { listPriceEur };
+}
+
 function dispatchAutoFulfillment(input: {
   paymentId: string;
   userId: string;
@@ -300,6 +347,7 @@ function dispatchAutoFulfillment(input: {
   industryCategory?: string | null;
   clientName?: string | null;
   clientEmail?: string | null;
+  comboComponentPackageIds?: string[] | null;
 }): void {
   deliverableFulfillment.dispatchAfterPaymentConfirm({
     ...input,
@@ -377,12 +425,17 @@ export class PaymentsService {
   }
 
   /** Same list/charge math as deliverable checkout, so the quote panel shows what will be charged. */
-  async getDeliverablePriceQuote(deliverableId: string) {
+  async getDeliverablePriceQuote(
+    deliverableId: string,
+    opts?: { comboParts?: string[] | null; industryCategory?: string | null },
+  ) {
     const deliverable = getDeliverable(deliverableId);
     if (!deliverable) throw new NotFoundError('Deliverable');
-    const listPriceEur = getPackageAnchorEur(deliverable.id);
-    if (listPriceEur <= 0) throw new PaymentError('Unknown deliverable price');
-    const priced = await this.resolveDeliverableCheckoutPrice(listPriceEur);
+    const comboMeta = resolveDeliverableListPriceEur(deliverable.id, {
+      comboParts: opts?.comboParts,
+      industryCategory: opts?.industryCategory,
+    });
+    const priced = await this.resolveDeliverableCheckoutPrice(comboMeta.listPriceEur);
     return {
       deliverableId: deliverable.id,
       billing: deliverable.billing,
@@ -392,6 +445,7 @@ export class PaymentsService {
       introApplied: priced.introApplied,
       discountPct: priced.discountPct,
       remainingSlots: priced.remainingSlots,
+      ...(comboMeta.comboLineItems ? { comboLineItems: comboMeta.comboLineItems } : {}),
     };
   }
 
@@ -1312,6 +1366,7 @@ export class PaymentsService {
         ),
         clientName: resolveFulfillmentClientName(client),
         clientEmail: client?.email ?? null,
+        comboComponentPackageIds: comboComponentPackageIdsFromMetadata(metadata),
       });
       dispatchFactoryPhaseAutoEvaluate();
       return;
@@ -1631,6 +1686,7 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
+      comboParts?: string[];
     } & BuyerBillingInput
   ) {
     const manualCfg = getManualPaymentConfig();
@@ -1658,9 +1714,11 @@ export class PaymentsService {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
     }
 
-    const listPriceEur = getPackageAnchorEur(deliverable.id);
-    if (listPriceEur <= 0) throw new PaymentError('Unknown deliverable price');
-    const priced = await this.resolveDeliverableCheckoutPrice(listPriceEur);
+    const priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
+      comboParts: input.comboParts,
+      industryCategory: input.industryCategory,
+    });
+    const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = config.payments.manual.currency || 'EUR';
     const reference = buildTransferReference(userId);
@@ -1668,7 +1726,8 @@ export class PaymentsService {
     const lockedIndustry =
       industrySlugFromDeliverableId(deliverable.id) ??
       industrySlugFromDeliverableId(input.deliverableId);
-    const industryCategory = lockedIndustry ?? input.industryCategory ?? null;
+    const industryCategory =
+      lockedIndustry ?? priceMeta.industryCategory ?? input.industryCategory ?? null;
     // Name already includes industry for industry packages — avoid "Healthcare (Healthcare)".
     const categoryLabel = lockedIndustry ? '' : categoryCheckoutLabel(industryCategory);
 
@@ -1691,6 +1750,13 @@ export class PaymentsService {
         maintenanceTierId: maintenanceTier?.id ?? null,
         maintenanceMonthlyEur: maintenanceTier?.monthlyEur ?? null,
         maintenanceLabel: maintenanceTier?.label ?? null,
+        ...(priceMeta.comboPartBaseIds
+          ? {
+              comboPartBaseIds: priceMeta.comboPartBaseIds,
+              comboComponentPackageIds: priceMeta.comboComponentPackageIds,
+              comboLineItems: priceMeta.comboLineItems,
+            }
+          : {}),
         ...buyerMeta,
       }),
     });
@@ -1758,6 +1824,7 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
+      comboParts?: string[];
     }
   ) {
     if (!config.stripe.secretKey) {
@@ -1783,15 +1850,18 @@ export class PaymentsService {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
     }
 
-    const listPriceEur = getPackageAnchorEur(deliverable.id);
-    if (listPriceEur <= 0) throw new PaymentError('Unknown deliverable price');
-    const priced = await this.resolveDeliverableCheckoutPrice(listPriceEur);
+    const priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
+      comboParts: input.comboParts,
+      industryCategory: input.industryCategory,
+    });
+    const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = 'EUR';
     const lockedIndustry =
       industrySlugFromDeliverableId(deliverable.id) ??
       industrySlugFromDeliverableId(input.deliverableId);
-    const industryCategory = lockedIndustry ?? input.industryCategory ?? null;
+    const industryCategory =
+      lockedIndustry ?? priceMeta.industryCategory ?? input.industryCategory ?? null;
     const categoryLabel = lockedIndustry ? '' : categoryCheckoutLabel(industryCategory);
 
     const { rows } = await this.db.insertStripePendingPayment({
@@ -1812,6 +1882,13 @@ export class PaymentsService {
         maintenanceTierId: maintenanceTier?.id ?? null,
         maintenanceMonthlyEur: maintenanceTier?.monthlyEur ?? null,
         maintenanceLabel: maintenanceTier?.label ?? null,
+        ...(priceMeta.comboPartBaseIds
+          ? {
+              comboPartBaseIds: priceMeta.comboPartBaseIds,
+              comboComponentPackageIds: priceMeta.comboComponentPackageIds,
+              comboLineItems: priceMeta.comboLineItems,
+            }
+          : {}),
       }),
     });
 

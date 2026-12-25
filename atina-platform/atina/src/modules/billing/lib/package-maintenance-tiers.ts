@@ -64,7 +64,7 @@ export function isMaintenanceIncludedInSubscription(billing: DeliverableBilling)
 
 function maintenanceBaseEur(deliverableId: string): number {
   const baseId = resolveBaseDeliverableId(deliverableId);
-  const complex = ['setup-custom', 'website-ecommerce', 'custom-software', 'integration'].includes(baseId);
+  const complex = ['setup-custom', 'website-ecommerce', 'custom-software', 'integration', 'custom-scoped'].includes(baseId);
   const medium = ['setup-full', 'website-business', 'white-label-setup', 'landing'].includes(baseId);
   if (complex) return 750;
   if (medium) return 450;
