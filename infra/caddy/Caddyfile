@@ -2,6 +2,17 @@
 # Prod: SITE_DOMAIN=omnigrouptech.com, API_DOMAIN=api.omnigrouptech.com
 # Keep API_DOMAIN different from SITE_DOMAIN (duplicate site blocks fail).
 
+(security_headers) {
+	# Defense-in-depth at the edge; Next/Express set their own headers on some routes.
+	Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	X-Content-Type-Options "nosniff"
+	X-Frame-Options "SAMEORIGIN"
+	Referrer-Policy "strict-origin-when-cross-origin"
+	Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+	# CSP is intentionally minimal here — marketing pages need inline scripts/styles from Next.
+	Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+}
+
 # www → apex: without this block Caddy has no cert for www.* and the TLS
 # handshake fails (browsers hitting www.omnigrouptech.com get an SSL error).
 www.{$SITE_DOMAIN} {
@@ -20,6 +31,7 @@ www.{$SITE_DOMAIN} {
 }
 
 {$SITE_DOMAIN} {
+	import security_headers
 	# Public API also reachable on the marketing host (BFF / same-origin paths)
 	handle /api/v1/* {
 		reverse_proxy atina-api:3000
@@ -31,6 +43,7 @@ www.{$SITE_DOMAIN} {
 }
 
 {$API_DOMAIN} {
+	import security_headers
 	import metrics_guard
 	reverse_proxy atina-api:3000
 }

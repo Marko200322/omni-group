@@ -162,6 +162,7 @@ jobs:
       - name: Validate production compose including TLS entrypoint
         env:
           DB_PASSWORD: ci-compose-placeholder
+          REDIS_PASSWORD: ci-compose-placeholder
         run: docker compose -f docker-compose.prod.yml --profile tls config --quiet
       - name: Validate production backup script syntax
         run: bash -n scripts/vps-atina-pg-backup.sh scripts/vps-atina-restore-drill.sh

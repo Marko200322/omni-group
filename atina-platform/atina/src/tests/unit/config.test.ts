@@ -30,6 +30,7 @@ describe('config index (assembled)', () => {
       JWT_REFRESH_SECRET: 'unit-test-production-refresh-secret-min-32',
       DB_PASSWORD: 'unit-test-production-db-password-not-default',
       ADMIN_PASSWORD: 'UnitTestAdmin@NotDefault123',
+      REDIS_PASSWORD: 'unit-test-production-redis-password',
     };
     jest.resetModules();
     const { config } = require('../../config');
@@ -46,6 +47,7 @@ describe('config index (assembled)', () => {
       JWT_REFRESH_SECRET: 'unit-test-production-refresh-secret-min-32',
       DB_PASSWORD: 'unit-test-production-db-password-not-default',
       ADMIN_PASSWORD: 'UnitTestAdmin@NotDefault123',
+      REDIS_PASSWORD: 'unit-test-production-redis-password',
     };
     jest.resetModules();
     const { config } = require('../../config');

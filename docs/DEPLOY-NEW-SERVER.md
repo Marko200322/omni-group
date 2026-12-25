@@ -121,6 +121,24 @@ systemctl enable --now docker
 docker --version && docker compose version
 ```
 
+**Ograničenje Docker logova (preporučeno na hostu):** `docker-compose.prod.yml` već ograničava logove po
+kontejneru (`json-file`, 10 MB × 5 fajlova). Za sve kontejnere na mašini (uključujući jednokratne build/run):
+
+```bash
+sudo tee /etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "5"
+  }
+}
+EOF
+sudo systemctl restart docker
+```
+
+Posle restarta Docker-a ponovo `docker compose ... up -d` da podignete stack.
+
 Odjavi se i prijavi kao `omni` (da grupa `docker` važi). Sve dalje radi kao `omni`.
 
 ---
@@ -167,6 +185,7 @@ openssl rand -base64 48 | tr -d '\n=/+' ; echo
 DB_NAME=atina_saas_db
 DB_USER=atina_user
 DB_PASSWORD=<jaka-lozinka — ISTA kao u atina .env.docker.prod>
+REDIS_PASSWORD=<jaka-lozinka — ISTA u root .env.docker.prod i atina .env.docker.prod>
 SITE_DOMAIN=omnigrouptech.com
 API_DOMAIN=api.omnigrouptech.com
 ATINA_PORT=127.0.0.1:3000
