@@ -32,6 +32,13 @@ if (process.env.NODE_ENV === 'production') {
       'ADMIN_PASSWORD must be set and must not use the development default when NODE_ENV=production.'
     );
   }
+  if (!process.env.FACTORY_PHASE?.trim()) {
+    // Without it the phase is inferred (autonomy+scraper off → M0/M1), so checkout prices
+    // silently diverge from the web build (NEXT_PUBLIC_FACTORY_PHASE, default M6).
+    console.warn(
+      '[config] FACTORY_PHASE is not set in production; set FACTORY_PHASE=M6 (same as NEXT_PUBLIC_FACTORY_PHASE).'
+    );
+  }
 }
 
 const defaultForgeVaultPath = path.resolve(process.cwd(), 'data', 'vault.db');
