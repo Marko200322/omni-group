@@ -43,7 +43,7 @@ assert(
 );
 assert(register.includes('cycle') && register.includes('currency'), 'Register must forward cycle and currency');
 assert(billing.includes("searchParams.get('cycle') === 'yearly'"), 'Checkout must read yearly from the query');
-assert(billing.includes('getSaaSPlanPrice(slug, billingCycle, currency)'), 'Checkout must price from the SaaS book');
+assert(billing.includes('getCheckoutPlanPrice(slug, billingCycle, currency, industryCategory)'), 'Checkout must price from the industry category book');
 assert(billing.includes("setBillingCycle"), 'Checkout must let the buyer change cycle');
 
 console.log('test-saas-cycle: ok');

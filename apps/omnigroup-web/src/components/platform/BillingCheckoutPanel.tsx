@@ -8,8 +8,8 @@ import { IndustryCategorySelect } from '@/components/marketing/IndustryCategoryS
 import { getIndustryCategory, type PlanSlug } from '@/lib/category-pricing';
 import {
   formatPlanMoney,
+  getCheckoutPlanPrice,
   getSaaSPlan,
-  getSaaSPlanPrice,
   type BillingCurrency,
 } from '@/lib/saas-plans';
 import { describeAtinaError } from '@/lib/atina-errors';
@@ -120,8 +120,8 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
 
   const quotedAmount = useMemo(() => {
     const slug = (['starter', 'pro', 'enterprise'].includes(planSlug) ? planSlug : 'pro') as PlanSlug;
-    return getSaaSPlanPrice(slug, billingCycle, currency);
-  }, [planSlug, billingCycle, currency]);
+    return getCheckoutPlanPrice(slug, billingCycle, currency, industryCategory);
+  }, [planSlug, billingCycle, currency, industryCategory]);
 
   const categoryMeta = getIndustryCategory(industryCategory);
   const foundingActive = Boolean(foundingStatus?.active) && categoryMeta?.tier !== 'regulated';
@@ -504,7 +504,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
           >
             {plans.map((p) => {
               const slug = (p.slug ?? 'pro') as PlanSlug;
-              const price = getSaaSPlanPrice(slug, billingCycle, currency);
+              const price = getCheckoutPlanPrice(slug, billingCycle, currency, industryCategory);
               return (
                 <option key={p.slug ?? p.name} value={p.slug ?? 'pro'}>
                   {getSaaSPlan(slug).name} — {formatPlanMoney(price, currency)}

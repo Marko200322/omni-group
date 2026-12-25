@@ -1,4 +1,4 @@
-import type { BillingCycle, PlanSlug } from './category-pricing';
+import { getPlanPriceForCategory, type BillingCycle, type PlanSlug } from './category-pricing';
 
 export type BillingCurrency = 'EUR' | 'USD';
 
@@ -30,5 +30,22 @@ export function getSaaSPrice(
   currency: BillingCurrency,
 ): number {
   return SAAS_PRICE_BOOK[planSlug][billingCycle][currency];
+}
+
+/**
+ * Checkout charge. EUR is the industry-page price from getPlanPriceForCategory.
+ * USD keeps the SaaS book EUR/USD ratio applied to that EUR amount.
+ */
+export function getCheckoutPlanPrice(
+  planSlug: PlanSlug,
+  billingCycle: BillingCycle,
+  currency: BillingCurrency,
+  industryCategory?: string | null,
+): number {
+  const eur = getPlanPriceForCategory(planSlug, billingCycle, industryCategory);
+  if (currency === 'EUR') return eur;
+  const eurList = getSaaSPrice(planSlug, billingCycle, 'EUR');
+  const usdList = getSaaSPrice(planSlug, billingCycle, 'USD');
+  return Math.max(1, Math.round((eur * usdList) / eurList));
 }
 

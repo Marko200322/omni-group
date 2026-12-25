@@ -16,7 +16,7 @@ import {
 import { getPackageAvailability } from '@/lib/package-delivery-spec';
 import { buildLoginNextForQuote } from '@/lib/checkout-navigation';
 import { buildVerticalLandingCopy } from '@/lib/vertical-landing-copy';
-import { formatPlanMoney, SAAS_PLANS } from '@/lib/saas-plans';
+import { formatPlanMoney, getCheckoutPlanPrice, SAAS_PLANS } from '@/lib/saas-plans';
 
 type Props = {
   solution: SolutionDetail;
@@ -93,7 +93,7 @@ export function VerticalLanding({ solution }: Props) {
             >
               <p className="font-medium text-white">{plan.name}</p>
               <p className="mt-1 text-sm text-slate-400">
-                {formatPlanMoney(plan.monthly.EUR, 'EUR')} / {formatPlanMoney(plan.monthly.USD, 'USD')}
+                {formatPlanMoney(getCheckoutPlanPrice(plan.slug, 'monthly', 'EUR', solution.category), 'EUR')} / {formatPlanMoney(getCheckoutPlanPrice(plan.slug, 'monthly', 'USD', solution.category), 'USD')}
               </p>
               <p className="mt-2 text-xs text-slate-500">{copy.saasLine}</p>
             </Link>
