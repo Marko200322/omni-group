@@ -194,7 +194,7 @@ AUTONOMY_ENABLED=false
 AUTONOMY_AUTO_START_SCHEDULER=false
 
 # Build argumenti weba. Compose ih prosleđuje kao ARG i oni POBEĐUJU vrednosti iz .env.production
-# (podrazumevano je M3 i registracija zatvorena!). Moraju biti ovde.
+# (podrazumevano je M6 i registracija zatvorena!). Moraju biti ovde.
 NEXT_PUBLIC_FACTORY_PHASE=M6
 NEXT_PUBLIC_REGISTRATION_ENABLED=true
 NEXT_PUBLIC_SITE_URL=https://omnigrouptech.com
