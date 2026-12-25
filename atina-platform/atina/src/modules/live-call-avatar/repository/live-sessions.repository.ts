@@ -64,6 +64,18 @@ export class LiveCallSessionsRepository {
     );
   }
 
+  countBillableSince(userId: string, since: Date) {
+    return query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count
+       FROM live_call_sessions
+       WHERE user_id = $1
+         AND live_provider <> 'stub'
+         AND status <> 'failed'
+         AND created_at >= $2`,
+      [userId, since],
+    );
+  }
+
   getById(id: string) {
     return query<LiveCallSessionRow>('SELECT * FROM live_call_sessions WHERE id = $1', [id]);
   }

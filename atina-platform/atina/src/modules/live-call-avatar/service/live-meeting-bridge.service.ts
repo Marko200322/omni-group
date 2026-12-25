@@ -12,6 +12,13 @@ import { LiveSessionOrchestratorService } from './live-session-orchestrator.serv
 import { LiveCallSessionsRepository } from '../repository/live-sessions.repository';
 import type { BookLiveMeetingDtoType } from '../dto/live-call.dto';
 import type { AgentType } from '../../video-meetings/avatar/avatar-agent.personas';
+import { resolveLiveProvider } from '../providers/live-provider.registry';
+import {
+  MEETING_WEEKLY_LIMIT_MESSAGE,
+  assertWeeklyQuota,
+  clampMinutes,
+  weeklyQuotaSince,
+} from '../../video-meetings/lib/meeting-quota';
 import logger from '../../../utils/logger';
 
 export class LiveMeetingBridgeService {
@@ -20,11 +27,24 @@ export class LiveMeetingBridgeService {
   private readonly orchestrator = new LiveSessionOrchestratorService();
   private readonly liveRepo = new LiveCallSessionsRepository();
 
+  private async assertFreeMeeting(userId: string): Promise<void> {
+    const { rows } = await this.meetings.countOpenSince(userId, weeklyQuotaSince());
+    const used = parseInt(rows[0]?.count ?? '0', 10);
+    assertWeeklyQuota(used, config.videoMeetings.freeMeetingsPerWeek, MEETING_WEEKLY_LIMIT_MESSAGE);
+  }
+
   async bookAiAvatarMeeting(userId: string, dto: BookLiveMeetingDtoType) {
     this.orchestrator.assertEnabled();
+    const liveProvider = resolveLiveProvider(dto.liveProvider);
+    await this.orchestrator.assertFreeLiveAvatar(userId, liveProvider.id);
+    await this.assertFreeMeeting(userId);
 
     const meetingType = dto.agentType as AgentType;
-    const duration = dto.durationMinutes ?? config.videoMeetings.defaultDurationMinutes;
+    const duration = clampMinutes(
+      dto.durationMinutes,
+      config.videoMeetings.defaultDurationMinutes,
+      Math.min(config.videoMeetings.freeMaxMinutes, config.liveCallAvatar.maxDurationMinutes),
+    );
     const scheduledAt = dto.scheduledAt
       ? new Date(dto.scheduledAt)
       : new Date(Date.now() + 5 * 60 * 1000);

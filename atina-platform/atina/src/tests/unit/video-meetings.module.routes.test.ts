@@ -108,6 +108,9 @@ describe('VideoMeetingsModule HTTP routes', () => {
     });
     getMethodsSpy = jest.spyOn(VideoMeetingsService.prototype, 'getMethods').mockReturnValue({
       meetingType: 'support',
+      freeMeetingsPerWeek: 1,
+      freeMaxMinutes: 30,
+      avatarMaxMinutes: 30,
       methods: [{ id: 'manual', label: 'Ručno', available: true, description: 'Admin potvrma' }],
       liveAvatar: { enabled: false },
     });
