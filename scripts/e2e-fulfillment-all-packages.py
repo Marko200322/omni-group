@@ -22,13 +22,30 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import uuid
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import requests
+
+CSRF_COOKIE = "og_csrf"
+CSRF_HEADER = "x-csrf-token"
+# Keep in sync with apps/omnigroup-web/src/lib/bff-csrf.ts CSRF_EXEMPT_PATHS
+CSRF_EXEMPT_PATHS = {
+    "/api/auth/login",
+    "/api/auth/login/2fa",
+    "/api/auth/register",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+    "/api/auth/demo",
+    "/api/auth/oauth/providers",
+    "/api/contact",
+    "/api/atina/billing/quote",
+    "/api/atina/billing/quotes",
+}
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WEB_CATALOG = REPO_ROOT / "apps" / "omnigroup-web" / "src" / "lib" / "deliverable-catalog.ts"
@@ -51,13 +68,90 @@ def admin_credentials() -> tuple[str, str]:
                 email = m.group(2).strip()
             elif m:
                 password = m.group(2).strip()
+    docker_atina = REPO_ROOT / "atina-platform" / "atina" / ".env.docker.prod"
+    if docker_atina.exists():
+        for line in docker_atina.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^ADMIN_(EMAIL|PASSWORD)=(.*)$", line)
+            if m and m.group(1) == "EMAIL" and m.group(2).strip():
+                candidate = m.group(2).strip()
+                # Zod rejects admin@localhost; prepare-docker-prod uses admin@atina.io
+                if "@" in candidate and not candidate.endswith("@localhost"):
+                    email = candidate
+            elif m and m.group(2).strip():
+                password = m.group(2).strip()
     return email, password
+
+
+def admin_totp_code() -> str:
+    """Current TOTP for seeded admin (docker DB + Atina encrypt helper)."""
+    atina_root = REPO_ROOT / "atina-platform" / "atina"
+    env_path = atina_root / ".env.docker.prod"
+    env = os.environ.copy()
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        if "=" in line and not line.strip().startswith("#"):
+            k, _, v = line.partition("=")
+            env.setdefault(k.strip(), v.strip())
+    secret_enc = subprocess.check_output(
+        [
+            "sudo",
+            "docker",
+            "compose",
+            "-f",
+            str(REPO_ROOT / "docker-compose.prod.yml"),
+            "--env-file",
+            str(REPO_ROOT / ".env.docker.prod"),
+            "exec",
+            "-T",
+            "postgres",
+            "psql",
+            "-U",
+            "atina_user",
+            "-d",
+            "atina_saas_db",
+            "-tAc",
+            "SELECT metadata->'twoFactor'->>'secretEnc' FROM users WHERE email='admin@atina.io' LIMIT 1;",
+        ],
+        text=True,
+    ).strip()
+    if not secret_enc:
+        raise RuntimeError("admin TOTP secretEnc missing — enroll 2FA first")
+    script = f"""
+import {{ decryptTotpSecret }} from './src/modules/auth/lib/totp-secret';
+import {{ generateTotpCode }} from './src/modules/auth/lib/totp';
+const secret = decryptTotpSecret({json.dumps(secret_enc)});
+process.stdout.write(generateTotpCode(secret));
+"""
+    return subprocess.check_output(
+        ["npx", "tsx", "-e", script],
+        cwd=atina_root,
+        env=env,
+        text=True,
+    ).strip()
+
+
+def bootstrap_csrf(session: requests.Session, web: str) -> None:
+    """Production BFF sets og_csrf on first HTML GET; mutating /api/* needs x-csrf-token + Origin."""
+    session.get(f"{web}/", timeout=120)
+
+
+def bff_request_headers(session: requests.Session, web: str, method: str, url: str) -> dict[str, str]:
+    headers: dict[str, str] = {"Origin": web}
+    if method in ("GET", "HEAD"):
+        return headers
+    path = urlparse(url).path
+    if path in CSRF_EXEMPT_PATHS:
+        return headers
+    token = session.cookies.get(CSRF_COOKIE)
+    if token:
+        headers[CSRF_HEADER] = token
+    return headers
 
 
 def call(session: requests.Session, method: str, url: str, label: str, body: dict | None = None,
          attempts: int = 4) -> dict:
     for attempt in range(1, attempts + 1):
-        r = session.request(method, url, json=body, timeout=180)
+        headers = bff_request_headers(session, urlparse(url).scheme + "://" + urlparse(url).netloc, method, url)
+        r = session.request(method, url, json=body, headers=headers, timeout=180)
         if r.status_code == 429 and attempt < attempts:
             wait = int(r.headers.get("Retry-After") or 15 * attempt)
             print(f"  {label}: 429, retry in {wait}s")
@@ -75,9 +169,20 @@ def call(session: requests.Session, method: str, url: str, label: str, body: dic
 
 def login(web: str, email: str, password: str) -> requests.Session:
     s = requests.Session()
+    bootstrap_csrf(s, web)
     res = call(s, "POST", f"{web}/api/auth/login", f"login {email}", {"email": email, "password": password})
+    if res.get("requiresTwoFactor") and res.get("challengeToken"):
+        code = admin_totp_code()
+        res = call(
+            s,
+            "POST",
+            f"{web}/api/auth/login/2fa",
+            f"login 2fa {email}",
+            {"challengeToken": res["challengeToken"], "code": code},
+        )
     if res.get("ok") is not True:
         raise RuntimeError(f"login failed for {email}: {json.dumps(res)[:200]}")
+    bootstrap_csrf(s, web)
     return s
 
 
@@ -85,6 +190,7 @@ def register_client(web: str) -> tuple[requests.Session, str]:
     email = f"e2e-client-{uuid.uuid4().hex[:8]}@example.com"
     password = "E2eClient!2026"
     s = requests.Session()
+    bootstrap_csrf(s, web)
     res = call(s, "POST", f"{web}/api/auth/register", "register",
                {"name": "E2E Client", "email": email, "password": password, "company": "E2E Client d.o.o."})
     if res.get("ok") is not True:
