@@ -623,6 +623,15 @@ export const config = {
     ]),
     /** Only create outbound/CRM rows with company (non-free-mail) emails. */
     companyEmailsOnly: optionalBool('HUNT_COMPANY_EMAILS_ONLY', true),
+    /**
+     * LinkedIn Jobs / Indeed and other aggregators often restrict automated scraping.
+     * Default false — hunts skip aggregator platforms unless this is explicitly true.
+     */
+    scrapeAggregatorsEnabled: optionalBool('HUNT_SCRAPE_AGGREGATORS_ENABLED', false),
+    /** Rank public job postings by heat score before persisting hot_clients (no send). */
+    hotRankEnabled: optionalBool('HUNT_HOT_RANK_ENABLED', false),
+    /** Max postings per platform when HUNT_HOT_RANK_ENABLED (0 = no limit). */
+    hotRankMaxPerPlatform: optionalNumber('HUNT_HOT_RANK_MAX_PER_PLATFORM', 25),
   },
   /**
    * External AI vendor stack (Clay, Intercom, Make, Jasper, Devin, …).

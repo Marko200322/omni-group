@@ -23,6 +23,7 @@ import {
   evaluateLawfulBasis,
   isDachRecipient,
   normalizeLawfulBasis,
+  resolveDraftLawfulBasis,
   parseRoleLocalParts,
   renderComplianceFooter,
   resolveSenderIdentity,
@@ -272,7 +273,14 @@ export class OutboundQueueService {
       bodyText: parsed.bodyText,
       status: initialStatus,
       source: input.source ?? 'vertical_delivery',
-      lawfulBasis: normalizeLawfulBasis(input.lawfulBasis) ?? normalizeLawfulBasis(config.outreach.defaultLawfulBasis),
+      lawfulBasis: resolveDraftLawfulBasis({
+        explicitBasis: input.lawfulBasis,
+        leadEmail: input.leadEmail,
+        locale: input.locale,
+        defaultLawfulBasis: config.outreach.defaultLawfulBasis,
+        dachAllowLegitimateInterest: config.outreach.dachAllowLegitimateInterest,
+        dachOwnerB2bPublicOverride: config.outreach.dachOwnerB2bPublicOverride,
+      }),
       sourceUrl: input.sourceUrl?.trim() || null,
       metadata: {
         ...(input.locale ? { locale: input.locale } : {}),

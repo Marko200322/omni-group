@@ -406,9 +406,39 @@ describe('outbound-queue.service', () => {
     expect(mockRepo.insert).toHaveBeenCalledWith(
       expect.objectContaining({
         leadEmail: 'info@acme-industries.com',
-        lawfulBasis: 'legitimate_interest_b2b',
+        // locale de + DACH flags off → no default legitimate_interest on drafts
+        lawfulBasis: null,
         sourceUrl: 'https://acme-industries.com',
         metadata: expect.objectContaining({ locale: 'de' }),
+      }),
+    );
+
+    mockRepo.insert.mockClear();
+    await new OutboundQueueService().createDraftsFromLeads({
+      userId: 'u1',
+      verticalSlug: 'logistics',
+      category: 'logistics',
+      verticalName: 'Logistics',
+      locale: 'en',
+      leads: [
+        {
+          email: 'info@acme-industries.com',
+          firstName: null,
+          lastName: null,
+          title: null,
+          company: 'Acme',
+          companyDomain: 'acme-industries.com',
+          phone: null,
+          linkedinUrl: null,
+          provider: 'hunter',
+          verified: true,
+        },
+      ],
+    });
+    expect(mockRepo.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        leadEmail: 'info@acme-industries.com',
+        lawfulBasis: 'legitimate_interest_b2b',
       }),
     );
   });

@@ -95,6 +95,35 @@ export function dachAllowsLegitimateInterestB2b(input: {
   return Boolean(input.dachAllowLegitimateInterest || input.dachOwnerB2bPublicOverride);
 }
 
+/**
+ * Draft-time lawful basis: do not default legitimate-interest B2B for DE/AT/CH
+ * when outreach flags disallow it — send gate would block anyway; drafts stay honest.
+ */
+export function resolveDraftLawfulBasis(input: {
+  explicitBasis: unknown;
+  leadEmail?: string | null;
+  locale?: string | null;
+  defaultLawfulBasis: string;
+  dachAllowLegitimateInterest: boolean;
+  dachOwnerB2bPublicOverride?: boolean;
+}): LawfulBasis | null {
+  const explicit = normalizeLawfulBasis(input.explicitBasis);
+  if (explicit) return explicit;
+  const fallback = normalizeLawfulBasis(input.defaultLawfulBasis);
+  if (!fallback) return null;
+  if (
+    fallback === 'legitimate_interest_b2b' &&
+    isDachRecipient(input.leadEmail, input.locale) &&
+    !dachAllowsLegitimateInterestB2b({
+      dachAllowLegitimateInterest: input.dachAllowLegitimateInterest,
+      dachOwnerB2bPublicOverride: input.dachOwnerB2bPublicOverride,
+    })
+  ) {
+    return null;
+  }
+  return fallback;
+}
+
 export function evaluateLawfulBasis(input: {
   lawfulBasis: unknown;
   sourceUrl: string | null | undefined;

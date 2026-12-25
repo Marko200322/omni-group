@@ -4,6 +4,7 @@ import {
   buildUnsubscribeUrl,
   classifyRecipientAddress,
   evaluateLawfulBasis,
+  resolveDraftLawfulBasis,
   isDachRecipient,
   parseRoleLocalParts,
   renderComplianceFooter,
@@ -90,6 +91,36 @@ describe('outbound-compliance', () => {
       ok: false,
       reason: 'missing_source_url',
     });
+  });
+
+  it('resolveDraftLawfulBasis omits default legitimate interest for DACH when flags are off', () => {
+    expect(
+      resolveDraftLawfulBasis({
+        explicitBasis: null,
+        leadEmail: 'info@firma.de',
+        locale: 'de',
+        defaultLawfulBasis: 'legitimate_interest_b2b',
+        dachAllowLegitimateInterest: false,
+      }),
+    ).toBeNull();
+    expect(
+      resolveDraftLawfulBasis({
+        explicitBasis: 'consent',
+        leadEmail: 'info@firma.de',
+        locale: 'de',
+        defaultLawfulBasis: 'legitimate_interest_b2b',
+        dachAllowLegitimateInterest: false,
+      }),
+    ).toBe('consent');
+    expect(
+      resolveDraftLawfulBasis({
+        explicitBasis: null,
+        leadEmail: 'info@company.com',
+        locale: 'en',
+        defaultLawfulBasis: 'legitimate_interest_b2b',
+        dachAllowLegitimateInterest: false,
+      }),
+    ).toBe('legitimate_interest_b2b');
   });
 
   it('round-trips unsubscribe tokens and rejects tampering', () => {
