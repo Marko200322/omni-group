@@ -177,6 +177,13 @@ export function scrubOmiLlmSecrets(content: string): string {
   return content.replace(SECRET_LEAK, '[redacted]');
 }
 
+/** True when Omi can call an LLM (dedicated OMI_API_KEY or factory AI client). */
+export function isOmiModelPathConfigured(): boolean {
+  const omiKey = config.aggregators.omiApiKey?.trim();
+  if (omiKey) return true;
+  return getAiClient().isConfigured();
+}
+
 export async function completeOmiLlmTurn(input: {
   systemPersona: string;
   userMessage: string;

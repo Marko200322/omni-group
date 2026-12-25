@@ -3,7 +3,7 @@ import { resolveIndustryCategory } from './omi-clusters';
 import {
   buildOmiResponseMeta,
   omiCommercialNoFitInstruction,
-  omiLanguageInstruction,
+  omiLanguageInstructionForTurn,
   type OmiResponseMeta,
 } from './omi-extras';
 import type { OmiCommerceFacts } from './omi-commerce-facts';
@@ -84,7 +84,7 @@ export function buildOmiConsultPacket(
       cyrillic: meta.replyScript === 'cyrillic',
       commerce,
     }),
-    omiLanguageInstruction(meta.replyLanguage),
+    omiLanguageInstructionForTurn(meta.replyLanguage, message, prior),
     omiCommercialNoFitInstruction(result.noSuitable),
   ]
     .filter(Boolean)

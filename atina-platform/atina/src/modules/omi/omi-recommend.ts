@@ -26,9 +26,14 @@ import {
 } from './omi-problem-model';
 import { omiCheckoutListPriceEur, quoteOmiPackage, type OmiCommerceFacts } from './omi-commerce-facts';
 import { formatOmiCommerceFactsBlock } from './omi-commerce-facts';
-import type { OmiReplyLanguage } from './omi-extras';
+import {
+  detectOmiOutsideLocaleHint,
+  omiOutsideDeterministicLocaleReply,
+  type OmiReplyLanguage,
+} from './omi-extras';
+import { isOmiModelPathConfigured } from './omi-llm-router';
 import { omiToLatin } from './omi-script';
-import { composeOmiVisitorReply } from './omi-visitor-reply';
+import { composeOmiVisitorReply, isOmiBareGreeting } from './omi-visitor-reply';
 
 /** Public SaaS book — keep in sync with apps/omnigroup-web/src/lib/saas-plans.ts */
 export const OMI_SAAS_PLANS = [
@@ -457,6 +462,10 @@ export type OmiReplyOptions = {
 /** Deterministic visitor reply: localized direct answers first, legacy English consult flow otherwise. */
 export function composeOmiReplyForResult(result: OmiRecommendResult, opts: OmiReplyOptions = {}): string {
   const message = opts.message ?? result.conversation?.lastMessage ?? result.understood ?? '';
+  const outsideHint = detectOmiOutsideLocaleHint(message);
+  if (outsideHint && !isOmiModelPathConfigured() && !isOmiBareGreeting(message)) {
+    return omiOutsideDeterministicLocaleReply(outsideHint);
+  }
   const direct = composeOmiVisitorReply({
     message,
     lang: opts.lang ?? 'en',
