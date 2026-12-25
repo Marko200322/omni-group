@@ -10,7 +10,8 @@ name: CI (monorepo)
 
 on:
   push:
-    branches: [main, master]
+    # The deploy branch (docs/DEPLOY-NEW-SERVER.md) — merge results must be tested, not only PR heads.
+    branches: [main, master, feat/phase10-outreach-send-enabled]
   pull_request:
   workflow_dispatch:
 
