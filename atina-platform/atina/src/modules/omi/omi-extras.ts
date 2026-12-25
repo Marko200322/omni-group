@@ -21,6 +21,11 @@ export type OmiRecommendReason = {
   consultStage?: OmiRecommendResult['consultStage'];
 };
 
+/** Languages with full deterministic (no-LLM) visitor reply templates. */
+export const OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES = ['en', 'sr', 'de'] as const;
+
+export type OmiOutsideLocaleHint = 'fr' | 'es' | 'it' | 'pt' | 'other';
+
 export type OmiResponseMeta = {
   promptVersion: string;
   recommendEngineVersion: string;
@@ -29,6 +34,11 @@ export type OmiResponseMeta = {
   recommendReasons: OmiRecommendReason[];
   offerHandoff: boolean;
   replyLanguage: OmiReplyLanguage;
+  /** Without the model path, only en/sr/de templates are used. */
+  replyLanguageLimit: typeof OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES;
+  /** Visitor message does not map to en/sr/de (model path can still match their language). */
+  visitorOutsideDeterministicLocales?: boolean;
+  outsideLocaleHint?: OmiOutsideLocaleHint;
   /** Visitor wrote Serbian in Cyrillic script. */
   replyScript?: 'cyrillic';
   consultStage?: OmiRecommendResult['consultStage'];
@@ -77,9 +87,126 @@ const EN_WORDS = new Set(
     'restaurant business company team people'
   ).split(' '),
 );
+const FR_WORDS = new Set(
+  (
+    'bonjour bonsoir merci salut combien coûte coute prix pour une des les votre votre site web quel quelle ' +
+    'recommandez recommander recommande paiement carte virement facture entreprise livraison remboursement ' +
+    'contactez parler humain bonne journee journee'
+  ).split(' '),
+);
+const ES_WORDS = new Set(
+  (
+    'hola gracias cuanto cuesta precio para una los las su sitio web cual recomienda recomendar pago tarjeta ' +
+    'transferencia factura empresa entrega reembolso contacto hablar persona buenos dias'
+  ).split(' '),
+);
+const IT_WORDS = new Set(
+  (
+    'ciao grazie quanto costa prezzo per una gli le suo sito web quale consiglia consigli pagamento carta ' +
+    'bonifico fattura azienda consegna rimborso contatto parlare buongiorno'
+  ).split(' '),
+);
+const PT_WORDS = new Set(
+  (
+    'ola obrigado quanto custa preco para uma os as seu site web qual recomenda pagamento cartao transferencia ' +
+    'fatura empresa entrega reembolso contato falar bom dia'
+  ).split(' '),
+);
 
 function scoreWords(tokens: string[], words: Set<string>): number {
   return tokens.reduce((n, t) => n + (words.has(t) ? 1 : 0), 0);
+}
+
+function tokenizeOmiLanguage(message: string): string[] {
+  return message
+    .toLowerCase()
+    .split(/[^a-zàâäçéèêëïîôùûüÿœæßčćžšđ]+/i)
+    .filter(Boolean);
+}
+
+/**
+ * Visitor is likely writing outside en/sr/de (used for model-path instructions and honest fallback limits).
+ */
+export function detectOmiOutsideLocaleHint(
+  message: string,
+  priorUserMessages: string[] = [],
+): OmiOutsideLocaleHint | null {
+  const scoreOutside = (text: string): OmiOutsideLocaleHint | null => {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    const catalogLang = scoreOmiLanguage(trimmed);
+    if (catalogLang === 'sr' || catalogLang === 'de') return null;
+    if (
+      /\b(bonjour|bonsoir|salut)\b/i.test(trimmed) &&
+      /\b(combien|co[uû]te|coute|prix|merci|votre|proposez)\b/i.test(trimmed)
+    ) {
+      return 'fr';
+    }
+    if (
+      /\b(hola|buenos)\b/i.test(trimmed) &&
+      /\b(cu[aá]nto|cuanto|cuesta|precio|gracias)\b/i.test(trimmed)
+    ) {
+      return 'es';
+    }
+    if (catalogLang === 'en') return null;
+    if (
+      /\b(ciao|buongiorno)\b/i.test(trimmed) &&
+      /\b(quanto|costa|prezzo|grazie|consiglia)\b/i.test(trimmed)
+    ) {
+      return 'it';
+    }
+    if (
+      /\b(ol[aá]|bom dia)\b/i.test(trimmed) &&
+      /\b(quanto|custa|preco|obrigado|recomenda)\b/i.test(trimmed)
+    ) {
+      return 'pt';
+    }
+    const tokens = tokenizeOmiLanguage(trimmed);
+    const fr = scoreWords(tokens, FR_WORDS) + (/\b(bonjour|combien|coût|coute)\b/i.test(trimmed) ? 2 : 0);
+    const es = scoreWords(tokens, ES_WORDS) + (/\b(hola|cuánto|cuanto)\b/i.test(trimmed) ? 2 : 0);
+    const it = scoreWords(tokens, IT_WORDS) + (/\b(ciao|buongiorno|quanto)\b/i.test(trimmed) ? 2 : 0);
+    const pt = scoreWords(tokens, PT_WORDS) + (/\b(olá|ola|obrigado)\b/i.test(trimmed) ? 2 : 0);
+    const best = Math.max(fr, es, it, pt);
+    if (best >= 2) {
+      if (fr === best) return 'fr';
+      if (es === best) return 'es';
+      if (it === best) return 'it';
+      if (pt === best) return 'pt';
+    }
+    if (trimmed.length >= 24 && tokens.length >= 4 && best === 0 && !/[čćžšđäöüß]/i.test(trimmed)) {
+      return 'other';
+    }
+    return null;
+  };
+  const own = scoreOutside(message);
+  if (own) return own;
+  for (let i = priorUserMessages.length - 1; i >= 0; i--) {
+    const prev = scoreOutside(priorUserMessages[i] ?? '');
+    if (prev) return prev;
+  }
+  return null;
+}
+
+export function describeOmiReplyLanguageLimit(modelPathConfigured: boolean): string {
+  const base = 'English, Serbian (Latin or Cyrillic), and German';
+  if (modelPathConfigured) {
+    return `${base} have full deterministic fallback templates. With a configured Omi model API key, replies can follow other visitor languages; package names, EUR prices, exclusions, and URLs stay as in the verified catalog.`;
+  }
+  return `${base} only without a configured Omi model API key (deterministic fallback).`;
+}
+
+/** Short reply when the visitor writes another language and the model path is not available. */
+export function omiOutsideDeterministicLocaleReply(hint: OmiOutsideLocaleHint): string {
+  const catalog = 'Package names, EUR prices, and exclusions are listed on /products and /pricing.';
+  const messages: Record<OmiOutsideLocaleHint, string> = {
+    fr: `Sans clé API du modèle Omi, ce chat répond automatiquement en anglais, serbe ou allemand. Réécrivez dans l'une de ces langues ou utilisez /contact. ${catalog}`,
+    es: `Sin una clave API del modelo Omi, este chat responde automáticamente en inglés, serbio o alemán. Escriba en uno de esos idiomas o use /contact. ${catalog}`,
+    it: `Senza chiave API del modello Omi, questa chat risponde automaticamente in inglese, serbo o tedesco. Scriva in una di quelle lingue o usi /contact. ${catalog}`,
+    pt: `Sem chave API do modelo Omi, este chat responde automaticamente em inglês, sérvio ou alemão. Escreva num desses idiomas ou use /contact. ${catalog}`,
+    other:
+      `This chat's automatic replies (without a configured Omi model API key) are in English, Serbian, or German. Please write in one of those languages or use /contact. ${catalog}`,
+  };
+  return messages[hint];
 }
 
 /**
@@ -193,6 +320,7 @@ export function buildOmiResponseMeta(
 ): OmiResponseMeta {
   const catalogValidated = validateOmiCatalogSourceOfTruth(result);
   const replyLanguage = detectOmiReplyLanguage(message, priorUserMessages);
+  const outsideLocaleHint = detectOmiOutsideLocaleHint(message, priorUserMessages);
   return {
     promptVersion: OMI_PROMPT_VERSION,
     recommendEngineVersion: OMI_RECOMMEND_ENGINE_VERSION,
@@ -201,6 +329,10 @@ export function buildOmiResponseMeta(
     recommendReasons: catalogValidated ? buildOmiRecommendReasons(result) : [],
     offerHandoff: shouldOfferOmiHumanHandoff(message, result, historyLen),
     replyLanguage,
+    replyLanguageLimit: OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES,
+    ...(outsideLocaleHint
+      ? { visitorOutsideDeterministicLocales: true, outsideLocaleHint: outsideLocaleHint }
+      : {}),
     ...(replyLanguage === 'sr' && isOmiCyrillic(message) ? { replyScript: 'cyrillic' as const } : {}),
     consultStage: result.consultStage,
     noSuitable: result.noSuitable,
@@ -249,6 +381,24 @@ export function omiLanguageInstruction(lang: OmiReplyLanguage): string {
     return 'Reply in German (same language as the user), using the formal "Sie". Keep URLs and SKU ids unchanged.';
   }
   return 'Reply in English (same language as the user).';
+}
+
+/** Persona language rule for a single visitor turn (deterministic locales vs model path). */
+export function omiLanguageInstructionForTurn(
+  lang: OmiReplyLanguage,
+  message: string,
+  priorUserMessages: string[] = [],
+): string {
+  const outside = detectOmiOutsideLocaleHint(message, priorUserMessages);
+  if (outside) {
+    return (
+      'Reply in the same language as the visitor\'s latest message. ' +
+      'Keep package names, SKU ids, EUR prices, exclusions, and URLs exactly as in the VERIFIED catalog block (Latin script). ' +
+      'German: formal "Sie". Serbian: match Latin or Cyrillic script. ' +
+      'Deterministic fallback without the model covers English, Serbian, and German only.'
+    );
+  }
+  return omiLanguageInstruction(lang);
 }
 
 export function omiCommercialNoFitInstruction(noSuitable: boolean): string {

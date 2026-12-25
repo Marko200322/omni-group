@@ -6,7 +6,7 @@ import {
   detectOmiReplyLanguage,
   guardOmiAssistantReply,
   isOmiCyrillic,
-  omiLanguageInstruction,
+  omiLanguageInstructionForTurn,
   type OmiReplyLanguage,
 } from '../../omi/omi-extras';
 import { omiFinalizeScript, omiKeepLatin, omiToLatin } from '../../omi/omi-script';
@@ -306,7 +306,7 @@ export async function generateAgentReply(input: {
       userMessage: input.userMessage,
       verifiedContext: input.verifiedContext,
       deterministicBaseline: baseline,
-      langInstruction: omiLanguageInstruction(lang),
+      langInstruction: omiLanguageInstructionForTurn(lang, input.userMessage, priorUser),
       maxTokens: input.maxTokens,
     });
     if (cro?.content) {
@@ -342,7 +342,7 @@ export async function generateAgentReply(input: {
     basePersona,
     extraContext,
     antiInjection,
-    omiLanguageInstruction(lang),
+    omiLanguageInstructionForTurn(lang, input.userMessage, priorUser),
     'Never invent packages, prices, discounts, guarantees, or fulfillment promises outside the VERIFIED catalog block.',
   ]
     .filter(Boolean)

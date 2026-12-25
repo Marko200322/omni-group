@@ -1,5 +1,14 @@
 import { buildOmiCommerceFacts } from '../../modules/omi/omi-commerce-facts';
-import { buildOmiResponseMeta, detectOmiReplyLanguage, omiLanguageInstruction } from '../../modules/omi/omi-extras';
+import {
+  OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES,
+  buildOmiResponseMeta,
+  describeOmiReplyLanguageLimit,
+  detectOmiOutsideLocaleHint,
+  detectOmiReplyLanguage,
+  omiLanguageInstruction,
+  omiLanguageInstructionForTurn,
+  omiOutsideDeterministicLocaleReply,
+} from '../../modules/omi/omi-extras';
 import { buildOmiConsultPacket } from '../../modules/omi/omi-page-context';
 import { omiFinalizeScript, omiKeepLatin, omiToLatin } from '../../modules/omi/omi-script';
 
@@ -59,6 +68,44 @@ describe('Omi reply language detection', () => {
   it('tells the AI to use formal German', () => {
     const packet = buildOmiConsultPacket('Was kostet eine Website für meinen Betrieb?', {}, [], 0, facts());
     expect(packet.context).toMatch(/Reply in German.*formal "Sie"/);
+  });
+
+  it('marks French as outside deterministic locales and documents the en/sr/de limit', () => {
+    const message = 'Bonjour, combien coûte un site web pour mon restaurant à Lyon ?';
+    expect(detectOmiOutsideLocaleHint(message)).toBe('fr');
+    const empty = { products: [], noSuitable: true, confidence: 'low' } as unknown as Parameters<typeof buildOmiResponseMeta>[0];
+    expect(buildOmiResponseMeta(empty, message)).toMatchObject({
+      replyLanguageLimit: OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES,
+      visitorOutsideDeterministicLocales: true,
+      outsideLocaleHint: 'fr',
+    });
+    expect(describeOmiReplyLanguageLimit(false)).toMatch(/English, Serbian.*German only/);
+    expect(omiOutsideDeterministicLocaleReply('fr')).toMatch(/anglais, serbe ou allemand/);
+  });
+
+  it('uses a same-language model instruction when the visitor writes outside en/sr/de', () => {
+    const message = 'Bonjour, combien coûte un site web ?';
+    expect(omiLanguageInstructionForTurn('en', message)).toMatch(/same language as the visitor/);
+    expect(omiLanguageInstructionForTurn('en', 'Hi, how much is Launch?')).toMatch(/Reply in English/);
+  });
+
+  it('does not treat clear English consult turns as outside deterministic locales', () => {
+    const message =
+      'Our employees spend all day copying data. Two people, 200 hours per month, €30 per hour.';
+    expect(detectOmiReplyLanguage(message)).toBe('en');
+    expect(detectOmiOutsideLocaleHint(message)).toBeNull();
+  });
+
+  it('puts a same-language model instruction in the consult packet for French', () => {
+    const packet = buildOmiConsultPacket(
+      'Bonjour, combien coûte un site web pour mon restaurant à Lyon ?',
+      {},
+      [],
+      0,
+      facts(),
+    );
+    expect(packet.context).toMatch(/same language as the visitor/i);
+    expect(packet.meta.visitorOutsideDeterministicLocales).toBe(true);
   });
 });
 

@@ -13,6 +13,14 @@ jest.mock('../../integrations', () => ({
   getKriptomanClient: () => ({ isConfigured: () => false }),
 }));
 
+jest.mock('../../modules/omi/omi-llm-router', () => {
+  const actual = jest.requireActual('../../modules/omi/omi-llm-router');
+  return {
+    ...actual,
+    isOmiModelPathConfigured: jest.fn(() => false),
+  };
+});
+
 const BANK_ONLY: OmiPaymentMethodsSnapshot = {
   mode: 'manual',
   stripeLivemode: false,
@@ -222,5 +230,16 @@ describe('Omi fallback transcripts (reported regressions)', () => {
     expect((await ask('Zdravo!')).text).toMatch(/^Zdravo, ja sam Omi/);
     expect((await ask('Guten Tag')).text).toMatch(/^Guten Tag, ich bin Omi/);
     expect((await ask('Hi, how much is the SEO audit?')).text).toMatch(/SEO audit \+ 90-day roadmap — €402/);
+  });
+
+  it('French without a model key gets an honest locale limit instead of English catalog text', async () => {
+    const { text, packet } = await ask(
+      'Bonjour, combien coûte un site web pour mon restaurant à Lyon, et proposez-vous la carte bancaire ?',
+    );
+    expect(packet.meta.visitorOutsideDeterministicLocales).toBe(true);
+    expect(packet.meta.outsideLocaleHint).toBe('fr');
+    expect(text).toMatch(/anglais, serbe ou allemand/i);
+    expect(text).toMatch(/\/products/);
+    expect(text).not.toMatch(/Quick setup — €566/);
   });
 });
