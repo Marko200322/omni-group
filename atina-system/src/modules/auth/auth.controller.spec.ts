@@ -19,14 +19,15 @@ describe('AuthController', () => {
     const controller = moduleRef.get(AuthController);
     const reg: RegisterDto = { email: 'a@b.com', password: '12345678' };
     const login: LoginDto = { email: 'a@b.com', password: 'x' };
+    const req = { ip: '127.0.0.1', headers: {} } as import('express').Request;
 
-    await expect(controller.register(reg)).resolves.toEqual({
+    await expect(controller.register(req, reg)).resolves.toEqual({
       access_token: 't',
       user: {},
     });
     expect(authService.register).toHaveBeenCalledWith(reg);
 
-    await expect(controller.login(login)).resolves.toEqual({
+    await expect(controller.login(req, login)).resolves.toEqual({
       access_token: 't2',
       user: {},
     });

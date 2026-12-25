@@ -4,6 +4,7 @@ import request from 'supertest';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { AppModule } from '../src/app.module';
 import { configureHttpApp } from '../src/bootstrap/configure-app';
+import { resetAuthRateLimitForTests } from '../src/internal/assert-auth-rate-limit';
 import { resetInternalQueueSmokeRateLimitForTests } from '../src/internal/assert-internal-queue-smoke-rate-limit';
 
 /** Zahteva PostgreSQL + primenjene migracije (npr. `npm run migration:run`). U CI: E2E_WITH_DB=1. */
@@ -26,6 +27,7 @@ function stopCronJobs(app: INestApplication): void {
 
   beforeEach(async () => {
     resetInternalQueueSmokeRateLimitForTests();
+    resetAuthRateLimitForTests();
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -100,6 +102,10 @@ function stopCronJobs(app: INestApplication): void {
     const uniqueEmail = () =>
       `e2e-auth-${Date.now()}-${Math.random().toString(36).slice(2, 10)}@example.com`;
 
+    it('GET /invoices without token returns 401', () => {
+      return request(app.getHttpServer()).get('/invoices').expect(401);
+    });
+
     it('POST /auth/register returns JWT-shaped payload', async () => {
       const email = uniqueEmail();
       const res = await request(app.getHttpServer())
@@ -138,6 +144,29 @@ function stopCronJobs(app: INestApplication): void {
         .post('/auth/login')
         .send({ email, password: 'wrong-pass-1' })
         .expect(401);
+    });
+
+    it('POST /auth/login returns 429 when over auth rate limit', async () => {
+      process.env.AUTH_RATE_MAX_PER_WINDOW = '2';
+      const email = uniqueEmail();
+      const srv = app.getHttpServer();
+      await request(srv)
+        .post('/auth/register')
+        .send({ email, password: 'password12' })
+        .expect(201);
+      await request(srv)
+        .post('/auth/login')
+        .send({ email, password: 'password12' })
+        .expect(201);
+      await request(srv)
+        .post('/auth/login')
+        .send({ email, password: 'password12' })
+        .expect(201);
+      await request(srv)
+        .post('/auth/login')
+        .send({ email, password: 'wrong-pass-1' })
+        .expect(429);
+      delete process.env.AUTH_RATE_MAX_PER_WINDOW;
     });
 
     it('POST /auth/login returns JWT for valid credentials', async () => {
