@@ -148,6 +148,19 @@ export function detectOmiOutsideLocaleHint(
     ) {
       return 'es';
     }
+    if (catalogLang === 'en') return null;
+    if (
+      /\b(ciao|buongiorno)\b/i.test(trimmed) &&
+      /\b(quanto|costa|prezzo|grazie|consiglia)\b/i.test(trimmed)
+    ) {
+      return 'it';
+    }
+    if (
+      /\b(ol[aá]|bom dia)\b/i.test(trimmed) &&
+      /\b(quanto|custa|preco|obrigado|recomenda)\b/i.test(trimmed)
+    ) {
+      return 'pt';
+    }
     const tokens = tokenizeOmiLanguage(trimmed);
     const fr = scoreWords(tokens, FR_WORDS) + (/\b(bonjour|combien|coût|coute)\b/i.test(trimmed) ? 2 : 0);
     const es = scoreWords(tokens, ES_WORDS) + (/\b(hola|cuánto|cuanto)\b/i.test(trimmed) ? 2 : 0);
@@ -160,7 +173,6 @@ export function detectOmiOutsideLocaleHint(
       if (it === best) return 'it';
       if (pt === best) return 'pt';
     }
-    if (catalogLang === 'en') return null;
     if (trimmed.length >= 24 && tokens.length >= 4 && best === 0 && !/[čćžšđäöüß]/i.test(trimmed)) {
       return 'other';
     }

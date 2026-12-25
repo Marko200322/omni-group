@@ -89,6 +89,13 @@ describe('Omi reply language detection', () => {
     expect(omiLanguageInstructionForTurn('en', 'Hi, how much is Launch?')).toMatch(/Reply in English/);
   });
 
+  it('does not treat clear English consult turns as outside deterministic locales', () => {
+    const message =
+      'Our employees spend all day copying data. Two people, 200 hours per month, €30 per hour.';
+    expect(detectOmiReplyLanguage(message)).toBe('en');
+    expect(detectOmiOutsideLocaleHint(message)).toBeNull();
+  });
+
   it('puts a same-language model instruction in the consult packet for French', () => {
     const packet = buildOmiConsultPacket(
       'Bonjour, combien coûte un site web pour mon restaurant à Lyon ?',
