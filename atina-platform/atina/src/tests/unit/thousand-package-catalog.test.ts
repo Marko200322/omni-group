@@ -2,6 +2,7 @@ import { BASE_DELIVERABLE_COUNT } from '../../modules/billing/lib/base-deliverab
 import { INDUSTRY_CATEGORIES } from '../../modules/billing/lib/category-pricing';
 import {
   getDeliverable,
+  getDeliverableCatalogResponseJson,
   listDeliverables,
   listFullPackageCatalog,
   TARGET_PACKAGE_COUNT,
@@ -27,6 +28,15 @@ describe('thousand-package-catalog', () => {
     const catalog = listFullPackageCatalog();
     expect(catalog).toHaveLength(1150);
     expect(listDeliverables()).toHaveLength(1150);
+    const cached = JSON.parse(getDeliverableCatalogResponseJson()) as {
+      success: boolean;
+      data: unknown[];
+      message: string;
+    };
+    expect(cached.success).toBe(true);
+    expect(cached.message).toBe('Success');
+    expect(cached.data).toHaveLength(1150);
+    expect(getDeliverableCatalogResponseJson()).toBe(getDeliverableCatalogResponseJson());
 
     const sample = getDeliverable('landing__healthcare');
     expect(sample).not.toBeNull();

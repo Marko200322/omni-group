@@ -13,6 +13,7 @@ import { buildFactoryPhaseStatus } from '../lib/factory-phase-modules';
 import { getFactoryRuntimeSnapshot } from '../lib/factory-phase-runtime';
 import { getCatalogAuditSummary } from '../lib/package-catalog-audit';
 import { getPackageIndustryContext, listPackageIndustryMatrix } from '../lib/package-industry-problems';
+import { getDeliverableCatalogResponseJson } from '../lib/deliverable-catalog';
 
 /** RFC 6266/5987 disposition that stays valid as a Node ByteString header. */
 export function buildAttachmentContentDisposition(downloadName: string, filePath: string): string {
@@ -58,7 +59,8 @@ export class BillingController {
   };
 
   getDeliverables = async (_req: Request, res: Response): Promise<void> => {
-    sendSuccess(res, this.service.getDeliverableCatalog());
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.status(200).type('application/json').send(getDeliverableCatalogResponseJson());
   };
 
   getCatalogQuality = async (_req: Request, res: Response): Promise<void> => {

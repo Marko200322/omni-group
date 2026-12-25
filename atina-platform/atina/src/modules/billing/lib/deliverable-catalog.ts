@@ -75,3 +75,17 @@ export function listDeliverables(
 export function resolveFulfillmentDeliverableId(deliverableId: string): string {
   return resolveBaseDeliverableId(deliverableId);
 }
+
+let cachedDeliverablesResponse: string | null = null;
+
+/** Pre-serialized public catalog response. The catalog does not change at runtime. */
+export function getDeliverableCatalogResponseJson(): string {
+  if (!cachedDeliverablesResponse) {
+    cachedDeliverablesResponse = JSON.stringify({
+      success: true,
+      data: listDeliverables(),
+      message: 'Success',
+    });
+  }
+  return cachedDeliverablesResponse;
+}
