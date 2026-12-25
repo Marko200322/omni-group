@@ -4,13 +4,15 @@
 
 (security_headers) {
 	# Defense-in-depth at the edge; Next/Express set their own headers on some routes.
-	Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-	X-Content-Type-Options "nosniff"
-	X-Frame-Options "SAMEORIGIN"
-	Referrer-Policy "strict-origin-when-cross-origin"
-	Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
-	# CSP is intentionally minimal here — marketing pages need inline scripts/styles from Next.
-	Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+		# CSP is intentionally minimal here — marketing pages need inline scripts/styles from Next.
+		Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+	}
 }
 
 # www → apex: without this block Caddy has no cert for www.* and the TLS
