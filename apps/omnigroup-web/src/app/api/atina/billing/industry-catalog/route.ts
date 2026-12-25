@@ -8,5 +8,13 @@ export async function GET() {
     return clientSafeBffError('upstream_failed', undefined, r.status);
   }
 
-  return NextResponse.json({ ok: true, data: r.data });
+  return NextResponse.json(
+    { ok: true, data: r.data },
+    {
+      headers: {
+        // Large JSON (~120KB); cache at CDN/Caddy and in Next to protect API under launch traffic.
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      },
+    },
+  );
 }
