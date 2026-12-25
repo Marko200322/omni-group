@@ -1,6 +1,7 @@
 import {
   buildGuidedReviewCard,
   detectActivatePackagesIntent,
+  extractRequestedPackageCount,
   isGuidedCheckoutAffirm,
   runOmiGuidedCheckoutTurn,
 } from '../../modules/omi/omi-guided-checkout';
@@ -18,7 +19,8 @@ describe('omi-guided-checkout', () => {
     ).toBe(true);
   });
 
-  it('builds a multi-industry review card with server list prices', () => {
+  it('builds ~10 packages across automotive + construction with invoice disclosure', () => {
+    expect(extractRequestedPackageCount('start about 10 packages for auto and construction')).toBe(10);
     const rec = recommendOmiProducts({
       message: 'We need websites for automotive and construction — recommend packages',
       priorUserMessages: [
@@ -29,12 +31,17 @@ describe('omi-guided-checkout', () => {
     });
     const card = buildGuidedReviewCard({
       recommend: rec,
-      userMessage: 'activate packages for automotive and construction',
+      userMessage: 'please start about 10 packages for automotive industry and construction',
     });
     expect(card).not.toBeNull();
-    expect(card!.lines.length).toBeGreaterThanOrEqual(2);
-    expect(card!.totalChargeEur).toBeGreaterThan(0);
-    expect(card!.lines.every((l) => l.notIncluded.length >= 0)).toBe(true);
+    expect(card!.lines.length).toBeGreaterThanOrEqual(4);
+    expect(card!.billingDisclosure?.multiIndustry).toBe(true);
+    expect(card!.billingDisclosure?.invoiceCount).toBeGreaterThan(1);
+    expect(card!.billingDisclosure?.noBundleDiscount).toBe(true);
+    expect(card!.billingDisclosure?.summary).toMatch(/separate invoice/i);
+    expect(card!.totalChargeEur).toBe(
+      card!.lines.reduce((sum, l) => sum + l.chargeEur, 0),
+    );
   });
 
   it('requires explicit yes before invoice handoff when stripe customer is linked', async () => {

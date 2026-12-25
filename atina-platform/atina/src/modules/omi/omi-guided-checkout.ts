@@ -8,7 +8,14 @@ import { getIndustryCategory } from '../billing/lib/category-pricing';
 import { buildIndustryPackageId, resolveBaseDeliverableId } from '../billing/lib/industry-package-id';
 import { canCheckoutPackage, getPackageAnchorEur, getPackageDeliverySpec } from '../billing/lib/package-delivery-spec';
 import { PaymentsService } from '../payments/service/payments.service';
-import { CLUSTER_SKUS, inferClusterFromText, resolveIndustryCategory, type CapabilityCluster } from './omi-clusters';
+import { listBaseDeliverables } from '../billing/lib/base-deliverable-catalog';
+import {
+  CLUSTER_SKUS,
+  capabilityClusterFor,
+  inferClusterFromText,
+  resolveIndustryCategory,
+  type CapabilityCluster,
+} from './omi-clusters';
 import type { OmiCommerceFacts } from './omi-commerce-facts';
 import { quoteOmiPackage } from './omi-commerce-facts';
 import { detectOmiUserIntent, type OmiConversationState } from './omi-consult';
@@ -33,6 +40,25 @@ export type OmiGuidedReviewLine = {
   notIncluded: string[];
 };
 
+export type OmiGuidedInvoiceGroup = {
+  industrySlug: string;
+  industryLabel: string;
+  packageCount: number;
+  subtotalChargeEur: number;
+  /** How many checkout invoices we expect for this industry group at confirm time. */
+  expectedInvoices: number;
+};
+
+export type OmiGuidedBillingDisclosure = {
+  invoiceCount: number;
+  groups: OmiGuidedInvoiceGroup[];
+  multiIndustry: boolean;
+  /** True when custom-combo covers one industry in a single invoice (no invented bundle discount). */
+  usesComboSku: boolean;
+  noBundleDiscount: true;
+  summary: string;
+};
+
 export type OmiGuidedCheckoutMeta = {
   phase: OmiGuidedCheckoutPhase;
   reviewCard?: {
@@ -44,6 +70,8 @@ export type OmiGuidedCheckoutMeta = {
     comboDeliverableId?: string;
     comboParts?: string[];
     comboIndustrySlug?: string;
+    requestedPackageCount?: number;
+    billingDisclosure?: OmiGuidedBillingDisclosure;
   };
   checkoutHandoff?: {
     provider: 'stripe' | 'manual' | 'paypal';
@@ -80,6 +108,21 @@ export function isGuidedCheckoutDeny(message: string): boolean {
   return /^(no|ne|nije|cancel|stop|odustani|not now|wait)\b/.test(t);
 }
 
+const ONE_TIME_BASE_IDS = new Set(
+  listBaseDeliverables().filter((d) => d.billing === 'one_time').map((d) => d.id),
+);
+
+/** Visitor-stated package count (e.g. “about 10 packages”); capped for safety. */
+export function extractRequestedPackageCount(message: string): number | null {
+  const m = message.match(
+    /\b(?:about|around|roughly|approximately|oko|otprilike|prilike)?\s*(\d{1,2})\s*(?:packages?|paketa?|pakete?)\b/i,
+  );
+  if (!m) return null;
+  const n = Number.parseInt(m[1] || '', 10);
+  if (!Number.isFinite(n) || n < 1) return null;
+  return Math.min(20, n);
+}
+
 export function extractIndustrySlugsFromMessage(message: string): string[] {
   const found: string[] = [];
   for (const row of INDUSTRY_ALIASES) {
@@ -95,6 +138,95 @@ export function extractIndustrySlugsFromMessage(message: string): string[] {
 
 function pickBaseSkuForCluster(cluster: CapabilityCluster): string {
   return CLUSTER_SKUS[cluster][0]?.id ?? 'landing';
+}
+
+function clusterOneTimeBasesForIndustry(industrySlug: string, max: number): string[] {
+  const cluster = capabilityClusterFor(industrySlug);
+  const bases: string[] = [];
+  for (const row of CLUSTER_SKUS[cluster]) {
+    if (!ONE_TIME_BASE_IDS.has(row.id)) continue;
+    if (!bases.includes(row.id)) bases.push(row.id);
+    if (bases.length >= max) break;
+  }
+  return bases;
+}
+
+function computeBillingDisclosure(input: {
+  lines: OmiGuidedReviewLine[];
+  usesComboSku: boolean;
+  comboIndustrySlug?: string;
+  comboParts?: string[];
+}): OmiGuidedBillingDisclosure {
+  const byIndustry = new Map<string, OmiGuidedReviewLine[]>();
+  for (const line of input.lines) {
+    const key = line.industrySlug ?? '_catalog';
+    const bucket = byIndustry.get(key) ?? [];
+    bucket.push(line);
+    byIndustry.set(key, bucket);
+  }
+
+  const groups: OmiGuidedInvoiceGroup[] = [];
+  let invoiceCount = 0;
+  const multiIndustry = [...byIndustry.keys()].filter((k) => k !== '_catalog').length > 1;
+
+  for (const [slug, bucket] of byIndustry.entries()) {
+    const subtotal = bucket.reduce((s, l) => s + l.chargeEur, 0);
+    const industryLabel =
+      slug === '_catalog'
+        ? 'Catalog'
+        : (getIndustryCategory(slug)?.name ?? slug.replace(/_/g, ' '));
+    let expectedInvoices = bucket.length;
+    if (
+      input.usesComboSku &&
+      input.comboIndustrySlug === slug &&
+      input.comboParts &&
+      input.comboParts.length >= 2
+    ) {
+      expectedInvoices = 1;
+    } else if (multiIndustry || bucket.length > 1) {
+      expectedInvoices = bucket.length;
+    }
+    invoiceCount += expectedInvoices;
+    groups.push({
+      industrySlug: slug,
+      industryLabel,
+      packageCount: bucket.length,
+      subtotalChargeEur: subtotal,
+      expectedInvoices,
+    });
+  }
+
+  const parts: string[] = [];
+  if (multiIndustry) {
+    parts.push(
+      `${groups.length} industr${groups.length === 1 ? 'y' : 'ies'} — we cannot merge them into one custom-combo checkout.`,
+    );
+  }
+  if (invoiceCount > 1) {
+    parts.push(
+      `Expect ${invoiceCount} separate invoice(s) (one per checkout; no bundle discount — total is the sum of list checkout prices).`,
+    );
+  } else if (input.usesComboSku) {
+    parts.push(
+      'One invoice via custom-combo — total is the sum of industry SKU anchors (no invented bundle discount).',
+    );
+  } else {
+    parts.push('One invoice for this selection.');
+  }
+  for (const g of groups) {
+    parts.push(
+      `${g.industryLabel}: ${g.packageCount} package(s), €${g.subtotalChargeEur.toFixed(2)} EUR → ${g.expectedInvoices} invoice(s).`,
+    );
+  }
+
+  return {
+    invoiceCount,
+    groups,
+    multiIndustry,
+    usesComboSku: input.usesComboSku,
+    noBundleDiscount: true,
+    summary: parts.join(' '),
+  };
 }
 
 function resolveLineDeliverableId(baseId: string, industrySlug: string): string {
@@ -144,19 +276,38 @@ export function buildGuidedReviewCard(input: {
   ];
 
   const lines: OmiGuidedReviewLine[] = [];
-  const fromProducts = input.recommend.products.slice(0, 4);
-  if (industries.length >= 2 && fromProducts.length) {
-    const cluster = inferClusterFromText(input.userMessage) ?? 'local_services';
-    const base = fromProducts[0]?.id ?? pickBaseSkuForCluster(cluster);
-    const baseId = resolveBaseDeliverableId(base);
-    for (const slug of industries.slice(0, 3)) {
-      const row = lineFromDeliverable(resolveLineDeliverableId(baseId, slug), input.commerce);
-      if (row) lines.push(row);
+  const seenIds = new Set<string>();
+  const fromProducts = input.recommend.products;
+  const requestedCount = extractRequestedPackageCount(input.userMessage);
+
+  const pushLine = (deliverableId: string) => {
+    if (seenIds.has(deliverableId)) return;
+    const row = lineFromDeliverable(deliverableId, input.commerce);
+    if (!row) return;
+    seenIds.add(deliverableId);
+    lines.push(row);
+  };
+
+  if (industries.length >= 2) {
+    const targetTotal = requestedCount ?? 10;
+    const perIndustry = Math.max(1, Math.ceil(targetTotal / industries.length));
+    for (const slug of industries) {
+      for (const baseId of clusterOneTimeBasesForIndustry(slug, perIndustry)) {
+        pushLine(resolveLineDeliverableId(baseId, slug));
+      }
+    }
+    for (const p of fromProducts) {
+      const base = resolveBaseDeliverableId(p.id);
+      for (const slug of industries) {
+        pushLine(resolveLineDeliverableId(base, slug));
+      }
+      if (lines.length >= targetTotal) break;
     }
   } else if (fromProducts.length >= 2) {
-    for (const p of fromProducts.slice(0, 5)) {
-      const row = lineFromDeliverable(p.id, input.commerce);
-      if (row) lines.push(row);
+    const cap = requestedCount ?? 10;
+    for (const p of fromProducts) {
+      pushLine(p.id);
+      if (lines.length >= cap) break;
     }
   } else if (fromProducts.length === 1) {
     const primary = fromProducts[0]!;
@@ -195,21 +346,38 @@ export function buildGuidedReviewCard(input: {
           industryCategory: comboIndustrySlug,
           comboParts,
         });
-        return {
+        const comboCard = {
           lines,
           totalListEur: priced.listPriceEur,
           totalChargeEur,
-          currency: 'EUR',
+          currency: 'EUR' as const,
           usesComboSku: true,
           comboDeliverableId,
           comboParts: priced.partBaseIds,
           comboIndustrySlug: priced.industrySlug,
+          requestedPackageCount: requestedCount ?? lines.length,
+        };
+        return {
+          ...comboCard,
+          billingDisclosure: computeBillingDisclosure({
+            lines,
+            usesComboSku: true,
+            comboIndustrySlug: priced.industrySlug,
+            comboParts: priced.partBaseIds,
+          }),
         };
       } catch {
         usesComboSku = false;
       }
     }
   }
+
+  const billingDisclosure = computeBillingDisclosure({
+    lines,
+    usesComboSku,
+    comboIndustrySlug,
+    comboParts,
+  });
 
   return {
     lines,
@@ -220,6 +388,8 @@ export function buildGuidedReviewCard(input: {
     comboDeliverableId,
     comboParts,
     comboIndustrySlug,
+    requestedPackageCount: requestedCount ?? (industries.length >= 2 ? lines.length : undefined),
+    billingDisclosure,
   };
 }
 
@@ -323,15 +493,16 @@ export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<
     const card = prior.reviewCard;
     const totalEur = await quoteReviewTotalEur(card, input.payments);
     const updatedCard = { ...card, totalChargeEur: totalEur };
-    if (input.stripeCustomerConnected && stripeMethodAvailable(input.commerce)) {
+    const billingNote = updatedCard.billingDisclosure?.summary ?? '';
+    if (input.stripeCustomerConnected && stripeMethodAvailable(input.commerce) && updatedCard.lines.length === 1) {
       return {
         meta: { phase: 'await_confirm', reviewCard: updatedCard },
-        overrideReply: `Before anything is charged: the exact total from our server is €${totalEur.toFixed(2)} EUR for the combination shown in the review card. Reply **yes** to create checkout and receive the invoice — or **no** to stop. We will not charge your card without that confirmation.`,
+        overrideReply: `${billingNote}\n\nBefore anything is charged: the exact total from our server is €${totalEur.toFixed(2)} EUR for the packages in the review card. Reply **yes** to create checkout — or **no** to stop. We will not charge your card without that confirmation.`,
       };
     }
     return {
-      meta: { phase: 'await_payment_setup', reviewCard: updatedCard },
-      overrideReply: buildPaymentSetupReply(input.commerce, totalEur),
+      meta: { phase: 'await_confirm', reviewCard: updatedCard },
+      overrideReply: `${billingNote}\n\nBefore we create checkout: server total €${totalEur.toFixed(2)} EUR for all listed packages. ${updatedCard.lines.length > 1 ? 'Multiple packages will not be merged into one card charge from chat.' : ''} Reply **yes** to issue the invoice(s) / checkout steps shown in the review card — or **no** to cancel.`,
     };
   }
 
@@ -404,12 +575,17 @@ function formatReviewReply(card: NonNullable<OmiGuidedCheckoutMeta['reviewCard']
     : 'Review before payment:';
   const lines = card.lines
     .map(
-      (l) =>
-        `• ${l.name}${l.industrySlug ? ` (${getIndustryCategory(l.industrySlug)?.name ?? l.industrySlug})` : ''}: €${l.chargeEur.toFixed(2)} EUR`,
+      (l, i) =>
+        `${i + 1}. ${l.name}${l.industrySlug ? ` (${getIndustryCategory(l.industrySlug)?.name ?? l.industrySlug})` : ''} [${l.deliverableId}]: €${l.chargeEur.toFixed(2)} EUR`,
     )
     .join('\n');
-  const notIncluded = [...new Set(card.lines.flatMap((l) => l.notIncluded))].slice(0, 4);
-  return `${header}\n${lines}\nTotal (server list${card.usesComboSku ? ', custom combo sum' : ''}): €${card.totalChargeEur.toFixed(2)} EUR.\nNot included: ${notIncluded.length ? notIncluded.join('; ') : 'see each package on /products'}.\nNo payment has been started.`;
+  const notIncluded = [...new Set(card.lines.flatMap((l) => l.notIncluded))].slice(0, 6);
+  const billing = card.billingDisclosure?.summary ? `\nBilling (read before you confirm): ${card.billingDisclosure.summary}` : '';
+  const countNote =
+    card.requestedPackageCount != null
+      ? `\nPackages listed: ${card.lines.length}${card.lines.length !== card.requestedPackageCount ? ` (you asked for about ${card.requestedPackageCount} — we only list catalog SKUs we can checkout)` : ''}.`
+      : `\nPackages listed: ${card.lines.length}.`;
+  return `${header}${countNote}\n${lines}\nTotal (sum of server checkout prices${card.usesComboSku ? ', custom-combo eligible for one industry' : ''}; **no bundle discount invented**): €${card.totalChargeEur.toFixed(2)} EUR.${billing}\nNot included (union): ${notIncluded.length ? notIncluded.join('; ') : 'see each package on /products'}.\nNo payment has been started.`;
 }
 
 function buildPaymentSetupReply(commerce: OmiCommerceFacts | null | undefined, totalEur: number): string {
@@ -481,19 +657,26 @@ async function startGuidedInvoiceHandoff(input: {
 
   const results: string[] = [];
   let primary: NonNullable<OmiGuidedCheckoutMeta['checkoutHandoff']> | null = null;
+  let amountSum = 0;
   for (const line of review.lines) {
     if (!canCheckoutPackage(line.deliverableId)) continue;
     const r = await payments.createDeliverableManualCheckout(userId, { deliverableId: line.deliverableId });
-    results.push(`${line.name}: ref ${r.reference}`);
+    amountSum += r.amount;
+    results.push(`${line.name}${line.industrySlug ? ` (${line.industrySlug})` : ''}: ref ${r.reference}, €${r.amount.toFixed(2)}`);
     if (!primary) {
       primary = {
         provider: 'manual',
         paymentId: r.paymentId,
         reference: r.reference,
         amountEur: r.amount,
-        paymentPathLabel: `Multiple invoices (${review.lines.length}): ${results.join('; ')}. Each is paid by bank transfer — no card charge.`,
+        paymentPathLabel: '',
       };
     }
+  }
+  if (primary) {
+    const disclosure = review.billingDisclosure?.summary ?? '';
+    primary.paymentPathLabel = `${disclosure} Created ${results.length} separate bank-transfer invoice(s): ${results.join('; ')}. Grand total €${amountSum.toFixed(2)} EUR — no card charge; pay each reference separately.`;
+    primary.amountEur = amountSum;
   }
   return (
     primary ?? {

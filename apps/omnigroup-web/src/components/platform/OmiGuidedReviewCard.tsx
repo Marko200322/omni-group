@@ -14,6 +14,13 @@ export type OmiGuidedReviewLine = {
   notIncluded: string[];
 };
 
+export type OmiGuidedBillingDisclosure = {
+  invoiceCount: number;
+  summary: string;
+  multiIndustry?: boolean;
+  noBundleDiscount?: boolean;
+};
+
 export type OmiGuidedReviewCardData = {
   lines: OmiGuidedReviewLine[];
   totalListEur: number;
@@ -22,6 +29,8 @@ export type OmiGuidedReviewCardData = {
   usesComboSku?: boolean;
   comboDeliverableId?: string;
   comboParts?: string[];
+  requestedPackageCount?: number;
+  billingDisclosure?: OmiGuidedBillingDisclosure;
 };
 
 type Props = {
@@ -43,15 +52,23 @@ export function OmiGuidedReviewCard({ card, audience, phase }: Props) {
     <div className="mt-3 rounded-xl border border-violet-500/35 bg-violet-950/40 p-3 text-sm text-violet-50">
       <p className="font-medium text-violet-100">Review before payment</p>
       <p className="mt-1 text-xs text-violet-200/80">
-        Omi assembled this from the live catalog — nothing is charged until you confirm in chat or complete checkout.
+        {card.lines.length} package(s) — total is the sum of server checkout prices; no invented bundle discount.
       </p>
-      <ul className="mt-3 space-y-2">
-        {card.lines.map((line) => (
-          <li key={line.deliverableId} className="rounded-lg bg-black/25 p-2">
+      {card.billingDisclosure?.summary ? (
+        <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-950/30 p-2 text-xs text-amber-100">
+          {card.billingDisclosure.summary}
+        </p>
+      ) : null}
+      <ul className="mt-3 max-h-52 space-y-2 overflow-y-auto pr-1">
+        {card.lines.map((line, index) => (
+          <li key={`${line.deliverableId}-${index}`} className="rounded-lg bg-black/25 p-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-medium">{line.name}</span>
+              <span className="font-medium">
+                {index + 1}. {line.name}
+              </span>
               <span>{formatEur(line.chargeEur)}</span>
             </div>
+            <p className="text-[11px] text-violet-300/70">{line.deliverableId}</p>
             {line.industrySlug ? (
               <p className="text-xs text-violet-300/70">Industry: {line.industrySlug}</p>
             ) : null}
@@ -70,7 +87,7 @@ export function OmiGuidedReviewCard({ card, audience, phase }: Props) {
       </ul>
       <p className="mt-3 text-base font-semibold text-white">
         Total: {formatEur(card.totalChargeEur)} {card.currency}
-        {card.usesComboSku ? ' (combo sum from server)' : ''}
+        {card.usesComboSku ? ' (custom-combo when catalog supports it)' : ''}
       </p>
       {checkoutParams ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -84,17 +101,12 @@ export function OmiGuidedReviewCard({ card, audience, phase }: Props) {
           >
             Open checkout workspace
           </Link>
-          <Link
-            href={`/products#offer-${primary?.deliverableId.split('__')[0] ?? primary?.deliverableId}`}
-            className="rounded-lg border border-violet-400/40 px-3 py-1.5 text-xs text-violet-100 hover:bg-violet-900/50"
-          >
-            View on catalog
-          </Link>
         </div>
       ) : null}
       {phase === 'await_confirm' ? (
         <p className="mt-2 text-xs text-amber-100">
-          Reply <strong>yes</strong> in chat to issue checkout, or <strong>no</strong> to cancel.
+          Read the billing note above, then reply <strong>yes</strong> in chat to create the invoice(s), or{' '}
+          <strong>no</strong> to cancel.
         </p>
       ) : null}
     </div>
