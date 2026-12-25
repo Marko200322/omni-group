@@ -101,6 +101,16 @@ export function getSubIndustryBySlug(verticalSlug: string): SubIndustryMeta | nu
   return cachedBySlug!.get(verticalSlug.trim().toLowerCase()) ?? null;
 }
 
+/** Maps checkout industry category to a registry slug for closed-loop autonomy. */
+export function industryCategoryToClosedLoopSlug(industryCategory?: string | null): string {
+  const raw = industryCategory?.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'professional';
+  const resolved = resolveVerticalSlug(raw);
+  if (resolved) return resolved.verticalSlug;
+  const cat = normalizeCategorySlug(raw);
+  const meta = getIndustryCategory(cat);
+  return meta ? meta.slug.replace(/_/g, '-') : cat.replace(/_/g, '-') || 'general-business';
+}
+
 /** Parsira vertical slug u parent category + subtype. */
 export function resolveVerticalSlug(verticalSlug: string | null | undefined): ResolvedVertical | null {
   if (!verticalSlug?.trim()) return null;

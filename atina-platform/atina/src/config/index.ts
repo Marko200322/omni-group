@@ -530,6 +530,9 @@ export const config = {
     categoryRolloutBatchSize: optionalNumber('AUTONOMY_CATEGORY_ROLLOUT_BATCH_SIZE', 8),
     /** freelance = samo online poslovi (#1–25); legacy_smb = SMB dodatak; all = svih 50 */
     rolloutSegment: optional('AUTONOMY_ROLLOUT_SEGMENT', 'freelance'),
+    /** Closed-loop vertical growth after vertical/retainer fulfillment (AI spend). Off by default. */
+    closedLoopVerticalGrowthEnabled: optionalBool('CLOSED_LOOP_VERTICAL_GROWTH_ENABLED', false),
+    closedLoopMonthlyAiCapUsd: optionalNumber('CLOSED_LOOP_MONTHLY_AI_CAP_USD', 25),
     evolutionRunTestsOnDeploy: optionalBool('AUTONOMY_EVOLUTION_RUN_TESTS', true),
     evolutionCodeEditEnabled: optionalBool('AUTONOMY_EVOLUTION_CODE_EDIT', true),
     /** Optional absolute path to generated-verticals-index.json on host monorepo */

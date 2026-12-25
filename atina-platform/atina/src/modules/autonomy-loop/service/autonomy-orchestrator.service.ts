@@ -74,6 +74,42 @@ export class AutonomyOrchestratorService {
     slug: string,
     opts?: { runDeploy?: boolean; tickTracker?: TickSpendTracker }
   ): Promise<ClosedLoopResult> {
+    if (!config.autonomy.closedLoopVerticalGrowthEnabled) {
+      return {
+        cycleId: '',
+        verticalSlug: slug,
+        steps: [
+          {
+            step: 'closed_loop_vertical_growth',
+            status: 'skipped',
+            detail: { reason: 'CLOSED_LOOP_VERTICAL_GROWTH_ENABLED=false' },
+          },
+        ],
+        success: true,
+      };
+    }
+
+    const spentThisMonth = await this.budget.getClosedLoopVerticalSpendThisMonthUsd();
+    if (spentThisMonth >= config.autonomy.closedLoopMonthlyAiCapUsd) {
+      return {
+        cycleId: '',
+        verticalSlug: slug,
+        steps: [
+          {
+            step: 'closed_loop_vertical_growth',
+            status: 'skipped',
+            detail: {
+              reason: 'monthly_ai_cap',
+              spentUsd: spentThisMonth,
+              capUsd: config.autonomy.closedLoopMonthlyAiCapUsd,
+            },
+          },
+        ],
+        success: true,
+      };
+    }
+
+    const closedLoopMeta = { closedLoopVerticalGrowth: true as const };
     const actorUserId = userId ?? undefined;
     const tracker = opts?.tickTracker ?? createTickSpendTracker();
     const { rows: cycleRows } = await this.repo.createCycle(userId, 'closed_loop', slug);
@@ -91,7 +127,7 @@ export class AutonomyOrchestratorService {
         'market_research',
         config.autonomy.budget.costs.research,
         tracker,
-        { verticalSlug: slug, metadata: { via: 'aggregator_scrape_ai' } }
+        { verticalSlug: slug, metadata: { via: 'aggregator_scrape_ai', ...closedLoopMeta } }
       );
       if (researchSpend.ok) {
         try {
@@ -110,7 +146,7 @@ export class AutonomyOrchestratorService {
             'marketing',
             config.autonomy.budget.costs.marketing,
             tracker,
-            { verticalSlug: slug, metadata: { channel: 'business_dev' } }
+            { verticalSlug: slug, metadata: { channel: 'business_dev', ...closedLoopMeta } }
           );
           if (marketingSpend.ok) {
             const mkt = await this.marketing.spendForVertical(
@@ -151,7 +187,7 @@ export class AutonomyOrchestratorService {
         'module_generate',
         config.autonomy.budget.costs.generate,
         tracker,
-        { verticalSlug: slug }
+        { verticalSlug: slug, metadata: { ...closedLoopMeta } }
       );
       if (generateSpend.ok) {
         try {
@@ -195,7 +231,7 @@ export class AutonomyOrchestratorService {
           'deploy',
           config.autonomy.budget.costs.deploy,
           tracker,
-          { verticalSlug: slug, metadata: { git: Boolean(config.autonomy.gitRepoPath) } }
+          { verticalSlug: slug, metadata: { git: Boolean(config.autonomy.gitRepoPath), ...closedLoopMeta } }
         );
         if (deploySpend.ok) {
           try {
@@ -259,7 +295,7 @@ export class AutonomyOrchestratorService {
         'ai_learn',
         config.autonomy.budget.costs.aiLearn,
         tracker,
-        { verticalSlug: slug }
+        { verticalSlug: slug, metadata: { ...closedLoopMeta } }
       );
       if (learnSpend.ok && this.ai.isConfigured()) {
         void this.ai
