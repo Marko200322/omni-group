@@ -23,6 +23,8 @@ assert(panel.includes('Ask'), 'Panel must expose Ask OMI');
 assert(panel.includes('safe-area-inset-bottom'), 'Mobile must honor safe area');
 assert(panel.includes('aria-label'), 'Panel must stay labelled');
 assert(panel.includes('hasAnalyticsConsent'), 'Analytics must honor cookie consent');
+assert(panel.includes('useCookieConsentPending'), 'Ask Omi must lift above cookie banner while consent pending');
+assert(panel.includes('z-[60]'), 'Ask Omi FAB must stack above cookie notice (z-50)');
 assert(panel.includes('ThumbsUp') || panel.includes('feedback'), 'Feedback controls required');
 assert(panel.includes('handoff') || panel.includes('Human handoff'), 'Human handoff UI required');
 assert(panel.includes('OmiGuidedReviewCard'), 'Guided checkout must render review card');
