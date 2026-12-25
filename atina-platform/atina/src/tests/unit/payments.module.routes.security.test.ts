@@ -59,6 +59,7 @@ jest.mock('../../modules/payments/controller/payments.controller', () => ({
     createDeliverableStripeCheckout: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
     markManualPaymentSent: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     confirmManualPayment: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    rejectPendingPayment: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     createKriptomanCheckout: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
     kriptomanWebhook: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     syncKriptomanPayment: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
