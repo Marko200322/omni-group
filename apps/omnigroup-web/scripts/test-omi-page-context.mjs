@@ -25,6 +25,8 @@ assert(panel.includes('aria-label'), 'Panel must stay labelled');
 assert(panel.includes('hasAnalyticsConsent'), 'Analytics must honor cookie consent');
 assert(panel.includes('ThumbsUp') || panel.includes('feedback'), 'Feedback controls required');
 assert(panel.includes('handoff') || panel.includes('Human handoff'), 'Human handoff UI required');
+assert(panel.includes('OmiGuidedReviewCard'), 'Guided checkout must render review card');
+assert(panel.includes('guidedCheckout'), 'Panel must read guidedCheckout from Omi meta');
 assert(panel.includes('freshConsultation') || panel.includes('New consultation'), 'Clear/new consultation required');
 assert(panel.includes('Export') || panel.includes('exportTranscript'), 'Export/save summary required');
 assert(panel.includes('temporarily unavailable'), 'Graceful degradation copy required');
