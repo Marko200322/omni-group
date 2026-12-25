@@ -87,9 +87,12 @@ For launch, manual IBAN transfer is the primary path; PayPal and Wise are the re
 
 ### Factory phase, pricing, intro promo
 
-Production currently runs `FACTORY_PHASE=M6` (docs/FACTORY-MACHINE-JA-CLOSEOUT.md). Without it, phase is inferred:
-`AUTONOMY_ENABLED=false` + `ENABLE_SCRAPER=false` → M0 (budget ≤ €250) or M1; otherwise M6. **Set it explicitly** so
-prices do not change silently when another flag changes.
+Launch runs **M6**: set `FACTORY_PHASE=M6` in `atina-platform/atina/.env.docker.prod` and `NEXT_PUBLIC_FACTORY_PHASE=M6`
+in the root `.env.docker.prod` (web build arg). `docker-compose.prod.yml` and the web Dockerfile default the web to `M6`;
+compose does not set the API value, because the deploy scripts write it into the API env file (it may be `AUTO`).
+Without `FACTORY_PHASE` the API infers the phase: `AUTONOMY_ENABLED=false` + `ENABLE_SCRAPER=false` → M0 (budget ≤ €250)
+or M1; otherwise M6. Autonomy is now off by default, so a missing `FACTORY_PHASE` would charge M0/M1 prices while the web
+shows M6. The API logs a warning at boot in production when it is missing.
 
 | Variable | Purpose | Status |
 | --- | --- | --- |
@@ -122,7 +125,7 @@ prices do not change silently when another flag changes.
 
 | Variable | Purpose | Status |
 | --- | --- | --- |
-| `AUTONOMY_ENABLED` / `AUTONOMY_AUTO_START_SCHEDULER` / `AUTONOMY_EVOLUTION_CODE_EDIT` | Autonomy loop; keep `false`. | optional (off) |
+| `AUTONOMY_ENABLED` / `AUTONOMY_AUTO_START_SCHEDULER` / `AUTONOMY_EVOLUTION_CODE_EDIT` | Autonomy loop; keep `false`. `docker-compose.prod.yml` now defaults both to `false` (it used to force `true` over the env file); turn on only by setting them in the root `.env.docker.prod`. | optional (off) |
 | `ENABLE_SCRAPER` | Scraper feature (default true; affects inferred phase). | optional |
 | `SCRAPER_ALLOW_PRIVATE_HOSTS` | `true` lets the scraper / URL preview fetch loopback, private and link-local addresses. Local development only — **never set in production** (SSRF into Postgres/Redis/Astra/metadata). | leave unset |
 | `OUTREACH_SEND_ENABLED` / `OUTREACH_EMAIL_PROVIDER` / `OUTREACH_DAILY_CAP` / `OUTREACH_WARMUP_MODE` / `OUTREACH_DOMAIN_WARMUP_COMPLETE` / `INSTANTLY_*` | Cold outreach sending; only after domain warm-up and with a separate sending domain. | optional |

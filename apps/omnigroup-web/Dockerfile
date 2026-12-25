@@ -5,7 +5,7 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 # Fallbacks when .env.production is missing from context (Next inlines NEXT_PUBLIC_* at build).
-ARG NEXT_PUBLIC_FACTORY_PHASE=M4
+ARG NEXT_PUBLIC_FACTORY_PHASE=M6
 ARG NEXT_PUBLIC_FACTORY_PHASE_AUTO=false
 ARG NEXT_PUBLIC_PROD_MODE=full
 ARG NEXT_PUBLIC_MONTHLY_BUDGET_EUR=550
