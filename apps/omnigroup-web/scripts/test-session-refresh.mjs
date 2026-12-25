@@ -58,6 +58,17 @@ await test('refreshes ahead of expiry, never for demo or tokenless sessions', ()
   assert.equal(accessTokenNeedsRefresh(session({ accessToken: undefined })), true);
 });
 
+await test('caps the refresh-ahead window at a quarter of the token lifetime', () => {
+  const now = nowSec();
+  const tok = (iat, exp) => `${b64u({ alg: 'HS256' })}.${b64u({ iat, exp })}.sig`;
+  // 15 minute token: 2 minute window.
+  assert.equal(accessTokenNeedsRefresh(session({ accessToken: tok(now - 800, now + 100) })), true);
+  assert.equal(accessTokenNeedsRefresh(session({ accessToken: tok(now - 700, now + 200) })), false);
+  // 30 second token: 7 second window, so a fresh one is not refreshed on every request.
+  assert.equal(accessTokenNeedsRefresh(session({ accessToken: tok(now, now + 30) })), false);
+  assert.equal(accessTokenNeedsRefresh(session({ accessToken: tok(now - 25, now + 5) })), true);
+});
+
 await test('parallel callers with one refresh token share a single upstream call', async () => {
   let calls = 0;
   const transport = async () => {

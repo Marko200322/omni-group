@@ -40,17 +40,22 @@ function decodeBase64Url(segment: string): string {
   return atob(padded + '='.repeat(padLen));
 }
 
-/** `exp` (seconds) from a JWT without verifying it; null when the token is not a readable JWT. */
-export function jwtExpiry(token: string | undefined | null): number | null {
+function jwtTimes(token: string | undefined | null): { exp: number; iat: number | null } | null {
   if (!token) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   try {
-    const payload = JSON.parse(decodeBase64Url(parts[1])) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    const payload = JSON.parse(decodeBase64Url(parts[1])) as { exp?: unknown; iat?: unknown };
+    if (typeof payload.exp !== 'number') return null;
+    return { exp: payload.exp, iat: typeof payload.iat === 'number' ? payload.iat : null };
   } catch {
     return null;
   }
+}
+
+/** `exp` (seconds) from a JWT without verifying it; null when the token is not a readable JWT. */
+export function jwtExpiry(token: string | undefined | null): number | null {
+  return jwtTimes(token)?.exp ?? null;
 }
 
 export function accessTokenNeedsRefresh(
@@ -60,9 +65,11 @@ export function accessTokenNeedsRefresh(
 ): boolean {
   if (session.demo || !session.refreshToken) return false;
   if (!session.accessToken) return true;
-  const exp = jwtExpiry(session.accessToken);
-  if (exp == null) return false;
-  return exp * 1000 - nowMs <= aheadSeconds * 1000;
+  const times = jwtTimes(session.accessToken);
+  if (!times) return false;
+  // Short-lived tokens would otherwise be refreshed on every request.
+  const ahead = times.iat != null ? Math.min(aheadSeconds, Math.floor((times.exp - times.iat) / 4)) : aheadSeconds;
+  return times.exp * 1000 - nowMs <= ahead * 1000;
 }
 
 type Entry<S extends RefreshableSession> = {
