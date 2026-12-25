@@ -89,11 +89,12 @@ For launch, manual IBAN transfer is the primary path; PayPal and Wise are the re
 ### Factory phase, pricing, intro promo
 
 Launch runs **M6**: set `FACTORY_PHASE=M6` in `atina-platform/atina/.env.docker.prod` and `NEXT_PUBLIC_FACTORY_PHASE=M6`
-in the root `.env.docker.prod` (web build arg). `docker-compose.prod.yml` and the web Dockerfile default the web to `M6`;
-compose does not set the API value, because the deploy scripts write it into the API env file (it may be `AUTO`).
-Without `FACTORY_PHASE` the API infers the phase: `AUTONOMY_ENABLED=false` + `ENABLE_SCRAPER=false` → M0 (budget ≤ €250)
-or M1; otherwise M6. Autonomy is now off by default, so a missing `FACTORY_PHASE` would charge M0/M1 prices while the web
-shows M6. The API logs a warning at boot in production when it is missing.
+in the root `.env.docker.prod` (web build arg). `docker-compose.prod.yml` defaults both the API (`FACTORY_PHASE`) and
+the web (`NEXT_PUBLIC_FACTORY_PHASE`) to `M6`; the web Dockerfile does the same. Keep the env files at `M6` as well so
+API and web stay aligned if compose defaults are overridden. Without `FACTORY_PHASE` the API infers the phase:
+`AUTONOMY_ENABLED=false` + `ENABLE_SCRAPER=false` → M0 (budget ≤ €250) or M1; otherwise M6. Autonomy is now off by
+default, so a missing `FACTORY_PHASE` would charge M0/M1 prices while the web shows M6. The API logs a warning at
+boot in production when it is missing.
 
 | Variable | Purpose | Status |
 | --- | --- | --- |
