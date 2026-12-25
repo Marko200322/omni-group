@@ -70,6 +70,7 @@ export type OutboundQueueStats = {
     requireVerifiedEmail: boolean;
     verifierConfigured: boolean;
     dachAllowLegitimateInterest: boolean;
+    dachOwnerB2bPublicOverride: boolean;
   };
 };
 
@@ -160,6 +161,7 @@ function describeComplianceReadiness(): OutboundQueueStats['compliance'] {
     requireVerifiedEmail: config.outreach.requireVerifiedEmail,
     verifierConfigured,
     dachAllowLegitimateInterest: config.outreach.dachAllowLegitimateInterest,
+    dachOwnerB2bPublicOverride: config.outreach.dachOwnerB2bPublicOverride,
   };
 }
 
@@ -515,6 +517,7 @@ export class OutboundQueueService {
       sourceUrl: messageSourceUrl(msg),
       dach: isDachRecipient(to, messageLocale(msg)),
       dachAllowLegitimateInterest: config.outreach.dachAllowLegitimateInterest,
+      dachOwnerB2bPublicOverride: config.outreach.dachOwnerB2bPublicOverride,
     });
     if (!basis.ok) return { action: 'block', reason: basis.reason };
     const { rows: domainRows } = await this.repo.countSentTodayToDomain(role.domain);
