@@ -53,18 +53,9 @@ export function HomePageClient({ catalogStats }: Props) {
       <section className="relative overflow-hidden px-4 pb-28 pt-20">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(124,58,237,0.2),transparent_55%)]" />
         <div className="pointer-events-none absolute inset-0 mesh-grid opacity-40" />
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-6xl"
-        >
+        <div className="mx-auto max-w-6xl">
           <div className="grid gap-14 lg:grid-cols-2 lg:items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            >
+            <div>
               <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-200">
                 <Sparkles className="h-3.5 w-3.5" /> Omni Group · AI operations platform
               </p>
@@ -99,33 +90,22 @@ export function HomePageClient({ catalogStats }: Props) {
                 </Link>
               </div>
               <div className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {stats.map((s, i) => (
-                  <motion.div
-                    key={s.label}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 + i * 0.08 }}
-                    className="glass-strong px-4 py-4 text-center"
-                  >
+                {stats.map((s) => (
+                  <div key={s.label} className="glass-strong px-4 py-4 text-center">
                     <p className="font-display text-2xl font-bold text-white">{s.value}</p>
                     <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">{s.label}</p>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.1 }}
-              className="relative flex justify-center"
-            >
+            </div>
+            <div className="relative flex justify-center">
               <LogoRing />
               <div className="absolute -bottom-4 left-1/2 max-w-[90vw] -translate-x-1/2 whitespace-normal rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1 text-center text-xs text-cyan-200 sm:whitespace-nowrap">
                 CRM · Workflows · Delivery · Billing · AI support
               </div>
-            </motion.div>
+            </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
       <section className="px-4 py-24">
