@@ -1,6 +1,8 @@
 import { buildAuthSession, isAdminRole, setSessionCookie, type AuthSession } from '@/lib/auth-session';
 import type { AtinaLoginResult } from '@/lib/atina-auth';
 
+export const TWO_FACTOR_SETUP_PATH = '/two-factor-setup';
+
 export async function completeWebLogin(
   result: AtinaLoginResult,
   rememberMe?: boolean,
@@ -16,11 +18,13 @@ export async function completeWebLogin(
       role: result.user.role,
       organizationId: result.user.organizationId,
       orgRole: result.user.orgRole,
+      ...(result.user.twoFactorEnrollmentRequired ? { mfaEnrollmentRequired: true } : {}),
     },
   });
   await setSessionCookie(session);
+  const home = isAdminRole(session.user.role) ? '/admin' : '/dashboard';
   return {
     session,
-    redirectTo: isAdminRole(session.user.role) ? '/admin' : '/dashboard',
+    redirectTo: session.user.mfaEnrollmentRequired ? TWO_FACTOR_SETUP_PATH : home,
   };
 }

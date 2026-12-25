@@ -16,6 +16,7 @@ export type RefreshableSession = {
   refreshToken?: string;
   rememberMe?: boolean;
   exp: number;
+  user?: { mfaEnrollmentRequired?: boolean };
 };
 
 export type RefreshOutcome<S extends RefreshableSession> =
@@ -27,9 +28,14 @@ export type RefreshOutcome<S extends RefreshableSession> =
   /** Atina unreachable or 5xx: keep the current session and try again later. */
   | { status: 'unavailable' };
 
-export type RefreshTransport = (
-  refreshToken: string,
-) => Promise<{ status: number; accessToken?: string; refreshToken?: string; code?: string }>;
+export type RefreshTransport = (refreshToken: string) => Promise<{
+  status: number;
+  accessToken?: string;
+  refreshToken?: string;
+  code?: string;
+  /** Atina still requires this admin to enroll a second factor. */
+  twoFactorEnrollmentRequired?: boolean;
+}>;
 
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const REMEMBER_ME_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -101,9 +107,7 @@ export function refreshSessionOnce<S extends RefreshableSession>(
   const existing = inflight.get(token) as Entry<S> | undefined;
   if (existing) {
     return existing.promise.then((outcome) =>
-      outcome.status === 'refreshed'
-        ? { status: 'refreshed', session: { ...session, ...pickTokens(outcome.session) } }
-        : outcome,
+      outcome.status === 'refreshed' ? { status: 'refreshed', session: adoptRefresh(session, outcome.session) } : outcome,
     );
   }
 
@@ -117,15 +121,14 @@ export function refreshSessionOnce<S extends RefreshableSession>(
       }
       if (r.status >= 200 && r.status < 300 && r.accessToken && r.refreshToken) {
         const ttl = session.rememberMe ? REMEMBER_ME_SESSION_TTL_MS : SESSION_TTL_MS;
-        return {
-          status: 'refreshed',
-          session: {
-            ...session,
-            accessToken: r.accessToken,
-            refreshToken: r.refreshToken,
-            exp: Math.max(session.exp, Date.now() + ttl),
-          },
+        const next: S = {
+          ...session,
+          accessToken: r.accessToken,
+          refreshToken: r.refreshToken,
+          exp: Math.max(session.exp, Date.now() + ttl),
         };
+        if (session.user) next.user = withEnrollmentFlag(session.user, r.twoFactorEnrollmentRequired === true);
+        return { status: 'refreshed', session: next };
       }
       if (r.status === 401 && r.code === 'REFRESH_TOKEN_SUPERSEDED') return { status: 'superseded' };
       if (r.status === 400 || r.status === 401 || r.status === 403) return { status: 'invalid' };
@@ -143,8 +146,18 @@ export function refreshSessionOnce<S extends RefreshableSession>(
   return entry.promise;
 }
 
-function pickTokens(s: RefreshableSession): Pick<RefreshableSession, 'accessToken' | 'refreshToken' | 'exp'> {
-  return { accessToken: s.accessToken, refreshToken: s.refreshToken, exp: s.exp };
+/** Applies another caller's refresh result to this caller's session object. */
+function adoptRefresh<S extends RefreshableSession>(session: S, refreshed: S): S {
+  const next: S = { ...session, accessToken: refreshed.accessToken, refreshToken: refreshed.refreshToken, exp: refreshed.exp };
+  if (session.user) next.user = withEnrollmentFlag(session.user, refreshed.user?.mfaEnrollmentRequired === true);
+  return next;
+}
+
+function withEnrollmentFlag<U extends { mfaEnrollmentRequired?: boolean }>(user: U, required: boolean): U {
+  const next = { ...user };
+  if (required) next.mfaEnrollmentRequired = true;
+  else delete next.mfaEnrollmentRequired;
+  return next;
 }
 
 /** Test hook. */
@@ -170,7 +183,7 @@ export function atinaRefreshTransport(
         signal: controller.signal,
       });
       let body: {
-        data?: { accessToken?: string; refreshToken?: string };
+        data?: { accessToken?: string; refreshToken?: string; twoFactorEnrollmentRequired?: boolean };
         error?: { code?: string };
       } | null = null;
       try {
@@ -183,6 +196,7 @@ export function atinaRefreshTransport(
         accessToken: body?.data?.accessToken,
         refreshToken: body?.data?.refreshToken,
         code: body?.error?.code,
+        twoFactorEnrollmentRequired: body?.data?.twoFactorEnrollmentRequired === true,
       };
     } finally {
       clearTimeout(timer);

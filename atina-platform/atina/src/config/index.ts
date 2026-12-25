@@ -122,6 +122,14 @@ export const config = {
     /** A rotated refresh token presented again within this window is a race, not theft. */
     refreshReuseGraceSeconds: optionalNumber('JWT_REFRESH_REUSE_GRACE_SECONDS', 30),
   },
+  security: {
+    /**
+     * Platform admins must sign in with a second factor. Always on in production; elsewhere
+     * opt-in with ADMIN_REQUIRE_2FA=true so local fixtures and E2E scripts keep working.
+     */
+    adminRequireTwoFactor:
+      process.env.NODE_ENV === 'production' || optionalBool('ADMIN_REQUIRE_2FA', false),
+  },
   database: {
     host: optional('DB_HOST', 'localhost'),
     port: optionalNumber('DB_PORT', 5432),

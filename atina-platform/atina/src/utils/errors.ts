@@ -34,8 +34,8 @@ export class AuthenticationError extends AppError {
 }
 
 export class AuthorizationError extends AppError {
-  constructor(message = 'Insufficient permissions') {
-    super(message, 403, 'AUTHORIZATION_ERROR');
+  constructor(message = 'Insufficient permissions', code = 'AUTHORIZATION_ERROR') {
+    super(message, 403, code);
   }
 }
 

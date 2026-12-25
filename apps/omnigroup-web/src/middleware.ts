@@ -14,7 +14,8 @@ import { resolveAtinaApiBase } from '@/lib/atina-api-base';
 import { clientIpForwardHeadersFrom } from '@/lib/client-ip';
 import { accessTokenNeedsRefresh, atinaRefreshTransport, refreshSessionOnce } from '@/lib/session-refresh';
 
-const PROTECTED_PREFIXES = ['/dashboard', '/admin', '/dev'];
+const PROTECTED_PREFIXES = ['/dashboard', '/admin', '/dev', '/two-factor-setup'];
+const TWO_FACTOR_SETUP_PATH = '/two-factor-setup';
 const AUTH_RATE_LIMIT_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/login/2fa',
@@ -213,6 +214,12 @@ export async function middleware(req: NextRequest) {
       dashUrl.search = '';
       return finish(NextResponse.redirect(dashUrl));
     }
+    if (session.user.mfaEnrollmentRequired) {
+      const setupUrl = req.nextUrl.clone();
+      setupUrl.pathname = TWO_FACTOR_SETUP_PATH;
+      setupUrl.search = '';
+      return finish(NextResponse.redirect(setupUrl));
+    }
   }
 
   return finish(forwardSession(req, refresh));
@@ -226,6 +233,7 @@ export const config = {
     '/admin/:path*',
     '/dev',
     '/dev/:path*',
+    '/two-factor-setup',
     '/api/:path*',
     '/login',
     '/register',

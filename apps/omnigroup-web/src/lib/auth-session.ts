@@ -10,6 +10,8 @@ export type SessionUser = {
   role: string;
   organizationId?: string | null;
   orgRole?: string | null;
+  /** Admin signed in without a second factor; only the 2FA setup page is reachable. */
+  mfaEnrollmentRequired?: boolean;
 };
 
 export type AuthSession = {

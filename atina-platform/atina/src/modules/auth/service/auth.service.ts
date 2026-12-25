@@ -9,7 +9,8 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../../utils/errors';
-import { JwtPayload } from '../../../api/middleware/auth.middleware';
+import { JwtPayload, adminNeedsSecondFactor } from '../../../api/middleware/auth.middleware';
+import { isPlatformAdminRole } from '../lib/org-permissions';
 import logger from '../../../utils/logger';
 import type { AuthPostLoginBootstrap } from './auth-post-login-bootstrap';
 import { NotificationsService } from '../../notifications/service/notifications.service';
@@ -23,8 +24,8 @@ import {
   buildOtpAuthUrl,
   generateBackupCodes,
   generateTotpSecret,
+  matchTotpStep,
   normalizeBackupCode,
-  verifyTotpCode,
 } from '../lib/totp';
 
 export interface AuthServiceDeps {
@@ -37,6 +38,8 @@ export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
   expiresIn: string;
+  /** Refresh only: this admin's session has no second factor yet (see LoginResult.user). */
+  twoFactorEnrollmentRequired?: boolean;
 }
 
 export interface LoginResult extends AuthTokens {
@@ -49,6 +52,8 @@ export interface LoginResult extends AuthTokens {
     isEmailVerified: boolean;
     organizationId?: string | null;
     orgRole?: string | null;
+    /** Admin signed in with a password only and must enroll 2FA before using anything else. */
+    twoFactorEnrollmentRequired?: boolean;
   };
 }
 
@@ -213,11 +218,9 @@ export class AuthService {
     if (!consumed) {
       throw new AuthenticationError('Invalid authentication code');
     }
-    if (consumed !== 'totp') {
-      await this.repo.setTwoFactorRecord(user.id, consumed);
-    }
+    await this.repo.setTwoFactorRecord(user.id, consumed);
 
-    return this.issueLoginSession(user, ip, userAgent, payload.rememberMe);
+    return this.issueLoginSession(user, ip, userAgent, payload.rememberMe, true);
   }
 
   async getTwoFactorStatus(userId: string): Promise<{ enabled: boolean; pending: boolean }> {
@@ -251,10 +254,16 @@ export class AuthService {
     };
   }
 
+  /**
+   * Enables 2FA and starts a fresh second-factor session: every older (password-only) session of
+   * this user is revoked, and the caller gets new tokens to replace its own.
+   */
   async confirmTwoFactorSetup(
     userId: string,
     code: string,
-  ): Promise<{ enabled: true; backupCodes: string[] }> {
+    ip = '',
+    userAgent = '',
+  ): Promise<{ enabled: true; backupCodes: string[] } & LoginResult> {
     const user = await this.repo.findUserById(userId);
     if (!user) throw new NotFoundError('User');
     const current = readTwoFactorRecord(user.metadata);
@@ -271,7 +280,8 @@ export class AuthService {
     } catch {
       throw new ValidationError('Start two-factor setup before confirming');
     }
-    if (!verifyTotpCode(secret, code)) {
+    const step = matchTotpStep(secret, code);
+    if (step === null) {
       throw new ValidationError('Invalid authentication code');
     }
 
@@ -282,9 +292,12 @@ export class AuthService {
       secretEnc: encryptTotpSecret(secret),
       backupHashes,
       confirmedAt: new Date().toISOString(),
+      lastTotpStep: step,
     });
+    await this.repo.revokeAllUserTokens(userId);
     logger.info('Two-factor authentication enabled', { userId });
-    return { enabled: true, backupCodes };
+    const session = await this.issueSessionTokens(user, ip, userAgent, false, true);
+    return { enabled: true, backupCodes, ...session };
   }
 
   async disableTwoFactor(userId: string, password: string, code: string): Promise<void> {
@@ -299,6 +312,9 @@ export class AuthService {
     const current = readTwoFactorRecord(user.metadata);
     if (!current.enabled || !current.secretEnc) {
       throw new ValidationError('Two-factor authentication is not enabled');
+    }
+    if (config.security.adminRequireTwoFactor && isPlatformAdminRole(user.role)) {
+      throw new ValidationError('Administrator accounts must keep two-factor authentication enabled');
     }
 
     const consumed = await this.consumeTwoFactorCode(current, code);
@@ -355,7 +371,9 @@ export class AuthService {
 
     await this.attachWorkspace(user);
     const rememberMe = record.remember_me === true;
-    const tokens = this.generateTokens(this.toJwtPayload(user), rememberMe);
+    const mfa = record.mfa_verified === true;
+    const payload = this.toJwtPayload(user, mfa);
+    const tokens = this.generateTokens(payload, rememberMe);
 
     await this.repo.saveRefreshToken({
       userId: user.id,
@@ -365,9 +383,10 @@ export class AuthService {
       userAgent,
       familyId: record.family_id ?? record.id,
       rememberMe,
+      mfaVerified: mfa,
     });
 
-    return tokens;
+    return adminNeedsSecondFactor(payload) ? { ...tokens, twoFactorEnrollmentRequired: true } : tokens;
   }
 
   async logout(refreshToken: string): Promise<void> {
@@ -549,20 +568,20 @@ export class AuthService {
       lastLoginAt: user.last_login_at,
       createdAt: user.created_at,
       twoFactorEnabled: twoFactor.enabled === true,
+      twoFactorRequired: config.security.adminRequireTwoFactor && isPlatformAdminRole(user.role),
     };
   }
 
-  private async issueLoginSession(
+  private async issueSessionTokens(
     user: UserRecord,
     ip: string,
     userAgent: string,
     rememberMe: boolean,
+    mfa: boolean,
   ): Promise<LoginResult> {
-    const isFirstLogin = !user.last_login_at;
-    await this.repo.updateLastLogin(user.id, ip);
-
     await this.attachWorkspace(user);
-    const tokens = this.generateTokens(this.toJwtPayload(user), rememberMe);
+    const payload = this.toJwtPayload(user, mfa);
+    const tokens = this.generateTokens(payload, rememberMe);
 
     await this.repo.saveRefreshToken({
       userId: user.id,
@@ -571,7 +590,36 @@ export class AuthService {
       ip,
       userAgent,
       rememberMe,
+      mfaVerified: mfa,
     });
+
+    return {
+      ...tokens,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        planSlug: user.plan_slug || null,
+        isEmailVerified: user.is_email_verified,
+        organizationId: user.active_organization_id ?? null,
+        orgRole: user.org_role ?? 'owner',
+        ...(adminNeedsSecondFactor(payload) ? { twoFactorEnrollmentRequired: true } : {}),
+      },
+    };
+  }
+
+  private async issueLoginSession(
+    user: UserRecord,
+    ip: string,
+    userAgent: string,
+    rememberMe: boolean,
+    mfa = false,
+  ): Promise<LoginResult> {
+    const isFirstLogin = !user.last_login_at;
+    await this.repo.updateLastLogin(user.id, ip);
+
+    const session = await this.issueSessionTokens(user, ip, userAgent, rememberMe, mfa);
 
     if (isFirstLogin) {
       try {
@@ -588,21 +636,9 @@ export class AuthService {
       }
     }
 
-    logger.info('User logged in', { userId: user.id });
+    logger.info('User logged in', { userId: user.id, mfa });
 
-    return {
-      ...tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        planSlug: user.plan_slug || null,
-        isEmailVerified: user.is_email_verified,
-        organizationId: user.active_organization_id ?? null,
-        orgRole: user.org_role ?? 'owner',
-      },
-    };
+    return session;
   }
 
   private readTwoFactorChallenge(challengeToken: string): { userId: string; rememberMe: boolean } {
@@ -622,16 +658,21 @@ export class AuthService {
     }
   }
 
+  /** Returns the record to persist (used backup code removed, TOTP step advanced), or null. */
   private async consumeTwoFactorCode(
     record: TwoFactorRecord,
     code: string,
-  ): Promise<TwoFactorRecord | 'totp' | null> {
+  ): Promise<TwoFactorRecord | null> {
     if (record.secretEnc) {
+      let step: number | null;
       try {
-        const secret = decryptTotpSecret(record.secretEnc);
-        if (verifyTotpCode(secret, code)) return 'totp';
+        step = matchTotpStep(decryptTotpSecret(record.secretEnc), code);
       } catch {
         return null;
+      }
+      if (step !== null) {
+        if (record.lastTotpStep !== undefined && step <= record.lastTotpStep) return null;
+        return { ...record, lastTotpStep: step };
       }
     }
 
@@ -662,8 +703,9 @@ export class AuthService {
     }
   }
 
-  private toJwtPayload(user: UserRecord): JwtPayload {
+  private toJwtPayload(user: UserRecord, mfa = false): JwtPayload {
     return {
+      ...(mfa ? { mfa: true } : {}),
       userId: user.id,
       email: user.email,
       role: user.role,

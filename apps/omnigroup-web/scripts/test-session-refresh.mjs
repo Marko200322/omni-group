@@ -92,11 +92,24 @@ await test('a late caller still holding the old token gets the new tokens, not a
     return { status: 200, accessToken: 'a2', refreshToken: 'rt-2' };
   };
   await refreshSessionOnce(session(), transport);
-  const late = await refreshSessionOnce(session({ user: 'tab-2' }), transport);
+  const late = await refreshSessionOnce(session({ user: { email: 'tab-2' } }), transport);
   assert.equal(calls, 1);
   assert.equal(late.status, 'refreshed');
   assert.equal(late.session.refreshToken, 'rt-2');
-  assert.equal(late.session.user, 'tab-2');
+  assert.equal(late.session.user.email, 'tab-2');
+});
+
+await test('carries the admin 2FA enrollment flag from Atina, and clears it once satisfied', async () => {
+  const required = async () => ({ status: 200, accessToken: 'a2', refreshToken: 'rt-2', twoFactorEnrollmentRequired: true });
+  const r1 = await refreshSessionOnce(session({ user: { email: 'admin@x' } }), required);
+  assert.equal(r1.session.user.mfaEnrollmentRequired, true);
+  const late = await refreshSessionOnce(session({ user: { email: 'admin@x', name: 'late' } }), required);
+  assert.equal(late.session.user.mfaEnrollmentRequired, true);
+  assert.equal(late.session.user.name, 'late');
+  resetRefreshCache();
+  const ok = async () => ({ status: 200, accessToken: 'a3', refreshToken: 'rt-3' });
+  const r2 = await refreshSessionOnce(session({ user: { email: 'admin@x', mfaEnrollmentRequired: true } }), ok);
+  assert.equal('mfaEnrollmentRequired' in r2.session.user, false);
 });
 
 await test('slides the cookie lifetime, longer with remember-me', async () => {

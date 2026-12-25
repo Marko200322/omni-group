@@ -4,6 +4,8 @@ export type TwoFactorRecord = {
   pendingSecretEnc?: string;
   backupHashes?: string[];
   confirmedAt?: string;
+  /** Last accepted TOTP time step; a code is single-use within its validity window. */
+  lastTotpStep?: number;
 };
 
 export function readTwoFactorRecord(metadata: unknown): TwoFactorRecord {
@@ -27,5 +29,6 @@ export function readTwoFactorRecord(metadata: unknown): TwoFactorRecord {
       ? row.backupHashes.filter((item): item is string => typeof item === 'string')
       : [],
     confirmedAt: typeof row.confirmedAt === 'string' ? row.confirmedAt : undefined,
+    lastTotpStep: typeof row.lastTotpStep === 'number' ? row.lastTotpStep : undefined,
   };
 }

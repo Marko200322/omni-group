@@ -20,6 +20,8 @@ export interface JwtPayload {
   orgRole?: string;
   authType?: 'jwt' | 'api_key';
   apiKeyPermissions?: string[];
+  /** Set when the login that issued this token passed a second factor. */
+  mfa?: boolean;
 }
 
 declare global {
@@ -46,16 +48,35 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
 
   const token = authHeader.split(' ')[1];
 
+  let payload: JwtPayload;
   try {
-    const payload = jwt.verify(token, config.jwt.secret) as JwtPayload;
-    req.user = { ...payload, authType: 'jwt' };
-    next();
+    payload = jwt.verify(token, config.jwt.secret) as JwtPayload;
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
       throw new AuthenticationError('Token has expired');
     }
     throw new AuthenticationError('Invalid authentication token');
   }
+  if (adminNeedsSecondFactor(payload) && !isTwoFactorEnrollmentPath(req)) {
+    throw new AuthorizationError(
+      'Administrator accounts must sign in with two-factor authentication',
+      'MFA_REQUIRED',
+    );
+  }
+  req.user = { ...payload, authType: 'jwt' };
+  next();
+}
+
+/** Admin password-only sessions may only reach what they need to enroll a second factor. */
+const TWO_FACTOR_ENROLLMENT_PATH = /\/auth\/(me|2fa\/(status|setup|confirm))\/?$/;
+
+function isTwoFactorEnrollmentPath(req: Request): boolean {
+  const path = String(req.originalUrl || req.url || '').split('?')[0];
+  return TWO_FACTOR_ENROLLMENT_PATH.test(path);
+}
+
+export function adminNeedsSecondFactor(payload: Pick<JwtPayload, 'role' | 'mfa'>): boolean {
+  return config.security.adminRequireTwoFactor && isPlatformAdminRole(payload.role) && payload.mfa !== true;
 }
 
 async function authenticateApiKey(
