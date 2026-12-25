@@ -46,7 +46,8 @@ export class HuntingReadinessService {
       config.smtp.enabled &&
       Boolean(config.smtp.user?.trim()) &&
       Boolean(config.smtp.password?.trim());
-    const scraperDirect = config.features.scraper && !scraper.isConfigured();
+    const scraperDirect =
+      config.features.scraperDirectFallbackEnabled && config.features.scraper && !scraper.isConfigured();
     const instantly = getInstantlyClient();
     const instantlyMode = config.outreach.emailProvider === 'instantly' && instantly.isConfigured();
     const outboundSendReady =

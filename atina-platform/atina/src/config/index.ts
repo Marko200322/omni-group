@@ -463,6 +463,7 @@ export const config = {
   },
   features: {
     scraper: optionalBool('ENABLE_SCRAPER', true),
+    scraperDirectFallbackEnabled: optionalBool('SCRAPER_DIRECT_FALLBACK_ENABLED', false),
     automation: optionalBool('ENABLE_AUTOMATION', true),
     crm: optionalBool('ENABLE_CRM', true),
     analytics: optionalBool('ENABLE_ANALYTICS', true),

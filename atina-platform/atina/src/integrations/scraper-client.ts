@@ -6,7 +6,7 @@ import type { ScraperJobPayload } from './scrape-types';
 import { scrapeWithAxiosDirect } from './scrape-direct';
 
 async function scrapeDirectFallback(payload: ScraperJobPayload): Promise<Record<string, unknown> | null> {
-  if (!config.features.scraper) return null;
+  if (!config.features.scraper || !config.features.scraperDirectFallbackEnabled) return null;
   try {
     return await scrapeWithAxiosDirect(payload);
   } catch {
@@ -42,6 +42,7 @@ export class ScraperClient extends AggregatorHttpClient {
       if (gateway) return { ...gateway, delivery: gateway.delivery ?? 'gateway' };
     }
 
+    if (!config.features.scraperDirectFallbackEnabled) return null;
     try {
       return await scrapeWithAxiosDirect(payload);
     } catch {
