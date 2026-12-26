@@ -1,5 +1,5 @@
 /**
- * Scores all 907 industry landings: uniqueness, relevance, CTA, SEO.
+ * Scores all 907 industry landings: uniqueness, relevance, buyer-outcome wording, CTA, SEO.
  * Usage: node scripts/audit-industry-landings.mjs
  */
 import { readFileSync } from 'node:fs';
@@ -33,6 +33,11 @@ const FORBIDDEN = {
   construction: /\b(patient intake|clinical notes|policyholder)\b/i,
   admin_support: /\b(patient intake|clinical notes|harvest|courtroom)\b/i,
 };
+
+/** Internal-ops wording that buyers do not pay for; landing problems must be buyer outcomes. */
+const OPS_WORDING = /\b(portal|chat|spreadsheet|hand-?offs?|SOPs?|CRM|inbox|shared record|single source of truth|workspace)\b/i;
+/** Features we do not deliver (or do not connect without the client's own keys). */
+const UNDELIVERED = /\b(guarantee[ds]?|online booking|booking system|receptionist|answering service|accessibility|ADA|WCAG|automatically sends?)\b/i;
 
 function assert(cond, message) {
   if (!cond) throw new Error(message);
@@ -73,8 +78,19 @@ function framesFor(category) {
   return frames[raw] || frames[raw.replace(/-/g, '_')] || [];
 }
 
+function workPhrase(work) {
+  return work
+    .split(/(\s+)/)
+    .map((w) => (/[A-Z].*[A-Z]/.test(w) ? w : w.toLowerCase()))
+    .join('');
+}
+
 function bind(frame, work) {
-  return frame.replace(/\{work\}/g, work.toLowerCase());
+  return frame.text.replace(/\{work\}/g, workPhrase(work));
+}
+
+function withoutNiche(text, work) {
+  return text.toLowerCase().split(work.toLowerCase()).join(' ');
 }
 
 function mentions(text, work) {
@@ -102,6 +118,15 @@ const categorySlugs = [...categoryNames.keys()];
 for (const slug of categorySlugs) {
   const key = slug.replace(/-/g, '_');
   assert(frames[slug]?.length || frames[key]?.length, `Missing niche frames for ${slug}`);
+}
+for (const [key, list] of Object.entries(frames)) {
+  for (const frame of list) {
+    assert(frame.text.includes('{work}'), `Frame without {work} in ${key}: ${frame.text}`);
+    assert(Array.isArray(frame.packages) && frame.packages.length > 0, `Frame without packages in ${key}: ${frame.text}`);
+    assert(!OPS_WORDING.test(frame.text.replace(/property portals/g, '')), `Ops wording in ${key}: ${frame.text}`);
+    assert(!UNDELIVERED.test(frame.text), `Undelivered feature claim in ${key}: ${frame.text}`);
+    assert(!/\d/.test(frame.text), `Number in ${key} frame (no unsourced statistics): ${frame.text}`);
+  }
 }
 
 const PUBLIC_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -132,19 +157,18 @@ for (const row of verticals) {
   const pool = framesFor(row.category);
   const seed = hashSlug(row.slug);
   const selected = pickDistinct(pool, seed, 4);
-  const pains = selected.slice(0, 3).map(
-    (frame) => `${categoryName.toLowerCase()} teams see that ${bind(frame, work)}`,
-  );
-  const pain = bind(selected[selected.length - 1] || '{work} work has no shared record', work);
+  const pains = selected.slice(0, 3).map((frame) => bind(frame, work));
+  const pain = bind(selected[selected.length - 1], work);
   const name = row.name;
+  const lower = workPhrase(work);
   const headlinePool = [
-    `${name}: ${work} operations for ${categoryName} teams`,
-    `Run ${work} in ${categoryName} without losing the last handoff`,
-    `${name} — one ${categoryName} workspace`,
-    `A quieter ${categoryName} system for ${work}`,
+    `${name}: turn searches into ${lower} enquiries`,
+    `${name}: be the ${lower} business customers choose`,
+    `${name}: get found, get reviewed, follow up`,
+    `Fewer lost ${lower} enquiries for ${categoryName} businesses`,
   ];
   const headline = `${headlinePool[seed % headlinePool.length]}`;
-  const lede = `${work} teams usually stall when ${pain}. Omni Group gives ${categoryName} operators a workspace.`;
+  const lede = `${pain}. ${selected[selected.length - 1].packages[0]} addresses this for ${categoryName} businesses.`;
   const blob = [headline, lede, ...pains].join(' ');
 
   if (!pool.length) {
@@ -163,6 +187,11 @@ for (const row of verticals) {
     invalid.push({ slug: row.slug, reason: 'cross_industry_wording', work });
     continue;
   }
+  if ([headline, ...pains].some((text) => OPS_WORDING.test(withoutNiche(text, work).replace(/property portals/g, '')))) {
+    counts.INVALID += 1;
+    invalid.push({ slug: row.slug, reason: 'ops_wording', work });
+    continue;
+  }
   if (![headline, lede, ...pains].every((text) => mentions(text, work))) {
     counts.INVALID += 1;
     invalid.push({ slug: row.slug, reason: 'niche_not_mentioned', work });
@@ -171,7 +200,8 @@ for (const row of verticals) {
 
   headlines.set(headline, (headlines.get(headline) || 0) + 1);
   ledes.set(lede, (ledes.get(lede) || 0) + 1);
-  painSets.set(pains.join('|'), (painSets.get(pains.join('|')) || 0) + 1);
+  const painKey = `${row.category}|${pains.join('|')}`;
+  painSets.set(painKey, (painSets.get(painKey) || 0) + 1);
   counts.GOOD += 1;
 }
 

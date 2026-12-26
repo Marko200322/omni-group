@@ -121,7 +121,6 @@ export function fallbackSolutionFromIndex(slug: string): SolutionDetail | null {
     slug,
     name,
     category: entry.category ?? 'vertical',
-    valueProp: entry.valueProp,
   });
   const valueProp = generated.lede;
   return {

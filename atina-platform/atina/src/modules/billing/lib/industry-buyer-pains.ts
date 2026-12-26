@@ -49,7 +49,7 @@ const LEGAL: IndustryBuyerPain[] = [
 
 const REAL_ESTATE: IndustryBuyerPain[] = [
   pain('Buyer and seller leads go cold before an agent replies', FOLLOW_UP),
-  pain('Listings and leads depend on portals that own the relationship', PRESENCE),
+  pain('Listings and leads depend on property portals that own the relationship', PRESENCE),
   pain('Fewer reviews than other agencies in the area', REVIEWS),
   pain('The agency does not show up when owners search to sell locally', SEARCH),
   pain('Valuation requests are not followed up', CLOSING),
@@ -362,7 +362,7 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
     pain('Routine requests take too long because the process is not written down', PROCESS),
   ],
   energy: [
-    pain('Paying portals for installation leads that could come directly', SITE, SEARCH),
+    pain('Paying lead marketplaces for installation leads that could come directly', SITE, SEARCH),
     pain('Installation quote requests are not followed up', CLOSING, ['setup-full']),
     pain('Fewer reviews than other installers in the area', REVIEWS),
     pain('Homeowners ask the same questions about costs, subsidies and timelines', QUESTIONS),
@@ -399,7 +399,7 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   ],
   industrial: [
     pain('Buyers cannot find capabilities or an easy way to request a quote', PRESENCE),
-    pain('New contracts depend on trade fairs and a few accounts', PIPELINE),
+    pain('New contracts depend on trade fairs and a few accounts', ['sales-enablement'], SITE),
     pain('Quote requests are answered slowly and lost', CLOSING, ['setup-full', 'vertical-package']),
     pain('The company does not appear when buyers search for the product or service', SEARCH),
   ],

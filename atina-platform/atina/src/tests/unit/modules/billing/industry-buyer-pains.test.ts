@@ -12,7 +12,7 @@ import { PACKAGE_PROBLEM_SPECS } from '../../../../modules/billing/lib/package-i
 const WEB_LIB = join(__dirname, '../../../../../../../apps/omnigroup-web/src/lib');
 
 /** Internal-operations framing the market research flagged: buyers do not pay for these. */
-const INTERNAL_OPS = /\bportal\b|\bchat\b|spreadsheet|hand-?offs?\b|\bSOPs?\b|tribal|\bCRM\b|\binbox\b|single source of truth/i;
+const INTERNAL_OPS = /(?<!property )\bportals?\b|\bchat\b|spreadsheet|hand-?offs?\b|\bSOPs?\b|tribal|\bCRM\b|\binbox\b|single source of truth/i;
 /** Features we do not deliver, or deliver only once the client connects their own keys. */
 const UNDELIVERED_CLAIMS =
   /automatic|automated|guarantee|online booking|booking system|receptionist|answer(ing)? (the )?(phone|calls)|accessib|ADA\b|WCAG|BFSG|lawsuit/i;
@@ -127,6 +127,29 @@ describe('industry-buyer-pains', () => {
     const webTs = readFileSync(join(WEB_LIB, 'industry-pains.ts'), 'utf8');
     for (const p of GENERIC_BUYER_PAINS) {
       expect(webTs).toContain(`'${p.text}'`);
+    }
+  });
+
+  it('keeps the landing-page frames aligned one-to-one with the buyer pains', () => {
+    const frames = JSON.parse(readFileSync(join(WEB_LIB, 'industry-pain-frames.json'), 'utf8')) as Record<
+      string,
+      Array<{ text: string; packages: string[] }>
+    >;
+    const expected: Record<string, readonly { packages: readonly string[] }[]> = {
+      ...INDUSTRY_BUYER_PAINS,
+      _default: GENERIC_BUYER_PAINS,
+    };
+    expect(Object.keys(frames).sort()).toEqual(Object.keys(expected).sort());
+    for (const [slug, pains] of Object.entries(expected)) {
+      const list = frames[slug]!;
+      expect(list.map((f) => f.packages)).toEqual(pains.map((p) => [...p.packages]));
+      for (const { text } of list) {
+        expect(text).toContain('{work}');
+        expect(text).not.toMatch(/\d/);
+        expect(text).not.toMatch(INTERNAL_OPS);
+        expect(text).not.toMatch(UNDELIVERED_CLAIMS);
+        expect(text).not.toMatch(REGULATED_CLAIMS);
+      }
     }
   });
 });
