@@ -34,7 +34,9 @@ ENV NEXT_PUBLIC_FACTORY_PHASE=$NEXT_PUBLIC_FACTORY_PHASE \
 # standalone output. Both are read by next.config.mjs and only take effect here.
 ENV NEXT_DIST_DIR=.next
 ENV NEXT_OUTPUT_STANDALONE=true
-RUN npm run build
+# Standalone output copies .env.production (SESSION_SECRET, RESEND/Telegram keys) next to
+# server.js. Runtime gets env from compose env_file, so keep secrets out of the image layers.
+RUN npm run build && rm -f .next/standalone/.env*
 
 # ---------- runtime stage ----------
 # Standalone output = a minimal server.js + only the node_modules the app traced.
