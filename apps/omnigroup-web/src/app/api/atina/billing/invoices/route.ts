@@ -11,6 +11,7 @@ export type InvoiceRow = {
   status?: string;
   line_items?: Array<{ description?: string; amount?: number; quantity?: number }>;
   created_at?: string;
+  paid_at?: string | null;
   billing_details?: Record<string, unknown> | null;
 };
 

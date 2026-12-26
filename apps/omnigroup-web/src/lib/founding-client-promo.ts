@@ -3,7 +3,7 @@
  * Enable with NEXT_PUBLIC_FOUNDING_CLIENT_PROMO=true (max 50 slots tracked in ops).
  */
 import {
-  getPlanPriceForCategory,
+  getPlanListPrice,
   resolvePricingTier,
   type PlanSlug,
   type PricingTier,
@@ -88,6 +88,6 @@ export function getFoundingClientPlanQuote(
   industryCategory?: string | null,
 ): FoundingClientPriceQuote {
   const tier = resolvePricingTier(industryCategory);
-  const listEur = getPlanPriceForCategory(planSlug, 'monthly', industryCategory);
+  const listEur = getPlanListPrice(planSlug, 'monthly');
   return applyFoundingClientPrice(listEur, tier);
 }

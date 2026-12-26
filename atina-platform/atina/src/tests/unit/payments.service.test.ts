@@ -431,7 +431,7 @@ describe('PaymentsService', () => {
           customer: 'cus_old',
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 23900 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 24900 }),
             }),
           ],
         })
@@ -451,7 +451,7 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 239000 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 249000 }),
             }),
           ],
         })
@@ -503,7 +503,7 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 23900 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 24900 }),
             }),
           ],
           discounts: [{ coupon: 'omni_founding_15_12m' }],
@@ -536,7 +536,7 @@ describe('PaymentsService', () => {
       expect(payload.metadata?.foundingPromo).toBeUndefined();
     });
 
-    it('charges the yearly category price even when a Stripe price id exists', async () => {
+    it('charges the yearly card price even when a Stripe price id exists', async () => {
       const priceIds = config.stripe.priceIds as {
         pro?: string;
         proYearly?: string;
@@ -561,7 +561,7 @@ describe('PaymentsService', () => {
           expect.objectContaining({
             line_items: [
               expect.objectContaining({
-                price_data: expect.objectContaining({ currency: 'eur', unit_amount: 239000 }),
+                price_data: expect.objectContaining({ currency: 'eur', unit_amount: 249000 }),
               }),
             ],
           }),
@@ -592,7 +592,7 @@ describe('PaymentsService', () => {
             expect.objectContaining({
               price_data: expect.objectContaining({
                 currency: 'eur',
-                unit_amount: 23900,
+                unit_amount: 24900,
               }),
             }),
           ],
@@ -600,7 +600,7 @@ describe('PaymentsService', () => {
       );
     });
 
-    it('charges the healthcare category price shown on the industry page', async () => {
+    it('charges the card price for a healthcare buyer, with no industry adjustment', async () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ email: 'a@b.com', name: 'A', stripe_customer_id: 'cus_old' }],
         rowCount: 1,
@@ -612,14 +612,14 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 39700 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 24900 }),
             }),
           ],
         }),
       );
     });
 
-    it('converts the category EUR price when checkout currency is USD', async () => {
+    it('charges the USD card price when checkout currency is USD', async () => {
       mockQuery.mockResolvedValueOnce({
         rows: [{ email: 'a@b.com', name: 'A', stripe_customer_id: 'cus_old' }],
         rowCount: 1,
@@ -633,7 +633,7 @@ describe('PaymentsService', () => {
             expect.objectContaining({
               price_data: expect.objectContaining({
                 currency: 'usd',
-                unit_amount: 26800,
+                unit_amount: 27900,
               }),
             }),
           ],
@@ -1430,7 +1430,7 @@ describe('PaymentsService', () => {
       expect(out.instructions.reference).toBe(out.reference);
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
-        expect.arrayContaining([2390])
+        expect.arrayContaining([2490])
       );
     });
 
@@ -1444,7 +1444,7 @@ describe('PaymentsService', () => {
 
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
-        expect.arrayContaining([239])
+        expect.arrayContaining([249])
       );
     });
 
@@ -1650,7 +1650,7 @@ describe('PaymentsService', () => {
       );
 
       expect(out.paymentId).toBe('manual-pay-1');
-      expect(out.amount).toBe(397);
+      expect(out.amount).toBe(249);
       expect(out.reference).toMatch(/^OMNI-AAAAAAAA-\d+$/);
       expect(out.instructions.accountName).toBeTruthy();
       expect(paymentNotifyApi.sendManualCheckoutInstructions).toHaveBeenCalled();
@@ -1843,6 +1843,57 @@ describe('PaymentsService', () => {
           planSlug: 'setup-quick',
           amount: 549,
         })
+      );
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lineItems: [{ description: 'Quick setup', amount: 549, quantity: 1 }],
+        }),
+        expect.anything(),
+      );
+    });
+
+    it('confirmPendingPayment itemizes a custom-combo invoice per part', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              user_id: 'u1',
+              amount: 1781,
+              currency: 'EUR',
+              status: 'pending',
+              metadata: {
+                purchaseType: 'deliverable',
+                deliverableId: 'custom-combo',
+                industryCategory: 'retail',
+                comboComponentPackageIds: ['landing__retail', 'audit__retail'],
+                comboLineItems: [
+                  { deliverableId: 'landing__retail', listPriceEur: 1033 },
+                  { deliverableId: 'audit__retail', listPriceEur: 685 },
+                ],
+              },
+            },
+          ],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({
+          rows: [{ email: 'buyer@test.com', name: 'Buyer' }],
+          rowCount: 1,
+        } as never);
+      mockTransaction.mockImplementation(async (fn) => {
+        return fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'pay' }], rowCount: 1 }) } as never);
+      });
+      billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202610-0100' });
+
+      await service.confirmPendingPayment('pay-combo', 'admin-1', 'manual');
+
+      const [invoice] = billingApi.createInvoice.mock.calls.at(-1) as [{ lineItems: Array<{ description: string; amount: number }> }];
+      expect(invoice.lineItems.map((l) => l.description)).toEqual([
+        'Custom combo (pick & combine): Retail — Niche landing page',
+        'Custom combo (pick & combine): Retail — Technical audit',
+      ]);
+      expect(invoice.lineItems.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)).toBe(178100);
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
+        expect.objectContaining({ lineItems: invoice.lineItems }),
       );
     });
 

@@ -9,6 +9,7 @@ export type InvoiceDetail = {
   status?: string;
   line_items?: Array<{ description?: string; amount?: number; quantity?: number }>;
   created_at?: string;
+  paid_at?: string | null;
   billing_details?: {
     clientName?: string;
     clientEmail?: string;
@@ -190,6 +191,7 @@ export function renderPrintableInvoice(inv: InvoiceDetail, viewerEmail: string):
   ).filter(([, , value]) => typeof value === 'string' && value.trim());
   const paymentRows = present([
     ['Status', statusLabel],
+    ['Datum plaćanja / Date of payment', inv.paid_at ? formatDateSr(inv.paid_at) : null],
     ['Poziv na broj / Payment reference', details.paymentReference ?? number],
   ]);
   const taxNote = typeof details.taxNote === 'string' ? details.taxNote.trim() : '';

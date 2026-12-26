@@ -27,7 +27,7 @@ export function FoundingClientPromoBanner({ industryCategory, currency = 'USD' }
   const remaining = status?.remaining;
   const soldOut = status?.active === false && status?.enabled === true;
   const regulated = Boolean(industryCategory && isRegulatedIndustryCategory(industryCategory));
-  const list = getCheckoutPlanPrice('pro', 'monthly', currency, industryCategory);
+  const list = getCheckoutPlanPrice('pro', 'monthly', currency);
   const founding = foundingDiscountedAmount(list, discountPct);
 
   return (

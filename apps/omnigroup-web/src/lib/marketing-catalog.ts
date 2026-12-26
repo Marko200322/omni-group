@@ -16,7 +16,7 @@ import {
 import {
   formatEur,
   getModulePriceLabel,
-  getPlanPriceForCategory,
+  getPlanListPrice,
   type PlanSlug,
 } from './category-pricing';
 import { getDeliverable } from './deliverable-catalog';
@@ -432,18 +432,15 @@ export function withHonestServiceDescriptions(categories: CatalogCategory[]): Ca
 /** Public service catalog — always overlaid with the shared list-price book. */
 export const SERVICE_CATEGORIES = withPhaseServiceCatalog(SERVICE_CATEGORIES_SOURCE);
 
-/** Apply industry-category pricing labels to catalog (once-off service prices stay fixed). */
-export function withCatalogPricing(
-  categories: CatalogCategory[],
-  industryCategory?: string | null,
-): CatalogCategory[] {
+/** Apply SaaS plan pricing labels to catalog (once-off service prices stay fixed). */
+export function withCatalogPricing(categories: CatalogCategory[]): CatalogCategory[] {
   return categories.map((cat) => ({
     ...cat,
     items: cat.items.map((item) => {
       if (item.priceOnce != null) return item;
       if (item.priceLabel === 'included') return item;
       if (item.id === 'support-basic') {
-        const starter = getPlanPriceForCategory('starter', 'monthly', industryCategory);
+        const starter = getPlanListPrice('starter', 'monthly');
         return {
           ...item,
           priceLabel: `included in ${formatEur(starter)}/mo`,
@@ -453,8 +450,8 @@ export function withCatalogPricing(
       const minPlan = (item.includedIn?.[0] ?? 'pro') as PlanSlug;
       return {
         ...item,
-        priceLabel: getModulePriceLabel(cat.id, industryCategory, item.includedIn),
-        priceMonthly: getPlanPriceForCategory(minPlan, 'monthly', industryCategory),
+        priceLabel: getModulePriceLabel(cat.id, item.includedIn),
+        priceMonthly: getPlanListPrice(minPlan, 'monthly'),
       };
     }),
   }));

@@ -16,6 +16,7 @@ import {
   type BillingCurrency,
 } from '../../billing/lib/saas-price-book';
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
+import { deliverableInvoiceLineItems } from '../../billing/lib/invoice-line-items';
 import { resolveCheckoutIndustry } from '../../billing/lib/checkout-industry';
 import {
   isCustomComboDeliverable,
@@ -108,11 +109,10 @@ function resolveCheckoutAmount(
   plan: { slug: string; price_monthly: number; price_yearly: number },
   billingCycle: 'monthly' | 'yearly',
   currency: BillingCurrency,
-  _industryCategory?: string | null,
 ): number {
   const slug = plan.slug as PlanSlug;
   if (['starter', 'pro', 'enterprise'].includes(slug)) {
-    return getCheckoutPlanPrice(slug, billingCycle, currency, _industryCategory);
+    return getCheckoutPlanPrice(slug, billingCycle, currency);
   }
   return toMoneyNumber(billingCycle === 'yearly' ? plan.price_yearly : plan.price_monthly);
 }
@@ -627,9 +627,8 @@ export class PaymentsService {
   ) {
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
-    const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
-    // Fixed Stripe price IDs are the unadjusted SaaS book. Checkout charges the
-    // industry-page amount from getPlanPriceForCategory, so the session uses price_data.
+    const amount = resolveCheckoutAmount(plan, billingCycle, currency);
+    // price_data from the SaaS book, so the charge always equals the card in the chosen currency.
     const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'stripe_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
     const foundingSettings = this.foundingSettings();
@@ -1169,7 +1168,7 @@ export class PaymentsService {
   ) {
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
-    const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
+    const amount = resolveCheckoutAmount(plan, billingCycle, currency);
     const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'paypal_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
@@ -1346,7 +1345,7 @@ export class PaymentsService {
   ) {
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
-    const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
+    const amount = resolveCheckoutAmount(plan, billingCycle, currency);
     const reference = buildTransferReference(userId);
     const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'wise_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
@@ -1461,11 +1460,12 @@ export class PaymentsService {
       const { rows: userRows } = await this.db.getUserById(rows[0].user_id);
       const client = userRows[0];
       const purchasedAt = new Date().toISOString();
-      const lineItems = [{
-        description: `${deliverable.name} (${deliverable.billing})`,
+      const lineItems = deliverableInvoiceLineItems({
+        name: deliverable.name,
+        billing: deliverable.billing,
         amount: paymentAmount,
-        quantity: 1,
-      }];
+        comboLineItems: metadata.comboLineItems,
+      });
 
       const tax = invoiceTaxFor(buyer, paymentAmount, rows[0].currency);
       const createdInvoice = await this.db.runInTransaction(async (tx) => {
@@ -1797,7 +1797,7 @@ export class PaymentsService {
 
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
-    const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
+    const amount = resolveCheckoutAmount(plan, billingCycle, currency);
     const reference = buildTransferReference(userId);
     const categoryLabel = categoryCheckoutLabel(industryCategory);
     const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'manual_plan');
@@ -2369,7 +2369,7 @@ export class PaymentsService {
 
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
-    const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
+    const amount = resolveCheckoutAmount(plan, billingCycle, currency);
     const asset = (cryptoCurrency ?? config.kriptoman.defaultCrypto).toUpperCase();
     const categoryLabel = categoryCheckoutLabel(industryCategory);
     const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'kriptoman_plan');

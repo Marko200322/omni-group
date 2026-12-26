@@ -175,4 +175,12 @@ test('currency label follows the invoice currency', () => {
   assert.ok(!html.includes('€'));
 });
 
+test('paid invoices show the payment date; older rows without paid_at omit the row', () => {
+  const html = renderPrintableInvoice({ ...base, paid_at: '2026-12-11T09:30:00.000Z' }, 'v@example.com');
+  assert.ok(html.includes('Datum plaćanja / Date of payment'));
+  assert.ok(html.includes('2026-12-11'));
+  const legacy = renderPrintableInvoice({ ...base, paid_at: null }, 'v@example.com');
+  assert.ok(!legacy.includes('Date of payment'));
+});
+
 console.log(`\n${passed} passed`);

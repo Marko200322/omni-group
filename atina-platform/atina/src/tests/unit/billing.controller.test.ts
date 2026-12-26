@@ -99,7 +99,7 @@ describe('BillingController', () => {
     mockService.getPlanBySlug.mockResolvedValue({ slug: 'pro' } as never);
     const r = res();
     await controller.getPlan({ params: { slug: 'pro' } } as unknown as Request, r);
-    expect(mockService.getPlanBySlug).toHaveBeenCalledWith('pro', undefined);
+    expect(mockService.getPlanBySlug).toHaveBeenCalledWith('pro');
   });
 
   it('getCurrentSubscription uses authenticated user', async () => {

@@ -119,8 +119,8 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
 
   const quotedAmount = useMemo(() => {
     const slug = (['starter', 'pro', 'enterprise'].includes(planSlug) ? planSlug : 'pro') as PlanSlug;
-    return getCheckoutPlanPrice(slug, billingCycle, currency, industryCategory);
-  }, [planSlug, billingCycle, currency, industryCategory]);
+    return getCheckoutPlanPrice(slug, billingCycle, currency);
+  }, [planSlug, billingCycle, currency]);
 
   const categoryMeta = getIndustryCategory(industryCategory);
   const foundingActive = Boolean(foundingStatus?.active) && categoryMeta?.tier !== 'regulated';
@@ -453,6 +453,8 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
           setKriptomanCheckout(null);
           setSent(false);
         }}
+        showTierHint={false}
+        emptyLabel="Not specified"
         className="rounded-xl border border-white/5 bg-white/[0.02] p-3"
       />
 
@@ -467,7 +469,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
           >
             {plans.map((p) => {
               const slug = (p.slug ?? 'pro') as PlanSlug;
-              const price = getCheckoutPlanPrice(slug, billingCycle, currency, industryCategory);
+              const price = getCheckoutPlanPrice(slug, billingCycle, currency);
               return (
                 <option key={p.slug ?? p.name} value={p.slug ?? 'pro'}>
                   {getSaaSPlan(slug).name} — {formatPlanMoney(price, currency)}

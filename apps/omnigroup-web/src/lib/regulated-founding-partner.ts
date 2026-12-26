@@ -4,7 +4,7 @@
  */
 import {
   formatEur,
-  getPlanPriceForCategory,
+  getPlanListPrice,
   resolvePricingTier,
   type PlanSlug,
 } from './category-pricing';
@@ -125,12 +125,8 @@ export function getFoundingPartnerDiscount(year: 1 | 2 | 3): number {
   return REGULATED_FOUNDING_PARTNER.discounts.year2;
 }
 
-export function getFoundingPartnerMonthlyPrice(
-  planSlug: PlanSlug,
-  industryCategory: string,
-  year: 1 | 2 | 3 = 1,
-): number {
-  const list = getPlanPriceForCategory(planSlug, 'monthly', industryCategory);
+export function getFoundingPartnerMonthlyPrice(planSlug: PlanSlug, year: 1 | 2 | 3 = 1): number {
+  const list = getPlanListPrice(planSlug, 'monthly');
   const discount = getFoundingPartnerDiscount(year);
   return Math.max(9, Math.round(list * (1 - discount)));
 }
@@ -143,12 +139,12 @@ export type FoundingPartnerPlanQuote = {
   savingsYear1Monthly: number;
 };
 
-export function getFoundingPartnerQuotes(industryCategory: string): FoundingPartnerPlanQuote[] {
+export function getFoundingPartnerQuotes(): FoundingPartnerPlanQuote[] {
   const plans: PlanSlug[] = ['starter', 'pro', 'enterprise'];
   return plans.map((planSlug) => {
-    const listMonthly = getPlanPriceForCategory(planSlug, 'monthly', industryCategory);
-    const foundingYear1Monthly = getFoundingPartnerMonthlyPrice(planSlug, industryCategory, 1);
-    const foundingYear2Monthly = getFoundingPartnerMonthlyPrice(planSlug, industryCategory, 2);
+    const listMonthly = getPlanListPrice(planSlug, 'monthly');
+    const foundingYear1Monthly = getFoundingPartnerMonthlyPrice(planSlug, 1);
+    const foundingYear2Monthly = getFoundingPartnerMonthlyPrice(planSlug, 2);
     return {
       planSlug,
       listMonthly,
