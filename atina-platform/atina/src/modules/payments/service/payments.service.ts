@@ -1572,6 +1572,8 @@ export class PaymentsService {
     if (!planSlug) throw new NotFoundError('Payment plan metadata');
 
     const plan = await billingService.getPlanBySlug(planSlug);
+    const { rows: planUserRows } = await this.db.getUserById(rows[0].user_id);
+    const planClient = planUserRows[0];
 
     const invoiceLineItems = [{
       description: `${plan.name} Plan (${billingCycle})`,
@@ -1608,6 +1610,8 @@ export class PaymentsService {
           periodEnd: subscription.periodEnd.toISOString(),
           supplyDate: subscription.periodStart.toISOString(),
           paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
+          clientName: resolveFulfillmentClientName(planClient),
+          clientEmail: planClient?.email ?? null,
           ...invoiceBuyerBillingDetails(buyer, tax),
         },
       }, client);
@@ -1643,13 +1647,11 @@ export class PaymentsService {
     const { invoice, subscription, lineItems } = invoiceRecord;
     const purchasedAt = invoice.created_at ?? new Date().toISOString();
 
-    const { rows: userRows } = await this.db.getUserById(rows[0].user_id);
-    const client = userRows[0];
-    if (client?.email) {
+    if (planClient?.email) {
       dispatchPaymentSideEffect(
         paymentNotifications.sendInvoiceConfirmationToClient({
-          toEmail: client.email,
-          toName: client.name,
+          toEmail: planClient.email,
+          toName: planClient.name,
           invoiceNumber: invoice.invoice_number,
           planName: plan.name,
           planSlug: plan.slug,
@@ -1702,8 +1704,8 @@ export class PaymentsService {
       industryCategory: normalizePaymentIndustry(
         typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
       ),
-      clientName: resolveFulfillmentClientName(client),
-      clientEmail: client?.email ?? null,
+      clientName: resolveFulfillmentClientName(planClient),
+      clientEmail: planClient?.email ?? null,
     });
     dispatchFactoryPhaseAutoEvaluate();
   }

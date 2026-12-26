@@ -1718,7 +1718,7 @@ describe('PaymentsService', () => {
           rowCount: 1,
         } as never)
         .mockResolvedValueOnce({
-          rows: [{ email: 'client@test.com', name: 'Client' }],
+          rows: [{ email: 'ana@test.com', name: 'Ana Buyer' }],
           rowCount: 1,
         } as never);
 
@@ -1736,12 +1736,20 @@ describe('PaymentsService', () => {
 
       expect(billingApi.createInvoice).toHaveBeenCalledWith(
         expect.objectContaining({
-          billingDetails: expect.objectContaining({ paymentReference: 'ATINA-1A2B3C4D-1769990400000' }),
+          billingDetails: expect.objectContaining({
+            paymentReference: 'ATINA-1A2B3C4D-1769990400000',
+            clientName: 'Ana Buyer',
+            clientEmail: 'ana@test.com',
+          }),
         }),
         expect.anything(),
       );
       expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
-        expect.objectContaining({ paymentReference: 'ATINA-1A2B3C4D-1769990400000' }),
+        expect.objectContaining({
+          paymentReference: 'ATINA-1A2B3C4D-1769990400000',
+          toEmail: 'ana@test.com',
+          toName: 'Ana Buyer',
+        }),
       );
     });
 
