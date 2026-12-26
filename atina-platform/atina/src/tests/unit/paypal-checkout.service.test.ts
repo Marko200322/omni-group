@@ -5,6 +5,7 @@
 import { config } from '../../config';
 import { PaymentError, NotFoundError, ValidationError } from '../../utils/errors';
 import { PayPalApiError, type PayPalCapture, type PayPalOrder } from '../../modules/payments/lib/paypal-client';
+import { SAAS_PRICE_BOOK } from '../../modules/billing/lib/saas-price-book';
 
 jest.mock('../../database/connection', () => ({
   query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
@@ -459,6 +460,41 @@ describe('PayPal checkout', () => {
       expect(fakePayPal.createOrder).toHaveBeenCalledWith(
         expect.objectContaining({ currency: 'USD', returnUrl: expect.stringContaining('/dashboard/billing/paypal/success?plan=pro') }),
       );
+    });
+
+    it('charges the card price, the same as the IBAN checkout, for every plan, cycle, currency and industry', async () => {
+      const manual = config.payments.manual as { accountName: string; iban: string };
+      const savedManual = { ...manual };
+      manual.accountName = 'Omni Group DOO';
+      manual.iban = 'RS35100000000000000000';
+      billingApi.getPlanBySlug.mockImplementation(async (slug: string) => ({ ...proPlan, id: `plan-${slug}`, slug, name: slug }));
+      try {
+        for (const slug of ['starter', 'pro', 'enterprise'] as const) {
+          for (const cycle of ['monthly', 'yearly'] as const) {
+            for (const currency of ['EUR', 'USD'] as const) {
+              const card = SAAS_PRICE_BOOK[slug][cycle][currency];
+              for (const industry of [undefined, 'retail', 'healthcare']) {
+                const viaPayPal = await service.createPayPalOrder(USER, slug, cycle, industry, buyerDe, currency);
+                const viaIban = await service.createManualCheckout(USER, slug, cycle, industry, buyerDe, currency);
+                expect({ slug, cycle, currency, industry, paypal: viaPayPal.amount, iban: viaIban.amount }).toEqual({
+                  slug,
+                  cycle,
+                  currency,
+                  industry,
+                  paypal: card,
+                  iban: card,
+                });
+                expect(viaPayPal.currency).toBe(currency);
+              }
+            }
+          }
+        }
+        const paypalRows = [...store.payments.values()].filter((p) => p.provider === 'paypal');
+        expect(paypalRows).toHaveLength(36);
+        expect(paypalRows.every((p) => Number(p.amount) === SAAS_PRICE_BOOK[p.metadata.planSlug as 'pro'][p.metadata.billingCycle as 'monthly'][p.currency as 'EUR'])).toBe(true);
+      } finally {
+        Object.assign(manual, savedManual);
+      }
     });
 
     it('refuses Serbian buyers for plans too', async () => {

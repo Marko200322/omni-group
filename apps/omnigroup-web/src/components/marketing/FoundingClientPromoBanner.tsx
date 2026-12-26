@@ -1,13 +1,7 @@
 'use client';
 
 import { formatPlanMoney, getCheckoutPlanPrice } from '@/lib/saas-plans';
-import {
-  foundingDiscountedAmount,
-  getFoundingClientDiscountPct,
-  getFoundingClientLockMonths,
-  getFoundingClientMaxSlots,
-  isFoundingClientPromoEnabled,
-} from '@/lib/founding-client-promo';
+import { foundingDiscountedAmount } from '@/lib/founding-client-promo';
 import { isRegulatedIndustryCategory } from '@/lib/regulated-founding-partner';
 import { useFoundingPromoStatus } from '@/hooks/useFoundingPromoStatus';
 
@@ -18,14 +12,11 @@ type Props = {
 
 export function FoundingClientPromoBanner({ industryCategory, currency = 'USD' }: Props) {
   const { status } = useFoundingPromoStatus();
-  const buildOn = isFoundingClientPromoEnabled();
-  if (status ? !status.enabled : !buildOn) return null;
+  // The banner quotes founding prices, so it waits for the server's promo status instead of the build flag.
+  if (!status?.enabled) return null;
 
-  const maxSlots = status?.maxSlots ?? getFoundingClientMaxSlots();
-  const lockMonths = status?.lockMonths ?? getFoundingClientLockMonths();
-  const discountPct = status?.discountPct ?? getFoundingClientDiscountPct();
-  const remaining = status?.remaining;
-  const soldOut = status?.active === false && status?.enabled === true;
+  const { maxSlots, lockMonths, discountPct, remaining } = status;
+  const soldOut = !status.active;
   const regulated = Boolean(industryCategory && isRegulatedIndustryCategory(industryCategory));
   const list = getCheckoutPlanPrice('pro', 'monthly', currency);
   const founding = foundingDiscountedAmount(list, discountPct);
