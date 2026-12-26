@@ -3,6 +3,7 @@ import path from 'path';
 import { envFirst } from './env-first';
 import { optional, optionalBool, optionalNumber } from './env';
 import { parseTrustProxy } from '../utils/trust-proxy';
+import { DEFAULT_BRAND_NAME, DEFAULT_EMAIL_FROM, launchEnvWarnings } from './launch-env';
 
 if (process.env.NODE_ENV === 'production') {
   const jwt = process.env.JWT_SECRET?.trim();
@@ -44,6 +45,9 @@ if (process.env.NODE_ENV === 'production') {
     console.warn(
       '[config] FACTORY_PHASE is not set in production; set FACTORY_PHASE=M6 (same as NEXT_PUBLIC_FACTORY_PHASE).'
     );
+  }
+  for (const warning of launchEnvWarnings(process.env)) {
+    console.warn(`[config] ${warning}`);
   }
 }
 
@@ -110,6 +114,8 @@ export const config = {
     /** Next.js marketing/dashboard URL (Stripe/PayPal return links). */
     webUrl: optional('WEB_APP_URL', optional('NEXT_PUBLIC_SITE_URL', 'http://localhost:3010')),
     name: optional('APP_NAME', 'ATINA'),
+    /** Customer-facing company brand on invoices and transactional emails (APP_NAME stays the internal name). */
+    brandName: optional('BRAND_NAME', DEFAULT_BRAND_NAME),
     isDev: optional('NODE_ENV', 'development') === 'development',
     isProd: optional('NODE_ENV', 'development') === 'production',
     /** Express `trust proxy` (see utils/trust-proxy.ts). */
@@ -353,6 +359,12 @@ export const config = {
     /** Non-EU foreign business buyer (e.g. CH, GB, NO tax id). Empty → built-in EN + SR default. */
     foreignB2bNote: optional('INVOICE_FOREIGN_B2B_NOTE', ''),
   },
+  invoicePdf: {
+    /** Unicode body font for invoice/proforma PDFs. Empty → bundled DejaVu Sans. */
+    fontPath: optional('INVOICE_PDF_FONT_PATH', ''),
+    /** Optional font for glyphs the body font lacks (e.g. Noto Sans CJK for Chinese/Japanese/Korean names). */
+    fallbackFontPath: optional('INVOICE_PDF_FALLBACK_FONT_PATH', ''),
+  },
   smtp: {
     enabled: optionalBool('SMTP_ENABLED', true),
     host: optional('SMTP_HOST', 'smtp.gmail.com'),
@@ -360,12 +372,12 @@ export const config = {
     secure: optionalBool('SMTP_SECURE', false),
     user: optional('SMTP_USER', ''),
     password: optional('SMTP_PASSWORD', ''),
-    from: optional('EMAIL_FROM', optional('CONTACT_EMAIL_FROM', 'noreply@atina.io')),
-    fromName: optional('EMAIL_FROM_NAME', 'ATINA'),
+    from: optional('EMAIL_FROM', optional('CONTACT_EMAIL_FROM', DEFAULT_EMAIL_FROM)),
+    fromName: optional('EMAIL_FROM_NAME', optional('BRAND_NAME', DEFAULT_BRAND_NAME)),
   },
   resend: {
     apiKey: optional('RESEND_API_KEY', ''),
-    from: optional('CONTACT_EMAIL_FROM', optional('EMAIL_FROM', 'noreply@atina.io')),
+    from: optional('CONTACT_EMAIL_FROM', optional('EMAIL_FROM', DEFAULT_EMAIL_FROM)),
   },
   admin: {
     email: optional('ADMIN_EMAIL', 'admin@atina.io'),

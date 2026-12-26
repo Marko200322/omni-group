@@ -1,9 +1,17 @@
 import nodemailer from 'nodemailer';
 import { config } from '../../../config';
+import { DEFAULT_BRAND_NAME, DEFAULT_EMAIL_FROM } from '../../../config/launch-env';
 import { getCommsClient } from '../../../integrations';
 import logger from '../../../utils/logger';
 import type { NotificationsListQueryDtoType } from '../dto/notifications.dto';
 import { NotificationsRepository } from '../repository/notifications.repository';
+
+/** Sender for client-facing (transactional) mail: the Omni company identity, never a relay default. */
+export function transactionalSender(): { name: string; email: string; header: string } {
+  const email = (config.smtp.from || config.resend.from || '').trim() || DEFAULT_EMAIL_FROM;
+  const name = (config.smtp.fromName || '').replace(/["\r\n]/g, '').trim() || DEFAULT_BRAND_NAME;
+  return { name, email, header: `"${name}" <${email}>` };
+}
 
 export class NotificationsService {
   private readonly repo = new NotificationsRepository();
@@ -43,21 +51,28 @@ export class NotificationsService {
     text?: string,
     attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>,
   ): Promise<void> {
+    // Resend first: it sends from our own verified Omni sender; the comms aggregator is a shared relay.
+    if (await this.sendViaResend(to, subject, html, text, attachments)) {
+      return;
+    }
+
     const comms = getCommsClient();
     if (comms.isConfigured() && !attachments?.length) {
-      const sent = await comms.sendEmail({ to, subject, html, text, channel: 'email' });
+      const sender = transactionalSender();
+      const sent = await comms.sendEmail({
+        to,
+        subject,
+        html,
+        text,
+        channel: 'email',
+        from: sender.header,
+        fromName: sender.name,
+        fromEmail: sender.email,
+      });
       if (sent) {
         logger.info('Email sent via comms aggregator', { to, subject });
         return;
       }
-    }
-
-    if (!attachments?.length && (await this.sendViaResend(to, subject, html, text))) {
-      return;
-    }
-
-    if (attachments?.length && (await this.sendViaResend(to, subject, html, text, attachments))) {
-      return;
     }
 
     if (!this.isSmtpConfigured()) {
@@ -71,7 +86,7 @@ export class NotificationsService {
       return;
     }
     await this.transporter.sendMail({
-      from: `"${config.smtp.fromName}" <${config.smtp.from}>`,
+      from: transactionalSender().header,
       to,
       subject,
       html,
@@ -142,11 +157,10 @@ export class NotificationsService {
     attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>,
   ): Promise<boolean> {
     const apiKey = config.resend.apiKey?.trim();
-    const from = (config.resend.from || config.smtp.from || '').trim();
-    if (!apiKey || !from) return false;
+    if (!apiKey) return false;
 
     const payload: Record<string, unknown> = {
-      from: `"${config.smtp.fromName}" <${from}>`,
+      from: transactionalSender().header,
       to: [to],
       subject,
       html,

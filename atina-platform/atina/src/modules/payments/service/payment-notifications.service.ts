@@ -1,4 +1,5 @@
 import { config } from '../../../config';
+import { DEFAULT_BRAND_NAME } from '../../../config/launch-env';
 import { adminOpsNotifier } from '../../admin/service/admin-ops-notifier.service';
 import { NotificationsService } from '../../notifications/service/notifications.service';
 import logger from '../../../utils/logger';
@@ -25,8 +26,8 @@ export function buildProformaNumber(reference: string, date = new Date()): strin
 
 function invoiceBrand() {
   return {
-    name: config.app.name || 'Omni Group',
-    url: (config.app.webUrl || config.app.url || 'https://omnigroup.io').replace(/\/+$/, ''),
+    name: config.app.brandName.trim() || DEFAULT_BRAND_NAME,
+    url: (config.app.webUrl || config.app.url || 'https://omnigrouptech.com').replace(/\/+$/, ''),
     tagline: 'Digital platform for growth and automation',
     supportEmail: config.paymentNotifyEmail.trim() || config.admin.email || undefined,
   };

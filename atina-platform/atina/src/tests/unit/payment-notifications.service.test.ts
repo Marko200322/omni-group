@@ -32,7 +32,7 @@ describe('PaymentNotificationsService', () => {
     service = new PaymentNotificationsService();
     (config as { paymentNotifyEmail: string }).paymentNotifyEmail = '';
     (config as { admin: { email: string } }).admin.email = 'owner@test.com';
-    (config as { app: { name: string; url: string } }).app.name = 'Omni Group';
+    (config as { app: { name: string; url: string } }).app.name = 'ATINA';
     (config as { app: { name: string; url: string } }).app.url = 'https://omnigroup.io';
   });
 
@@ -65,6 +65,47 @@ describe('PaymentNotificationsService', () => {
         expect.objectContaining({ filename: expect.stringMatching(/\.pdf$/i), content: expect.any(Buffer) }),
       ]),
     );
+  });
+
+  it('brands proforma and invoice PDFs as the Omni company, not the internal APP_NAME', async () => {
+    const pdf = jest.requireMock('../../modules/payments/service/invoice-pdf.service') as {
+      generateInvoicePdfBuffer: jest.Mock;
+      generateProformaPdfBuffer: jest.Mock;
+    };
+    await service.sendManualCheckoutInstructions({
+      toEmail: 'client@test.com',
+      toName: 'Đorđe',
+      planName: 'Pro',
+      planSlug: 'pro',
+      billingCycle: 'monthly',
+      amount: 49.99,
+      currency: 'EUR',
+      reference: 'ATINA-REF-9',
+      paymentId: 'pay-9',
+      instructions: { iban: 'RS123', accountName: 'Omni Group Tech DOO' },
+    });
+    await service.sendInvoiceConfirmationToClient({
+      toEmail: 'client@test.com',
+      toName: 'Đorđe',
+      invoiceNumber: 'INV-202702-0009',
+      planName: 'Pro',
+      planSlug: 'pro',
+      billingCycle: 'monthly',
+      amount: 49.99,
+      total: 49.99,
+      currency: 'EUR',
+      paymentId: 'pay-9',
+      lineItems: [{ description: 'Pro', amount: 49.99, quantity: 1 }],
+      periodStart: '2027-02-05T00:00:00.000Z',
+      periodEnd: '2027-03-05T00:00:00.000Z',
+      purchasedAt: '2027-02-05T12:00:00.000Z',
+    });
+    expect(pdf.generateProformaPdfBuffer).toHaveBeenCalledWith(expect.objectContaining({ brandName: 'Omni Group Tech' }));
+    expect(pdf.generateInvoicePdfBuffer).toHaveBeenCalledWith(expect.objectContaining({ brandName: 'Omni Group Tech' }));
+    for (const call of sendEmail.mock.calls) {
+      expect(call[2]).toContain('Omni Group Tech');
+      expect(call[2]).not.toMatch(/>\s*ATINA\s*</);
+    }
   });
 
   it('notifyAdminPaymentPending emails owner inbox', async () => {

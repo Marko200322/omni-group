@@ -18,10 +18,11 @@ export function formatMoney(amount: number, currency: string): string {
   }
 }
 
+/** ISO 8601 calendar date (YYYY-MM-DD, UTC): reads the same for buyers in every country. */
 export function formatDateSr(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return d.toISOString().slice(0, 10);
 }
 
 export function formatBillingCycleSr(billingCycle: string): string {

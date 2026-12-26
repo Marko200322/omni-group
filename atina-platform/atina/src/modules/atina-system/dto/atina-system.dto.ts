@@ -33,6 +33,10 @@ export const ProdEnvReadinessDto = z.object({
   adminPasswordUsesDocumentedPlaceholder: z.boolean(),
   smtpEnabled: z.boolean(),
   smtpHasCredentials: z.boolean(),
+  /** Resend or SMTP configured (the transports that can carry invoice PDFs). */
+  transactionalEmailConfigured: z.boolean(),
+  /** Names of empty `COMPANY_*` invoice-issuer variables. */
+  missingCompanyLegalFields: z.array(z.string()),
 });
 
 export const AtinaSystemStatusDto = z.object({
