@@ -156,7 +156,7 @@ export function buildWeeklyPlan(pack: VerticalDeliveryPack): WeeklyPlanWeek[] {
       week: 4,
       title: 'Monthly report',
       steps: [
-        'Count real replies/meetings only (never Titanis planning targets)',
+        'Count real replies/meetings only (never planning targets)',
         'List channels still NOT CONNECTED / CONFIGURATION REQUIRED',
       ],
     },

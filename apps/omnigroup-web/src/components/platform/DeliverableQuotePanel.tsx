@@ -1,7 +1,7 @@
 'use client';
 import { csrfFetch } from '@/lib/csrf-fetch';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -23,6 +23,13 @@ import {
   type DeliverablePriceQuote,
 } from '@/lib/deliverable-intro-promo-public';
 import { parseIndustryPackageId } from '@/lib/thousand-package-catalog';
+import {
+  COMBO_MAX_PARTS,
+  COMBO_MIN_PARTS,
+  isCustomComboDeliverable,
+  listComboPartOptions,
+  resolveCustomComboPricing,
+} from '@/lib/custom-combo-checkout';
 import { transferInstructionRows } from '@/lib/transfer-instructions';
 import { isLeanProdMode } from '@/lib/prod-mode';
 import { formatBillingLabel } from '@/lib/dynamic-pricing';
@@ -93,9 +100,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const { payload: buyerPayload } = b2bBuyer;
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
   const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
+  const [comboParts, setComboParts] = useState<string[]>([]);
   const [seoSiteText, setSeoSiteText] = useState('');
   const [seoCompetitorText, setSeoCompetitorText] = useState('');
-  const seoIntakeNeeded = needsSeoAuditIntake(deliverableId);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,31 +150,51 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     catalogOrdered.unshift(deliverable);
   }
 
-  const localListPriceEur =
-    (deliverable?.anchorEur && deliverable.anchorEur > 0
+  const isCombo = isCustomComboDeliverable(deliverableId);
+  const seoIntakeNeeded = needsSeoAuditIntake(deliverableId, isCombo ? comboParts : null);
+  // A combo is priced as the sum of its parts' industry SKUs, so it needs 2–5 parts and an industry.
+  const comboPricing = useMemo(() => {
+    if (!isCombo) return null;
+    try {
+      return resolveCustomComboPricing({ deliverableId, industryCategory: industryCategory || null, comboParts });
+    } catch {
+      return null;
+    }
+  }, [isCombo, deliverableId, industryCategory, comboParts]);
+  const comboQuoteKey = comboPricing ? `${comboPricing.industrySlug}|${comboPricing.partBaseIds.join(',')}` : '';
+
+  const localListPriceEur = isCombo
+    ? (comboPricing?.listPriceEur ?? 0)
+    : deliverable?.anchorEur && deliverable.anchorEur > 0
       ? deliverable.anchorEur
-      : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId));
+      : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId);
   // The web phase/anchor env can drift from the API's; the server quote is what checkout will charge.
   const listPriceEur = serverPrice?.listPriceEur ?? localListPriceEur;
   const chargePriceEur = serverPrice?.chargeEur ?? introDisplayPriceEur(localListPriceEur, introPromo);
+  const comboIncomplete = isCombo && !comboPricing;
 
   useEffect(() => {
     let cancelled = false;
     setServerPrice(null);
     if (!deliverableId) return;
+    if (isCombo && !comboQuoteKey) return;
+    const [comboIndustry, comboPartList] = comboQuoteKey.split('|');
     (async () => {
-      const quote = await fetchDeliverablePriceQuote(deliverableId);
+      const quote = await fetchDeliverablePriceQuote(
+        deliverableId,
+        isCombo ? { comboParts: comboPartList.split(','), industryCategory: comboIndustry } : undefined,
+      );
       if (!cancelled) setServerPrice(quote);
     })();
     return () => {
       cancelled = true;
     };
-  }, [deliverableId]);
+  }, [deliverableId, isCombo, comboQuoteKey]);
 
   useEffect(() => {
     setCheckout(null);
     setSent(false);
-  }, [deliverableId, industryCategory, verticalSlug]);
+  }, [deliverableId, industryCategory, verticalSlug, comboQuoteKey]);
 
   useEffect(() => {
     if (!industryCategory || !deliverableId) {
@@ -201,6 +228,10 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       setError('This package is currently available by request — use “Ask before buying” or Contact and our team will set it up for you.');
       return;
     }
+    if (isCombo && !comboPricing) {
+      setError(`Pick ${COMBO_MIN_PARTS}–${COMBO_MAX_PARTS} packages and your industry to price the combo.`);
+      return;
+    }
     const buyer = buyerPayload();
     if (!buyer) return;
     let seoAudit = {};
@@ -212,6 +243,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       }
       seoAudit = seo.payload;
     }
+    const comboBody = comboPricing
+      ? { comboParts: comboPricing.partBaseIds, industryCategory: comboPricing.industrySlug }
+      : {};
     setLoading(true);
     setError(null);
     try {
@@ -221,6 +255,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           body: JSON.stringify({
             deliverableId,
             industryCategory: industryCategory || undefined,
+            ...comboBody,
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
             ...buyer,
             ...seoAudit,
@@ -242,6 +277,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           body: JSON.stringify({
             deliverableId,
             industryCategory: industryCategory || undefined,
+            ...comboBody,
             paymentProvider: 'manual',
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
             ...buyer,
@@ -276,6 +312,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     deliverableId,
     industryCategory,
     checkoutAllowed,
+    isCombo,
+    comboPricing,
     stripePreferred,
     maintenanceTierId,
     buyerPayload,
@@ -308,7 +346,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     }
   }, [checkout?.paymentId]);
 
-  if (!deliverable || listPriceEur <= 0) return null;
+  if (!deliverable || (!isCombo && listPriceEur <= 0)) return null;
 
   return (
     <motion.div className="mt-4 space-y-4">
@@ -365,7 +403,45 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         value={industryCategory}
         onChange={setIndustryCategory}
         className="rounded-xl border border-white/5 bg-white/[0.02] p-3"
+        emptyLabel={isCombo ? 'Choose your industry' : undefined}
       />
+
+      {isCombo && (
+        <fieldset className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm">
+          <legend className="px-1 text-xs font-medium text-slate-300">
+            Pick {COMBO_MIN_PARTS}–{COMBO_MAX_PARTS} packages to combine ({comboParts.length} selected)
+          </legend>
+          {!industryCategory && !parsedIndustry && (
+            <p className="text-xs text-amber-200/90">Choose your industry above — combo parts are priced per industry.</p>
+          )}
+          <div className="grid gap-1 sm:grid-cols-2">
+            {listComboPartOptions().map((part) => {
+              const checked = comboParts.includes(part.id);
+              const full = !checked && comboParts.length >= COMBO_MAX_PARTS;
+              const line = comboPricing?.lineItems.find((l) => parseIndustryPackageId(l.deliverableId)?.baseId === part.id);
+              return (
+                <label
+                  key={part.id}
+                  className={`flex items-center gap-2 rounded-lg px-2 py-1 ${full ? 'opacity-40' : 'hover:bg-white/5'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled || loading || full}
+                    onChange={() =>
+                      setComboParts((prev) =>
+                        prev.includes(part.id) ? prev.filter((id) => id !== part.id) : [...prev, part.id],
+                      )
+                    }
+                  />
+                  <span className="text-slate-200">{part.name}</span>
+                  {line ? <span className="ml-auto text-xs text-slate-400">{formatEur(line.listPriceEur)}</span> : null}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
 
       {packageContext && industryCategory && (
         <div className="rounded-lg border border-white/10 bg-black/25 p-3 text-sm text-slate-300">
@@ -474,7 +550,11 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       </div>
 
       <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-3 text-sm">
-        {introPromo?.active && chargePriceEur < listPriceEur ? (
+        {comboIncomplete ? (
+          <span className="text-slate-300">
+            Pick {COMBO_MIN_PARTS}–{COMBO_MAX_PARTS} packages and your industry to see the combo total.
+          </span>
+        ) : introPromo?.active && chargePriceEur < listPriceEur ? (
           <>
             <span className="text-xs font-semibold uppercase tracking-wide text-amber-200/90">
               First {introPromo.maxSlots} clients only
@@ -497,7 +577,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             <span className="text-xl font-bold text-white">{formatEur(listPriceEur)}</span>
           </>
         )}
-        {!(introPromo?.active && chargePriceEur < listPriceEur) ? (
+        {!comboIncomplete && !(introPromo?.active && chargePriceEur < listPriceEur) ? (
           <span className="text-slate-500"> {formatBillingLabel(deliverable.billing)}</span>
         ) : null}
         <span className="mt-1 block text-xs text-slate-500">
@@ -522,7 +602,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           type="button"
           className="btn-primary text-sm disabled:opacity-50"
           onClick={startCheckout}
-          disabled={disabled || loading || !checkoutAllowed}
+          disabled={disabled || loading || !checkoutAllowed || comboIncomplete}
         >
           {loading
             ? stripePreferred

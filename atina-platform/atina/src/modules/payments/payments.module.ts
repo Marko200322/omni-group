@@ -47,6 +47,11 @@ const DeliverableCheckoutDto = z
     competitionScore: z.number().min(0).max(100).optional(),
     maintenanceTierId: z.enum(['essential', 'professional', 'premium']).optional(),
     ...buyerCheckoutShape,
+    comboParts: z
+      .array(z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/))
+      .min(2)
+      .max(5)
+      .optional(),
     ...seoAuditIntakeShape,
   })
   .strict();
@@ -60,6 +65,19 @@ const OrderIdParamsDto = z
 const DeliverableIdParamsDto = z
   .object({
     deliverableId: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/),
+  })
+  .strict();
+
+/** Custom-combo quotes: `comboParts` is a comma-separated list of 2–5 deliverable ids. */
+const DeliverablePriceQueryDto = z
+  .object({
+    comboParts: z
+      .string()
+      .trim()
+      .max(400)
+      .regex(/^[a-z0-9_-]+(,[a-z0-9_-]+){1,4}$/)
+      .optional(),
+    industryCategory: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/).optional(),
   })
   .strict();
 
@@ -212,7 +230,7 @@ export class PaymentsModule implements IModule {
       '/deliverable-price/:deliverableId',
       paymentsLimiter,
       validateParams(DeliverableIdParamsDto),
-      validateQuery(StrictEmptyQueryDto),
+      validateQuery(DeliverablePriceQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getDeliverablePrice
     );

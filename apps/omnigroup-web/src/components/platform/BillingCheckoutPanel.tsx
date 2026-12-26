@@ -681,7 +681,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
         >
           <p className="font-medium text-white">Bank transfer (IBAN) instructions</p>
           <p className="mt-2 text-xs text-slate-400">
-            Purchasing: <span className="text-white">{planSlug}</span> · {formatCycle(billingCycle)}
+            Purchasing: <span className="text-white">{saasPlanLabel(planSlug)}</span> · {formatCycle(billingCycle)}
             {categoryMeta ? ` · ${categoryMeta.name}` : ''}
           </p>
           <ul className="mt-3 space-y-1 font-mono text-xs">

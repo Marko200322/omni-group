@@ -126,4 +126,23 @@ describe('integration config usability', () => {
     expect(artifact.filename).toBe('integration-onboarding-checklist.md');
     expect(artifact.type).toBe('integration_onboarding_checklist');
   });
+
+  it('lead-gen kickoff report is client copy without engine names or server env flags', () => {
+    const stats = {
+      leadsGenerated: 0,
+      sampleLeadsSeeded: 8,
+      estimatedRevenue: 0,
+      runId: 'run-123',
+      mode: 'kickoff_pack_only',
+      channelStatuses: [],
+      analysis: { searchKeywords: 'clinic', huntReady: false },
+      hunt: { gate: { shouldHunt: false, reason: 'analysis_not_hunt_ready' }, rawFetched: 0, hotCount: 0, rejectedCount: 0 },
+    } as unknown as Parameters<ClientDeliverableBootstrapService['saveLeadGenReport']>[0]['stats'];
+    bootstrap.saveLeadGenReport({ userId: 'user-1', paymentId: 'pay-abc', pack: stubPack, stats, clientName: 'Acme Dental' });
+    const saveText = (bootstrap as unknown as { artifacts: { saveText: jest.Mock } }).artifacts.saveText;
+    const content = saveText.mock.calls.at(-1)?.[0].content as string;
+    expect(content).toContain('## Connecting live channels');
+    expect(content).toContain('Live HOT leads generated: 0');
+    expect(content).not.toMatch(/Titanis|LEAD_DATABASE_|LEAD_LIVE_HARVEST|APOLLO_API_KEY|Phase [ABC]|analysis_not_hunt_ready|kickoff_pack_only/);
+  });
 });
