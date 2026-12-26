@@ -49,7 +49,6 @@ export function bindDocToOrder(
     '',
     `- Payment id: \`${identity.paymentId}\``,
     `- Fulfillment job: \`${identity.jobId}\``,
-    `- Do not reuse findings verbatim for another payment — rediscover against this order’s intake.`,
     '',
     'Kickoff questions unique to this order (owner + evidence):',
     `1. What changed in ${clientName}'s stack since the last engagement (order ${identity.shortRef})?`,

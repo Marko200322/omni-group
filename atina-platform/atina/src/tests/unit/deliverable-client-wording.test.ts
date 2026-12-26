@@ -6,6 +6,7 @@ import { DeliverableDocumentGeneratorService } from '../../modules/billing/servi
 import { injectProblemsCoveredSection } from '../../modules/billing/lib/deliverable-handlers/artifact-helpers';
 import { LEGACY_SMB_DELIVERY_PROFILES } from '../../modules/autonomy-loop/lib/vertical-delivery-profiles';
 import { LEGACY_SMB_INDUSTRY_CATEGORIES } from '../../modules/billing/lib/category-pricing';
+import { bindDocToOrder, buildOrderIdentity } from '../../modules/billing/lib/order-identity';
 
 const INTERNAL_PHRASES = [
   /OmniTrix/i,
@@ -14,6 +15,8 @@ const INTERNAL_PHRASES = [
   /Modules referenced/i,
   /Industry hooks to mention/i,
   /\bHonesty:/,
+  /Honesty rule/i,
+  /System Admin/,
   /target 5–10/,
 ];
 
@@ -65,5 +68,23 @@ describe('client-facing wording in delivered packs', () => {
       expect(text).not.toMatch(/Industry context: End-to-end delivery/);
       for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
     }
+  });
+
+  it('site handoff, white-label pack and order scope carry no internal QA or operator notes', async () => {
+    const site = await docs.generateSiteDeliveryPack({
+      deliverableId: 'landing',
+      clientName: 'Buyer GmbH',
+      industryCategory: 'retail',
+      publicUrl: '/sites/buyer-gmbh',
+      absoluteUrl: 'https://omnigrouptech.com/sites/buyer-gmbh',
+    });
+    const whiteLabel = await docs.generateWhiteLabelPack({ clientName: 'Buyer GmbH', industryCategory: 'retail' });
+    const bound = bindDocToOrder(site, buildOrderIdentity('76c01c9c-92cc-4c3c-b3a6-554e4ca6470a', 'job-1ddc'), 'Buyer GmbH');
+    for (const doc of [site, whiteLabel, bound]) {
+      const text = docText(doc);
+      for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
+    }
+    expect(docText(bound)).toContain('Order delivery scope');
+    expect(docText(bound)).not.toMatch(/rediscover against this order/);
   });
 });
