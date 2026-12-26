@@ -67,6 +67,19 @@ const DeliverableIdParamsDto = z
   })
   .strict();
 
+/** Custom-combo quotes: `comboParts` is a comma-separated list of 2–5 deliverable ids. */
+const DeliverablePriceQueryDto = z
+  .object({
+    comboParts: z
+      .string()
+      .trim()
+      .max(400)
+      .regex(/^[a-z0-9_-]+(,[a-z0-9_-]+){1,4}$/)
+      .optional(),
+    industryCategory: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/).optional(),
+  })
+  .strict();
+
 const PaymentIdParamsDto = z
   .object({
     paymentId: z.string().uuid(),
@@ -216,7 +229,7 @@ export class PaymentsModule implements IModule {
       '/deliverable-price/:deliverableId',
       paymentsLimiter,
       validateParams(DeliverableIdParamsDto),
-      validateQuery(StrictEmptyQueryDto),
+      validateQuery(DeliverablePriceQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getDeliverablePrice
     );

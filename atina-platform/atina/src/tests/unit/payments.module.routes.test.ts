@@ -475,4 +475,25 @@ describe('PaymentsModule HTTP routes', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('GET /payments/deliverable-price quotes a custom combo from comboParts + industryCategory', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'getDeliverablePriceQuote')
+      .mockResolvedValue({ deliverableId: 'custom-combo', listPriceEur: 2870, chargeEur: 2353 } as never);
+    const res = await request(server).get(
+      '/payments/deliverable-price/custom-combo?comboParts=landing,audit,setup-quick&industryCategory=retail',
+    );
+    expect(res.status).toBe(200);
+    expect(spy).toHaveBeenCalledWith('custom-combo', {
+      comboParts: ['landing', 'audit', 'setup-quick'],
+      industryCategory: 'retail',
+    });
+  });
+
+  it('GET /payments/deliverable-price rejects unknown query keys and oversized combos', async () => {
+    const unknown = await request(server).get('/payments/deliverable-price/landing?foo=1');
+    expect(unknown.status).toBe(400);
+    const tooMany = await request(server).get('/payments/deliverable-price/custom-combo?comboParts=a1,b1,c1,d1,e1,f1');
+    expect(tooMany.status).toBe(400);
+  });
 });

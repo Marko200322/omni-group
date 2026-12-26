@@ -192,4 +192,19 @@ assert(contactForm.includes('name="consent"'), 'Contact form must require consen
 assert(contactRoute.includes('consent_required'), 'Contact API must reject missing consent');
 assert(contactRoute.includes('parseContactBudget'), 'Contact API must validate budget against the shared enum');
 
+// custom-combo is listed with "Buy now" (list price 0 until parts are picked), so the order page must offer a picker.
+const priceRoute = read('src/app/api/atina/payments/deliverable-price/[deliverableId]/route.ts');
+assert(
+  quotePanel.includes('listComboPartOptions()') && quotePanel.includes('...comboBody'),
+  'Order panel must let buyers pick custom-combo parts and send comboParts to checkout',
+);
+assert(
+  quotePanel.includes('!isCombo && listPriceEur <= 0'),
+  'Order panel must not render empty for custom-combo (list price is 0 until parts are picked)',
+);
+assert(
+  priceRoute.includes("qs.set('comboParts'") && priceRoute.includes("qs.set('industryCategory'"),
+  'Deliverable price BFF must forward comboParts + industryCategory so combo quotes match checkout',
+);
+
 console.log('test-public-catalog-consistency: ok');

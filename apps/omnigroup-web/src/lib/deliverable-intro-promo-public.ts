@@ -25,11 +25,18 @@ export type DeliverablePriceQuote = {
   introApplied: boolean;
   discountPct: number;
   remainingSlots: number;
+  comboLineItems?: Array<{ deliverableId: string; listPriceEur: number }>;
 };
 
-export async function fetchDeliverablePriceQuote(deliverableId: string): Promise<DeliverablePriceQuote | null> {
+export async function fetchDeliverablePriceQuote(
+  deliverableId: string,
+  combo?: { comboParts: string[]; industryCategory: string },
+): Promise<DeliverablePriceQuote | null> {
+  const qs = combo
+    ? `?${new URLSearchParams({ comboParts: combo.comboParts.join(','), industryCategory: combo.industryCategory })}`
+    : '';
   try {
-    const res = await fetch(`/api/atina/payments/deliverable-price/${encodeURIComponent(deliverableId)}`, {
+    const res = await fetch(`/api/atina/payments/deliverable-price/${encodeURIComponent(deliverableId)}${qs}`, {
       cache: 'no-store',
     });
     const json = (await res.json()) as { ok?: boolean; data?: DeliverablePriceQuote };
