@@ -70,4 +70,9 @@ test('register page routes through the helper instead of preferring redirectTo',
   assert.doesNotMatch(page, /nextPath \?\? data\.redirectTo \?\? billingNext/);
 });
 
+test('plan transfer instructions name the public plan, not the internal slug', () => {
+  const panel = readFileSync(join(root, 'src/components/platform/BillingCheckoutPanel.tsx'), 'utf8');
+  assert.match(panel, /Purchasing: <span className="text-white">\{saasPlanLabel\(planSlug\)\}<\/span>/);
+});
+
 console.log(`\n${passed} passed`);
