@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { atinaRegister } from '@/lib/atina-auth';
 import { buildAuthSession, setSessionCookie } from '@/lib/auth-session';
 import { registrationDisabledResponse } from '@/lib/registration-gate';
+import { b2bBuyerError, b2bClientErrorCode, normalizeCountryCode } from '@/lib/b2b-buyer';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -13,6 +14,9 @@ export async function POST(req: Request) {
     email?: string;
     password?: string;
     company?: string;
+    country?: string;
+    vatId?: string;
+    acceptB2bTerms?: boolean;
     rememberMe?: boolean;
   } = {};
   try {
@@ -24,7 +28,9 @@ export async function POST(req: Request) {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   const password = typeof body.password === 'string' ? body.password : '';
-  const company = typeof body.company === 'string' ? body.company.trim() : undefined;
+  const company = typeof body.company === 'string' ? body.company.trim() : '';
+  const countryRaw = typeof body.country === 'string' ? body.country : '';
+  const vatId = typeof body.vatId === 'string' ? body.vatId.trim() : '';
 
   if (!name || name.length < 2) {
     return NextResponse.json({ ok: false, error: 'name_required' }, { status: 400 });
@@ -39,11 +45,34 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'password_requirements' }, { status: 400 });
   }
 
+  const buyerProblem = b2bBuyerError({
+    company,
+    country: countryRaw,
+    vatId,
+    termsAccepted: body.acceptB2bTerms === true,
+  });
+  if (buyerProblem) {
+    return NextResponse.json({ ok: false, error: buyerProblem }, { status: 400 });
+  }
+  const country = normalizeCountryCode(countryRaw) as string;
+
   let result;
   try {
-    result = await atinaRegister({ name, email, password, company });
+    result = await atinaRegister({
+      name,
+      email,
+      password,
+      company,
+      country,
+      ...(vatId ? { vatId } : {}),
+      acceptB2bTerms: true,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'register_failed';
+    const b2b = b2bClientErrorCode((err as { code?: string } | null)?.code);
+    if (b2b) {
+      return NextResponse.json({ ok: false, error: b2b }, { status: 400 });
+    }
     const unreachable = message.includes('fetch') || message.includes('abort') || message.includes('ECONNREFUSED');
     const conflict = message.toLowerCase().includes('already registered');
     return NextResponse.json(

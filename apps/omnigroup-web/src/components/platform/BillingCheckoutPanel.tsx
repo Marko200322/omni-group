@@ -20,6 +20,7 @@ import { useFoundingPromoStatus } from '@/hooks/useFoundingPromoStatus';
 import { isSubscriptionCurrentlyActive, saasPlanLabel } from '@/lib/billing-status';
 import { csrfFetch } from '@/lib/csrf-fetch';
 import { transferInstructionRows } from '@/lib/transfer-instructions';
+import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 
 function atinaCheckoutError(json: { error?: string; detail?: string }, fallback: string): string {
   return describeAtinaError(json.error ?? fallback);
@@ -109,9 +110,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
   const [kriptomanCheckout, setKriptomanCheckout] = useState<KriptomanCheckout | null>(null);
   const [wiseCheckout, setWiseCheckout] = useState<WiseCheckout | null>(null);
   const [cryptoCurrency, setCryptoCurrency] = useState('USDT');
-  const [buyerCompany, setBuyerCompany] = useState('');
-  const [buyerVatId, setBuyerVatId] = useState('');
-  const [buyerBillingAddress, setBuyerBillingAddress] = useState('');
+  const b2bBuyer = useB2bBuyerForm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -168,18 +167,11 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
     };
   }, []);
 
-  const buyerBillingPayload = useCallback(() => {
-    const company = buyerCompany.trim();
-    const vatId = buyerVatId.trim();
-    const address = buyerBillingAddress.trim();
-    return {
-      ...(company ? { buyerCompany: company } : {}),
-      ...(vatId ? { buyerVatId: vatId } : {}),
-      ...(address ? { buyerBillingAddress: address } : {}),
-    };
-  }, [buyerCompany, buyerVatId, buyerBillingAddress]);
+  const { payload: buyerBillingPayload } = b2bBuyer;
 
   const startKriptomanCheckout = useCallback(async () => {
+    const buyer = buyerBillingPayload();
+    if (!buyer) return;
     setLoading(true);
     setError(null);
     setKriptomanCheckout(null);
@@ -193,7 +185,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
           currency,
           cryptoCurrency,
           ...(industryCategory ? { industryCategory } : {}),
-          ...buyerBillingPayload(),
+          ...buyer,
         }),
       });
       const json = (await res.json()) as { ok?: boolean; data?: KriptomanCheckout; error?: string; detail?: string };
@@ -237,25 +229,29 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
     }
   }, [kriptomanCheckout?.paymentId]);
 
-  const checkoutPayload = useCallback(
-    () => ({
+  /** Plan checkout body, or null while the B2B buyer details are incomplete (the form shows what is missing). */
+  const checkoutPayload = useCallback(() => {
+    const buyer = buyerBillingPayload();
+    if (!buyer) return null;
+    return {
       planSlug,
       billingCycle,
       currency,
       ...(industryCategory ? { industryCategory } : {}),
-      ...buyerBillingPayload(),
-    }),
-    [planSlug, billingCycle, currency, industryCategory, buyerBillingPayload],
-  );
+      ...buyer,
+    };
+  }, [planSlug, billingCycle, currency, industryCategory, buyerBillingPayload]);
 
   const startStripeCheckout = useCallback(async () => {
+    const body = checkoutPayload();
+    if (!body) return;
     setLoading(true);
     setError(null);
     try {
       const res = await csrfFetch('/api/atina/payments/stripe/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(checkoutPayload()),
+        body: JSON.stringify(body),
       });
       const json = (await res.json()) as { ok?: boolean; data?: { url?: string | null }; detail?: string; error?: string };
       if (!res.ok || !json.ok || !json.data?.url) {
@@ -270,13 +266,15 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
   }, [checkoutPayload]);
 
   const startPayPalCheckout = useCallback(async () => {
+    const body = checkoutPayload();
+    if (!body) return;
     setLoading(true);
     setError(null);
     try {
       const res = await csrfFetch('/api/atina/payments/paypal/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(checkoutPayload()),
+        body: JSON.stringify(body),
       });
       const json = (await res.json()) as {
         ok?: boolean;
@@ -296,6 +294,8 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
   }, [checkoutPayload]);
 
   const startWiseCheckout = useCallback(async () => {
+    const body = checkoutPayload();
+    if (!body) return;
     setLoading(true);
     setError(null);
     setWiseCheckout(null);
@@ -305,7 +305,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
       const res = await csrfFetch('/api/atina/payments/wise/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(checkoutPayload()),
+        body: JSON.stringify(body),
       });
       const json = (await res.json()) as { ok?: boolean; data?: WiseCheckout; detail?: string; error?: string };
       if (!res.ok || !json.ok || !json.data) {
@@ -320,6 +320,8 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
   }, [checkoutPayload]);
 
   const startManualCheckout = useCallback(async () => {
+    const body = checkoutPayload();
+    if (!body) return;
     setLoading(true);
     setError(null);
     setSent(false);
@@ -328,7 +330,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
       const res = await csrfFetch('/api/atina/payments/manual/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(checkoutPayload()),
+        body: JSON.stringify(body),
       });
       const json = (await res.json()) as { ok?: boolean; data?: ManualCheckout; error?: string; detail?: string };
       if (!res.ok || !json.ok || !json.data) {
@@ -426,46 +428,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
 
       <InvoiceHistoryPanel />
 
-      <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-        <p className="text-xs font-medium text-slate-300">Buyer billing (optional)</p>
-        <p className="text-[11px] text-slate-500">
-          Stored with the payment for invoices. Tax calculation stays platform-side; issuer company fields are
-          separate.
-        </p>
-        <label className="block text-sm">
-          <span className="text-slate-400">Company name</span>
-          <input
-            className={CHECKOUT_SELECT_CLASS}
-            value={buyerCompany}
-            onChange={(e) => setBuyerCompany(e.target.value)}
-            disabled={disabled || loading}
-            placeholder="Acme Ltd"
-            maxLength={120}
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="text-slate-400">VAT / tax ID</span>
-          <input
-            className={CHECKOUT_SELECT_CLASS}
-            value={buyerVatId}
-            onChange={(e) => setBuyerVatId(e.target.value)}
-            disabled={disabled || loading}
-            placeholder="DE123456789"
-            maxLength={64}
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="text-slate-400">Billing address</span>
-          <input
-            className={CHECKOUT_SELECT_CLASS}
-            value={buyerBillingAddress}
-            onChange={(e) => setBuyerBillingAddress(e.target.value)}
-            disabled={disabled || loading}
-            placeholder="Street, city, country"
-            maxLength={240}
-          />
-        </label>
-      </div>
+      <B2bBuyerFields form={b2bBuyer} disabled={disabled || loading} />
 
       {stripePrimary && (
         <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">

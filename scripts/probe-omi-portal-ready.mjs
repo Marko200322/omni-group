@@ -446,6 +446,8 @@ const auth = token ? { Authorization: `Bearer ${token}` } : {};
       password,
       name: 'Soft Portal Probe',
       company: 'Soft Probe Co',
+      country: 'US',
+      acceptB2bTerms: true,
     }),
   });
   let clientToken = null;

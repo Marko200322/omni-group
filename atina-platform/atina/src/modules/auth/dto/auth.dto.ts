@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { B2B_BUYER_ERROR_MESSAGES, isIsoCountryCode, vatIdError } from '../../payments/lib/b2b-buyer';
 
 const bodyToObject = (v: unknown): unknown => (v === undefined || v === null ? {} : v);
 
 /** Canonical form for lookups (matches DB / login). */
 export const emailSchema = z.string().trim().toLowerCase().email();
 
+/** Omni sells to businesses only: company, country, VAT id (where the country has one) and B2B terms. */
 export const RegisterDto = z
   .object({
     name: z.string().min(2).max(100),
@@ -13,10 +15,25 @@ export const RegisterDto = z
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
       'Password must contain uppercase, lowercase, and number'
     ),
-    company: z.string().max(255).optional(),
+    company: z.string().trim().min(2).max(120),
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine(isIsoCountryCode, 'Unknown ISO 3166-1 country code'),
+    vatId: z.string().trim().max(64).optional(),
+    acceptB2bTerms: z.literal(true, {
+      errorMap: () => ({ message: 'B2B terms must be accepted' }),
+    }),
     timezone: z.string().default('UTC'),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    const error = vatIdError(value.country, value.vatId);
+    if (error) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['vatId'], message: B2B_BUYER_ERROR_MESSAGES[error] });
+    }
+  });
 
 export const LoginDto = z
   .object({

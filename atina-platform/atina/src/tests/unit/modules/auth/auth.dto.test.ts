@@ -9,6 +9,7 @@ import {
 } from '../../../../modules/auth/dto/auth.dto';
 
 const validPassword = 'Abcd1234';
+const business = { company: 'Acme GmbH', country: 'de', vatId: 'DE123456789', acceptB2bTerms: true };
 
 describe('auth DTOs', () => {
   describe('RegisterDto', () => {
@@ -17,9 +18,25 @@ describe('auth DTOs', () => {
         name: 'Alice',
         email: 'a@example.com',
         password: validPassword,
+        ...business,
       });
       expect(r.success).toBe(true);
-      if (r.success) expect(r.data.timezone).toBe('UTC');
+      if (r.success) {
+        expect(r.data.timezone).toBe('UTC');
+        expect(r.data.country).toBe('DE');
+      }
+    });
+
+    it('requires the B2B buyer fields', () => {
+      const base = { name: 'Alice', email: 'a@example.com', password: validPassword };
+      expect(RegisterDto.safeParse(base).success).toBe(false);
+      expect(RegisterDto.safeParse({ ...base, ...business, company: '' }).success).toBe(false);
+      expect(RegisterDto.safeParse({ ...base, ...business, country: 'ZZ' }).success).toBe(false);
+      expect(RegisterDto.safeParse({ ...base, ...business, vatId: undefined }).success).toBe(false);
+      expect(RegisterDto.safeParse({ ...base, ...business, acceptB2bTerms: false }).success).toBe(false);
+      expect(
+        RegisterDto.safeParse({ ...base, ...business, country: 'US', vatId: undefined }).success,
+      ).toBe(true);
     });
 
     it('rejects weak password missing uppercase', () => {
@@ -54,6 +71,7 @@ describe('auth DTOs', () => {
         name: 'Alice',
         email: '  Alice@Example.COM ',
         password: validPassword,
+        ...business,
       });
       expect(r.success).toBe(true);
       if (r.success) expect(r.data.email).toBe('alice@example.com');

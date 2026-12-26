@@ -7,7 +7,7 @@ import { validateBody, validateParams, validateQuery } from '../../api/middlewar
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
 import { z } from 'zod';
-import { PaymentHistoryQueryDto } from './dto/payments.dto';
+import { PaymentHistoryQueryDto, buyerCheckoutShape } from './dto/payments.dto';
 
 const CheckoutDto = z
   .object({
@@ -21,9 +21,7 @@ const CheckoutDto = z
       .max(64)
       .regex(/^[a-z0-9_-]+$/, 'Invalid industry category slug')
       .optional(),
-    buyerCompany: z.string().trim().min(1).max(120).optional(),
-    buyerVatId: z.string().trim().min(1).max(64).optional(),
-    buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
+    ...buyerCheckoutShape,
   })
   .strict();
 
@@ -48,9 +46,7 @@ const DeliverableCheckoutDto = z
     tamEstimateUsd: z.number().finite().optional(),
     competitionScore: z.number().min(0).max(100).optional(),
     maintenanceTierId: z.enum(['essential', 'professional', 'premium']).optional(),
-    buyerCompany: z.string().trim().min(1).max(120).optional(),
-    buyerVatId: z.string().trim().min(1).max(64).optional(),
-    buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
+    ...buyerCheckoutShape,
   })
   .strict();
 

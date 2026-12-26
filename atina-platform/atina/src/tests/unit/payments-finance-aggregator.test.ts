@@ -48,6 +48,8 @@ const mockQuery = db.query as jest.MockedFunction<typeof db.query>;
 const mockTransaction = db.transaction as jest.MockedFunction<typeof db.transaction>;
 const mockAxios = axios as jest.Mocked<typeof axios>;
 
+const businessBuyer = { buyerCompany: 'Acme Inc', buyerCountry: 'US', acceptB2bTerms: true };
+
 describe('PaymentsService FINANCE aggregator', () => {
   const service = new PaymentsService();
 
@@ -63,7 +65,7 @@ describe('PaymentsService FINANCE aggregator', () => {
 
   it('createPayPalOrder delegates to finance client', async () => {
     mockFinance.createPayPalOrder.mockResolvedValue({ orderId: 'FIN_ORD', approveUrl: 'https://fin/approve' });
-    const out = await service.createPayPalOrder('u1', 'pro', 'monthly');
+    const out = await service.createPayPalOrder('u1', 'pro', 'monthly', undefined, businessBuyer);
     expect(out).toEqual({ orderId: 'FIN_ORD', approveUrl: 'https://fin/approve' });
     expect(mockAxios.post).not.toHaveBeenCalled();
   });
@@ -123,7 +125,7 @@ describe('PaymentsService FINANCE aggregator', () => {
       instructions: { iban: 'X' },
     });
     mockQuery.mockResolvedValueOnce({ rows: [{ id: 'wise-local' }], rowCount: 1 } as never);
-    const out = await service.createWiseTransfer('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pro', 'monthly');
+    const out = await service.createWiseTransfer('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pro', 'monthly', undefined, businessBuyer);
     expect(out.paymentId).toBe('wise-local');
     expect(mockQuery).toHaveBeenCalled();
   });

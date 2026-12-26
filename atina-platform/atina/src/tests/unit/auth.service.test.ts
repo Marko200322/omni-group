@@ -30,6 +30,8 @@ import logger from '../../utils/logger';
 const MockAuthRepository = AuthRepository as jest.MockedClass<typeof AuthRepository>;
 const mockQuery = db.query as jest.MockedFunction<typeof db.query>;
 
+const B2B = { company: 'Acme GmbH', country: 'de', vatId: 'DE123456789', acceptB2bTerms: true };
+
 describe('AuthService', () => {
   let service: AuthService;
   let mockRepo: jest.Mocked<AuthRepository>;
@@ -73,7 +75,7 @@ describe('AuthService', () => {
       });
 
       await expect(
-        service.register({ name: 'Test', email: 'test@example.com', password: 'Test@123' })
+        service.register({ name: 'Test', email: 'test@example.com', password: 'Test@123', ...B2B })
       ).rejects.toThrow(ConflictError);
     });
 
@@ -96,7 +98,7 @@ describe('AuthService', () => {
       });
 
       await expect(
-        service.register({ name: 'Test', email: 'TEST@EXAMPLE.COM', password: 'Test@123' })
+        service.register({ name: 'Test', email: 'TEST@EXAMPLE.COM', password: 'Test@123', ...B2B })
       ).rejects.toThrow(ConflictError);
       expect(mockRepo.findUserByEmail).toHaveBeenCalledWith('test@example.com');
     });
@@ -126,11 +128,18 @@ describe('AuthService', () => {
         name: 'New User',
         email: 'new@example.com',
         password: 'Test@1234',
+        ...B2B,
       });
 
       expect(result).toHaveProperty('accessToken');
       expect(result).toHaveProperty('refreshToken');
       expect(result.user.email).toBe('new@example.com');
+      expect(mockRepo.createUser).toHaveBeenCalledWith(
+        expect.objectContaining({
+          company: 'Acme GmbH',
+          buyer: { country: 'DE', vatId: 'DE123456789', termsVersion: expect.any(String) },
+        }),
+      );
       expect(notificationsMock.sendEmail).toHaveBeenCalledWith(
         'new@example.com',
         'Verify your Omni Group email',
@@ -161,7 +170,7 @@ describe('AuthService', () => {
       });
       mockRepo.saveRefreshToken.mockResolvedValue(undefined);
       await expect(
-        service.register({ name: 'New User', email: 'auditstr@example.com', password: 'Test@1234' })
+        service.register({ name: 'New User', email: 'auditstr@example.com', password: 'Test@1234', ...B2B })
       ).resolves.toMatchObject({ user: { email: 'auditstr@example.com' } });
     });
 
@@ -187,7 +196,7 @@ describe('AuthService', () => {
       });
       mockRepo.saveRefreshToken.mockResolvedValue(undefined);
       await expect(
-        service.register({ name: 'New User', email: 'new2@example.com', password: 'Test@1234' })
+        service.register({ name: 'New User', email: 'new2@example.com', password: 'Test@1234', ...B2B })
       ).resolves.toMatchObject({ user: { email: 'new2@example.com' } });
     });
 
@@ -214,7 +223,7 @@ describe('AuthService', () => {
       postLoginBootstrapMock.bootstrapTemplates.mockRejectedValueOnce(new Error('bootstrap down'));
 
       await expect(
-        service.register({ name: 'New User', email: 'bootfail@example.com', password: 'Test@1234' })
+        service.register({ name: 'New User', email: 'bootfail@example.com', password: 'Test@1234', ...B2B })
       ).resolves.toMatchObject({ user: { email: 'bootfail@example.com' } });
       expect(logger.warn).toHaveBeenCalledWith(
         'Workflow template bootstrap failed after register',
@@ -245,8 +254,51 @@ describe('AuthService', () => {
       postLoginBootstrapMock.bootstrapTemplates.mockRejectedValueOnce('string rejection');
 
       await expect(
-        service.register({ name: 'New User', email: 'bootfail2@example.com', password: 'Test@1234' })
+        service.register({ name: 'New User', email: 'bootfail2@example.com', password: 'Test@1234', ...B2B })
       ).resolves.toMatchObject({ user: { email: 'bootfail2@example.com' } });
+    });
+
+    it.each([
+      [{ ...B2B, company: ' ' }, 'B2B_COMPANY_REQUIRED'],
+      [{ ...B2B, country: 'XX' }, 'B2B_COUNTRY_INVALID'],
+      [{ ...B2B, vatId: undefined }, 'B2B_VAT_ID_REQUIRED'],
+      [{ ...B2B, vatId: 'DE1' }, 'B2B_VAT_ID_INVALID'],
+      [{ ...B2B, acceptB2bTerms: false }, 'B2B_TERMS_REQUIRED'],
+    ])('rejects a non-business sign-up before touching the database (%#)', async (b2b, code) => {
+      await expect(
+        service.register({ name: 'Test', email: 'b2b@example.com', password: 'Test@1234', ...b2b }),
+      ).rejects.toMatchObject({ statusCode: 400, code });
+      expect(mockRepo.findUserByEmail).not.toHaveBeenCalled();
+      expect(mockRepo.createUser).not.toHaveBeenCalled();
+    });
+
+    it('lets operator invites skip the buyer profile (requireB2bBuyer: false)', async () => {
+      mockRepo.findUserByEmail.mockResolvedValue(null);
+      mockRepo.getStarterPlanId.mockResolvedValue('plan-uuid');
+      mockRepo.createUser.mockResolvedValue({
+        id: 'invited-id',
+        email: 'invited@example.com',
+        password_hash: 'hashed',
+        name: 'Invited',
+        role: 'user',
+        plan_id: 'plan-uuid',
+        is_active: true,
+        is_email_verified: false,
+        email_verification_token: null,
+        password_reset_token: null,
+        password_reset_expires: null,
+        last_login_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+      mockRepo.saveRefreshToken.mockResolvedValue(undefined);
+      await expect(
+        service.register(
+          { name: 'Invited', email: 'invited@example.com', password: 'Test@1234' },
+          { requireB2bBuyer: false },
+        ),
+      ).resolves.toMatchObject({ user: { email: 'invited@example.com' } });
+      expect(mockRepo.createUser).toHaveBeenCalledWith(expect.not.objectContaining({ buyer: expect.anything() }));
     });
   });
 

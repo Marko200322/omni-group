@@ -55,7 +55,8 @@ describe('AdminService.inviteUser', () => {
       expect.objectContaining({
         email: 'client@test.com',
         name: 'Client',
-      })
+      }),
+      { requireB2bBuyer: false },
     );
     expect(result.data.temporaryPassword).toEqual(expect.any(String));
     expect(result.data.email).toBe('client@test.com');
@@ -71,7 +72,8 @@ describe('AdminService.inviteUser', () => {
     });
 
     expect(registerMock).toHaveBeenCalledWith(
-      expect.objectContaining({ password: 'CustomPass1' })
+      expect.objectContaining({ password: 'CustomPass1' }),
+      { requireB2bBuyer: false },
     );
     expect(result.data.temporaryPassword).toBeNull();
   });

@@ -36,6 +36,8 @@ $regBody = @{
   email    = $userEmail
   password = $userPassword
   company  = 'E2E Stripe Co'
+  country  = 'US'
+  acceptB2bTerms = $true
 } | ConvertTo-Json -Compress
 
 $reg = Invoke-WithRateLimitRetry -Label 'register' -Action {
