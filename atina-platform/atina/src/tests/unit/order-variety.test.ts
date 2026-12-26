@@ -60,7 +60,7 @@ describe('per-order deliverable variety', () => {
     expect(contentFingerprint(fBlob)).not.toBe(contentFingerprint(lBlob));
   });
 
-  it('stamps website home pages with order identity', async () => {
+  it('binds website orders in the handoff pack, never on the public pages', async () => {
     const order = buildOrderIdentity('pay-site-4444', 'job-site');
     const pages = await sites.generateWebsitePages({
       deliverableId: 'website-business',
@@ -70,8 +70,22 @@ describe('per-order deliverable variety', () => {
       generationHints: { orderIdentity: order },
     });
     const home = pages.find((p) => p.kind === 'home' || p.slug === 'home');
-    expect(home?.body).toContain(order.shortRef);
     expect(home?.body).toMatch(/River Clinic/);
+    const publicBlob = pages.map((p) => `${p.title}\n${p.body}`).join('\n');
+    expect(publicBlob).not.toContain(order.shortRef);
+    expect(publicBlob).not.toMatch(/ORD-|demo clone/);
+
+    const pack = await docs.generateSiteDeliveryPack({
+      deliverableId: 'website-business',
+      clientName: 'River Clinic',
+      industryCategory: 'healthcare',
+      publicUrl: '/sites/river-clinic',
+      absoluteUrl: 'https://example.test/sites/river-clinic',
+      pageCount: pages.length,
+      catalogCount: null,
+      generationHints: { orderIdentity: order },
+    });
+    expect(docBodyBlob(pack)).toContain(order.shortRef);
   });
 
   it('mergeHintsIntoPayload requires uniqueness when orderIdentity is set', () => {
