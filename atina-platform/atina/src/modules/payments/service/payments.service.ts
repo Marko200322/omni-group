@@ -17,6 +17,9 @@ import {
 } from '../../billing/lib/saas-price-book';
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
 import { industrySlugFromDeliverableId } from '../../billing/lib/industry-package-id';
+import { resolveSeoAuditCheckoutIntake } from '../../billing/lib/seo-audit/seo-audit-intake';
+import type { SeoAuditIntake } from '../../billing/lib/seo-audit/seo-audit-measurement';
+import { SeoUrlError } from '../../billing/lib/seo-audit/seo-url-guard';
 import {
   isCustomComboDeliverable,
   resolveCustomComboPricing,
@@ -359,6 +362,24 @@ function dispatchRevenueAllocation(input: {
     }).then(() => undefined),
     'revenue_allocation',
   );
+}
+
+function seoAuditIntakeOrThrow(
+  deliverableId: string,
+  comboPartBaseIds: readonly string[] | null | undefined,
+  input: { seoSiteUrl?: string; seoCompetitorUrls?: string[] },
+): SeoAuditIntake | null {
+  try {
+    return resolveSeoAuditCheckoutIntake({
+      deliverableId,
+      comboPartBaseIds,
+      seoSiteUrl: input.seoSiteUrl,
+      seoCompetitorUrls: input.seoCompetitorUrls,
+    });
+  } catch (err) {
+    if (err instanceof SeoUrlError) throw new ValidationError(err.message);
+    throw err;
+  }
 }
 
 function normalizePaymentIndustry(raw?: string | null): string | null {
@@ -1865,6 +1886,8 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
+      seoSiteUrl?: string;
+      seoCompetitorUrls?: string[];
     } & BuyerBillingInput
   ) {
     const manualCfg = getManualPaymentConfig();
@@ -1902,6 +1925,7 @@ export class PaymentsService {
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
     }
+    const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = 'EUR';
@@ -1941,6 +1965,7 @@ export class PaymentsService {
               comboLineItems: priceMeta.comboLineItems,
             }
           : {}),
+        ...(seoAudit ? { seoAudit } : {}),
         ...buyerMeta,
       }),
     });
@@ -2010,6 +2035,8 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
+      seoSiteUrl?: string;
+      seoCompetitorUrls?: string[];
     } & BuyerBillingInput
   ) {
     if (!config.stripe.secretKey) {
@@ -2046,6 +2073,7 @@ export class PaymentsService {
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
     }
+    const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = 'EUR';
@@ -2081,6 +2109,7 @@ export class PaymentsService {
               comboLineItems: priceMeta.comboLineItems,
             }
           : {}),
+        ...(seoAudit ? { seoAudit } : {}),
         ...buyerMeta,
       }),
     });

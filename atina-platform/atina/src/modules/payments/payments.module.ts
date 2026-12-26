@@ -7,7 +7,7 @@ import { validateBody, validateParams, validateQuery } from '../../api/middlewar
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
 import { z } from 'zod';
-import { PaymentHistoryQueryDto, buyerCheckoutShape } from './dto/payments.dto';
+import { PaymentHistoryQueryDto, buyerCheckoutShape, seoAuditIntakeShape } from './dto/payments.dto';
 
 const CheckoutDto = z
   .object({
@@ -47,6 +47,7 @@ const DeliverableCheckoutDto = z
     competitionScore: z.number().min(0).max(100).optional(),
     maintenanceTierId: z.enum(['essential', 'professional', 'premium']).optional(),
     ...buyerCheckoutShape,
+    ...seoAuditIntakeShape,
   })
   .strict();
 

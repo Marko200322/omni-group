@@ -344,10 +344,10 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
       'Keyword opportunities missed to competitors',
       'No structured data or schema markup',
       'Thin content pages not meeting search intent',
-      'Backlink profile weaker than competitors',
-      'No monthly SEO improvement cadence',
+      'Broken links and error pages nobody has found yet',
+      'Missing or duplicate titles and meta descriptions',
     ],
-    businessOutcome: 'Technical SEO audit with competitor benchmark and 90-day monthly improvement roadmap',
+    businessOutcome: 'Measured technical SEO audit with competitor benchmark and 90-day improvement roadmap',
   },
   'email-marketing': {
     primaryProblemTemplate:

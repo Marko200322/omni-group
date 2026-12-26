@@ -6,7 +6,7 @@ import type { FulfillmentArtifact } from '../lib/deliverable-handlers/types';
 const ROOT = path.resolve(process.cwd(), 'data', 'client-deliverables');
 
 export class DeliverableArtifactStoreService {
-  private dir(userId: string, paymentId: string): string {
+  dir(userId: string, paymentId: string): string {
     return path.join(ROOT, userId, paymentId);
   }
 
