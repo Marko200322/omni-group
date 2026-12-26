@@ -26,6 +26,7 @@ export type InvoiceDetail = {
     buyerCompany?: string | null;
     buyerVatId?: string | null;
     buyerBillingAddress?: string | null;
+    buyerCountry?: string | null;
     taxNote?: string | null;
     issuer?: {
       companyLegalName?: string | null;
@@ -78,6 +79,28 @@ function rowsHtml(rows: Array<[string, string]>): string {
   return rows
     .map(([label, value]) => `<p class="row"><span class="lbl">${escapeHtml(label)}:</span> ${escapeHtml(value)}</p>`)
     .join('');
+}
+
+function regionName(code: string, locale: string): string | undefined {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'region' }).of(code);
+    return name && name !== code ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `Nemačka / Germany (DE)`. Older snapshots stored the buyer's VAT-number prefix here (e.g. `EL`),
+ * which is not a region code and is skipped.
+ */
+export function buyerCountryLabel(code: string | null | undefined): string | undefined {
+  const c = code?.trim().toUpperCase();
+  if (!c || !/^[A-Z]{2}$/.test(c)) return undefined;
+  const en = regionName(c, 'en');
+  if (!en) return undefined;
+  const sr = regionName(c, 'sr-Latn');
+  return sr && sr !== en ? `${sr} / ${en} (${c})` : `${en} (${c})`;
 }
 
 function amountText(amount: number, currency: string): string {
@@ -136,6 +159,7 @@ export function renderPrintableInvoice(inv: InvoiceDetail, viewerEmail: string):
   const buyerRows = present([
     ['Kontakt / Contact', buyerCompany && clientName !== buyerCompany ? clientName : null],
     ['Adresa / Address', details.buyerBillingAddress],
+    ['Država / Country', buyerCountryLabel(details.buyerCountry)],
     ['PIB / PDV broj / VAT ID', details.buyerVatId],
     ['E-pošta / Email', clientEmail],
   ]);

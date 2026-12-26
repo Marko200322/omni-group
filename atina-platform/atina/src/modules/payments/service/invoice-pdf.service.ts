@@ -1,6 +1,6 @@
 import { config } from '../../../config';
 import { formatBillingCycleSr, formatDateSr, type InvoiceLineItem } from '../templates/invoice-email.template';
-import type { InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { countryNameSrEn, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 import {
   documentLegalNotes,
   resolvePlaceOfIssue,
@@ -92,6 +92,7 @@ const L = (sr: string, en: string): BiLabel => ({ sr, en });
 
 const LABELS = {
   address: L('Adresa', 'Address'),
+  country: L('Država', 'Country'),
   pib: L('PIB', 'Tax ID'),
   mb: L('Matični broj', 'Reg. no.'),
   buyerTaxId: L('PIB / PDV broj', 'VAT ID'),
@@ -152,6 +153,7 @@ export function buyerParty(toName: string, toEmail: string, buyer?: InvoiceBuyer
     rows: rows([
       [LABELS.contact, company && person && person !== company ? person : undefined],
       [LABELS.address, buyer?.billingAddress],
+      [LABELS.country, countryNameSrEn(buyer?.country)],
       [LABELS.buyerTaxId, buyer?.vatId],
       [LABELS.email, toEmail],
     ]),

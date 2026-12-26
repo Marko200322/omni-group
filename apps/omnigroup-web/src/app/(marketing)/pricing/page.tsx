@@ -13,6 +13,7 @@ import { DeliverableIntroPromoBanner } from '@/components/marketing/DeliverableI
 import { PublicCatalogOverview } from '@/components/marketing/PublicCatalogOverview';
 import { IndustryBrowseGrid } from '@/components/marketing/IndustryBrowseGrid';
 import { PricingClarityFaq } from '@/components/marketing/PricingClarityFaq';
+import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 import { isRegulatedIndustryCategory } from '@/lib/regulated-founding-partner';
 import { getClientOffer, getPublicCatalogStats, listClientOffers } from '@/lib/public-catalog';
 import { getIndustryCategory } from '@/lib/category-pricing';
@@ -74,6 +75,7 @@ export default function PricingPage() {
             One workspace for CRM, workflows, delivery, billing, documents, and AI support. Add expert packages only
             when you need them — every card states scope, timeline, what ships, and what is not included.
           </p>
+          <BusinessOnlyNotice className="mt-6" />
         </motion.div>
 
         <FoundingClientPromoBanner industryCategory={industryCategory} currency={currency} />

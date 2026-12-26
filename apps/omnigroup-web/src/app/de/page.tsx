@@ -15,6 +15,7 @@ import {
   type DeCategory,
 } from '@/lib/de-market';
 import { marketingCanonical } from '@/lib/site-metadata';
+import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 
 const TITLE = 'Digitalpakete für Unternehmen – feste Preise in Euro';
 const DESCRIPTION =
@@ -92,6 +93,7 @@ export default function GermanLandingPage() {
           zu monatlichem Support. Für jedes Paket sind Lieferumfang und Listenpreis in Euro festgelegt; ebenso ist
           beschrieben, was nicht enthalten ist.
         </p>
+        <BusinessOnlyNotice locale="de" className="mx-auto mt-6 max-w-3xl text-left" />
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a href="#pakete" className="btn-primary text-sm">
             Pakete ansehen

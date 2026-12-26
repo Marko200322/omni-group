@@ -412,7 +412,7 @@ export class AdminService {
       password,
       company: body.company,
       timezone: body.timezone,
-    });
+    }, { requireB2bBuyer: false });
 
     const userId = registered.user.id;
     await this.repo.updateUser('is_email_verified = $1', [true, userId]);

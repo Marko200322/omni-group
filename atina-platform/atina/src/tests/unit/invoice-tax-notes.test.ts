@@ -1,6 +1,8 @@
 import {
   buyerDetailLines,
   buyerFromPaymentMetadata,
+  countryNameEn,
+  countryNameSrEn,
   DEFAULT_FOREIGN_B2B_NOTE,
   DEFAULT_REVERSE_CHARGE_NOTE,
   isForeignBusinessBuyer,
@@ -8,6 +10,7 @@ import {
   vatIdCountryPrefix,
 } from '../../modules/payments/lib/invoice-tax-notes';
 import {
+  buyerParty,
   generateInvoicePdfBuffer,
   generateProformaPdfBuffer,
   pdfSafeText,
@@ -96,6 +99,36 @@ describe('invoice-tax-notes', () => {
       'Address: Berlin',
     ]);
     expect(buyerDetailLines(undefined)).toEqual([]);
+  });
+
+  it('buyerFromPaymentMetadata reads the ISO buyerCountry from B2B checkout', () => {
+    expect(buyerFromPaymentMetadata({ buyerCompany: 'Acme Inc', buyerCountry: 'us' })).toEqual({
+      company: 'Acme Inc',
+      vatId: undefined,
+      billingAddress: undefined,
+      country: 'US',
+    });
+    expect(buyerFromPaymentMetadata({ buyerCountry: 'GR' })).toEqual(expect.objectContaining({ country: 'GR' }));
+    expect(buyerFromPaymentMetadata({ buyerCompany: 'Acme', buyerCountry: 'Germany' })).not.toHaveProperty('country');
+  });
+
+  it('country names: Serbian / English with the code, bare code when unknown', () => {
+    expect(countryNameSrEn('DE')).toBe('Nemačka / Germany (DE)');
+    expect(countryNameSrEn('rs')).toBe('Srbija / Serbia (RS)');
+    expect(countryNameEn('DE')).toBe('Germany (DE)');
+    expect(countryNameEn('EL')).toBe('EL');
+    expect(countryNameSrEn(undefined)).toBeUndefined();
+    expect(countryNameSrEn('DEU')).toBeUndefined();
+  });
+
+  it('buyerDetailLines and the PDF buyer card show the buyer country', () => {
+    const buyer = { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Berlin', country: 'DE' };
+    expect(buyerDetailLines(buyer)).toContain('Country: Germany (DE)');
+    const party = buyerParty('Anna', 'anna@acme.de', buyer);
+    const labels = party.rows.map((r) => r.label.sr);
+    expect(labels).toEqual(['Kontakt', 'Adresa', 'Država', 'PIB / PDV broj', 'E-pošta']);
+    expect(party.rows[2].value).toBe('Nemačka / Germany (DE)');
+    expect(buyerParty('Anna', 'anna@acme.de', { company: 'Old GmbH' }).rows.map((r) => r.label.sr)).not.toContain('Država');
   });
 });
 

@@ -1,4 +1,5 @@
 import type { BillingCurrency } from './saas-plans';
+import { normalizeCountryCode, vatIdError } from './b2b-buyer';
 
 export type PlanCheckoutInput = {
   planSlug: 'starter' | 'pro' | 'enterprise';
@@ -8,11 +9,16 @@ export type PlanCheckoutInput = {
   buyerCompany?: string;
   buyerVatId?: string;
   buyerBillingAddress?: string;
+  buyerCountry?: string;
+  acceptB2bTerms?: true;
 };
 
 type UnknownBody = Record<string, unknown>;
 
-export type BuyerBillingInput = Pick<PlanCheckoutInput, 'buyerCompany' | 'buyerVatId' | 'buyerBillingAddress'>;
+export type BuyerBillingInput = Pick<
+  PlanCheckoutInput,
+  'buyerCompany' | 'buyerVatId' | 'buyerBillingAddress' | 'buyerCountry' | 'acceptB2bTerms'
+>;
 
 function optionalText(value: unknown, max: number): string | undefined {
   if (value === undefined || value === null || value === '') return undefined;
@@ -20,6 +26,28 @@ function optionalText(value: unknown, max: number): string | undefined {
   const normalized = value.trim();
   if (!normalized || normalized.length > max) throw new Error('invalid_billing_details');
   return normalized;
+}
+
+/**
+ * Buyer billing + B2B fields. Present fields must be valid; missing ones are allowed because Atina
+ * falls back to the account's stored buyer profile and rejects the checkout if it stays incomplete.
+ */
+export function parseBuyerBillingInput(body: UnknownBody): BuyerBillingInput {
+  const buyerCompany = optionalText(body.buyerCompany, 120);
+  const buyerVatId = optionalText(body.buyerVatId, 64);
+  const buyerBillingAddress = optionalText(body.buyerBillingAddress, 240);
+  const countryRaw = optionalText(body.buyerCountry, 2);
+  const buyerCountry = countryRaw ? normalizeCountryCode(countryRaw) : undefined;
+  if (countryRaw && !buyerCountry) throw new Error('b2b_country_invalid');
+  if (buyerCountry && buyerVatId && vatIdError(buyerCountry, buyerVatId)) throw new Error('b2b_vat_id_invalid');
+  if (body.acceptB2bTerms !== undefined && body.acceptB2bTerms !== true) throw new Error('b2b_terms_required');
+  return {
+    ...(buyerCompany ? { buyerCompany } : {}),
+    ...(buyerVatId ? { buyerVatId } : {}),
+    ...(buyerBillingAddress ? { buyerBillingAddress } : {}),
+    ...(buyerCountry ? { buyerCountry } : {}),
+    ...(body.acceptB2bTerms === true ? { acceptB2bTerms: true as const } : {}),
+  };
 }
 
 export function parsePlanCheckoutInput(body: UnknownBody): PlanCheckoutInput {
@@ -39,30 +67,11 @@ export function parsePlanCheckoutInput(body: UnknownBody): PlanCheckoutInput {
   const currency = String(body.currency ?? 'EUR').toUpperCase();
   if (currency !== 'EUR' && currency !== 'USD') throw new Error('invalid_currency');
 
-  const buyerCompany = optionalText(body.buyerCompany, 120);
-  const buyerVatId = optionalText(body.buyerVatId, 64);
-  const buyerBillingAddress = optionalText(body.buyerBillingAddress, 240);
-
   return {
     planSlug: planSlug as PlanCheckoutInput['planSlug'],
     billingCycle: body.billingCycle === 'yearly' ? 'yearly' : 'monthly',
     currency,
     ...(industryCategory ? { industryCategory } : {}),
-    ...(buyerCompany ? { buyerCompany } : {}),
-    ...(buyerVatId ? { buyerVatId } : {}),
-    ...(buyerBillingAddress ? { buyerBillingAddress } : {}),
-  };
-}
-
-
-/** Buyer billing fields for package (deliverable) checkout — same limits as the Atina DTO. */
-export function parseBuyerBillingInput(body: UnknownBody): BuyerBillingInput {
-  const buyerCompany = optionalText(body.buyerCompany, 120);
-  const buyerVatId = optionalText(body.buyerVatId, 64);
-  const buyerBillingAddress = optionalText(body.buyerBillingAddress, 240);
-  return {
-    ...(buyerCompany ? { buyerCompany } : {}),
-    ...(buyerVatId ? { buyerVatId } : {}),
-    ...(buyerBillingAddress ? { buyerBillingAddress } : {}),
+    ...parseBuyerBillingInput(body),
   };
 }

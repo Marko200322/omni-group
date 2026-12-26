@@ -31,7 +31,8 @@ def hdr(t):
 def new_client():
     email = f"fulfillment-race-{int(time.time())}-{uuid.uuid4().hex[:6]}@example.com"
     requests.post(f"{API}/auth/register", json={"name": "Race Client", "email": email,
-                                                "password": "RaceClient!2026", "company": "Race Client GmbH"})
+                                                "password": "RaceClient!2026", "company": "Race Client GmbH",
+                                                "country": "DE", "vatId": "DE123456789", "acceptB2bTerms": True})
     return token(email, "RaceClient!2026")
 
 

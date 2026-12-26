@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
 import { parsePlanCheckoutInput } from '@/lib/checkout-bff-input';
+import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
 import { denyUnlessBillingManage } from '@/lib/checkout-permission';
 
 export async function POST(req: Request) {
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     checkout = parsePlanCheckoutInput(body);
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : 'invalid_checkout' },
+      { ok: false, error: checkoutInputErrorCode(error, 'invalid_checkout') },
       { status: 400 },
     );
   }
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   );
 
   if (!r.ok) {
-    return clientSafeBffError('checkout_failed', r.message, r.status || 502);
+    return checkoutUpstreamError('checkout_failed', r);
   }
 
   return NextResponse.json({ ok: true, data: r.data });

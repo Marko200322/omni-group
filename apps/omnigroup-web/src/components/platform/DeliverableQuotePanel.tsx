@@ -26,6 +26,8 @@ import { parseIndustryPackageId } from '@/lib/thousand-package-catalog';
 import { transferInstructionRows } from '@/lib/transfer-instructions';
 import { isLeanProdMode } from '@/lib/prod-mode';
 import { formatBillingLabel } from '@/lib/dynamic-pricing';
+import { describeAtinaError } from '@/lib/atina-errors';
+import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 
 type ManualCheckout = {
   paymentId: string;
@@ -59,6 +61,10 @@ type Props = {
 };
 
 const PAYMENT_METHOD_LABEL_MANUAL = 'Bank transfer (IBAN)';
+
+function buyerErrorMessage(code: string | undefined): string | null {
+  return code && code.startsWith('b2b_') ? describeAtinaError(code) : null;
+}
 const PAYMENT_METHOD_LABEL_STRIPE = 'Card (Stripe)';
 
 export function DeliverableQuotePanel({ disabled }: Props) {
@@ -81,9 +87,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [stripePreferred, setStripePreferred] = useState(false);
   const [packageContext, setPackageContext] = useState<PackageIndustryContext | null>(null);
   const [maintenanceTierId, setMaintenanceTierId] = useState<string>('');
-  const [buyerCompany, setBuyerCompany] = useState('');
-  const [buyerVatId, setBuyerVatId] = useState('');
-  const [buyerBillingAddress, setBuyerBillingAddress] = useState('');
+  const b2bBuyer = useB2bBuyerForm();
+  const { payload: buyerPayload } = b2bBuyer;
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
   const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
 
@@ -191,6 +196,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       setError('This package is currently available by request — use “Ask before buying” or Contact and our team will set it up for you.');
       return;
     }
+    const buyer = buyerPayload();
+    if (!buyer) return;
     setLoading(true);
     setError(null);
     try {
@@ -201,12 +208,15 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             deliverableId,
             industryCategory: industryCategory || undefined,
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
+            ...buyer,
           }),
         });
         const json = (await res.json()) as { ok?: boolean; data?: { url?: string | null }; error?: string; detail?: string };
         if (!res.ok || !json.ok || !json.data?.url) {
           const human = json.detail && /\s/.test(json.detail) ? json.detail : null;
-          throw new Error(human ?? 'Card checkout is unavailable right now. Try again or contact us.');
+          throw new Error(
+            buyerErrorMessage(json.error) ?? human ?? 'Card checkout is unavailable right now. Try again or contact us.',
+          );
         }
         window.location.href = json.data.url;
         return;
@@ -219,9 +229,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             industryCategory: industryCategory || undefined,
             paymentProvider: 'manual',
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
-            ...(buyerCompany.trim() ? { buyerCompany: buyerCompany.trim() } : {}),
-            ...(buyerVatId.trim() ? { buyerVatId: buyerVatId.trim() } : {}),
-            ...(buyerBillingAddress.trim() ? { buyerBillingAddress: buyerBillingAddress.trim() } : {}),
+            ...buyer,
           }),
       });
       const json = (await res.json()) as {
@@ -232,7 +240,11 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       };
       if (!res.ok || !json.ok || !json.data) {
         const human = json.detail && /\s/.test(json.detail) ? json.detail : null;
-        throw new Error(human ?? 'We couldn\u2019t create your payment instructions right now. Please try again shortly.');
+        throw new Error(
+          buyerErrorMessage(json.error) ??
+            human ??
+            'We couldn\u2019t create your payment instructions right now. Please try again shortly.',
+        );
       }
       setCheckout(json.data);
     } catch (err) {
@@ -250,9 +262,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     checkoutAllowed,
     stripePreferred,
     maintenanceTierId,
-    buyerCompany,
-    buyerVatId,
-    buyerBillingAddress,
+    buyerPayload,
   ]);
 
   const markSent = useCallback(async () => {
@@ -391,48 +401,11 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         </div>
       )}
 
-      {!stripePreferred && (
-        <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-          <p className="text-xs font-medium text-slate-300">Buyer billing (optional)</p>
-          <p className="text-[11px] text-slate-500">
-            Printed on your proforma and invoice. Businesses outside Serbia: enter your VAT ID with its country
-            prefix (e.g. DE123456789) so the invoice carries the reverse-charge note.
-          </p>
-          <label className="block text-sm">
-            <span className="text-slate-400">Company name</span>
-            <input
-              className={CHECKOUT_SELECT_CLASS}
-              value={buyerCompany}
-              onChange={(e) => setBuyerCompany(e.target.value)}
-              disabled={disabled || loading}
-              placeholder="Acme GmbH"
-              maxLength={120}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="text-slate-400">VAT / tax ID</span>
-            <input
-              className={CHECKOUT_SELECT_CLASS}
-              value={buyerVatId}
-              onChange={(e) => setBuyerVatId(e.target.value)}
-              disabled={disabled || loading}
-              placeholder="DE123456789"
-              maxLength={64}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="text-slate-400">Billing address</span>
-            <input
-              className={CHECKOUT_SELECT_CLASS}
-              value={buyerBillingAddress}
-              onChange={(e) => setBuyerBillingAddress(e.target.value)}
-              disabled={disabled || loading}
-              placeholder="Street, city, country"
-              maxLength={240}
-            />
-          </label>
-        </div>
-      )}
+      <B2bBuyerFields
+        form={b2bBuyer}
+        disabled={disabled || loading}
+        hint="Printed on your proforma and invoice."
+      />
 
       <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-100">
         <span className="text-slate-400">Payment method: </span>

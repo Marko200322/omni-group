@@ -38,13 +38,13 @@ const samples: Sample[] = [
     key: 'eu-buyer',
     toName: 'Jürgen Müller',
     toEmail: 'juergen@mueller-soehne.de',
-    buyer: { company: 'Müller & Söhne GmbH', vatId: 'DE123456789', billingAddress: 'Große Straße 5, 80331 München, Germany' },
+    buyer: { company: 'Müller & Söhne GmbH', vatId: 'DE123456789', billingAddress: 'Große Straße 5, 80331 München', country: 'DE' },
   },
   {
     key: 'rs-buyer',
     toName: 'Đorđe Ćirić',
     toEmail: 'djordje@cacak-digital.rs',
-    buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad' },
+    buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad', country: 'RS' },
   },
 ];
 

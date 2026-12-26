@@ -42,6 +42,8 @@ import { type PaymentProviderId } from '../../billing/lib/dynamic-pricing.engine
 import { PaymentNotificationsService } from './payment-notifications.service';
 import { buyerFromPaymentMetadata, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 import { documentLegalNotes, resolvePlaceOfIssue, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
+import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode } from '../lib/b2b-buyer';
+import { B2bBuyerError } from '../lib/b2b-buyer-error';
 import { RevenueAllocationService } from '../../billing/service/revenue-allocation.service';
 import { DeliverableFulfillmentService } from '../../billing/service/deliverable-fulfillment.service';
 import { getSlackNotifier } from '../../../utils/slack-notifier.service';
@@ -118,6 +120,10 @@ export type BuyerBillingInput = {
   buyerCompany?: string;
   buyerVatId?: string;
   buyerBillingAddress?: string;
+  /** ISO 3166-1 alpha-2 of the buyer's company. */
+  buyerCountry?: string;
+  /** Buyer ticked the B2B terms on this checkout. */
+  acceptB2bTerms?: boolean;
 };
 
 function buyerBillingMeta(buyer?: BuyerBillingInput | null): Record<string, string> {
@@ -126,7 +132,18 @@ function buyerBillingMeta(buyer?: BuyerBillingInput | null): Record<string, stri
   if (buyer.buyerCompany?.trim()) out.buyerCompany = buyer.buyerCompany.trim();
   if (buyer.buyerVatId?.trim()) out.buyerVatId = buyer.buyerVatId.trim();
   if (buyer.buyerBillingAddress?.trim()) out.buyerBillingAddress = buyer.buyerBillingAddress.trim();
+  if (buyer.buyerCountry?.trim()) {
+    out.buyerCountry = buyer.buyerCountry.trim().toUpperCase();
+    out.b2bTermsVersion = B2B_TERMS_VERSION;
+  }
   return out;
+}
+
+function hasBuyerProfileInput(buyer?: BuyerBillingInput | null): boolean {
+  return Boolean(
+    buyer &&
+      (buyer.buyerCompany?.trim() || buyer.buyerCountry?.trim() || buyer.buyerVatId?.trim() || buyer.acceptB2bTerms),
+  );
 }
 
 function invoiceBuyerFromInput(buyer?: BuyerBillingInput | null): InvoiceBuyer | undefined {
@@ -141,7 +158,10 @@ function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<str
     buyerCompany: buyer.company ?? null,
     buyerVatId: buyer.vatId ?? null,
     buyerBillingAddress: buyer.billingAddress ?? null,
-    ...(taxNote ? { taxTreatment: taxNote.kind, buyerCountry: taxNote.buyerCountry, taxNote: taxNote.note } : {}),
+    ...(buyer.country ? { buyerCountry: buyer.country } : {}),
+    ...(taxNote
+      ? { taxTreatment: taxNote.kind, buyerCountry: buyer.country ?? taxNote.buyerCountry, taxNote: taxNote.note }
+      : {}),
   };
 }
 
@@ -383,6 +403,73 @@ export class PaymentsService {
   private readonly db = new PaymentsRepository();
   private foundingCouponCache: { at: number; id: string; inventory: FoundingCouponInventory | null } | null = null;
 
+  /**
+   * Omni sells to businesses only. Checkout fields win over the account's stored profile (from
+   * registration or an earlier checkout); the merged buyer must have a company, an ISO country,
+   * a VAT id where that country has one, and accepted B2B terms.
+   */
+  async resolveB2bBuyer(userId: string, buyer?: BuyerBillingInput | null): Promise<BuyerBillingInput> {
+    const fromBody = {
+      company: buyer?.buyerCompany?.trim() || undefined,
+      country: buyer?.buyerCountry?.trim() || undefined,
+      vatId: buyer?.buyerVatId?.trim() || undefined,
+      termsAccepted: buyer?.acceptB2bTerms === true,
+    };
+    let merged = fromBody;
+    if (b2bBuyerError(fromBody)) {
+      const profile = await this.loadBuyerProfile(userId);
+      if (profile) {
+        const country = fromBody.country ?? profile.buyer_country ?? undefined;
+        const sameCountry =
+          !fromBody.country || normalizeCountryCode(fromBody.country) === profile.buyer_country;
+        merged = {
+          company: fromBody.company ?? (profile.company?.trim() || undefined),
+          country,
+          vatId: fromBody.vatId ?? (sameCountry ? profile.buyer_vat_id?.trim() || undefined : undefined),
+          termsAccepted: fromBody.termsAccepted || Boolean(profile.b2b_terms_accepted_at),
+        };
+      }
+    }
+    const problem = b2bBuyerError(merged);
+    if (problem) throw new B2bBuyerError(problem);
+    return {
+      buyerCompany: merged.company,
+      buyerVatId: merged.vatId,
+      buyerBillingAddress: buyer?.buyerBillingAddress?.trim() || undefined,
+      buyerCountry: normalizeCountryCode(merged.country) as string,
+      acceptB2bTerms: fromBody.termsAccepted,
+    };
+  }
+
+  private async loadBuyerProfile(userId: string) {
+    try {
+      const { rows } = await this.db.getUserBuyerProfile(userId);
+      return rows[0] ?? null;
+    } catch (error) {
+      logger.warn('B2B buyer profile lookup failed', {
+        userId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+  }
+
+  /** Saves checkout buyer details on the account after the order exists (best effort). */
+  private rememberB2bBuyer(userId: string, buyer: BuyerBillingInput, input?: BuyerBillingInput | null): void {
+    if (!hasBuyerProfileInput(input)) return;
+    dispatchPaymentSideEffect(
+      (async () => {
+        await this.db.saveUserBuyerProfile(userId, {
+          company: buyer.buyerCompany ?? null,
+          country: buyer.buyerCountry as string,
+          vatId: buyer.buyerVatId ?? null,
+          termsVersion: buyer.acceptB2bTerms ? B2B_TERMS_VERSION : null,
+        });
+      })(),
+      'b2b_buyer_profile',
+    );
+  }
+
   private foundingSettings() {
     return readFoundingPromoSettings(process.env, config.stripe.foundingCouponId);
   }
@@ -481,7 +568,8 @@ export class PaymentsService {
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     // Fixed Stripe price IDs are the unadjusted SaaS book. Checkout charges the
     // industry-page amount from getPlanPriceForCategory, so the session uses price_data.
-    const buyerMeta = buyerBillingMeta(buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
     const foundingSettings = this.foundingSettings();
     const foundingInventory = foundingSettings.enabled ? await this.foundingCouponInventory() : null;
     const applyFoundingCoupon = shouldApplyFoundingCoupon(
@@ -549,6 +637,7 @@ export class PaymentsService {
       },
     });
 
+    this.rememberB2bBuyer(userId, b2bBuyer, buyer);
     return { sessionId: session.id, url: session.url };
   }
 
@@ -1019,7 +1108,8 @@ export class PaymentsService {
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
-    const buyerMeta = buyerBillingMeta(buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const finance = getFinanceClient();
     if (finance.isConfigured()) {
@@ -1049,6 +1139,7 @@ export class PaymentsService {
             ...buyerMeta,
           }),
         });
+        this.rememberB2bBuyer(userId, b2bBuyer, buyer);
         return { orderId: remote.orderId, approveUrl: remote.approveUrl ?? '' };
       }
     }
@@ -1095,6 +1186,7 @@ export class PaymentsService {
       }),
     });
 
+    this.rememberB2bBuyer(userId, b2bBuyer, buyer);
     return { orderId: order.id, approveUrl: approveLink };
   }
 
@@ -1194,7 +1286,8 @@ export class PaymentsService {
     const currency = normalizeBillingCurrency(requestedCurrency);
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     const reference = buildTransferReference(userId);
-    const buyerMeta = buyerBillingMeta(buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const finance = getFinanceClient();
     if (finance.isConfigured()) {
@@ -1222,6 +1315,7 @@ export class PaymentsService {
             ...buyerMeta,
           }),
         });
+        this.rememberB2bBuyer(userId, b2bBuyer, buyer);
         return {
           paymentId: rows[0].id,
           reference: typeof remote.reference === 'string' ? remote.reference : reference,
@@ -1250,6 +1344,7 @@ export class PaymentsService {
       }),
     });
 
+    this.rememberB2bBuyer(userId, b2bBuyer, buyer);
     return {
       paymentId: rows[0].id,
       reference,
@@ -1641,7 +1736,8 @@ export class PaymentsService {
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     const reference = buildTransferReference(userId);
     const categoryLabel = categoryCheckoutLabel(industryCategory);
-    const buyerMeta = buyerBillingMeta(buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const { rows } = await this.db.insertManualPendingPayment({
       userId,
@@ -1676,7 +1772,7 @@ export class PaymentsService {
           reference,
           instructions,
           paymentId,
-          buyer: invoiceBuyerFromInput(buyer),
+          buyer: invoiceBuyerFromInput(b2bBuyer),
         }),
         'manual_checkout_email'
       );
@@ -1693,6 +1789,7 @@ export class PaymentsService {
       'checkout_in_app_notification'
     );
 
+    this.rememberB2bBuyer(userId, b2bBuyer, buyer);
     return {
       paymentId,
       reference,
@@ -1719,7 +1816,8 @@ export class PaymentsService {
     if (!manualCfg.configured) {
       throw new PaymentError('Manual bank transfer is not enabled.');
     }
-    const buyerMeta = buyerBillingMeta(input);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, input);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const deliverable = getDeliverable(input.deliverableId);
     if (!deliverable) throw new PaymentError('Unknown deliverable');
@@ -1827,6 +1925,7 @@ export class PaymentsService {
       'deliverable_checkout_in_app'
     );
 
+    this.rememberB2bBuyer(userId, b2bBuyer, input);
     return {
       paymentId,
       reference,
@@ -1856,11 +1955,13 @@ export class PaymentsService {
       tamEstimateUsd?: number;
       competitionScore?: number;
       maintenanceTierId?: string;
-    }
+    } & BuyerBillingInput
   ) {
     if (!config.stripe.secretKey) {
       throw new PaymentError('Stripe is not configured. Add STRIPE_SECRET_KEY (sk_test_… or sk_live_…).');
     }
+    const b2bBuyer = await this.resolveB2bBuyer(userId, input);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const deliverable = getDeliverable(input.deliverableId);
     if (!deliverable) throw new PaymentError('Unknown deliverable');
@@ -1925,6 +2026,7 @@ export class PaymentsService {
               comboLineItems: priceMeta.comboLineItems,
             }
           : {}),
+        ...buyerMeta,
       }),
     });
 
@@ -1975,6 +2077,7 @@ export class PaymentsService {
       chargeEur: priced.chargeEur,
     });
 
+    this.rememberB2bBuyer(userId, b2bBuyer, input);
     return {
       paymentId,
       sessionId: session.id,
@@ -2207,7 +2310,8 @@ export class PaymentsService {
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     const asset = (cryptoCurrency ?? config.kriptoman.defaultCrypto).toUpperCase();
     const categoryLabel = categoryCheckoutLabel(industryCategory);
-    const buyerMeta = buyerBillingMeta(buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const { rows } = await this.db.insertKriptomanPendingPayment({
       userId,
@@ -2258,6 +2362,7 @@ export class PaymentsService {
       })
     );
 
+    this.rememberB2bBuyer(userId, b2bBuyer, buyer);
     return {
       paymentId,
       invoiceId: invoice.invoiceId,

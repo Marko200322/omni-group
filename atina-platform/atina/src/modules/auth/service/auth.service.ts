@@ -27,6 +27,8 @@ import {
   matchTotpStep,
   normalizeBackupCode,
 } from '../lib/totp';
+import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode } from '../../payments/lib/b2b-buyer';
+import { B2bBuyerError } from '../../payments/lib/b2b-buyer-error';
 
 export interface AuthServiceDeps {
   repo?: AuthRepository;
@@ -84,8 +86,26 @@ export class AuthService {
     email: string;
     password: string;
     company?: string;
+    country?: string;
+    vatId?: string;
+    acceptB2bTerms?: boolean;
     timezone?: string;
-  }): Promise<LoginResult> {
+  }, options: {
+    /** Public sign-up is B2B only; operator invites (admin) create the account before the buyer profile exists. */
+    requireB2bBuyer?: boolean;
+  } = {}): Promise<LoginResult> {
+    const requireB2bBuyer = options.requireB2bBuyer !== false;
+    if (requireB2bBuyer) {
+      const buyerProblem = b2bBuyerError({
+        company: data.company,
+        country: data.country,
+        vatId: data.vatId,
+        termsAccepted: data.acceptB2bTerms === true,
+      });
+      if (buyerProblem) throw new B2bBuyerError(buyerProblem);
+    }
+    const country = normalizeCountryCode(data.country);
+
     const emailNorm = data.email.toLowerCase().trim();
     const existing = await this.repo.findUserByEmail(emailNorm);
     if (existing) {
@@ -99,12 +119,21 @@ export class AuthService {
       email: emailNorm,
       passwordHash,
       name: data.name.trim(),
-      company: data.company,
+      company: data.company?.trim() || undefined,
       timezone: data.timezone,
       planId,
+      ...(requireB2bBuyer && country
+        ? {
+            buyer: {
+              country,
+              vatId: data.vatId?.trim() || undefined,
+              termsVersion: B2B_TERMS_VERSION,
+            },
+          }
+        : {}),
     });
 
-    logger.info('New user registered', { userId: user.id, email: user.email });
+    logger.info('New user registered', { userId: user.id, email: user.email, buyerCountry: country });
 
     await this.attachWorkspace(user);
     const tokens = this.generateTokens(this.toJwtPayload(user));
@@ -569,6 +598,12 @@ export class AuthService {
       createdAt: user.created_at,
       twoFactorEnabled: twoFactor.enabled === true,
       twoFactorRequired: config.security.adminRequireTwoFactor && isPlatformAdminRole(user.role),
+      buyerProfile: {
+        company: user.company ?? null,
+        country: user.buyer_country ?? null,
+        vatId: user.buyer_vat_id ?? null,
+        b2bTermsAccepted: Boolean(user.b2b_terms_accepted_at),
+      },
     };
   }
 

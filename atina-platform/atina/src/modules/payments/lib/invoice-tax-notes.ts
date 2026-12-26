@@ -5,6 +5,8 @@ export type InvoiceBuyer = {
   company?: string;
   vatId?: string;
   billingAddress?: string;
+  /** ISO 3166-1 alpha-2 chosen at B2B checkout (`buyerCountry`); absent on pre-B2B orders. */
+  country?: string;
 };
 
 export type InvoiceTaxNoteKind = 'eu_reverse_charge' | 'foreign_b2b';
@@ -60,7 +62,12 @@ function clean(value: unknown): string | undefined {
   return v || undefined;
 }
 
-/** Buyer fields from payment metadata (`buyerCompany`, `buyerVatId`, `buyerBillingAddress`). */
+function cleanCountryCode(value: unknown): string | undefined {
+  const code = clean(value)?.toUpperCase();
+  return code && /^[A-Z]{2}$/.test(code) ? code : undefined;
+}
+
+/** Buyer fields from payment metadata (`buyerCompany`, `buyerVatId`, `buyerBillingAddress`, `buyerCountry`). */
 export function buyerFromPaymentMetadata(metadata: Record<string, unknown> | null | undefined): InvoiceBuyer | undefined {
   if (!metadata) return undefined;
   const buyer: InvoiceBuyer = {
@@ -68,7 +75,36 @@ export function buyerFromPaymentMetadata(metadata: Record<string, unknown> | nul
     vatId: clean(metadata.buyerVatId),
     billingAddress: clean(metadata.buyerBillingAddress),
   };
-  return buyer.company || buyer.vatId || buyer.billingAddress ? buyer : undefined;
+  const country = cleanCountryCode(metadata.buyerCountry);
+  if (country) buyer.country = country;
+  return buyer.company || buyer.vatId || buyer.billingAddress || buyer.country ? buyer : undefined;
+}
+
+function regionName(code: string, locale: string): string | undefined {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'region' }).of(code);
+    return name && name !== code ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** English country name with its code (`Germany (DE)`), or the bare code when the runtime has no name for it. */
+export function countryNameEn(code: string | undefined | null): string | undefined {
+  const c = cleanCountryCode(code);
+  if (!c) return undefined;
+  const en = regionName(c, 'en');
+  return en ? `${en} (${c})` : c;
+}
+
+/** Serbian / English country name for the invoice buyer card (`Nemačka / Germany (DE)`). */
+export function countryNameSrEn(code: string | undefined | null): string | undefined {
+  const c = cleanCountryCode(code);
+  if (!c) return undefined;
+  const en = regionName(c, 'en');
+  const sr = regionName(c, 'sr-Latn');
+  if (!en) return c;
+  return sr && sr !== en ? `${sr} / ${en} (${c})` : `${en} (${c})`;
 }
 
 /** Two-letter country prefix of a VAT id (`DE 123 456 789` → `DE`), or null for prefix-less ids such as a Serbian PIB. */
@@ -123,5 +159,7 @@ export function buyerDetailLines(buyer: InvoiceBuyer | undefined | null): string
   if (buyer.company) lines.push(`Company: ${buyer.company}`);
   if (buyer.vatId) lines.push(`VAT ID: ${buyer.vatId}`);
   if (buyer.billingAddress) lines.push(`Address: ${buyer.billingAddress}`);
+  const country = countryNameEn(buyer.country);
+  if (country) lines.push(`Country: ${country}`);
   return lines;
 }

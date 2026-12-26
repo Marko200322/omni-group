@@ -70,6 +70,8 @@ export async function fetchAtinaForBff<T>(
   data: T | null;
   meta?: AtinaFetchMeta;
   message?: string;
+  /** Upstream `error.code` (e.g. `B2B_VAT_ID_INVALID`). */
+  code?: string;
   session: AuthSession;
 }> {
   let current = session;

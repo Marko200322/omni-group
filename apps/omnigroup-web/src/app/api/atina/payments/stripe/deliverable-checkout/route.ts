@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
+import { parseBuyerBillingInput, type BuyerBillingInput } from '@/lib/checkout-bff-input';
+import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
 
 export async function POST(req: Request) {
   const session = await getServerSession();
@@ -14,6 +15,11 @@ export async function POST(req: Request) {
     industryCategory?: string;
     maintenanceTierId?: string;
     comboParts?: string[];
+    buyerCompany?: unknown;
+    buyerVatId?: unknown;
+    buyerBillingAddress?: unknown;
+    buyerCountry?: unknown;
+    acceptB2bTerms?: unknown;
   } = {};
   try {
     body = (await req.json()) as typeof body;
@@ -31,6 +37,16 @@ export async function POST(req: Request) {
       ? body.industryCategory
       : undefined;
 
+  let buyer: BuyerBillingInput;
+  try {
+    buyer = parseBuyerBillingInput(body);
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: checkoutInputErrorCode(error, 'invalid_billing_details') },
+      { status: 400 },
+    );
+  }
+
   const r = await fetchAtinaForBff<{ sessionId?: string; url?: string | null; paymentId?: string }>(
     '/api/v1/payments/stripe/deliverable-checkout',
     session,
@@ -43,12 +59,13 @@ export async function POST(req: Request) {
         ...(Array.isArray(body.comboParts) && body.comboParts.length >= 2
           ? { comboParts: body.comboParts.filter((p) => typeof p === 'string') }
           : {}),
+        ...buyer,
       }),
     },
   );
 
   if (!r.ok) {
-    return clientSafeBffError('stripe_deliverable_checkout_failed', r.message, r.status || 502);
+    return checkoutUpstreamError('stripe_deliverable_checkout_failed', r);
   }
 
   return NextResponse.json({ ok: true, data: r.data });

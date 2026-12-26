@@ -48,6 +48,36 @@ export class PaymentsRepository {
     );
   }
 
+  getUserBuyerProfile(userId: string) {
+    return query<{
+      company: string | null;
+      buyer_country: string | null;
+      buyer_vat_id: string | null;
+      b2b_terms_accepted_at: Date | null;
+    }>(
+      'SELECT company, buyer_country, buyer_vat_id, b2b_terms_accepted_at FROM users WHERE id = $1',
+      [userId]
+    );
+  }
+
+  /** `termsVersion` null keeps the earlier acceptance; a version records a fresh one. */
+  saveUserBuyerProfile(
+    userId: string,
+    profile: { company: string | null; country: string; vatId: string | null; termsVersion: string | null },
+  ) {
+    return query(
+      `UPDATE users
+       SET company = COALESCE($2, company),
+           buyer_country = $3,
+           buyer_vat_id = $4,
+           b2b_terms_accepted_at = CASE WHEN $5::text IS NULL THEN b2b_terms_accepted_at ELSE NOW() END,
+           b2b_terms_version = COALESCE($5::text, b2b_terms_version),
+           updated_at = NOW()
+       WHERE id = $1`,
+      [userId, profile.company, profile.country, profile.vatId, profile.termsVersion]
+    );
+  }
+
   getUserWithStripeCustomer(userId: string) {
     return query<{ email: string; name: string; stripe_customer_id?: string }>(
       `SELECT u.email, u.name, s.stripe_customer_id

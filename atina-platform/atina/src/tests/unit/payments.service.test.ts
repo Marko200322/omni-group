@@ -190,6 +190,121 @@ describe('PaymentsService', () => {
       fn({ query: jest.fn().mockResolvedValue({ rows: [], rowCount: 1 }) } as never)
     );
     service = new PaymentsService();
+    // Provider/pricing tests pass no buyer; the B2B rules have their own describe below.
+    jest
+      .spyOn(service, 'resolveB2bBuyer')
+      .mockImplementation(async (_userId: unknown, buyer: unknown) => ({ ...((buyer as object) ?? {}) }));
+  });
+
+  describe('B2B buyer (business-only checkout)', () => {
+    const uid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const businessBuyer = {
+      buyerCompany: 'Acme GmbH',
+      buyerCountry: 'de',
+      buyerVatId: 'DE 123 456 789',
+      acceptB2bTerms: true,
+    };
+
+    beforeEach(() => {
+      (service.resolveB2bBuyer as jest.Mock).mockRestore();
+      (config as { payments: { manual: { accountName: string; iban: string } } }).payments.manual.accountName = 'Omni Group';
+      (config as { payments: { manual: { accountName: string; iban: string } } }).payments.manual.iban = 'RS35100000000000000000';
+    });
+
+    it('accepts a complete business buyer from the checkout body without reading the account', async () => {
+      const out = await service.resolveB2bBuyer(uid, businessBuyer);
+      expect(out).toEqual({
+        buyerCompany: 'Acme GmbH',
+        buyerCountry: 'DE',
+        buyerVatId: 'DE 123 456 789',
+        buyerBillingAddress: undefined,
+        acceptB2bTerms: true,
+      });
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the stored account profile (Omi guided checkout sends no buyer fields)', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            company: 'Profile Ltd',
+            buyer_country: 'US',
+            buyer_vat_id: null,
+            b2b_terms_accepted_at: new Date('2027-01-10T00:00:00Z'),
+          },
+        ],
+        rowCount: 1,
+      } as never);
+      const out = await service.resolveB2bBuyer(uid, {});
+      expect(out).toMatchObject({ buyerCompany: 'Profile Ltd', buyerCountry: 'US', buyerVatId: undefined });
+      expect(String(mockQuery.mock.calls[0][0])).toContain('buyer_country');
+    });
+
+    it('does not reuse the stored VAT id when the buyer switches country', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            company: 'Acme',
+            buyer_country: 'DE',
+            buyer_vat_id: 'DE123456789',
+            b2b_terms_accepted_at: new Date(),
+          },
+        ],
+        rowCount: 1,
+      } as never);
+      await expect(service.resolveB2bBuyer(uid, { buyerCountry: 'FR' })).rejects.toMatchObject({
+        statusCode: 400,
+        code: 'B2B_VAT_ID_REQUIRED',
+      });
+    });
+
+    it.each([
+      [{ ...businessBuyer, buyerCompany: undefined }, 'B2B_COMPANY_REQUIRED'],
+      [{ ...businessBuyer, buyerCountry: undefined }, 'B2B_COUNTRY_REQUIRED'],
+      [{ ...businessBuyer, buyerCountry: 'ZZ' }, 'B2B_COUNTRY_INVALID'],
+      [{ ...businessBuyer, buyerVatId: undefined }, 'B2B_VAT_ID_REQUIRED'],
+      [{ ...businessBuyer, buyerVatId: 'DE12' }, 'B2B_VAT_ID_INVALID'],
+      [{ ...businessBuyer, acceptB2bTerms: undefined }, 'B2B_TERMS_REQUIRED'],
+    ])('rejects an incomplete buyer with no stored profile (%#)', async (buyer, code) => {
+      mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
+      await expect(service.resolveB2bBuyer(uid, buyer)).rejects.toMatchObject({ statusCode: 400, code });
+    });
+
+    it('allows a buyer from a country without VAT ids to skip the tax id', async () => {
+      await expect(
+        service.resolveB2bBuyer(uid, { buyerCompany: 'Acme Inc', buyerCountry: 'US', acceptB2bTerms: true }),
+      ).resolves.toMatchObject({ buyerCountry: 'US', buyerVatId: undefined });
+    });
+
+    it('createManualCheckout refuses a non-business buyer before any payment row is written', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
+      await expect(service.createManualCheckout(uid, 'pro', 'monthly', undefined, {})).rejects.toMatchObject({
+        code: 'B2B_COMPANY_REQUIRED',
+      });
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+      expect(String(mockQuery.mock.calls[0][0])).not.toContain('INSERT');
+    });
+
+    it('createManualCheckout stores buyerCountry and the terms version on the order and the account', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ id: 'pay-b2b' }], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'buyer@acme.de', name: 'Buyer' }], rowCount: 1 } as never)
+        .mockResolvedValue({ rows: [], rowCount: 1 } as never);
+      await service.createManualCheckout(uid, 'pro', 'monthly', undefined, businessBuyer, 'EUR');
+
+      const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+      expect(insertCall).toBeDefined();
+      const meta = JSON.parse(String((insertCall![1] as unknown[]).find((v) => String(v).includes('buyerCountry'))));
+      expect(meta).toMatchObject({
+        buyerCompany: 'Acme GmbH',
+        buyerCountry: 'DE',
+        buyerVatId: 'DE 123 456 789',
+        b2bTermsVersion: expect.any(String),
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      const saveCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('UPDATE users'));
+      expect(saveCall?.[1]).toEqual([uid, 'Acme GmbH', 'DE', 'DE 123 456 789', expect.any(String)]);
+    });
   });
 
   describe('createStripeCheckoutSession', () => {
@@ -1768,6 +1883,55 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           buyer: { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Hauptstr. 1, Berlin' },
         })
+      );
+    });
+
+    it('confirmPendingPayment stores the ISO buyer country from B2B checkout, not the VAT prefix', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              user_id: 'u1',
+              amount: 549,
+              currency: 'EUR',
+              status: 'pending',
+              metadata: {
+                purchaseType: 'deliverable',
+                deliverableId: 'setup-quick',
+                buyerCompany: 'Hellas AE',
+                buyerVatId: 'EL123456789',
+                buyerCountry: 'GR',
+              },
+            },
+          ],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({
+          rows: [{ email: 'nikos@hellas.gr', name: 'Nikos' }],
+          rowCount: 1,
+        } as never);
+      mockTransaction.mockImplementation(async (fn) => {
+        return fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'pay' }], rowCount: 1 }) } as never);
+      });
+      billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202702-0002' });
+
+      await service.confirmPendingPayment('pay-gr', 'admin-1', 'manual');
+
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          billingDetails: expect.objectContaining({
+            buyerCompany: 'Hellas AE',
+            buyerVatId: 'EL123456789',
+            taxTreatment: 'eu_reverse_charge',
+            buyerCountry: 'GR',
+          }),
+        }),
+        expect.anything(),
+      );
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
+        expect.objectContaining({
+          buyer: expect.objectContaining({ company: 'Hellas AE', vatId: 'EL123456789', country: 'GR' }),
+        }),
       );
     });
 

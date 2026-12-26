@@ -336,16 +336,16 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `054`) i admin nalog
+## 9. Migracije (kroz `055`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`054_refresh_token_mfa`** (admin 2FA u refresh tokenima:
-kolona `refresh_tokens.mfa_verified`).
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`055_users_b2b_buyer_profile`** (B2B kupac na nalogu:
+`users.buyer_country`, `buyer_vat_id`, `b2b_terms_accepted_at`, `b2b_terms_version`).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 054_refresh_token_mfa, count = 56
+# Očekivano: max = 055_users_b2b_buyer_profile, count = 57
 
 $C --profile setup run --rm seed
 ```
