@@ -3,7 +3,12 @@ import path from 'path';
 import { envFirst } from './env-first';
 import { optional, optionalBool, optionalNumber } from './env';
 import { parseTrustProxy } from '../utils/trust-proxy';
-import { DEFAULT_BRAND_NAME, DEFAULT_EMAIL_FROM, launchEnvWarnings } from './launch-env';
+import {
+  DEFAULT_BRAND_NAME,
+  DEFAULT_EMAIL_FROM,
+  DEFAULT_PAYMENT_REFERENCE_PREFIX,
+  launchEnvWarnings,
+} from './launch-env';
 
 if (process.env.NODE_ENV === 'production') {
   const jwt = process.env.JWT_SECRET?.trim();
@@ -338,7 +343,7 @@ export const config = {
       iban: optional('MANUAL_PAYMENT_IBAN', ''),
       bankName: optional('MANUAL_PAYMENT_BANK', ''),
       swift: optional('MANUAL_PAYMENT_SWIFT', ''),
-      referencePrefix: optional('MANUAL_PAYMENT_REFERENCE_PREFIX', 'ATINA'),
+      referencePrefix: optional('MANUAL_PAYMENT_REFERENCE_PREFIX', DEFAULT_PAYMENT_REFERENCE_PREFIX),
       currency: optional('MANUAL_PAYMENT_CURRENCY', 'EUR'),
       note: optional(
         'MANUAL_PAYMENT_NOTE',
@@ -358,6 +363,13 @@ export const config = {
     reverseChargeNote: optional('INVOICE_REVERSE_CHARGE_NOTE', ''),
     /** Non-EU foreign business buyer (e.g. CH, GB, NO tax id). Empty → built-in EN + SR default. */
     foreignB2bNote: optional('INVOICE_FOREIGN_B2B_NOTE', ''),
+    /**
+     * Seller VAT status line on every proforma/invoice (accountant decides): `not_in_vat_system`,
+     * `in_vat_system`, or custom text. Empty → no line. See modules/payments/lib/invoice-legal-notes.ts.
+     */
+    vatStatusNote: optional('INVOICE_VAT_STATUS_NOTE', ''),
+    /** Mesto izdavanja (place of issue). Empty → city from COMPANY_ADDRESS. */
+    placeOfIssue: optional('INVOICE_PLACE_OF_ISSUE', ''),
   },
   invoicePdf: {
     /** Unicode body font for invoice/proforma PDFs. Empty → bundled DejaVu Sans. */

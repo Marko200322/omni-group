@@ -1,44 +1,52 @@
-import PDFDocument from 'pdfkit';
-import { formatDateSr, type InvoiceLineItem } from '../templates/invoice-email.template';
-import { buyerDetailLines, type InvoiceBuyer } from '../lib/invoice-tax-notes';
-import { useInvoicePdfFonts, type PdfTextWriter } from '../lib/invoice-pdf-fonts';
+import { config } from '../../../config';
+import { formatBillingCycleSr, formatDateSr, type InvoiceLineItem } from '../templates/invoice-email.template';
+import { countryNameSrEn, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import {
+  documentLegalNotes,
+  resolvePlaceOfIssue,
+  resolveSellerVatStatusNote,
+  type InvoiceDocumentKind,
+} from '../lib/invoice-legal-notes';
+import {
+  formatInvoiceAmount,
+  renderInvoiceDocumentPdf,
+  type BiLabel,
+  type InvoiceDocumentModel,
+  type InvoiceDocumentParty,
+  type InvoiceDocumentTaxLine,
+  type LabeledValue,
+} from '../lib/invoice-pdf-layout';
 
 export { pdfSafeText } from '../lib/invoice-pdf-fonts';
 
-export function issuerLines(instructions: Record<string, string>): string[] {
-  const lines: string[] = [];
-  const legal = instructions.companyLegalName?.trim();
-  const tax = instructions.companyTaxId?.trim();
-  const regNo = instructions.companyRegistrationNumber?.trim();
-  const address = instructions.companyAddress?.trim();
-  const accountName = instructions.accountName?.trim();
-  if (legal) {
-    lines.push(`Legal name: ${legal}`);
-  } else if (accountName) {
-    lines.push(`Beneficiary: ${accountName}`);
-  }
-  if (tax) lines.push(`Tax ID / PIB: ${tax}`);
-  if (regNo) lines.push(`Reg. no. / MB: ${regNo}`);
-  if (address) lines.push(`Address: ${address}`);
-  return lines;
-}
+type IssuerFields = {
+  companyLegalName?: string;
+  companyTaxId?: string;
+  companyRegistrationNumber?: string;
+  companyAddress?: string;
+  accountName?: string;
+};
 
-export function paymentInstructionLines(instructions: Record<string, string>): string[] {
-  const lines: string[] = [];
-  const labels: Record<string, string> = {
-    accountName: 'Beneficiary',
-    iban: 'IBAN',
-    bankName: 'Bank',
-    swift: 'SWIFT/BIC',
-  };
-  for (const [key, label] of Object.entries(labels)) {
-    const value = instructions[key]?.trim();
-    if (value) lines.push(`${label}: ${value}`);
-  }
-  return lines;
-}
+type BankFields = {
+  accountName?: string;
+  iban?: string;
+  bankName?: string;
+  swift?: string;
+};
 
-export type InvoicePdfInput = {
+/** Shared by proforma and invoice: place of issue, seller VAT status line and contact shown in the header. */
+type DocumentContext = {
+  /** Mesto izdavanja. Default: `INVOICE_PLACE_OF_ISSUE`, else the city in the issuer address. */
+  placeOfIssue?: string;
+  /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
+  vatStatusNote?: string;
+  website?: string;
+  supportEmail?: string;
+  /** Rows between subtotal and total (e.g. VAT); none today, so subtotal equals total. */
+  taxLines?: InvoiceDocumentTaxLine[];
+};
+
+export type InvoicePdfInput = DocumentContext & {
   invoiceNumber: string;
   brandName: string;
   toName: string;
@@ -52,138 +60,19 @@ export type InvoicePdfInput = {
   periodStart?: string;
   periodEnd?: string;
   purchasedAt: string;
-  issuer?: {
-    companyLegalName?: string;
-    companyTaxId?: string;
-    companyRegistrationNumber?: string;
-    companyAddress?: string;
-    accountName?: string;
-  };
+  /** Datum prometa. Default: service period start, else the purchase date. */
+  supplyDate?: string;
+  /** Bank-transfer reference the buyer paid with. Default: the invoice number. */
+  paymentReference?: string;
+  issuer?: IssuerFields;
   /** Supplier bank details (IBAN/SWIFT) so foreign clients can pay or reconcile from the invoice. */
-  bank?: {
-    accountName?: string;
-    iban?: string;
-    bankName?: string;
-    swift?: string;
-  };
+  bank?: BankFields;
   buyer?: InvoiceBuyer;
-  /** Reverse-charge / export-of-services note for foreign business buyers. */
+  /** Buyer-dependent VAT note from `resolveInvoiceTaxNote`. */
   taxNote?: string;
 };
 
-function writeTaxNote(doc: PDFKit.PDFDocument, write: PdfTextWriter, note: string | undefined): void {
-  if (!note?.trim()) return;
-  doc.moveDown();
-  doc.fontSize(10).fillColor('#000');
-  write('VAT note:', { underline: true });
-  doc.fontSize(9).fillColor('#222');
-  write(note.trim());
-  doc.fillColor('#000');
-}
-
-function writeBillTo(write: PdfTextWriter, toName: string, toEmail: string, buyer?: InvoiceBuyer): void {
-  write(`Bill to: ${toName}`);
-  write(`Email: ${toEmail}`);
-  buyerDetailLines(buyer).forEach((line) => write(line));
-}
-
-/** True when configured company legal name + tax id are both present (no invented VAT identity). */
-export function invoiceHasVatIdentity(issuer?: InvoicePdfInput['issuer']): boolean {
-  return Boolean(issuer?.companyLegalName?.trim() && issuer?.companyTaxId?.trim());
-}
-
-/** Document label for paid confirmation PDFs — receipt when VAT identity is not configured. */
-export function paidDocumentLabel(issuer?: InvoicePdfInput['issuer']): 'Invoice' | 'Payment receipt' {
-  return invoiceHasVatIdentity(issuer) ? 'Invoice' : 'Payment receipt';
-}
-
-export function generateInvoicePdfBuffer(input: InvoicePdfInput): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on('data', (c: Buffer) => chunks.push(c));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-    const write = useInvoicePdfFonts(doc);
-
-    const vatReady = invoiceHasVatIdentity(input.issuer);
-    const documentLabel = paidDocumentLabel(input.issuer);
-
-    doc.fontSize(20);
-    write(input.brandName, { align: 'left' });
-    doc.moveDown(0.5);
-    doc.fontSize(10).fillColor('#555');
-    write(documentLabel);
-    doc.fillColor('#000');
-    doc.moveDown();
-
-    doc.fontSize(12);
-    write(`Number: ${input.invoiceNumber}`);
-    write(`Date: ${formatDateSr(input.purchasedAt)}`);
-    doc.moveDown();
-
-    const issuer = issuerLines({
-      companyLegalName: input.issuer?.companyLegalName ?? '',
-      companyTaxId: input.issuer?.companyTaxId ?? '',
-      companyRegistrationNumber: input.issuer?.companyRegistrationNumber ?? '',
-      companyAddress: input.issuer?.companyAddress ?? '',
-      accountName: input.issuer?.accountName ?? '',
-    });
-    if (issuer.length) {
-      doc.fontSize(11);
-      write('Issuer:', { underline: true });
-      issuer.forEach((line) => write(line));
-      doc.moveDown();
-    }
-
-    writeBillTo(write, input.toName, input.toEmail, input.buyer);
-    doc.moveDown();
-
-    doc.fontSize(14);
-    write(input.planName, { underline: true });
-    doc.fontSize(11);
-    write(`Billing cycle: ${input.billingCycle}`);
-    if (input.periodStart && input.periodEnd) {
-      write(`Period: ${formatDateSr(input.periodStart)} – ${formatDateSr(input.periodEnd)}`);
-    }
-    doc.moveDown();
-
-    doc.fontSize(11);
-    write('Line items:', { underline: true });
-    input.lineItems.forEach((item) => {
-      const qty = item.quantity ?? 1;
-      write(`• ${item.description} — ${item.amount.toFixed(2)} ${input.currency} × ${qty}`);
-    });
-    doc.moveDown();
-
-    doc.fontSize(13);
-    write(`Total: ${input.total.toFixed(2)} ${input.currency}`, { align: 'right' });
-
-    const bank = paymentInstructionLines({
-      accountName: input.bank?.accountName ?? '',
-      iban: input.bank?.iban ?? '',
-      bankName: input.bank?.bankName ?? '',
-      swift: input.bank?.swift ?? '',
-    });
-    if (bank.length) {
-      doc.moveDown();
-      doc.fontSize(11);
-      write('Bank details:', { underline: true });
-      bank.forEach((line) => write(line));
-    }
-    writeTaxNote(doc, write, input.taxNote);
-    doc.moveDown(2);
-    const footer = vatReady
-      ? 'Thank you for your business. This invoice was generated automatically.'
-      : 'Payment confirmation receipt. Not a VAT tax invoice — company tax identity is not configured on this environment.';
-    doc.fontSize(9).fillColor('#666');
-    write(footer, { align: 'center' });
-
-    doc.end();
-  });
-}
-
-export type ProformaPdfInput = {
+export type ProformaPdfInput = DocumentContext & {
   proformaNumber: string;
   brandName: string;
   toName: string;
@@ -199,63 +88,222 @@ export type ProformaPdfInput = {
   taxNote?: string;
 };
 
+const L = (sr: string, en: string): BiLabel => ({ sr, en });
+
+const LABELS = {
+  address: L('Adresa', 'Address'),
+  country: L('Država', 'Country'),
+  pib: L('PIB', 'Tax ID'),
+  mb: L('Matični broj', 'Reg. no.'),
+  buyerTaxId: L('PIB / PDV broj', 'VAT ID'),
+  contact: L('Kontakt', 'Contact'),
+  email: L('E-pošta', 'Email'),
+  issueDate: L('Datum izdavanja', 'Date of issue'),
+  placeOfIssue: L('Mesto izdavanja', 'Place of issue'),
+  supplyDate: L('Datum prometa', 'Date of supply'),
+  currency: L('Valuta', 'Currency'),
+  reference: L('Poziv na broj', 'Payment reference'),
+  beneficiary: L('Primalac', 'Beneficiary'),
+  bank: L('Banka', 'Bank'),
+  amount: L('Iznos', 'Amount'),
+  status: L('Status', 'Status'),
+  iban: L('IBAN', 'IBAN'),
+  swift: L('SWIFT/BIC', 'SWIFT/BIC'),
+  period: L('Period usluge', 'Service period'),
+};
+
+function clean(value: string | undefined | null): string {
+  return (value ?? '').trim();
+}
+
+function rows(pairs: Array<[BiLabel, string | undefined, boolean?]>): LabeledValue[] {
+  return pairs
+    .filter(([, value]) => clean(value))
+    .map(([label, value, strong]) => ({ label, value: clean(value), ...(strong ? { strong } : {}) }));
+}
+
+/** True when configured company legal name + tax id are both present (no invented VAT identity). */
+export function invoiceHasVatIdentity(issuer?: InvoicePdfInput['issuer']): boolean {
+  return Boolean(issuer?.companyLegalName?.trim() && issuer?.companyTaxId?.trim());
+}
+
+/** Document label for paid confirmation PDFs — receipt when VAT identity is not configured. */
+export function paidDocumentLabel(issuer?: InvoicePdfInput['issuer']): 'Invoice' | 'Payment receipt' {
+  return invoiceHasVatIdentity(issuer) ? 'Invoice' : 'Payment receipt';
+}
+
+export function sellerParty(issuer: IssuerFields, brandName: string): InvoiceDocumentParty {
+  return {
+    heading: L('Prodavac', 'Seller'),
+    name: clean(issuer.companyLegalName) || clean(issuer.accountName) || brandName,
+    rows: rows([
+      [LABELS.address, issuer.companyAddress],
+      [LABELS.pib, issuer.companyTaxId],
+      [LABELS.mb, issuer.companyRegistrationNumber],
+    ]),
+  };
+}
+
+export function buyerParty(toName: string, toEmail: string, buyer?: InvoiceBuyer): InvoiceDocumentParty {
+  const company = clean(buyer?.company);
+  const person = clean(toName);
+  return {
+    heading: L('Kupac', 'Buyer'),
+    name: company || person || clean(toEmail),
+    rows: rows([
+      [LABELS.contact, company && person && person !== company ? person : undefined],
+      [LABELS.address, buyer?.billingAddress],
+      [LABELS.country, countryNameSrEn(buyer?.country)],
+      [LABELS.buyerTaxId, buyer?.vatId],
+      [LABELS.email, toEmail],
+    ]),
+  };
+}
+
+function footerLines(issuer: IssuerFields, bank: BankFields, brandName: string, ctx: DocumentContext): string[] {
+  const company = [
+    clean(issuer.companyLegalName) || brandName,
+    clean(issuer.companyAddress),
+    clean(issuer.companyTaxId) && `PIB ${clean(issuer.companyTaxId)}`,
+    clean(issuer.companyRegistrationNumber) && `MB ${clean(issuer.companyRegistrationNumber)}`,
+  ].filter(Boolean);
+  const contact = [
+    clean(bank.iban) && `IBAN ${clean(bank.iban)}`,
+    clean(bank.swift) && `SWIFT ${clean(bank.swift)}`,
+    clean(ctx.website).replace(/^https?:\/\//, ''),
+    clean(ctx.supportEmail),
+  ].filter(Boolean);
+  return [company.join('  ·  '), contact.join('  ·  ')].filter(Boolean);
+}
+
+function baseModel(
+  kind: InvoiceDocumentKind,
+  ctx: DocumentContext,
+  issuer: IssuerFields,
+  brandName: string,
+): Pick<InvoiceDocumentModel, 'kind' | 'brandName' | 'website' | 'email' | 'legalNotes' | 'taxLines'> & {
+  placeOfIssue?: string;
+} {
+  const vatStatusNote = ctx.vatStatusNote ?? resolveSellerVatStatusNote();
+  return {
+    kind,
+    brandName,
+    website: clean(ctx.website) || undefined,
+    email: clean(ctx.supportEmail) || undefined,
+    legalNotes: documentLegalNotes(kind, vatStatusNote),
+    taxLines: ctx.taxLines,
+    placeOfIssue: clean(ctx.placeOfIssue) || resolvePlaceOfIssue(config.invoice.placeOfIssue, clean(issuer.companyAddress)),
+  };
+}
+
+export function buildInvoiceDocument(input: InvoicePdfInput): InvoiceDocumentModel {
+  const issuer = input.issuer ?? {};
+  const bank = input.bank ?? {};
+  const kind: InvoiceDocumentKind = invoiceHasVatIdentity(issuer) ? 'invoice' : 'receipt';
+  const { placeOfIssue, ...base } = baseModel(kind, input, issuer, input.brandName);
+  const period =
+    input.periodStart && input.periodEnd && formatDateSr(input.periodStart) !== formatDateSr(input.periodEnd)
+      ? `${LABELS.period.sr} / ${LABELS.period.en}: ${formatDateSr(input.periodStart)} – ${formatDateSr(input.periodEnd)}`
+      : undefined;
+  const source = input.lineItems.length
+    ? input.lineItems
+    : [{ description: input.planName, amount: input.amount, quantity: 1 }];
+  const items = source.map((item, i) => ({
+    description: item.description,
+    quantity: item.quantity ?? 1,
+    unitPrice: item.amount,
+    ...(i === 0 && period ? { detail: period } : {}),
+  }));
+  const currency = input.currency.toUpperCase();
+
+  return {
+    ...base,
+    title: kind === 'invoice' ? L('Faktura', 'Invoice') : L('Potvrda o uplati', 'Payment receipt'),
+    number: input.invoiceNumber,
+    status: L('Plaćeno', 'Paid'),
+    meta: rows([
+      [LABELS.issueDate, formatDateSr(input.purchasedAt)],
+      [LABELS.placeOfIssue, placeOfIssue],
+      [LABELS.supplyDate, formatDateSr(input.supplyDate ?? input.periodStart ?? input.purchasedAt)],
+      [LABELS.currency, currency],
+    ]),
+    seller: sellerParty(issuer, input.brandName),
+    buyer: buyerParty(input.toName, input.toEmail, input.buyer),
+    currency,
+    items,
+    subtotal: input.amount,
+    total: input.total,
+    totalLabel: L('Ukupno', 'Total'),
+    payment: {
+      heading: L('Plaćanje', 'Payment'),
+      rows: rows([
+        [LABELS.status, `Plaćeno / Paid · ${formatInvoiceAmount(input.total)} ${currency}`, true],
+        [LABELS.reference, clean(input.paymentReference) || input.invoiceNumber, true],
+        [LABELS.beneficiary, bank.accountName || issuer.accountName],
+        [LABELS.iban, bank.iban],
+        [LABELS.bank, bank.bankName],
+        [LABELS.swift, bank.swift],
+      ]),
+    },
+    taxNote: clean(input.taxNote) || undefined,
+    footerLines: footerLines(issuer, bank, input.brandName, input),
+  };
+}
+
+export function buildProformaDocument(input: ProformaPdfInput): InvoiceDocumentModel {
+  const ins = input.instructions;
+  const issuer: IssuerFields = {
+    companyLegalName: ins.companyLegalName,
+    companyTaxId: ins.companyTaxId,
+    companyRegistrationNumber: ins.companyRegistrationNumber,
+    companyAddress: ins.companyAddress,
+    accountName: ins.accountName,
+  };
+  const bank: BankFields = { accountName: ins.accountName, iban: ins.iban, bankName: ins.bankName, swift: ins.swift };
+  const { placeOfIssue, ...base } = baseModel('proforma', input, issuer, input.brandName);
+  const currency = input.currency.toUpperCase();
+
+  return {
+    ...base,
+    title: L('Predračun', 'Proforma invoice'),
+    number: input.proformaNumber,
+    status: L('Čeka uplatu', 'Awaiting payment'),
+    meta: rows([
+      [LABELS.issueDate, formatDateSr(input.issueDate)],
+      [LABELS.placeOfIssue, placeOfIssue],
+      [LABELS.currency, currency],
+    ]),
+    seller: sellerParty(issuer, input.brandName),
+    buyer: buyerParty(input.toName, input.toEmail, input.buyer),
+    currency,
+    items: [
+      { description: input.planName, detail: formatBillingCycleSr(input.billingCycle), quantity: 1, unitPrice: input.amount },
+    ],
+    subtotal: input.amount,
+    total: input.amount,
+    totalLabel: L('Za uplatu', 'Amount due'),
+    payment: {
+      heading: L('Podaci za uplatu', 'Payment details'),
+      rows: rows([
+        [LABELS.beneficiary, bank.accountName],
+        [LABELS.iban, bank.iban, true],
+        [LABELS.bank, bank.bankName],
+        [LABELS.swift, bank.swift],
+        [LABELS.reference, input.reference, true],
+        [LABELS.amount, `${formatInvoiceAmount(input.amount)} ${currency}`, true],
+      ]),
+      note: clean(ins.note) || undefined,
+    },
+    taxNote: clean(input.taxNote) || undefined,
+    footerLines: footerLines(issuer, bank, input.brandName, input),
+  };
+}
+
+export function generateInvoicePdfBuffer(input: InvoicePdfInput): Promise<Buffer> {
+  return renderInvoiceDocumentPdf(buildInvoiceDocument(input));
+}
+
 /** Proforma invoice PDF for manual bank-transfer checkout (attached to proforma email). */
 export function generateProformaPdfBuffer(input: ProformaPdfInput): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 50 });
-    const chunks: Buffer[] = [];
-    doc.on('data', (c: Buffer) => chunks.push(c));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-    const write = useInvoicePdfFonts(doc);
-
-    doc.fontSize(20);
-    write(input.brandName, { align: 'left' });
-    doc.moveDown(0.5);
-    doc.fontSize(10).fillColor('#555');
-    write('Proforma invoice');
-    doc.fillColor('#000');
-    doc.moveDown();
-
-    doc.fontSize(12);
-    write(`Number: ${input.proformaNumber}`);
-    write(`Date: ${formatDateSr(input.issueDate)}`);
-    write(`Payment reference: ${input.reference}`);
-    doc.moveDown();
-
-    writeBillTo(write, input.toName, input.toEmail, input.buyer);
-    doc.moveDown();
-
-    const proformaIssuer = issuerLines(input.instructions);
-    if (proformaIssuer.length) {
-      doc.fontSize(11);
-      write('Issuer:', { underline: true });
-      proformaIssuer.forEach((line) => write(line));
-      doc.moveDown();
-    }
-
-    doc.fontSize(14);
-    write(input.planName, { underline: true });
-    doc.fontSize(11);
-    write(`Billing cycle: ${input.billingCycle}`);
-    write(`Amount due: ${input.amount.toFixed(2)} ${input.currency}`);
-    doc.moveDown();
-
-    doc.fontSize(11);
-    write('Payment instructions:', { underline: true });
-    paymentInstructionLines(input.instructions).forEach((line) => write(line));
-    const note = input.instructions.note?.trim();
-    if (note) {
-      doc.moveDown(0.5);
-      doc.fontSize(10).fillColor('#444');
-      write(note);
-      doc.fillColor('#000');
-    }
-    writeTaxNote(doc, write, input.taxNote);
-    doc.moveDown(2);
-    doc.fontSize(9).fillColor('#666');
-    write('This proforma is not a tax invoice until payment is confirmed.', { align: 'center' });
-
-    doc.end();
-  });
+  return renderInvoiceDocumentPdf(buildProformaDocument(input));
 }

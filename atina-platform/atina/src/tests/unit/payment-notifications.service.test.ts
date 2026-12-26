@@ -230,6 +230,7 @@ describe('PaymentNotificationsService', () => {
         periodStart: '2026-12-10T00:00:00.000Z',
         periodEnd: '2026-12-10T00:00:00.000Z',
         purchasedAt: '2026-12-10T12:00:00.000Z',
+        paymentReference: 'ATINA-DE-1',
         buyer: { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Hauptstr. 1, Berlin' },
       });
 
@@ -239,9 +240,13 @@ describe('PaymentNotificationsService', () => {
       expect(html).toContain('RS35000000000000000000');
       expect(html).toContain('TESTRSBG');
       expect(html).toContain('Reg. no. / MB: 21765432');
-      expect(text).toContain('VAT note: Reverse charge');
+      expect(text).toMatch(/VAT note: .*član 12\. stav 4\. ZPDV.*Reverse charge/);
+      expect(text).toContain('Payment reference: ATINA-DE-1');
+      expect(text).toContain('Faktura je punovažna bez pečata i potpisa.');
       expect(generateInvoicePdfBuffer).toHaveBeenCalledWith(
         expect.objectContaining({
+          paymentReference: 'ATINA-DE-1',
+          website: expect.stringMatching(/^https?:\/\//),
           buyer: expect.objectContaining({ vatId: 'DE123456789' }),
           taxNote: expect.stringContaining('Art. 196'),
           bank: expect.objectContaining({ iban: 'RS35000000000000000000', swift: 'TESTRSBG' }),
@@ -268,9 +273,10 @@ describe('PaymentNotificationsService', () => {
       buyer: { company: 'Firma DOO', vatId: '101234567' },
     });
 
-    const [, , html] = sendEmail.mock.calls[0] as [string, string, string];
+    const [, , html, text] = sendEmail.mock.calls[0] as [string, string, string, string];
     expect(html).toContain('VAT ID: 101234567');
     expect(html).not.toContain('VAT note');
+    expect(text).toContain('Predračun nije poreska faktura');
   });
 
   it('buildProformaNumber strips ATINA prefix and uses YYYYMM suffix', () => {
@@ -280,6 +286,15 @@ describe('PaymentNotificationsService', () => {
     expect(buildProformaNumber('XY', new Date('2026-01-02T00:00:00.000Z'))).toBe('PRO-202601-XY');
     expect(buildProformaNumber('ATINA-', new Date('2026-03-01T00:00:00.000Z'))).toBe('PRO-202603-ATINA-');
     expect(buildProformaNumber('ATINA-LIVE')).toMatch(/^PRO-\d{6}-/);
+  });
+
+  it('buildProformaNumber strips both the OMNI prefix and the legacy ATINA prefix', () => {
+    const date = new Date('2027-02-05T00:00:00.000Z');
+    expect(buildProformaNumber('OMNI-1A2B3C4D-1770287400000', date)).toBe('PRO-202702-87400000');
+    expect(buildProformaNumber('ATINA-1A2B3C4D-1770287400000', date)).toBe('PRO-202702-87400000');
+    expect(buildProformaNumber('OMNI-AB12', date)).toBe('PRO-202702-AB12');
+    expect(buildProformaNumber('ATINA-AB12', date)).toBe('PRO-202702-AB12');
+    expect(buildProformaNumber('omni-ab12', date)).toBe('PRO-202702-AB12');
   });
 
   it('buildPurchaseConfirmedMessage formats purchase summary', () => {

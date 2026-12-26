@@ -12,6 +12,7 @@ const COMPLETE = {
   COMPANY_TAX_ID: '123456789',
   COMPANY_ADDRESS: 'Knez Mihailova 1, Beograd',
   COMPANY_REGISTRATION_NUMBER: '12345678',
+  INVOICE_VAT_STATUS_NOTE: 'not_in_vat_system',
 };
 
 describe('launch env checks', () => {
@@ -46,5 +47,11 @@ describe('launch env checks', () => {
     ]);
     const warnings = launchEnvWarnings({ ...COMPLETE, COMPANY_TAX_ID: '', COMPANY_ADDRESS: '' });
     expect(warnings).toEqual([expect.stringMatching(/^COMPANY_TAX_ID, COMPANY_ADDRESS not set.*Payment receipt/)]);
+  });
+
+  it('warns until the accountant picks the seller VAT status line', () => {
+    expect(launchEnvWarnings({ ...COMPLETE, INVOICE_VAT_STATUS_NOTE: ' ' })).toEqual([
+      expect.stringMatching(/^INVOICE_VAT_STATUS_NOTE is not set/),
+    ]);
   });
 });

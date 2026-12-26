@@ -1,6 +1,8 @@
 import {
   buyerDetailLines,
   buyerFromPaymentMetadata,
+  countryNameEn,
+  countryNameSrEn,
   DEFAULT_FOREIGN_B2B_NOTE,
   DEFAULT_REVERSE_CHARGE_NOTE,
   isForeignBusinessBuyer,
@@ -8,10 +10,11 @@ import {
   vatIdCountryPrefix,
 } from '../../modules/payments/lib/invoice-tax-notes';
 import {
+  buyerParty,
   generateInvoicePdfBuffer,
   generateProformaPdfBuffer,
-  issuerLines,
   pdfSafeText,
+  sellerParty,
 } from '../../modules/payments/service/invoice-pdf.service';
 import {
   renderManualCheckoutInvoiceEmail,
@@ -55,6 +58,15 @@ describe('invoice-tax-notes', () => {
     expect(note?.note).toMatch(/12\. stav 4/);
   });
 
+  it('foreign notes say "outside the scope / place of supply abroad" in Serbian and English, never "exempt"', () => {
+    for (const note of [DEFAULT_REVERSE_CHARGE_NOTE, DEFAULT_FOREIGN_B2B_NOTE]) {
+      expect(note).toContain('nije predmet oporezivanja PDV-om u Republici Srbiji');
+      expect(note).toContain('mesto prometa usluge je u inostranstvu (član 12. stav 4. ZPDV)');
+      expect(note).toContain('Not subject to Serbian VAT – place of supply is abroad (Art. 12(4) Serbian VAT Law)');
+      expect(note).not.toMatch(/oslobođen|exempt/i);
+    }
+  });
+
   it('resolveInvoiceTaxNote returns the non-EU default for CH/GB/XI buyers', () => {
     expect(resolveInvoiceTaxNote({ vatId: 'CHE123456789' }, enabled)?.kind).toBe('foreign_b2b');
     expect(resolveInvoiceTaxNote({ vatId: 'XI123456789' }, enabled)?.kind).toBe('foreign_b2b');
@@ -88,6 +100,36 @@ describe('invoice-tax-notes', () => {
     ]);
     expect(buyerDetailLines(undefined)).toEqual([]);
   });
+
+  it('buyerFromPaymentMetadata reads the ISO buyerCountry from B2B checkout', () => {
+    expect(buyerFromPaymentMetadata({ buyerCompany: 'Acme Inc', buyerCountry: 'us' })).toEqual({
+      company: 'Acme Inc',
+      vatId: undefined,
+      billingAddress: undefined,
+      country: 'US',
+    });
+    expect(buyerFromPaymentMetadata({ buyerCountry: 'GR' })).toEqual(expect.objectContaining({ country: 'GR' }));
+    expect(buyerFromPaymentMetadata({ buyerCompany: 'Acme', buyerCountry: 'Germany' })).not.toHaveProperty('country');
+  });
+
+  it('country names: Serbian / English with the code, bare code when unknown', () => {
+    expect(countryNameSrEn('DE')).toBe('Nemačka / Germany (DE)');
+    expect(countryNameSrEn('rs')).toBe('Srbija / Serbia (RS)');
+    expect(countryNameEn('DE')).toBe('Germany (DE)');
+    expect(countryNameEn('EL')).toBe('EL');
+    expect(countryNameSrEn(undefined)).toBeUndefined();
+    expect(countryNameSrEn('DEU')).toBeUndefined();
+  });
+
+  it('buyerDetailLines and the PDF buyer card show the buyer country', () => {
+    const buyer = { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Berlin', country: 'DE' };
+    expect(buyerDetailLines(buyer)).toContain('Country: Germany (DE)');
+    const party = buyerParty('Anna', 'anna@acme.de', buyer);
+    const labels = party.rows.map((r) => r.label.sr);
+    expect(labels).toEqual(['Kontakt', 'Adresa', 'Država', 'PIB / PDV broj', 'E-pošta']);
+    expect(party.rows[2].value).toBe('Nemačka / Germany (DE)');
+    expect(buyerParty('Anna', 'anna@acme.de', { company: 'Old GmbH' }).rows.map((r) => r.label.sr)).not.toContain('Država');
+  });
 });
 
 describe('invoice documents with buyer + tax note', () => {
@@ -96,10 +138,13 @@ describe('invoice documents with buyer + tax note', () => {
     expect(pdfSafeText('Šabac Žabalj')).toBe('Šabac Žabalj');
   });
 
-  it('issuerLines includes the registration number (MB)', () => {
-    expect(
-      issuerLines({ companyLegalName: 'Omni Group DOO', companyTaxId: '112233445', companyRegistrationNumber: '21765432' }),
-    ).toEqual(['Legal name: Omni Group DOO', 'Tax ID / PIB: 112233445', 'Reg. no. / MB: 21765432']);
+  it('seller block includes PIB and the registration number (MB)', () => {
+    const seller = sellerParty(
+      { companyLegalName: 'Omni Group DOO', companyTaxId: '112233445', companyRegistrationNumber: '21765432' },
+      'Omni Group Tech',
+    );
+    expect(seller.name).toBe('Omni Group DOO');
+    expect(seller.rows.map((r) => `${r.label.sr}: ${r.value}`)).toEqual(['PIB: 112233445', 'Matični broj: 21765432']);
   });
 
   it('PDF generators accept buyer, bank and tax note', async () => {

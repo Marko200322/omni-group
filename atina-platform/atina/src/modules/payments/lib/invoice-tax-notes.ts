@@ -5,6 +5,8 @@ export type InvoiceBuyer = {
   company?: string;
   vatId?: string;
   billingAddress?: string;
+  /** ISO 3166-1 alpha-2 chosen at B2B checkout (`buyerCountry`); absent on pre-B2B orders. */
+  country?: string;
 };
 
 export type InvoiceTaxNoteKind = 'eu_reverse_charge' | 'foreign_b2b';
@@ -33,21 +35,26 @@ const OTHER_VAT_PREFIXES = new Set([
 
 /**
  * Accountant must confirm both texts before the first foreign invoice (docs/LAUNCH-ENV-CHECKLIST.md).
- * Basis: Serbian VAT Law Art. 12(4) (B2B services taxed where the recipient is established) and
- * Council Directive 2006/112/EC Art. 196 (EU recipient self-accounts VAT).
+ * Basis: Serbian VAT Law Art. 12(4) (B2B services: place of supply is where the recipient is established,
+ * so the supply is outside the scope of Serbian VAT, not an exemption) and Council Directive 2006/112/EC
+ * Art. 196 (EU recipient self-accounts VAT).
  */
 export const DEFAULT_REVERSE_CHARGE_NOTE =
-  'Reverse charge – VAT to be accounted for by the recipient per Art. 196 Council Directive 2006/112/EC. ' +
-  'Service not subject to Serbian VAT: place of supply is the recipient\'s place of establishment ' +
-  '(Art. 12(4) Law on VAT of the Republic of Serbia). / ' +
-  'Promet usluga nije oporeziv PDV-om u Republici Srbiji u skladu sa članom 12. stav 4. Zakona o porezu ' +
-  'na dodatu vrednost (mesto prometa je mesto sedišta primaoca); PDV obračunava primalac usluge.';
+  'Promet nije predmet oporezivanja PDV-om u Republici Srbiji – mesto prometa usluge je u inostranstvu ' +
+  '(član 12. stav 4. ZPDV). PDV obračunava primalac usluge. / ' +
+  'Not subject to Serbian VAT – place of supply is abroad (Art. 12(4) Serbian VAT Law). ' +
+  'Reverse charge: VAT to be accounted for by the recipient (Art. 196 Council Directive 2006/112/EC).';
 
 export const DEFAULT_FOREIGN_B2B_NOTE =
-  'Service not subject to Serbian VAT: place of supply is the recipient\'s place of establishment ' +
-  '(Art. 12(4) Law on VAT of the Republic of Serbia). Any local VAT/GST is to be accounted for by the recipient. / ' +
-  'Promet usluga nije oporeziv PDV-om u Republici Srbiji u skladu sa članom 12. stav 4. Zakona o porezu ' +
-  'na dodatu vrednost (mesto prometa je mesto sedišta primaoca).';
+  'Promet nije predmet oporezivanja PDV-om u Republici Srbiji – mesto prometa usluge je u inostranstvu ' +
+  '(član 12. stav 4. ZPDV). / ' +
+  'Not subject to Serbian VAT – place of supply is abroad (Art. 12(4) Serbian VAT Law). ' +
+  'Any VAT/GST due in the recipient\'s country is accounted for by the recipient.';
+
+export type InvoiceTaxNoteConfig = Pick<
+  typeof config.invoice,
+  'reverseChargeEnabled' | 'reverseChargeNote' | 'foreignB2bNote'
+>;
 
 function clean(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
@@ -55,7 +62,12 @@ function clean(value: unknown): string | undefined {
   return v || undefined;
 }
 
-/** Buyer fields from payment metadata (`buyerCompany`, `buyerVatId`, `buyerBillingAddress`). */
+function cleanCountryCode(value: unknown): string | undefined {
+  const code = clean(value)?.toUpperCase();
+  return code && /^[A-Z]{2}$/.test(code) ? code : undefined;
+}
+
+/** Buyer fields from payment metadata (`buyerCompany`, `buyerVatId`, `buyerBillingAddress`, `buyerCountry`). */
 export function buyerFromPaymentMetadata(metadata: Record<string, unknown> | null | undefined): InvoiceBuyer | undefined {
   if (!metadata) return undefined;
   const buyer: InvoiceBuyer = {
@@ -63,7 +75,36 @@ export function buyerFromPaymentMetadata(metadata: Record<string, unknown> | nul
     vatId: clean(metadata.buyerVatId),
     billingAddress: clean(metadata.buyerBillingAddress),
   };
-  return buyer.company || buyer.vatId || buyer.billingAddress ? buyer : undefined;
+  const country = cleanCountryCode(metadata.buyerCountry);
+  if (country) buyer.country = country;
+  return buyer.company || buyer.vatId || buyer.billingAddress || buyer.country ? buyer : undefined;
+}
+
+function regionName(code: string, locale: string): string | undefined {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'region' }).of(code);
+    return name && name !== code ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** English country name with its code (`Germany (DE)`), or the bare code when the runtime has no name for it. */
+export function countryNameEn(code: string | undefined | null): string | undefined {
+  const c = cleanCountryCode(code);
+  if (!c) return undefined;
+  const en = regionName(c, 'en');
+  return en ? `${en} (${c})` : c;
+}
+
+/** Serbian / English country name for the invoice buyer card (`Nemačka / Germany (DE)`). */
+export function countryNameSrEn(code: string | undefined | null): string | undefined {
+  const c = cleanCountryCode(code);
+  if (!c) return undefined;
+  const en = regionName(c, 'en');
+  const sr = regionName(c, 'sr-Latn');
+  if (!en) return c;
+  return sr && sr !== en ? `${sr} / ${en} (${c})` : `${en} (${c})`;
 }
 
 /** Two-letter country prefix of a VAT id (`DE 123 456 789` → `DE`), or null for prefix-less ids such as a Serbian PIB. */
@@ -85,9 +126,15 @@ export function isForeignBusinessBuyer(buyer: InvoiceBuyer | undefined | null): 
   return prefix !== null && prefix !== SUPPLIER_COUNTRY;
 }
 
+/**
+ * The one place the buyer-dependent tax note is chosen. Proforma + invoice PDFs, both emails and the
+ * stored invoice snapshot (portal printable invoice) all print whatever this returns, so buyer-country
+ * rules only need to change here. The seller's own VAT status line is separate
+ * (`resolveSellerVatStatusNote` in invoice-legal-notes.ts).
+ */
 export function resolveInvoiceTaxNote(
   buyer: InvoiceBuyer | undefined | null,
-  invoiceConfig: typeof config.invoice = config.invoice,
+  invoiceConfig: InvoiceTaxNoteConfig = config.invoice,
 ): InvoiceTaxNote | null {
   if (!invoiceConfig.reverseChargeEnabled || !isForeignBusinessBuyer(buyer)) return null;
   const buyerCountry = vatIdCountryPrefix(buyer?.vatId) as string;
@@ -112,5 +159,7 @@ export function buyerDetailLines(buyer: InvoiceBuyer | undefined | null): string
   if (buyer.company) lines.push(`Company: ${buyer.company}`);
   if (buyer.vatId) lines.push(`VAT ID: ${buyer.vatId}`);
   if (buyer.billingAddress) lines.push(`Address: ${buyer.billingAddress}`);
+  const country = countryNameEn(buyer.country);
+  if (country) lines.push(`Country: ${country}`);
   return lines;
 }

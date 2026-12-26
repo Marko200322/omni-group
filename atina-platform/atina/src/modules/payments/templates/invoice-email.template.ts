@@ -1,5 +1,6 @@
 /** Premium email/HTML invoices — compatible with email clients (tables + inline CSS). */
 import { buyerDetailLines, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { documentLegalNotes, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
 
 export function escapeHtml(value: string): string {
   return value
@@ -243,13 +244,22 @@ export function taxNoteBox(note: string | undefined): string {
     </table>`;
 }
 
-function bankBox(bank: InvoiceBank | undefined): string {
-  if (!bank) return '';
+/** Seller VAT status + document notice (same lines as the PDF), small print under the tax note. */
+export function legalNotesBlock(notes: string[]): string {
+  if (!notes.length) return '';
+  return `
+    <div style="margin:16px 0 0">
+      ${notes.map((n) => `<p style="margin:0 0 6px;font-size:12px;color:#64748b;line-height:1.6">${escapeHtml(n)}</p>`).join('')}
+    </div>`;
+}
+
+function bankBox(bank: InvoiceBank | undefined, paymentReference?: string): string {
   const rows: Array<[string, string]> = [];
-  if (bank.accountName?.trim()) rows.push(['Beneficiary', escapeHtml(bank.accountName.trim())]);
-  if (bank.iban?.trim()) rows.push(['IBAN', escapeHtml(bank.iban.trim())]);
-  if (bank.bankName?.trim()) rows.push(['Bank', escapeHtml(bank.bankName.trim())]);
-  if (bank.swift?.trim()) rows.push(['SWIFT/BIC', escapeHtml(bank.swift.trim())]);
+  if (paymentReference?.trim()) rows.push(['Payment reference', escapeHtml(paymentReference.trim())]);
+  if (bank?.accountName?.trim()) rows.push(['Beneficiary', escapeHtml(bank.accountName.trim())]);
+  if (bank?.iban?.trim()) rows.push(['IBAN', escapeHtml(bank.iban.trim())]);
+  if (bank?.bankName?.trim()) rows.push(['Bank', escapeHtml(bank.bankName.trim())]);
+  if (bank?.swift?.trim()) rows.push(['SWIFT/BIC', escapeHtml(bank.swift.trim())]);
   return rows.length ? paymentBox('Bank details', rows) : '';
 }
 
@@ -269,6 +279,8 @@ export type ManualInvoiceEmailInput = {
   issueDate: string;
   buyer?: InvoiceBuyer;
   taxNote?: string;
+  /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
+  vatStatusNote?: string;
 };
 
 export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput): {
@@ -277,6 +289,7 @@ export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput)
   text: string;
 } {
   const cycleLabel = formatBillingCycleSr(input.billingCycle);
+  const legalNotes = documentLegalNotes('proforma', input.vatStatusNote ?? resolveSellerVatStatusNote());
   const lineItems: InvoiceLineItem[] = [
     {
       description: `${input.planName} (${input.planSlug}) — ${cycleLabel}`,
@@ -329,10 +342,7 @@ export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput)
         '<br/><br/>After payment, click <strong>"I have sent the payment"</strong> in the app. Your plan will be activated after admin confirmation.'
     )}
     ${taxNoteBox(input.taxNote)}
-    <p style="margin:16px 0 0;font-size:12px;color:#64748b;line-height:1.6">
-      VAT and fiscal receipts are issued in accordance with applicable regulations when the issuer is registered for trade.
-      These instructions serve as a proforma invoice for payment identification.
-    </p>`;
+    ${legalNotesBlock(legalNotes)}`;
 
   const html = invoiceShell({
     brand: input.brand,
@@ -359,6 +369,7 @@ export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput)
     ...(swift ? [`SWIFT/BIC: ${swift}`] : []),
     note,
     ...(input.taxNote ? [`VAT note: ${input.taxNote}`] : []),
+    ...legalNotes,
   ].join('\n');
 
   return { subject, html, text };
@@ -385,6 +396,9 @@ export type PaidInvoiceEmailInput = {
   bank?: InvoiceBank;
   buyer?: InvoiceBuyer;
   taxNote?: string;
+  paymentReference?: string;
+  /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
+  vatStatusNote?: string;
 };
 
 export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
@@ -400,6 +414,10 @@ export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
 
   const vatReady = Boolean(input.issuer?.companyLegalName?.trim() && input.issuer?.companyTaxId?.trim());
   const documentTitle = vatReady ? 'Invoice' : 'Payment receipt';
+  const legalNotes = documentLegalNotes(
+    vatReady ? 'invoice' : 'receipt',
+    input.vatStatusNote ?? resolveSellerVatStatusNote(),
+  );
   const documentSubtitle = vatReady ? 'Purchase confirmation' : 'Payment confirmation (not a VAT tax invoice)';
   const footerNote = vatReady
     ? 'Keep this message as proof of payment. For plan and support questions, use the link above.'
@@ -424,8 +442,9 @@ export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
         </td>
       </tr>
     </table>
-    ${bankBox(input.bank)}
-    <p style="margin:0;text-align:center">
+    ${bankBox(input.bank, input.paymentReference)}
+    ${legalNotesBlock(legalNotes)}
+    <p style="margin:16px 0 0;text-align:center">
       <a href="${escapeHtml(input.billingUrl)}" style="display:inline-block;padding:12px 22px;background:linear-gradient(135deg,#5b21b6,#7c3aed);color:#fff;text-decoration:none;border-radius:10px;font-weight:600;font-size:14px">View invoice in dashboard</a>
     </p>`;
 
@@ -454,8 +473,9 @@ export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
     `Period: ${formatDateSr(input.periodStart)} - ${formatDateSr(input.periodEnd)}`,
     ...items.map((item) => `- ${item.description}: ${formatMoney(item.amount, input.currency)}`),
     ...buyerDetailLines(input.buyer),
+    ...(input.paymentReference?.trim() ? [`Payment reference: ${input.paymentReference.trim()}`] : []),
     ...(input.taxNote ? [`VAT note: ${input.taxNote}`] : []),
-    ...(vatReady ? [] : ['Note: Not a VAT tax invoice — company tax identity is not configured.']),
+    ...legalNotes,
     input.billingUrl,
   ].join('\n');
 

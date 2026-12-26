@@ -1,6 +1,8 @@
 /** Customer-facing defaults: the Omni company, never the internal ATINA platform name. */
 export const DEFAULT_BRAND_NAME = 'Omni Group Tech';
 export const DEFAULT_EMAIL_FROM = 'noreply@omnigrouptech.com';
+/** Bank-transfer reference prefix (`OMNI-…`). References issued before launch start with `ATINA-` and stay valid. */
+export const DEFAULT_PAYMENT_REFERENCE_PREFIX = 'OMNI';
 
 export const COMPANY_LEGAL_ENV_KEYS = [
   'COMPANY_LEGAL_NAME',
@@ -47,6 +49,12 @@ export function launchEnvWarnings(env: Env): string[] {
     warnings.push(
       `${missing.join(', ')} not set. Paid documents are issued as "Payment receipt" instead of "Invoice" ` +
         'and the issuer block on proforma/invoice PDFs is incomplete.',
+    );
+  }
+  if (!trimmed(env, 'INVOICE_VAT_STATUS_NOTE')) {
+    warnings.push(
+      'INVOICE_VAT_STATUS_NOTE is not set: proforma/invoice PDFs carry no seller VAT status line. Ask the ' +
+        'accountant and set not_in_vat_system, in_vat_system or custom text.',
     );
   }
   return warnings;

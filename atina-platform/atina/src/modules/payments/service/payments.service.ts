@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import axios from 'axios';
 import type { PoolClient } from 'pg';
 import { config } from '../../../config';
+import { DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { query } from '../../../database/connection';
 import { PaymentsRepository } from '../repository/payments.repository';
 import { AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
@@ -40,6 +41,7 @@ import { resolvePlanDeliverableId } from '../../billing/lib/plan-deliverable-map
 import { type PaymentProviderId } from '../../billing/lib/dynamic-pricing.engine';
 import { PaymentNotificationsService } from './payment-notifications.service';
 import { buyerFromPaymentMetadata, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { documentLegalNotes, resolvePlaceOfIssue, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
 import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode, normalizeRegionCode } from '../lib/b2b-buyer';
 import { B2bBuyerError } from '../lib/b2b-buyer-error';
 import { assertBuyerNotSanctioned } from './buyer-sanctions.guard';
@@ -71,7 +73,7 @@ function requireStripe(): Stripe {
 }
 
 function buildTransferReference(userId: string): string {
-  const prefix = config.payments.manual.referencePrefix || 'ATINA';
+  const prefix = config.payments.manual.referencePrefix || DEFAULT_PAYMENT_REFERENCE_PREFIX;
   return `${prefix}-${userId.slice(0, 8).toUpperCase()}-${Date.now()}`;
 }
 
@@ -164,7 +166,10 @@ function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<str
     buyerCompany: buyer.company ?? null,
     buyerVatId: buyer.vatId ?? null,
     buyerBillingAddress: buyer.billingAddress ?? null,
-    ...(taxNote ? { taxTreatment: taxNote.kind, buyerCountry: taxNote.buyerCountry, taxNote: taxNote.note } : {}),
+    ...(buyer.country ? { buyerCountry: buyer.country } : {}),
+    ...(taxNote
+      ? { taxTreatment: taxNote.kind, buyerCountry: buyer.country ?? taxNote.buyerCountry, taxNote: taxNote.note }
+      : {}),
   };
 }
 
@@ -181,10 +186,18 @@ function invoiceIssuerBillingDetails(): Record<string, unknown> {
     companyAddress: manual.companyAddress?.trim() || null,
   };
   const hasVatIdentity = Boolean(issuer.companyLegalName && issuer.companyTaxId);
+  const vatStatusNote = resolveSellerVatStatusNote();
   return {
     documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
     ...(Object.values(issuer).some(Boolean) ? { issuer } : {}),
+    placeOfIssue: resolvePlaceOfIssue() ?? null,
+    vatStatusNote: vatStatusNote ?? null,
+    legalNotes: documentLegalNotes(hasVatIdentity ? 'invoice' : 'receipt', vatStatusNote),
   };
+}
+
+function paymentReferenceFromMetadata(metadata: Record<string, unknown>): string | undefined {
+  return typeof metadata.reference === 'string' && metadata.reference.trim() ? metadata.reference.trim() : undefined;
 }
 
 function toMoneyNumber(value: unknown): number {
@@ -1423,6 +1436,8 @@ export class PaymentsService {
           billingDetails: {
             receiptType: 'deliverable_purchase',
             ...invoiceIssuerBillingDetails(),
+            supplyDate: purchasedAt,
+            paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
             deliverableId,
             industryCategory: metadata.industryCategory ?? null,
             billing: deliverable.billing,
@@ -1456,6 +1471,7 @@ export class PaymentsService {
             periodStart: purchasedAt,
             periodEnd: purchasedAt,
             purchasedAt,
+            paymentReference: paymentReferenceFromMetadata(metadata),
             buyer,
           }),
           'deliverable_invoice_email',
@@ -1525,6 +1541,8 @@ export class PaymentsService {
           billingCycle,
           periodStart: subscription.periodStart.toISOString(),
           periodEnd: subscription.periodEnd.toISOString(),
+          supplyDate: subscription.periodStart.toISOString(),
+          paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
           ...invoiceBuyerBillingDetails(buyer),
         },
       }, client);
@@ -1580,6 +1598,7 @@ export class PaymentsService {
           periodStart: subscription.periodStart.toISOString(),
           periodEnd: subscription.periodEnd.toISOString(),
           purchasedAt,
+          paymentReference: paymentReferenceFromMetadata(metadata),
           buyer,
         }),
         'invoice_email'

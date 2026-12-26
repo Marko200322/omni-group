@@ -1426,7 +1426,7 @@ describe('PaymentsService', () => {
       const out = await service.createWiseTransfer('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'pro', 'yearly');
 
       expect(out.paymentId).toBe('wise-pay-1');
-      expect(out.reference).toContain('ATINA-');
+      expect(out.reference).toMatch(/^OMNI-AAAAAAAA-\d+$/);
       expect(out.instructions.reference).toBe(out.reference);
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
@@ -1651,7 +1651,7 @@ describe('PaymentsService', () => {
 
       expect(out.paymentId).toBe('manual-pay-1');
       expect(out.amount).toBe(397);
-      expect(out.reference).toContain('ATINA-');
+      expect(out.reference).toMatch(/^OMNI-AAAAAAAA-\d+$/);
       expect(out.instructions.accountName).toBeTruthy();
       expect(paymentNotifyApi.sendManualCheckoutInstructions).toHaveBeenCalled();
     });
@@ -1684,7 +1684,9 @@ describe('PaymentsService', () => {
         expect.stringContaining("status = 'processing'"),
         ['manual-pay-1']
       );
-      expect(paymentNotifyApi.notifyAdminPaymentPending).toHaveBeenCalled();
+      expect(paymentNotifyApi.notifyAdminPaymentPending).toHaveBeenCalledWith(
+        expect.objectContaining({ reference: 'ATINA-REF' }),
+      );
     });
 
     it('markManualPaymentSent hides another user payment and never updates it', async () => {
@@ -1710,7 +1712,7 @@ describe('PaymentsService', () => {
               amount: 29,
               currency: 'EUR',
               status: 'processing',
-              metadata: { planSlug: 'pro', billingCycle: 'monthly' },
+              metadata: { planSlug: 'pro', billingCycle: 'monthly', reference: 'ATINA-1A2B3C4D-1769990400000' },
             },
           ],
           rowCount: 1,
@@ -1732,8 +1734,15 @@ describe('PaymentsService', () => {
 
       await service.confirmPendingPayment('pay-manual', 'admin-1', 'manual');
 
-      expect(billingApi.createInvoice).toHaveBeenCalled();
-      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalled();
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          billingDetails: expect.objectContaining({ paymentReference: 'ATINA-1A2B3C4D-1769990400000' }),
+        }),
+        expect.anything(),
+      );
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
+        expect.objectContaining({ paymentReference: 'ATINA-1A2B3C4D-1769990400000' }),
+      );
     });
 
     it('confirmPendingPayment coerces decimal string amounts from Postgres', async () => {
@@ -1982,6 +1991,55 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           buyer: { company: 'Acme GmbH', vatId: 'DE123456789', billingAddress: 'Hauptstr. 1, Berlin' },
         })
+      );
+    });
+
+    it('confirmPendingPayment stores the ISO buyer country from B2B checkout, not the VAT prefix', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              user_id: 'u1',
+              amount: 549,
+              currency: 'EUR',
+              status: 'pending',
+              metadata: {
+                purchaseType: 'deliverable',
+                deliverableId: 'setup-quick',
+                buyerCompany: 'Hellas AE',
+                buyerVatId: 'EL123456789',
+                buyerCountry: 'GR',
+              },
+            },
+          ],
+          rowCount: 1,
+        } as never)
+        .mockResolvedValueOnce({
+          rows: [{ email: 'nikos@hellas.gr', name: 'Nikos' }],
+          rowCount: 1,
+        } as never);
+      mockTransaction.mockImplementation(async (fn) => {
+        return fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'pay' }], rowCount: 1 }) } as never);
+      });
+      billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202702-0002' });
+
+      await service.confirmPendingPayment('pay-gr', 'admin-1', 'manual');
+
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          billingDetails: expect.objectContaining({
+            buyerCompany: 'Hellas AE',
+            buyerVatId: 'EL123456789',
+            taxTreatment: 'eu_reverse_charge',
+            buyerCountry: 'GR',
+          }),
+        }),
+        expect.anything(),
+      );
+      expect(paymentNotifyApi.sendInvoiceConfirmationToClient).toHaveBeenCalledWith(
+        expect.objectContaining({
+          buyer: expect.objectContaining({ company: 'Hellas AE', vatId: 'EL123456789', country: 'GR' }),
+        }),
       );
     });
 
