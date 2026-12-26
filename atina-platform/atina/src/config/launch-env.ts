@@ -1,6 +1,8 @@
 /** Customer-facing defaults: the Omni company, never the internal ATINA platform name. */
 export const DEFAULT_BRAND_NAME = 'Omni Group Tech';
 export const DEFAULT_EMAIL_FROM = 'noreply@omnigrouptech.com';
+/** Bank-transfer reference prefix (`OMNI-…`). References issued before launch start with `ATINA-` and stay valid. */
+export const DEFAULT_PAYMENT_REFERENCE_PREFIX = 'OMNI';
 
 export const COMPANY_LEGAL_ENV_KEYS = [
   'COMPANY_LEGAL_NAME',

@@ -288,6 +288,15 @@ describe('PaymentNotificationsService', () => {
     expect(buildProformaNumber('ATINA-LIVE')).toMatch(/^PRO-\d{6}-/);
   });
 
+  it('buildProformaNumber strips both the OMNI prefix and the legacy ATINA prefix', () => {
+    const date = new Date('2027-02-05T00:00:00.000Z');
+    expect(buildProformaNumber('OMNI-1A2B3C4D-1770287400000', date)).toBe('PRO-202702-87400000');
+    expect(buildProformaNumber('ATINA-1A2B3C4D-1770287400000', date)).toBe('PRO-202702-87400000');
+    expect(buildProformaNumber('OMNI-AB12', date)).toBe('PRO-202702-AB12');
+    expect(buildProformaNumber('ATINA-AB12', date)).toBe('PRO-202702-AB12');
+    expect(buildProformaNumber('omni-ab12', date)).toBe('PRO-202702-AB12');
+  });
+
   it('buildPurchaseConfirmedMessage formats purchase summary', () => {
     const message = service.buildPurchaseConfirmedMessage({
       planName: 'Pro',

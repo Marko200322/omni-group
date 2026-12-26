@@ -44,7 +44,7 @@ For launch, manual IBAN transfer is the primary path; PayPal and Wise are the re
 | `MANUAL_PAYMENT_IBAN` | IBAN shown on proforma; required together with the account name. | REQUIRED |
 | `MANUAL_PAYMENT_BANK` / `MANUAL_PAYMENT_SWIFT` | Bank name and SWIFT/BIC for foreign (EUR) clients. | REQUIRED (SWIFT for non-RS clients) |
 | `MANUAL_PAYMENT_CURRENCY` | Invoice currency. | optional (`EUR`) |
-| `MANUAL_PAYMENT_REFERENCE_PREFIX` | Transfer reference prefix (poziv na broj). | optional (`ATINA`) |
+| `MANUAL_PAYMENT_REFERENCE_PREFIX` | Transfer reference prefix (poziv na broj). Older `ATINA-…` references stay valid; payments are matched by id, not by prefix. | optional (`OMNI`) |
 | `MANUAL_PAYMENT_NOTE` | Extra note on payment instructions. | optional |
 | `PAYMENTS_MANUAL_ENABLED` | Set `false` only to hide the manual method. | optional |
 | `COMPANY_LEGAL_NAME` / `COMPANY_TAX_ID` / `COMPANY_ADDRESS` | Issuer block on proforma and invoices (`COMPANY_TAX_ID` = PIB, registered address). | REQUIRED (legal invoices) |

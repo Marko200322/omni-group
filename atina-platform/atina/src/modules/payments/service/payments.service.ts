@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import axios from 'axios';
 import type { PoolClient } from 'pg';
 import { config } from '../../../config';
+import { DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { query } from '../../../database/connection';
 import { PaymentsRepository } from '../repository/payments.repository';
 import { AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
@@ -69,7 +70,7 @@ function requireStripe(): Stripe {
 }
 
 function buildTransferReference(userId: string): string {
-  const prefix = config.payments.manual.referencePrefix || 'ATINA';
+  const prefix = config.payments.manual.referencePrefix || DEFAULT_PAYMENT_REFERENCE_PREFIX;
   return `${prefix}-${userId.slice(0, 8).toUpperCase()}-${Date.now()}`;
 }
 

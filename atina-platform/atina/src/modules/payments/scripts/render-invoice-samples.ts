@@ -55,7 +55,7 @@ async function main(): Promise<void> {
 
   for (const s of samples) {
     const taxNote = resolveInvoiceTaxNote(s.buyer, taxConfig)?.note;
-    const reference = 'ATINA-1A2B3C4D-1770287400000';
+    const reference = 'OMNI-1A2B3C4D-1770287400000';
     const proforma = await generateProformaPdfBuffer({
       ...shared,
       proformaNumber: buildProformaNumber(reference, issued),

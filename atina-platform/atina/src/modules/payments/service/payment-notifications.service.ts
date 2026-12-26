@@ -1,5 +1,5 @@
 import { config } from '../../../config';
-import { DEFAULT_BRAND_NAME } from '../../../config/launch-env';
+import { DEFAULT_BRAND_NAME, DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { adminOpsNotifier } from '../../admin/service/admin-ops-notifier.service';
 import { NotificationsService } from '../../notifications/service/notifications.service';
 import logger from '../../../utils/logger';
@@ -18,9 +18,21 @@ import { resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-not
 
 export { formatBillingCycleSr, formatDateSr, type InvoiceLineItem };
 
+/** `ATINA` is the pre-launch prefix: payments created before the switch keep their `ATINA-…` reference. */
+const LEGACY_REFERENCE_PREFIXES = ['ATINA'];
+
+function stripReferencePrefix(reference: string): string {
+  const prefixes = [config.payments.manual.referencePrefix, DEFAULT_PAYMENT_REFERENCE_PREFIX, ...LEGACY_REFERENCE_PREFIXES]
+    .map((p) => p?.trim())
+    .filter((p): p is string => Boolean(p));
+  const upper = reference.toUpperCase();
+  const match = prefixes.find((p) => upper.startsWith(p.toUpperCase()));
+  return match ? reference.slice(match.length).replace(/^-/, '') : reference;
+}
+
 export function buildProformaNumber(reference: string, date = new Date()): string {
   const ym = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}`;
-  const suffix = reference.replace(/^ATINA-?/i, '').slice(-8).toUpperCase() || reference.slice(-6).toUpperCase();
+  const suffix = stripReferencePrefix(reference).slice(-8).toUpperCase() || reference.slice(-6).toUpperCase();
   return `PRO-${ym}-${suffix}`;
 }
 

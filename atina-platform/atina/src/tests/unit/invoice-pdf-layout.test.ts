@@ -56,7 +56,7 @@ const proformaInput: ProformaPdfInput = {
   billingCycle: 'one_time',
   amount: 549,
   currency: 'EUR',
-  reference: 'ATINA-1A2B3C4D-1770287400000',
+  reference: 'OMNI-1A2B3C4D-1770287400000',
   instructions: { ...company, ...bank, note: 'Include the payment reference.' },
   issueDate: '2027-02-05T10:00:00.000Z',
   buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad' },
@@ -120,7 +120,7 @@ describe('invoice document model', () => {
     expect(m.kind).toBe('proforma');
     expect(m.title).toEqual({ sr: 'Predračun', en: 'Proforma invoice' });
     expect(valueOf(m.meta, 'Mesto izdavanja')).toBe('Novi Beograd');
-    expect(valueOf(m.payment.rows, 'Poziv na broj')).toBe('ATINA-1A2B3C4D-1770287400000');
+    expect(valueOf(m.payment.rows, 'Poziv na broj')).toBe('OMNI-1A2B3C4D-1770287400000');
     expect(valueOf(m.payment.rows, 'Iznos')).toBe('549.00 EUR');
     expect(m.payment.note).toBe('Include the payment reference.');
     expect(m.legalNotes).toContain(PROFORMA_NOT_TAX_INVOICE_NOTE);
