@@ -321,6 +321,28 @@ export class AuthRepository {
     );
   }
 
+  /**
+   * One "Portal ready" welcome per client, however many fulfillment runs grant entitlements. The marker is set
+   * in the same UPDATE that checks it, so concurrent runs cannot both win. `null` = already claimed earlier;
+   * `alreadyNotified` = a welcome from before the marker existed is still in the inbox.
+   */
+  async claimPortalWelcomeNotification(userId: string): Promise<{ alreadyNotified: boolean } | null> {
+    const { rows } = await query<{ already_notified: boolean }>(
+      `UPDATE users
+       SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{portalWelcomeNotifiedAt}', to_jsonb(NOW()), true)
+       WHERE id = $1 AND NOT (COALESCE(metadata, '{}'::jsonb) ? 'portalWelcomeNotifiedAt')
+       RETURNING EXISTS (
+         SELECT 1 FROM notifications WHERE user_id = $1 AND type = 'portal_setup'
+       ) AS already_notified`,
+      [userId],
+    );
+    return rows[0] ? { alreadyNotified: rows[0].already_notified } : null;
+  }
+
+  async releasePortalWelcomeNotification(userId: string): Promise<void> {
+    await query(`UPDATE users SET metadata = metadata - 'portalWelcomeNotifiedAt' WHERE id = $1`, [userId]);
+  }
+
   async findUserByOAuthProvider(provider: string, providerUserId: string): Promise<UserRecord | null> {
     const { rows } = await query<UserRecord>(
       `SELECT u.*, p.slug AS plan_slug
