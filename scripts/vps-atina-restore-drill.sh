@@ -77,5 +77,13 @@ docker cp "$REDIS" "$REDIS_CONT:/tmp/restore-drill.rdb"
 docker exec "$REDIS_CONT" redis-check-rdb /tmp/restore-drill.rdb >/dev/null
 tar -tzf "$UPLOADS" >/dev/null
 tar -tzf "$DELIVERABLES" >/dev/null
+# Backups taken before the order_documents volume existed have no contracts archive.
+ORDER_DOCS="$BACKUP_DIR/order-documents-$TS.tar.gz"
+ORDER_DOCS_STATUS=absent
+if [[ -s "$ORDER_DOCS" ]]; then
+  sha256sum -c "$ORDER_DOCS.sha256"
+  tar -tzf "$ORDER_DOCS" >/dev/null
+  ORDER_DOCS_STATUS=ok
+fi
 
-echo "RESTORE_DRILL_OK timestamp=$TS postgres_tables=$TABLE_COUNT latest_migration=$LATEST_MIGRATION $CORE_ROWS forge=ok redis=ok uploads=ok deliverables=ok"
+echo "RESTORE_DRILL_OK timestamp=$TS postgres_tables=$TABLE_COUNT latest_migration=$LATEST_MIGRATION $CORE_ROWS forge=ok redis=ok uploads=ok deliverables=ok order_documents=$ORDER_DOCS_STATUS"
