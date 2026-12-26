@@ -6,6 +6,8 @@ import { config } from '../../config';
 import { PaymentError, NotFoundError, ValidationError } from '../../utils/errors';
 import { PayPalApiError, type PayPalCapture, type PayPalOrder } from '../../modules/payments/lib/paypal-client';
 import { SAAS_PRICE_BOOK } from '../../modules/billing/lib/saas-price-book';
+import { applyCountryPriceIndex, getCountryPriceIndex } from '../../modules/billing/lib/country-pricing';
+import { getPackageAnchorEur } from '../../modules/billing/lib/package-delivery-spec';
 
 jest.mock('../../database/connection', () => ({
   query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
@@ -379,6 +381,47 @@ describe('PayPal checkout', () => {
       } finally {
         Object.assign(manual, savedManual);
       }
+    });
+
+    it('charges the country-indexed price shown in the quote, the same as IBAN, for every price group', async () => {
+      const manual = config.payments.manual as { accountName: string; iban: string };
+      const savedManual = { ...manual };
+      manual.accountName = 'Omni Group DOO';
+      manual.iban = 'RS35100000000000000000';
+      const packages = [
+        { deliverableId: 'landing__healthcare' },
+        { deliverableId: 'custom-combo', industryCategory: 'retail', comboParts: ['landing', 'audit'] },
+      ];
+      const charged: Record<string, number> = {};
+      try {
+        for (const country of ['DE', 'US', 'HR', 'PL', 'BA']) {
+          for (const pkg of packages) {
+            const buyer = { ...buyerDe, buyerCountry: country };
+            store.payments.clear();
+            const viaPayPal = await service.createDeliverablePayPalOrder(USER, { ...pkg, ...buyer });
+            const paypalRow = onlyPayment();
+            const viaIban = await service.createDeliverableManualCheckout(USER, { ...pkg, ...buyer });
+            const quote = await service.getDeliverablePriceQuote(pkg.deliverableId, { ...pkg, buyerCountry: country });
+            expect({ country, pkg: pkg.deliverableId, paypal: viaPayPal.amount }).toEqual({
+              country,
+              pkg: pkg.deliverableId,
+              paypal: viaIban.amount,
+            });
+            expect(viaPayPal.amount).toBe(quote.chargeEur);
+            expect(viaPayPal.listPriceEur).toBe(quote.listPriceEur);
+            expect(paypalRow.metadata.countryPriceIndex).toBe(getCountryPriceIndex(country));
+            if (pkg.deliverableId === 'landing__healthcare') {
+              expect(viaPayPal.listPriceEur).toBe(applyCountryPriceIndex(getPackageAnchorEur('landing__healthcare'), country));
+            }
+            charged[`${country}:${pkg.deliverableId}`] = viaPayPal.amount;
+          }
+        }
+      } finally {
+        Object.assign(manual, savedManual);
+      }
+      expect(charged['US:landing__healthcare']).toBe(charged['DE:landing__healthcare']);
+      expect(charged['HR:landing__healthcare']).toBeLessThan(charged['DE:landing__healthcare']);
+      expect(charged['BA:custom-combo']).toBeLessThan(charged['PL:custom-combo']);
     });
 
     it('prices a custom combo from its parts and keeps the combo line items for the invoice', async () => {

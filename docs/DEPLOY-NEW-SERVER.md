@@ -375,21 +375,21 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `060`) i admin nalog
+## 9. Migracije (kroz `061`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`060_paypal_webhook_events`**, ukupno 62 fajla
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`061_saas_launch_growth_reprice`**, ukupno 63 fajla
 (neki brojevi imaju po dve migracije). Poslednje tri:
 
-- `058_b2b_terms_acceptances`: dokaz svakog prihvatanja B2B uslova (verzija, SHA-256 teksta, IP, user agent, izvor);
 - `059_order_documents`: proforme i ugovori uz porudžbine (order form, ugovor o uslugama, partnerski ugovor) i
   njihov dnevnik prihvatanja / e-potpisa (vreme, IP, user agent, verzija šablona, SHA-256 PDF-a);
-- `060_paypal_webhook_events`: dnevnik primljenih PayPal webhook-ova (svaki događaj se obradi tačno jednom).
+- `060_paypal_webhook_events`: dnevnik primljenih PayPal webhook-ova (svaki događaj se obradi tačno jednom);
+- `061_saas_launch_growth_reprice`: nove cene planova Launch (€39 / $45 mesečno) i Growth (€149 / $169) u `plan_prices`.
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 060_paypal_webhook_events, count = 62
+# Očekivano: max = 061_saas_launch_growth_reprice, count = 63
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed
