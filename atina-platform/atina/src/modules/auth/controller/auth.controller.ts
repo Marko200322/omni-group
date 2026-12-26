@@ -4,6 +4,7 @@ import { createWorkflowChainAuthBootstrapAdapter } from '../service/workflow-cha
 import { sendSuccess, sendCreated } from '../../../utils/response';
 import { config } from '../../../config';
 import { headerFirst } from '../../../utils/http-headers';
+import { clientRequestMeta } from '../../../utils/client-request-meta';
 
 export class AuthController {
   private service: AuthService;
@@ -15,7 +16,7 @@ export class AuthController {
   }
 
   register = async (req: Request, res: Response): Promise<void> => {
-    const result = await this.service.register(req.body);
+    const result = await this.service.register(req.body, { client: clientRequestMeta(req) });
     sendCreated(res, result, 'Registration successful');
   };
 

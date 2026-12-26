@@ -1,6 +1,7 @@
 /**
  * Legal pages must share company identity and must not invent registration details.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +16,11 @@ function assert(cond, message) {
   if (!cond) throw new Error(message);
 }
 
+const termsArchive = read('src/legal/terms/index.ts');
+const termsVersion = read('src/lib/b2b-buyer.ts').match(/B2B_TERMS_VERSION = '([^']+)'/)?.[1];
+const termsSha = read('src/lib/b2b-buyer.ts').match(/B2B_TERMS_SHA256 = '([0-9a-f]{64})'/)?.[1];
 const pages = {
-  terms: read('src/app/(marketing)/legal/terms/page.tsx'),
+  terms: read('src/legal/terms/TermsDocument.tsx') + read(`src/legal/terms/${termsVersion}.tsx`),
   privacy: read('src/app/(marketing)/legal/privacy/page.tsx'),
   cookies: read('src/app/(marketing)/legal/cookies/page.tsx'),
   refund: read('src/app/(marketing)/legal/refund/page.tsx'),
@@ -94,5 +98,18 @@ assert(read('src/components/marketing/MarketingPixels.tsx').includes('hasAnalyti
 assert(read('src/components/marketing/CookieBanner.tsx').includes('writeCookieConsent'), 'Banner must persist cookie preference');
 assert(pages.refund.includes('14 days'), 'Refund window must stay documented');
 assert(pages.refund.includes('supportEmail'), 'Refund contact must use the shared company email');
+
+const sha256 = (rel) => createHash('sha256').update(read(rel).replace(/\r\n/g, '\n')).digest('hex');
+const archived = [...termsArchive.matchAll(/version: '([^']+)',\s*updated: '([^']+)',\s*sha256: '([0-9a-f]{64})'/g)];
+assert(archived.length >= 1, 'TERMS_ARCHIVE must list every accepted terms version');
+for (const [, version, updated, hash] of archived) {
+  assert(updated === version, `Terms ${version}: "Last updated" must match the version`);
+  assert(sha256(`src/legal/terms/${version}.tsx`) === hash, `Archived terms ${version} changed — add a new version instead of editing it`);
+  assert(termsArchive.includes(`from './${version}'`), `TERMS_ARCHIVE must render src/legal/terms/${version}.tsx`);
+}
+assert(archived.some(([, version]) => version === termsVersion), `B2B_TERMS_VERSION ${termsVersion} must be archived`);
+assert(archived.find(([, version]) => version === termsVersion)?.[3] === termsSha, 'B2B_TERMS_SHA256 must be the hash of the current archived terms');
+assert(read('src/app/(marketing)/legal/terms/page.tsx').includes('currentTerms()'), 'Terms page must render the current archived version');
+assert(read('src/legal/terms/TermsDocument.tsx').includes('Version {terms.version} · Last updated: {terms.updated}'), 'Terms page must show the version as last updated');
 
 console.log('test-legal-consistency: ok');

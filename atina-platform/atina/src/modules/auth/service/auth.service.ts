@@ -30,11 +30,14 @@ import {
 import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode, normalizeRegionCode } from '../../payments/lib/b2b-buyer';
 import { B2bBuyerError } from '../../payments/lib/b2b-buyer-error';
 import { assertBuyerNotSanctioned } from '../../payments/service/buyer-sanctions.guard';
+import { recordB2bTermsAcceptance } from '../../payments/repository/terms-acceptance.repository';
+import type { ClientRequestMeta } from '../../../utils/client-request-meta';
 
 export interface AuthServiceDeps {
   repo?: AuthRepository;
   postLoginBootstrap: AuthPostLoginBootstrap;
   notifications?: Pick<NotificationsService, 'sendEmail'>;
+  recordTermsAcceptance?: typeof recordB2bTermsAcceptance;
 }
 
 export interface AuthTokens {
@@ -75,11 +78,13 @@ export class AuthService {
   private repo: AuthRepository;
   private readonly postLoginBootstrap: AuthPostLoginBootstrap;
   private readonly notifications: Pick<NotificationsService, 'sendEmail'>;
+  private readonly recordTermsAcceptance: typeof recordB2bTermsAcceptance;
 
   constructor(deps: AuthServiceDeps) {
     this.repo = deps.repo ?? new AuthRepository();
     this.postLoginBootstrap = deps.postLoginBootstrap;
     this.notifications = deps.notifications ?? new NotificationsService();
+    this.recordTermsAcceptance = deps.recordTermsAcceptance ?? recordB2bTermsAcceptance;
   }
 
   async register(data: {
@@ -95,6 +100,8 @@ export class AuthService {
   }, options: {
     /** Public sign-up is B2B only; operator invites (admin) create the account before the buyer profile exists. */
     requireB2bBuyer?: boolean;
+    /** Visitor IP / user agent, stored with the B2B terms acceptance. */
+    client?: ClientRequestMeta;
   } = {}): Promise<LoginResult> {
     const requireB2bBuyer = options.requireB2bBuyer !== false;
     if (requireB2bBuyer) {
@@ -142,6 +149,24 @@ export class AuthService {
     });
 
     logger.info('New user registered', { userId: user.id, email: user.email, buyerCountry: country, buyerRegion: region });
+
+    if (requireB2bBuyer && country) {
+      try {
+        await this.recordTermsAcceptance({
+          userId: user.id,
+          source: 'registration',
+          client: options.client,
+          company: data.company,
+          country,
+        });
+      } catch (error) {
+        // The account already exists and users.b2b_terms_* holds the acceptance; checkout records again.
+        logger.error('B2B terms acceptance record failed after register', {
+          userId: user.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
 
     await this.attachWorkspace(user);
     const tokens = this.generateTokens(this.toJwtPayload(user));

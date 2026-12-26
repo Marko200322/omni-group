@@ -7,6 +7,12 @@
 /** Bump when the B2B terms text changes; stored with each acceptance. */
 export const B2B_TERMS_VERSION = '2027-02-05';
 
+/**
+ * SHA-256 of the archived terms source for {@link B2B_TERMS_VERSION}
+ * (apps/omnigroup-web/src/legal/terms/<version>.tsx, LF line endings), stored with each acceptance.
+ */
+export const B2B_TERMS_SHA256 = '61218eedd819445b5a6c1bb333a2550d9989f7769bd82ee814dfb0f028164376';
+
 /** ISO 3166-1 alpha-2, plus XK (Kosovo, user-assigned but used by banks and the EU). */
 export const ISO_COUNTRY_CODES: readonly string[] = [
   'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',

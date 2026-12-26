@@ -14,7 +14,7 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 });
 const mod = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-const { pickClientIp, isPlausibleIp, clientIpForwardHeadersFrom, isClientIpForwardingEnabled, rateLimitClientIp } = mod;
+const { pickClientIp, isPlausibleIp, clientIpForwardHeadersFrom, isClientIpForwardingEnabled, rateLimitClientIp, clientUserAgentForwardHeadersFrom } = mod;
 
 let passed = 0;
 function test(name, fn) {
@@ -66,6 +66,14 @@ test('rate-limit key ignores the client-controlled X-Forwarded-For prefix', () =
   assert.equal(rateLimitClientIp(h({ 'x-forwarded-for': 'garbage', 'x-real-ip': '203.0.113.5' })), '203.0.113.5');
   assert.equal(rateLimitClientIp(h({ 'x-real-ip': 'not-an-ip' })), 'unknown');
   assert.equal(rateLimitClientIp(h({})), 'unknown');
+});
+
+test('visitor user agent is forwarded for the acceptance audit trail, one line, capped', () => {
+  assert.deepEqual(clientUserAgentForwardHeadersFrom('Mozilla/5.0 (X11)'), { 'X-Client-User-Agent': 'Mozilla/5.0 (X11)' });
+  assert.deepEqual(clientUserAgentForwardHeadersFrom('a\r\nX-Evil: 1'), { 'X-Client-User-Agent': 'a X-Evil: 1' });
+  assert.equal(clientUserAgentForwardHeadersFrom('x'.repeat(900))['X-Client-User-Agent'].length, 512);
+  assert.deepEqual(clientUserAgentForwardHeadersFrom(null), {});
+  assert.deepEqual(clientUserAgentForwardHeadersFrom('   '), {});
 });
 
 console.log(`\n${passed} passed`);

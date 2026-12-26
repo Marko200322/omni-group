@@ -48,3 +48,14 @@ export function clientIpForwardHeadersFrom(
   const ip = pickClientIp(forwardedFor);
   return ip ? { 'X-Forwarded-For': ip } : {};
 }
+
+export const CLIENT_USER_AGENT_HEADER = 'X-Client-User-Agent';
+
+/**
+ * Visitor user agent for Atina's acceptance audit trail (B2B terms, contracts). Server-side fetches
+ * otherwise reach the API with Node's own user agent.
+ */
+export function clientUserAgentForwardHeadersFrom(userAgent: string | null | undefined): Record<string, string> {
+  const ua = (userAgent ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 512);
+  return ua ? { [CLIENT_USER_AGENT_HEADER]: ua } : {};
+}

@@ -55,8 +55,9 @@ export class PaymentsRepository {
       buyer_region: string | null;
       buyer_vat_id: string | null;
       b2b_terms_accepted_at: Date | null;
+      b2b_terms_version: string | null;
     }>(
-      'SELECT company, buyer_country, buyer_region, buyer_vat_id, b2b_terms_accepted_at FROM users WHERE id = $1',
+      'SELECT company, buyer_country, buyer_region, buyer_vat_id, b2b_terms_accepted_at, b2b_terms_version FROM users WHERE id = $1',
       [userId]
     );
   }

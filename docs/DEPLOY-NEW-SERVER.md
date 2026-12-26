@@ -343,21 +343,20 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `057`) i admin nalog
+## 9. Migracije (kroz `058`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`057_invoices_paid_at_backfill`**, ukupno 59 fajlova
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`058_b2b_terms_acceptances`**, ukupno 60 fajlova
 (neki brojevi imaju po dve migracije). Poslednje tri:
 
-- `055_users_b2b_buyer_profile`: B2B kupac na nalogu (`users.buyer_country`, `buyer_vat_id`, `b2b_terms_accepted_at`,
-  `b2b_terms_version`);
 - `056_users_buyer_region`: `users.buyer_region` (region za Ukrajinu, zbog sankcija);
-- `057_invoices_paid_at_backfill`: popunjava `invoices.paid_at` za već plaćene fakture.
+- `057_invoices_paid_at_backfill`: popunjava `invoices.paid_at` za već plaćene fakture;
+- `058_b2b_terms_acceptances`: dokaz svakog prihvatanja B2B uslova (verzija, SHA-256 teksta, IP, user agent, izvor).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 057_invoices_paid_at_backfill, count = 59
+# Očekivano: max = 058_b2b_terms_acceptances, count = 60
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed

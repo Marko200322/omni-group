@@ -37,3 +37,5 @@ export function getSiteCompany() {
     },
   };
 }
+
+export type SiteCompany = ReturnType<typeof getSiteCompany>;

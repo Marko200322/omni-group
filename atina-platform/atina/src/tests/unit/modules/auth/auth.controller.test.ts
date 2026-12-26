@@ -72,8 +72,8 @@ describe('AuthController', () => {
     authServiceMock.register.mockResolvedValue(payload);
     const r = res();
     const body = { name: 'N', email: 'e@test.com', password: 'Abcd1234' };
-    await controller.register({ body } as Request, r);
-    expect(authServiceMock.register).toHaveBeenCalledWith(body);
+    await controller.register({ body, headers: { 'user-agent': 'Jest' }, ip: '203.0.113.9' } as unknown as Request, r);
+    expect(authServiceMock.register).toHaveBeenCalledWith(body, { client: { ip: '203.0.113.9', userAgent: 'Jest' } });
     expect(r.status).toHaveBeenCalledWith(201);
   });
 

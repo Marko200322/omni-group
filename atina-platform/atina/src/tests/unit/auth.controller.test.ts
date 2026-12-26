@@ -53,8 +53,18 @@ describe('AuthController', () => {
   it('register calls service and sendCreated', async () => {
     mockService.register.mockResolvedValue({ user: {} } as any);
     const r = res();
-    await controller.register({ body: { email: 'a@b.com' } } as Request, r);
-    expect(mockService.register).toHaveBeenCalledWith({ email: 'a@b.com' });
+    await controller.register(
+      {
+        body: { email: 'a@b.com' },
+        ip: '203.0.113.5',
+        headers: { 'user-agent': 'node', 'x-client-user-agent': 'Mozilla/5.0 (X11)' },
+      } as unknown as Request,
+      r,
+    );
+    expect(mockService.register).toHaveBeenCalledWith(
+      { email: 'a@b.com' },
+      { client: { ip: '203.0.113.5', userAgent: 'Mozilla/5.0 (X11)' } },
+    );
     expect(r.status).toHaveBeenCalledWith(201);
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Registration successful' })
