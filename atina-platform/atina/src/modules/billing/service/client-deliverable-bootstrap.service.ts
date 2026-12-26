@@ -278,7 +278,7 @@ export class ClientDeliverableBootstrapService {
    * Grant real portal entitlements:
    * - user_modules rows (checked by plan-module-access)
    * - org membership with billing.read/manage (owner)
-   * - welcome notification so notifications inbox is live
+   * - one "Portal ready" welcome notification per client, so the inbox is live (later runs re-confirm, never re-send)
    * Tasks are secondary evidence only — never the sole activation signal.
    */
   async grantPortalEntitlements(input: {
@@ -313,8 +313,11 @@ export class ClientDeliverableBootstrapService {
 
     let notificationSeeded = false;
     if (input.seedWelcomeNotification !== false && userModulesGranted.includes('notifications')) {
+      let claimed = false;
       try {
-        await this.notifications.createNotification({
+        const claim = await this.authRepo.claimPortalWelcomeNotification(input.userId);
+        claimed = Boolean(claim && !claim.alreadyNotified);
+        if (claimed) await this.notifications.createNotification({
           userId: input.userId,
           type: 'portal_setup',
           title: `Portal ready — ${input.clientName}`,
@@ -342,6 +345,7 @@ export class ClientDeliverableBootstrapService {
         });
         notificationSeeded = true;
       } catch (err) {
+        if (claimed) await this.authRepo.releasePortalWelcomeNotification(input.userId).catch(() => undefined);
         logger.warn('Welcome notification seed failed', {
           error: err instanceof Error ? err.message : String(err),
         });
