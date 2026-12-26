@@ -261,14 +261,14 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'custom-combo',
     description:
-      'Pick 2–5 one-time packages for your industry; list price at checkout = sum of each industry SKU anchor (e.g. landing + audit). Fulfillment runs each part.',
+      'Pick 2–5 one-time packages for your industry and pay once. The price is the sum of each package’s list price for your industry (e.g. landing + audit); every part is delivered as if bought on its own.',
     descriptionSr:
       'Izaberite 2–5 jednokratnih paketa za industriju; cena = zbir anchor cena svakog SKU-a (npr. landing + audit). Isporuka pokreće svaki deo.',
     includes: [
-      'comboParts[] in checkout body (base ids or full industry ids)',
-      'Line-item list prices from catalog anchors',
-      'Single payment covering all selected parts',
-      'Sequential fulfillment per component handler',
+      'Choose 2–5 one-time packages on the order page',
+      'Each part priced at its catalog list price for your industry',
+      'One payment covering all selected parts',
+      'Each part delivered with the same outputs as buying it alone',
       'Optional maintenance tier after delivery (checkout add-on)',
     ],
     excludes: [
