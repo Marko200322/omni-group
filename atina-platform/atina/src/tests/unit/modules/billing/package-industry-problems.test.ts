@@ -1,11 +1,11 @@
 import { BASE_DELIVERABLE_CATALOG_HONEST } from '../../../../modules/billing/lib/base-deliverable-catalog';
-import { listIndustryDocumentSubstanceSlugs } from '../../../../modules/billing/lib/industry-document-substance';
+import { INDUSTRY_CATEGORIES } from '../../../../modules/billing/lib/category-pricing';
+import { industryBuyerPainsForPackage } from '../../../../modules/billing/lib/industry-buyer-pains';
 import {
   assertAllPackagesHaveProblemSpecs,
   getPackageIndustryContext,
   listPackageIndustryMatrix,
   listResolvedPackageIndustryProblems,
-  PACKAGE_INDUSTRY_PAIN_TOPICS,
   PACKAGE_PROBLEM_SPECS,
 } from '../../../../modules/billing/lib/package-industry-problems';
 import { getMaintenanceTiersForPackage } from '../../../../modules/billing/lib/package-maintenance-tiers';
@@ -65,24 +65,23 @@ describe('package-industry-problems', () => {
     expect(cn.some((p) => theater.test(p))).toBe(false);
   });
 
-  it('does not list the buyer industry generic pains under an unrelated package', () => {
+  it('does not list the buyer industry problems under an unrelated package', () => {
     const seo = listResolvedPackageIndustryProblems('seo-audit', 'admin_support');
     expect(seo[0]).toMatch(/Admin Support/);
     for (const unrelated of [
-      'Founder stuck in inbox',
-      'Calendar double-books across timezones',
-      'Missed follow-ups',
-      'No documented handoff for assistants',
-      'Inbox backlog without triage SLA',
+      'Winning clients depends on marketplaces that undercut on price',
+      'Prospects who ask for a quote are not followed up',
+      'Few public reviews or testimonials to show new clients',
+      'New clients come only from referrals, with no steady pipeline',
     ]) {
       expect(seo).not.toContain(unrelated);
     }
     expect(seo.slice(1)).toEqual(PACKAGE_PROBLEM_SPECS['seo-audit']!.secondaryProblems);
 
     const hcLanding = listResolvedPackageIndustryProblems('landing__healthcare');
-    expect(hcLanding.some((p) => /front-desk|referral|PHI|no-show/i.test(p))).toBe(false);
+    expect(hcLanding.some((p) => /review|reminder|reception|front-desk|PHI/i.test(p))).toBe(false);
     const cnLanding = listResolvedPackageIndustryProblems('landing__construction');
-    expect(cnLanding.some((p) => /change order|budget overrun|closeout/i.test(p))).toBe(false);
+    expect(cnLanding.some((p) => /review|follow|change order|budget overrun/i.test(p))).toBe(false);
   });
 
   it('does not repeat the industry word in the primary problem', () => {
@@ -94,28 +93,51 @@ describe('package-industry-problems', () => {
     );
   });
 
-  it('tailors a package only with industry pains that match its topic', () => {
-    const emails = listResolvedPackageIndustryProblems('email-marketing', 'admin_support');
-    expect(emails).toContain('Missed follow-ups');
-    expect(emails).not.toContain('Founder stuck in inbox');
-    const reviews = listResolvedPackageIndustryProblems('reputation-management', 'home_services');
-    expect(reviews).toContain('Few Google reviews');
+  it('leads with buyer problems the package addresses for launch-priority industries', () => {
+    expect(listResolvedPackageIndustryProblems('reputation-management', 'home_services')).toContain(
+      'Fewer recent Google reviews than competitors, so searchers call them first',
+    );
+    expect(listResolvedPackageIndustryProblems('landing', 'home_services')).toContain(
+      'Customers who cannot reach you by phone have nowhere online to request a quote',
+    );
+    expect(listResolvedPackageIndustryProblems('email-marketing', 'legal_services')).toContain(
+      'New enquiries wait hours for a first reply and hire the firm that answers first',
+    );
+    expect(listResolvedPackageIndustryProblems('setup-quick', 'finance_accounting')).toContain(
+      'Collecting records from clients before each deadline means chasing by email and phone',
+    );
+    expect(listResolvedPackageIndustryProblems('seo-audit', 'ecommerce')).toContain(
+      'Product pages load slowly on mobile and lose shoppers',
+    );
+    expect(listResolvedPackageIndustryProblems('email-marketing', 'beauty')).toContain(
+      'No-shows and last-minute cancellations leave empty chairs',
+    );
+    expect(listResolvedPackageIndustryProblems('white-label-setup', 'marketing')).toContain(
+      'Cannot add websites, landing pages or SEO audits to the offer without hiring',
+    );
+    expect(getPackageIndustryContext('landing', 'healthcare')!.industryPainPoints[0]).toBe(
+      'New patients choose practices with more and better Google reviews',
+    );
+  });
 
-    for (const industry of listIndustryDocumentSubstanceSlugs()) {
+  it('tailors every package × industry only with buyer problems mapped to that package', () => {
+    const industries = INDUSTRY_CATEGORIES.map((c) => c.slug);
+    expect(industries).toHaveLength(50);
+    for (const industry of industries) {
       for (const [id, spec] of Object.entries(PACKAGE_PROBLEM_SPECS)) {
         const ctx = getPackageIndustryContext(id, industry)!;
-        const topic = PACKAGE_INDUSTRY_PAIN_TOPICS[id];
+        const mapped = industryBuyerPainsForPackage(industry, id);
         const problems = listResolvedPackageIndustryProblems(id, industry);
         expect(problems.length).toBeGreaterThanOrEqual(5);
         expect(problems[0]).toBe(ctx.primaryProblem);
         for (const p of problems.slice(1)) {
           const own = spec.secondaryProblems.includes(p);
           if (!own) {
-            expect({ id, industry, p, topicMatch: Boolean(topic?.test(p)) }).toEqual({
+            expect({ id, industry, p, mapped: mapped.includes(p) }).toEqual({
               id,
               industry,
               p,
-              topicMatch: true,
+              mapped: true,
             });
           }
         }
