@@ -431,7 +431,11 @@ export type PackageIndustryContext = {
 };
 
 function applyIndustryLabel(template: string, label: string): string {
-  return template.replace(/\{industry\}/gi, label).replace(/\{niche\}/gi, label);
+  const filled = template.replace(/\{industry\}/gi, label).replace(/\{niche\}/gi, label);
+  // "{industry} sales team" for Sales would read "Sales sales team".
+  const lastWord = label.trim().split(/\s+/).pop() ?? '';
+  if (!/^\w+$/.test(lastWord)) return filled;
+  return filled.replace(new RegExp(`\\b(${lastWord})\\s+${lastWord}\\b`, 'gi'), '$1');
 }
 
 /**

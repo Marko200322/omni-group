@@ -85,6 +85,15 @@ describe('package-industry-problems', () => {
     expect(cnLanding.some((p) => /change order|budget overrun|closeout/i.test(p))).toBe(false);
   });
 
+  it('does not repeat the industry word in the primary problem', () => {
+    expect(getPackageIndustryContext('sales-enablement', 'sales')!.primaryProblem).toBe(
+      'Sales team lacks scripts, hooks, and closing consistency',
+    );
+    expect(getPackageIndustryContext('sales-enablement', 'marketing')!.primaryProblem).toBe(
+      'Marketing sales team lacks scripts, hooks, and closing consistency',
+    );
+  });
+
   it('tailors a package only with industry pains that match its topic', () => {
     const emails = listResolvedPackageIndustryProblems('email-marketing', 'admin_support');
     expect(emails).toContain('Missed follow-ups');
