@@ -47,6 +47,11 @@ const DeliverableCheckoutDto = z
     competitionScore: z.number().min(0).max(100).optional(),
     maintenanceTierId: z.enum(['essential', 'professional', 'premium']).optional(),
     ...buyerCheckoutShape,
+    comboParts: z
+      .array(z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/))
+      .min(2)
+      .max(5)
+      .optional(),
   })
   .strict();
 

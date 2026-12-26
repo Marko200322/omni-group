@@ -442,4 +442,37 @@ describe('PaymentsModule HTTP routes', () => {
       buyerVatId: undefined,
     }, 'EUR');
   });
+
+  it('POST /payments/manual/deliverable-checkout forwards custom-combo parts', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'createDeliverableManualCheckout')
+      .mockResolvedValue({ paymentId: 'p-combo', amount: 2000 } as never);
+    const res = await request(server)
+      .post('/payments/manual/deliverable-checkout')
+      .send({ deliverableId: 'custom-combo__retail', comboParts: ['landing', 'audit', 'setup-quick'] });
+    expect(res.status).toBe(201);
+    expect(spy).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({ deliverableId: 'custom-combo__retail', comboParts: ['landing', 'audit', 'setup-quick'] }),
+    );
+  });
+
+  it('POST /payments/stripe/deliverable-checkout accepts custom-combo parts', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'createDeliverableStripeCheckout')
+      .mockResolvedValue({ paymentId: 'p-combo', url: 'https://stripe' } as never);
+    const res = await request(server)
+      .post('/payments/stripe/deliverable-checkout')
+      .send({ deliverableId: 'custom-combo', industryCategory: 'retail', comboParts: ['landing', 'audit'] });
+    expect(res.status).toBe(201);
+    expect(spy).toHaveBeenCalledWith('u1', expect.objectContaining({ comboParts: ['landing', 'audit'] }));
+  });
+
+  it('POST /payments/manual/deliverable-checkout rejects more than 5 combo parts', async () => {
+    const res = await request(server)
+      .post('/payments/manual/deliverable-checkout')
+      .send({ deliverableId: 'custom-combo__retail', comboParts: ['a1', 'b1', 'c1', 'd1', 'e1', 'f1'] });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });
