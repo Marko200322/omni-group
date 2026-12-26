@@ -7,7 +7,7 @@ import { validateBody, validateParams, validateQuery } from '../../api/middlewar
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
 import { z } from 'zod';
-import { PaymentHistoryQueryDto, buyerCheckoutShape } from './dto/payments.dto';
+import { PaymentHistoryQueryDto, buyerCheckoutShape, seoAuditIntakeShape } from './dto/payments.dto';
 
 const CheckoutDto = z
   .object({
@@ -52,6 +52,7 @@ const DeliverableCheckoutDto = z
       .min(2)
       .max(5)
       .optional(),
+    ...seoAuditIntakeShape,
   })
   .strict();
 

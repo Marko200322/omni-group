@@ -28,8 +28,10 @@ WORKDIR /app
 RUN addgroup -g 1001 -S atina && \
     adduser -S atina -u 1001 -G atina
 
-# Runtime deps only — native modules come from builder (avoids a second npm ci)
-RUN apk add --no-cache curl su-exec
+# Runtime deps only — native modules come from builder (avoids a second npm ci).
+# chromium + fonts: local Lighthouse runs for the SEO audit when PAGESPEED_API_KEY is not set.
+RUN apk add --no-cache curl su-exec chromium ttf-freefont
+ENV CHROME_PATH=/usr/bin/chromium-browser
 
 COPY package*.json ./
 COPY --from=builder /app/node_modules ./node_modules

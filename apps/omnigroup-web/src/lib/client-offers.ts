@@ -257,14 +257,14 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     notIncluded: ['On-site visit', 'Automation build in your stack', 'Live connected product'],
   },
   'seo-audit': {
-    promise: 'Technical SEO audit with competitor benchmark and 90-day improvement roadmap.',
+    promise: 'Measured technical SEO audit of your site, benchmarked against your competitors, with a 90-day roadmap.',
     summary:
-      'SERVICE + DOCS: crawl analysis, Core Web Vitals, keyword gaps, on-page recommendations, monthly roadmap.',
+      'SERVICE + DOCS: real crawl of your site, Core Web Vitals measured on mobile, keyword/content gaps and speed vs up to 3 competitors, prioritized fixes, 90-day roadmap.',
     readMore:
-      'Audit report is automated. Monthly on-page improvements require CMS access — CONFIGURATION REQUIRED.',
+      'You enter your website (and up to 3 competitors) at checkout. The PDF shows the measured numbers with the date measured; anything we could not measure is marked "not measured". On-page changes need CMS access — CONFIGURATION REQUIRED.',
     when: 'Usually within 3–4 days',
-    youGet: ['Technical SEO crawl report', 'Core Web Vitals assessment', 'Keyword gap analysis', 'Competitor benchmark', '90-day SEO roadmap', 'Kickoff ticket + companion'],
-    notIncluded: ['CMS access / content changes', 'Backlink building', 'Google Ads management'],
+    youGet: ['Site crawl report (status codes, titles/meta, headings, canonicals, sitemap/robots, broken links)', 'Core Web Vitals measured on mobile', 'Keyword/content gap vs competitors', 'Competitor benchmark (up to 3 you name)', 'Prioritized fix list + 90-day roadmap', 'Pages CSV + measurements JSON', 'Kickoff ticket + companion'],
+    notIncluded: ['CMS access / content changes', 'Ranking, search-volume and backlink data', 'Backlink building', 'Google Ads management'],
   },
   'email-marketing': {
     promise: 'Campaign strategy with sequence templates and compliance checklist.',

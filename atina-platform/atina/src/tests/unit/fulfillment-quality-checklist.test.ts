@@ -466,7 +466,17 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
         ...serviceCompanionMeta(`ticket-${deliverableId}`),
         ...(deliverableId === 'sales-enablement' ? { salesPackReady: true } : {}),
         ...(deliverableId === 'seo-audit'
-          ? { seoAuditDelivered: true, monthlySeoPlan: true, cmsAccessRequired: true }
+          ? {
+              seoAuditDelivered: true,
+              cmsAccessRequired: true,
+              seoMeasurement: {
+                siteUrl: 'https://client.example/',
+                pagesCrawled: 24,
+                performanceStatus: 'measured',
+                performanceSource: 'lighthouse_local',
+                measuredAt: '2026-12-26T10:00:00.000Z',
+              },
+            }
           : {}),
       },
     };

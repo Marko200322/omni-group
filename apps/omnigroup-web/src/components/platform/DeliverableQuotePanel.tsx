@@ -36,6 +36,7 @@ import { formatBillingLabel } from '@/lib/dynamic-pricing';
 import { describeAtinaError } from '@/lib/atina-errors';
 import { b2bClientErrorCode } from '@/lib/b2b-buyer';
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
+import { buildSeoAuditPayload, needsSeoAuditIntake, SEO_MAX_COMPETITORS } from '@/lib/seo-audit-intake';
 
 type ManualCheckout = {
   paymentId: string;
@@ -103,6 +104,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
   const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
   const [comboParts, setComboParts] = useState<string[]>([]);
+  const [seoSiteText, setSeoSiteText] = useState('');
+  const [seoCompetitorText, setSeoCompetitorText] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -153,6 +156,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   }
 
   const isCombo = isCustomComboDeliverable(deliverableId);
+  const seoIntakeNeeded = needsSeoAuditIntake(deliverableId, isCombo ? comboParts : null);
   // A combo is priced as the sum of its parts' industry SKUs, so it needs 2–5 parts and an industry.
   const comboPricing = useMemo(() => {
     if (!isCombo) return null;
@@ -239,6 +243,15 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     }
     const buyer = buyerPayload();
     if (!buyer) return;
+    let seoAudit = {};
+    if (seoIntakeNeeded) {
+      const seo = buildSeoAuditPayload(seoSiteText, seoCompetitorText);
+      if (!seo.ok) {
+        setError(seo.error);
+        return;
+      }
+      seoAudit = seo.payload;
+    }
     const comboBody = comboPricing
       ? { comboParts: comboPricing.partBaseIds, industryCategory: comboPricing.industrySlug }
       : {};
@@ -254,6 +267,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             ...comboBody,
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
             ...buyer,
+            ...seoAudit,
           }),
         });
         const json = (await res.json()) as { ok?: boolean; data?: { url?: string | null }; error?: string; detail?: string };
@@ -276,6 +290,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             paymentProvider: 'manual',
             ...(maintenanceTierId ? { maintenanceTierId } : {}),
             ...buyer,
+            ...seoAudit,
           }),
       });
       const json = (await res.json()) as {
@@ -312,6 +327,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     stripePreferred,
     maintenanceTierId,
     buyerPayload,
+    seoIntakeNeeded,
+    seoSiteText,
+    seoCompetitorText,
   ]);
 
   const markSent = useCallback(async () => {
@@ -491,6 +509,41 @@ export function DeliverableQuotePanel({ disabled }: Props) {
               ) : null}
             </div>
           ) : null}
+        </div>
+      )}
+
+      {seoIntakeNeeded && (
+        <div className="space-y-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm">
+          <label className="block">
+            <span className="text-slate-400">Website to audit (required)</span>
+            <input
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              className={CHECKOUT_SELECT_CLASS}
+              placeholder="https://yourcompany.com"
+              value={seoSiteText}
+              onChange={(e) => setSeoSiteText(e.target.value)}
+              disabled={disabled || loading}
+              maxLength={300}
+              data-testid="seo-site-url"
+            />
+          </label>
+          <label className="block">
+            <span className="text-slate-400">Competitor websites (optional, up to {SEO_MAX_COMPETITORS}, one per line)</span>
+            <textarea
+              className={`${CHECKOUT_SELECT_CLASS} min-h-[4.5rem]`}
+              placeholder={'https://competitor-one.com\nhttps://competitor-two.com'}
+              value={seoCompetitorText}
+              onChange={(e) => setSeoCompetitorText(e.target.value)}
+              disabled={disabled || loading}
+              data-testid="seo-competitor-urls"
+            />
+          </label>
+          <p className="text-xs text-slate-500">
+            After payment we crawl this site, measure its speed on mobile and compare it with these competitors. The report
+            shows each number with the date it was measured.
+          </p>
         </div>
       )}
 

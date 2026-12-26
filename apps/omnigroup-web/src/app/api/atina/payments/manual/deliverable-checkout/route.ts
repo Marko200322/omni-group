@@ -3,6 +3,7 @@ import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
 import { parseBuyerBillingInput, type BuyerBillingInput } from '@/lib/checkout-bff-input';
 import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
+import { parseSeoAuditBffInput, type SeoAuditCheckoutInput } from '@/lib/seo-audit-intake';
 
 export async function POST(req: Request) {
   const session = await getServerSession();
@@ -22,6 +23,8 @@ export async function POST(req: Request) {
     buyerCountry?: unknown;
     buyerRegion?: unknown;
     acceptB2bTerms?: unknown;
+    seoSiteUrl?: unknown;
+    seoCompetitorUrls?: unknown;
   } = {};
   try {
     body = (await req.json()) as typeof body;
@@ -49,6 +52,16 @@ export async function POST(req: Request) {
     );
   }
 
+  let seoAudit: SeoAuditCheckoutInput;
+  try {
+    seoAudit = parseSeoAuditBffInput(body);
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: checkoutInputErrorCode(error, 'seo_site_url_invalid') },
+      { status: 400 },
+    );
+  }
+
   const r = await fetchAtinaForBff<Record<string, unknown>>(
     '/api/v1/payments/manual/deliverable-checkout',
     session,
@@ -63,6 +76,7 @@ export async function POST(req: Request) {
           ? { comboParts: body.comboParts.filter((p) => typeof p === 'string') }
           : {}),
         ...buyer,
+        ...seoAudit,
       }),
     },
   );
