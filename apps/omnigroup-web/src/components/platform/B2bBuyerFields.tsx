@@ -108,7 +108,7 @@ type Props = {
 
 export function B2bBuyerFields({ form, disabled, hint }: Props) {
   const { buyer, update, problem, showErrors } = form;
-  const options = useMemo(() => countryOptions('en'), []);
+  const options = useMemo(() => countryOptions(), []);
   const vatRequired = countryRequiresVatId(buyer.country);
   const example = vatIdExample(buyer.country);
   const error = showErrors && problem ? B2B_BUYER_ERROR_MESSAGES[problem] : null;

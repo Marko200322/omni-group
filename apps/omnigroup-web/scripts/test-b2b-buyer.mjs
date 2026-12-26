@@ -99,8 +99,14 @@ await test('b2bBuyerError checks company, country, VAT and terms in order', () =
 });
 
 await test('country picker lists real countries with names', () => {
-  const options = web.countryOptions('en');
-  assert.ok(options.length >= 240);
+  const options = web.countryOptions();
+  const hidden = ['AQ', 'BV', 'HM', 'TF', 'UM'];
+  assert.deepEqual(
+    options.map((o) => o.code).sort(),
+    web.ISO_COUNTRY_CODES.filter((c) => !hidden.includes(c)).sort(),
+    'every inhabited ISO country appears exactly once',
+  );
+  assert.ok(options.every((o) => o.name && o.name !== o.code));
   assert.equal(options.find((o) => o.code === 'DE')?.name, 'Germany');
   assert.equal(options.find((o) => o.code === 'XK')?.name, 'Kosovo');
   assert.ok(!options.some((o) => o.code === 'AQ'), 'uninhabited territories are hidden');

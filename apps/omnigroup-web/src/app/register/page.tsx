@@ -80,7 +80,7 @@ function RegisterForm() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'err'>('idle');
   const [errMsg, setErrMsg] = useState('');
   const [country, setCountry] = useState('');
-  const countries = useMemo(() => countryOptions('en'), []);
+  const countries = useMemo(() => countryOptions(), []);
   const vatRequired = countryRequiresVatId(country);
 
   return (
