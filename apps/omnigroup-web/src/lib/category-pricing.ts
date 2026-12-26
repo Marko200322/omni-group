@@ -44,7 +44,7 @@ export const PRICING_TIER_META: Record<
     label: 'Regulated',
     labelSr: 'Regulisane industrije',
     multiplier: 1.1,
-    description: 'Healthcare, public sector, energy — SLA and audit trail.',
+    description: 'Healthcare, public sector, energy — audit trail and DPA annex.',
   },
   nonprofit: {
     label: 'Nonprofit',
