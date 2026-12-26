@@ -84,7 +84,7 @@ describe('PaymentsModule HTTP routes', () => {
       .mockResolvedValue({ id: 'order-1' } as never);
     capturePayPalOrderSpy = jest
       .spyOn(PaymentsService.prototype, 'capturePayPalOrder')
-      .mockResolvedValue(undefined);
+      .mockResolvedValue({ status: 'completed', paymentId: 'p1' } as never);
     createWiseTransferSpy = jest
       .spyOn(PaymentsService.prototype, 'createWiseTransfer')
       .mockResolvedValue({ id: 'wise-1' } as never);

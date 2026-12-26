@@ -1,5 +1,4 @@
 import Stripe from 'stripe';
-import axios from 'axios';
 import type { PoolClient } from 'pg';
 import { config } from '../../../config';
 import { DEFAULT_BRAND_NAME, DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';

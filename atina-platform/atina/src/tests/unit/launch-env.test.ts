@@ -20,6 +20,34 @@ describe('launch env checks', () => {
     expect(launchEnvWarnings(COMPLETE)).toEqual([]);
   });
 
+  it('PayPal: silent when unused or fully configured for live', () => {
+    expect(
+      launchEnvWarnings({
+        ...COMPLETE,
+        PAYPAL_CLIENT_ID: 'id',
+        PAYPAL_CLIENT_SECRET: 'secret',
+        PAYPAL_WEBHOOK_ID: 'WH-1',
+        PAYPAL_MODE: 'live',
+      }),
+    ).toEqual([]);
+  });
+
+  it('PayPal: names the missing key when only part of it is set (the button stays hidden)', () => {
+    const warnings = launchEnvWarnings({ ...COMPLETE, PAYPAL_CLIENT_ID: 'id', PAYPAL_CLIENT_SECRET: 'secret', PAYPAL_MODE: 'live' });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/^PAYPAL_WEBHOOK_ID not set/);
+  });
+
+  it('PayPal: warns when configured but still in sandbox mode', () => {
+    const warnings = launchEnvWarnings({
+      ...COMPLETE,
+      PAYPAL_CLIENT_ID: 'id',
+      PAYPAL_CLIENT_SECRET: 'secret',
+      PAYPAL_WEBHOOK_ID: 'WH-1',
+    });
+    expect(warnings).toEqual([expect.stringMatching(/PAYPAL_MODE is not "live"/)]);
+  });
+
   it('accepts SMTP as the email provider unless disabled or a placeholder', () => {
     expect(transactionalEmailProviderConfigured({ SMTP_USER: 'mailer@omnigrouptech.com' })).toBe(true);
     expect(transactionalEmailProviderConfigured({ SMTP_USER: 'mailer', SMTP_ENABLED: 'false' })).toBe(false);

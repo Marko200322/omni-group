@@ -45,6 +45,8 @@ jest.mock('../../modules/payments/controller/payments.controller', () => ({
       res.status(200).json({ success: true, data: { state: 'PAID' } }),
     createPayPalOrder: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
     capturePayPalOrder: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    createDeliverablePayPalOrder: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
+    paypalWebhook: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     createWiseTransfer: (_req: express.Request, res: express.Response) => res.status(201).json({ success: true }),
     confirmWisePayment: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     getPaymentHistory: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
@@ -105,6 +107,7 @@ describe('Payments module route security', () => {
     ['GET', '/payments/stripe/checkout-session/cs_test_abc'],
     ['POST', '/payments/paypal/order'],
     ['POST', '/payments/paypal/capture/order-abc'],
+    ['POST', '/payments/paypal/deliverable-order'],
     ['POST', '/payments/wise/transfer'],
     ['POST', '/payments/wise/confirm/550e8400-e29b-41d4-a716-446655440000'],
   ] as const)('returns 401 for unauthenticated %s %s', async (method, path) => {
@@ -142,6 +145,20 @@ describe('Payments module route security', () => {
     const app = await buildApp();
     const res = await request(app).post('/payments/stripe/webhook').send({ type: 'ping' });
     expect(res.status).toBe(200);
+  });
+
+  it('allows unauthenticated POST /payments/paypal/webhook (signature verified in service)', async () => {
+    authEnabled = false;
+    const app = await buildApp();
+    const res = await request(app).post('/payments/paypal/webhook').send({ id: 'WH-1', event_type: 'PING' });
+    expect(res.status).toBe(200);
+  });
+
+  it('rejects query strings on POST /payments/paypal/webhook', async () => {
+    authEnabled = false;
+    const app = await buildApp();
+    const res = await request(app).post('/payments/paypal/webhook?x=1').send({ id: 'WH-1' });
+    expect(res.status).toBe(400);
   });
 
   it('allows unauthenticated POST /payments/kriptoman/webhook', async () => {

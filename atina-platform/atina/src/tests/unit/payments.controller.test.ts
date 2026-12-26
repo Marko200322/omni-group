@@ -115,7 +115,7 @@ describe('PaymentsController', () => {
   });
 
   it('createPayPalOrder', async () => {
-    mockService.createPayPalOrder.mockResolvedValue({ orderId: 'o', approveUrl: 'https://a' });
+    mockService.createPayPalOrder.mockResolvedValue({ orderId: 'o', approveUrl: 'https://a' } as never);
     const r = res();
     await controller.createPayPalOrder(
       { ...authed(), body: { planSlug: 'enterprise', billingCycle: 'monthly' } } as Request,
@@ -125,12 +125,62 @@ describe('PaymentsController', () => {
     expect(r.status).toHaveBeenCalledWith(201);
   });
 
-  it('capturePayPalOrder', async () => {
-    mockService.capturePayPalOrder.mockResolvedValue(undefined);
+  it('capturePayPalOrder returns the settlement', async () => {
+    mockService.capturePayPalOrder.mockResolvedValue({ status: 'completed', paymentId: 'p1' } as never);
     const r = res();
     await controller.capturePayPalOrder({ ...authed(), params: { orderId: 'ord-1' } } as unknown as Request, r);
     expect(mockService.capturePayPalOrder).toHaveBeenCalledWith('ord-1', 'u1');
-    expect(r.json).toHaveBeenCalled();
+    expect(r.json).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'completed' }), message: 'Payment captured successfully' }),
+    );
+  });
+
+  it('capturePayPalOrder reports a PayPal review hold', async () => {
+    mockService.capturePayPalOrder.mockResolvedValue({ status: 'pending', paymentId: 'p1' } as never);
+    const r = res();
+    await controller.capturePayPalOrder({ ...authed(), params: { orderId: 'ord-1' } } as unknown as Request, r);
+    expect(r.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'PayPal is reviewing this payment' }));
+  });
+
+  it('createDeliverablePayPalOrder passes the package body and client meta', async () => {
+    mockService.createDeliverablePayPalOrder.mockResolvedValue({ orderId: 'o', approveUrl: 'https://a' } as never);
+    const r = res();
+    await controller.createDeliverablePayPalOrder(
+      { ...authed(), body: { deliverableId: 'seo-audit', industryCategory: 'healthcare' } } as Request,
+      r,
+    );
+    expect(mockService.createDeliverablePayPalOrder).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({ deliverableId: 'seo-audit', industryCategory: 'healthcare', client: expect.any(Object) }),
+    );
+    expect(r.status).toHaveBeenCalledWith(201);
+  });
+
+  it('paypalWebhook forwards the raw body and PayPal transmission headers', async () => {
+    mockService.handlePayPalWebhook.mockResolvedValue(undefined);
+    const r = res();
+    const raw = Buffer.from('{"id":"WH-1"}');
+    await controller.paypalWebhook(
+      {
+        body: raw,
+        headers: {
+          'paypal-auth-algo': 'SHA256withRSA',
+          'paypal-cert-url': 'https://api.paypal.com/cert.pem',
+          'paypal-transmission-id': 't-1',
+          'paypal-transmission-sig': 'sig',
+          'paypal-transmission-time': '2027-02-05T10:00:00Z',
+        },
+      } as unknown as Request,
+      r,
+    );
+    expect(mockService.handlePayPalWebhook).toHaveBeenCalledWith(raw, {
+      authAlgo: 'SHA256withRSA',
+      certUrl: 'https://api.paypal.com/cert.pem',
+      transmissionId: 't-1',
+      transmissionSig: 'sig',
+      transmissionTime: '2027-02-05T10:00:00Z',
+    });
+    expect(r.status).toHaveBeenCalledWith(200);
   });
 
   it('createWiseTransfer', async () => {

@@ -163,7 +163,7 @@ export class BillingRepository {
         params.lineItemsJson,
         params.billingDetailsJson,
         params.stripeInvoiceId,
-        params.paidAt ?? null,
+        params.paidAt ? params.paidAt.toISOString() : null,
       ]
     );
   }
