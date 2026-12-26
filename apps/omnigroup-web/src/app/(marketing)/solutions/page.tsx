@@ -98,7 +98,6 @@ export default async function SolutionsPage({
                     slug: item.slug,
                     name: item.name,
                     category: item.category,
-                    valueProp: item.valueProp,
                   }).lede
                 }
               </p>

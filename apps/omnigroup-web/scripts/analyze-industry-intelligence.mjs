@@ -82,11 +82,11 @@ for (const row of verticals) {
   if (!pool.length) counts.missingFrames += 1;
   if (!work || work.length < 3) counts.thinName += 1;
   const categoryName = categoryNames.get(row.category) || String(row.category || '').replace(/_/g, ' ');
-  const blob = [row.name, row.valueProp, ...pool.map((f) => f.replace(/\{work\}/g, work.toLowerCase()))]
+  const blob = [row.name, row.valueProp, ...pool.map((f) => f.text.replace(/\{work\}/g, work.toLowerCase()))]
     .join(' ')
     .toLowerCase();
   if (BANNED.some((b) => blob.includes(b))) counts.genericBanned += 1;
-  const fp = pool.join('|');
+  const fp = pool.map((f) => f.text).join('|');
   const prev = painFingerprints.get(fp) || 0;
   painFingerprints.set(fp, prev + 1);
   if (cluster(row.category) === 'regulated_ops' && /lead-gen-retainer/.test(JSON.stringify(row))) {

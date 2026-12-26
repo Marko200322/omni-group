@@ -1,410 +1,1914 @@
 {
   "admin_support": [
-    "{work} requests sit in personal inboxes instead of one job record",
-    "{work} notes never make it back into the shared task list",
-    "clients ask for {work} status because there is no portal",
-    "{work} deadlines live in personal calendars",
-    "{work} handoffs drop when someone is out of office",
-    "{work} SOPs exist only in someone's head"
-  ],
-  "ai_data": [
-    "{work} experiments and evaluation notes live in scattered chats",
-    "{work} dataset versions are hard to tell apart after a week",
-    "clients cannot see which {work} run produced the last deliverable",
-    "{work} labeling queues stall because intake has no owner",
-    "{work} cost per run is reconstructed from invoices after the fact",
-    "handoff from the {work} notebook to production is undocumented"
-  ],
-  "audio_music": [
-    "{work} session files and mix notes live in different drives",
-    "{work} revision requests arrive as unmarked voice notes",
-    "{work} rights and cue sheets are rebuilt for every delivery",
-    "clients ask which {work} bounce is final because naming is inconsistent",
-    "{work} studio calendar and invoice status never meet",
-    "{work} stems are hard to find when a remix starts"
-  ],
-  "business_consulting": [
-    "{work} discovery notes stay in decks instead of a living brief",
-    "{work} recommendations are delivered without a tracked action list",
-    "{work} retainers renew without a clear log of what shipped",
-    "{work} workshop outputs never become assigned work",
-    "clients cannot see which {work} workstream is waiting on them",
-    "{work} proposal versions multiply across email threads"
-  ],
-  "community_moderation": [
-    "{work} escalations arrive in DMs instead of a single queue",
-    "repeat {work} incidents are hard to recognize across channels",
-    "{work} policy decisions live in chat and cannot be audited later",
-    "{work} shift handoffs drop context between moderators",
-    "clients ask for {work} incident history that was never logged",
-    "{work} banned-term lists drift out of date across platforms"
-  ],
-  "creator_services": [
-    "{work} brand briefs live in DMs instead of a job record",
-    "{work} asset approvals stall across three comment threads",
-    "{work} usage rights are unclear when a clip is reused",
-    "{work} publish dates and invoice status sit in different tools",
-    "sponsors cannot see what {work} already shipped this month",
-    "{work} revision rounds have no single source of truth"
-  ],
-  "customer_service": [
-    "the same {work} how-to is answered from scratch every day",
-    "{work} ticket history is split across inbox, chat, and a spreadsheet",
-    "agents cannot see what the last {work} shift already promised",
-    "{work} refund and delivery questions bounce between teams",
-    "{work} macros exist but nobody knows which one is current",
-    "customers chase {work} status because there is no shared case view"
-  ],
-  "design_creative": [
-    "{work} briefs, comments, and final files live in three places",
-    "{work} revision rounds have no owner once Slack goes quiet",
-    "{work} brand tokens drift because the latest kit is unofficial",
-    "clients approve a {work} version that is not the export",
-    "{work} retainer hours are reconstructed from chat at month end",
-    "handoff from {work} to development loses the decision log"
-  ],
-  "development_it": [
-    "{work} tickets, deploys, and client updates live in different tools",
-    "{work} scope changes arrive in chat without a change record",
-    "{work} staging credentials are passed around in DMs",
-    "clients ask for {work} status because there is no delivery portal",
-    "{work} runbooks exist only in the last engineer's notes",
-    "{work} invoices and shipped milestones do not match"
-  ],
-  "ecommerce": [
-    "{work} catalog edits and live storefront status are out of sync",
-    "{work} order exceptions sit in email instead of a queue",
-    "{work} returns and restocks are tracked on a spreadsheet",
-    "{work} promo rules are hard to reconstruct after a campaign",
-    "suppliers ask for {work} PO status that lives in another tool",
-    "{work} checkout notes never make it back into the product record"
-  ],
-  "education_training": [
-    "{work} enrollments arrive as form dumps with no pipeline",
-    "{work} cohort schedules live in a spreadsheet",
-    "learners ask for {work} materials because nothing is centralized",
-    "{work} renewals for the next term surprise the office",
-    "{work} instructor notes never reach the next cohort",
-    "{work} certificates are issued without a completion record"
-  ],
-  "engineering_architecture": [
-    "{work} drawing revisions multiply without a current-set flag",
-    "{work} RFI answers live in email instead of the project record",
-    "{work} site photos and spec notes never meet",
-    "clients ask which {work} package is issued for construction",
-    "{work} consultant markups are hard to find at handover",
-    "{work} fee claims stall while someone hunts the latest revision"
-  ],
-  "engineering_science": [
-    "{work} lab notes and client reports live in separate folders",
-    "{work} instrument logs are not attached to the delivery pack",
-    "{work} protocol versions drift between the bench and the PDF",
-    "{work} review comments never make it back into the method",
-    "{work} deadlines are tracked in personal calendars",
-    "clients cannot see which {work} test batch is in progress"
-  ],
-  "finance_accounting": [
-    "{work} client documents arrive as email attachments",
-    "{work} deadlines live in a shared spreadsheet nobody trusts",
-    "{work} renewals surprise the team because dates live in chat",
-    "{work} quotes stall while someone hunts the latest rate card",
-    "{work} workpapers and the filed return sit in different drives",
-    "clients ask for {work} status because there is no portal"
-  ],
-  "hr_recruiting": [
-    "{work} resumes arrive in inboxes instead of one pipeline",
-    "{work} interview feedback is scattered across private notes",
-    "{work} offer status is hard to see across hiring managers",
-    "{work} requisitions renew without a clear close-out",
-    "candidates ask for {work} updates because nothing is shared",
-    "{work} onboarding tasks start before the offer record is final"
-  ],
-  "legal_services": [
-    "{work} intake forms and matter notes live in separate inboxes",
-    "{work} deadlines are tracked in personal calendars",
-    "clients ask for {work} status because there is no portal",
-    "{work} document versions multiply across email threads",
-    "{work} conflicts checks are rebuilt from memory",
-    "{work} time entries and the last advice note do not meet"
-  ],
-  "localization": [
-    "{work} source files and translation memories live in different tools",
-    "{work} review comments never make it back into the string list",
-    "{work} glossary terms drift between projects",
-    "clients ask which {work} locale package is final",
-    "{work} invoices and word counts are reconciled by hand",
-    "{work} context screenshots are missing when linguists start"
-  ],
-  "marketing": [
-    "{work} campaign briefs live in chat instead of a brief record",
-    "{work} approvals stall while files sit in three drives",
-    "{work} retainers renew without a clear delivery log",
-    "clients cannot see what {work} shipped last month",
-    "{work} UTM and creative versions are reconstructed after launch",
-    "handoffs from {work} strategy to media buying drop the brief"
-  ],
-  "photography": [
-    "{work} shot lists and selects live in different folders",
-    "{work} galleries go out without a usage-rights note",
-    "{work} revision requests arrive as unmarked screenshots",
-    "{work} invoices stall while someone finds the final set",
-    "{work} location and talent releases are hard to retrieve later",
-    "clients ask which {work} edit is approved for publish"
-  ],
-  "product_project_management": [
-    "{work} roadmap items and delivery status live in different tools",
-    "{work} stakeholder updates are rebuilt every Friday",
-    "{work} scope changes arrive in chat without a decision log",
-    "{work} handoffs between squads drop acceptance criteria",
-    "clients cannot see which {work} milestone is actually next",
-    "{work} retro notes never become tracked work"
-  ],
-  "real_estate_services": [
-    "{work} buyer inquiries sit in inboxes instead of a viewing pipeline",
-    "{work} listing packs are scattered across drives",
-    "follow-ups after {work} viewings are easy to miss",
-    "{work} commission and deal status live in different tools",
-    "{work} offer documents multiply without a current version",
-    "landlords ask for {work} status because there is no portal"
-  ],
-  "sales": [
-    "{work} prospects sit in inboxes instead of a named pipeline",
-    "{work} quotes stall while someone hunts the latest price list",
-    "{work} handoffs to delivery drop what was promised on the call",
-    "{work} renewals surprise the team because dates live in chat",
-    "{work} call notes never make it into the next outreach",
-    "{work} forecasts are rebuilt from private spreadsheets"
-  ],
-  "video_animation": [
-    "{work} briefs, animatics, and finals live in three places",
-    "{work} revision notes arrive as unmarked timecode comments",
-    "clients approve a {work} cut that is not the export",
-    "{work} stock and music licenses are hard to find at delivery",
-    "{work} render queues and invoice status never meet",
-    "handoff to the {work} editor loses the last decision"
-  ],
-  "web3": [
-    "{work} contributor updates live in Discord instead of a delivery record",
-    "{work} mint or release timelines are reconstructed from chat",
-    "clients cannot see which {work} release is actually live",
-    "{work} wallet and contract notes sit outside the project file",
-    "community asks for {work} status because there is no portal",
-    "{work} scope changes arrive as tweets without a change log"
-  ],
-  "writing_translation": [
-    "{work} briefs and drafts live in different docs",
-    "{work} style-guide comments never make it into the next piece",
-    "clients ask which {work} version is approved to publish",
-    "{work} word-count and invoice status are reconciled by hand",
-    "{work} source files arrive without context for the linguist",
-    "{work} retainers renew without a delivery log"
-  ],
-  "healthcare": [
-    "{work} intake notes live in email instead of one record",
-    "follow-ups after {work} visits are easy to miss",
-    "staff cannot see what the last {work} call promised",
-    "{work} billing and clinical notes sit in different tools",
-    "{work} referral packets are rebuilt for every specialist",
-    "{work} scheduling changes never reach the treatment plan"
-  ],
-  "legal": [
-    "{work} intake forms and case notes live in separate inboxes",
-    "{work} court and filing deadlines sit in personal calendars",
-    "clients ask for {work} matter status because there is no portal",
-    "{work} document versions multiply across email threads",
-    "{work} conflicts checks are rebuilt from memory",
-    "{work} time entries and the last advice note do not meet"
-  ],
-  "retail": [
-    "{work} shelf, stock, and promo status live in different tools",
-    "{work} supplier emails never become a purchase record",
-    "{work} returns pile up without a reason code",
-    "{work} store managers rebuild the weekly numbers by hand",
-    "online and floor {work} inventory disagree after a weekend",
-    "staff cannot see which {work} SKU is actually on promo"
-  ],
-  "hospitality": [
-    "{work} reservations and special requests live in the inbox",
-    "{work} shift notes never reach the next service",
-    "guest follow-ups after {work} checkout are easy to miss",
-    "{work} events and catering quotes stall in chat",
-    "{work} housekeeping and front desk status sit in different tools",
-    "regulars are hard to recognize at the {work} door"
-  ],
-  "construction": [
-    "{work} RFIs and site photos live in email instead of the job file",
-    "{work} change orders stall while someone hunts the latest drawing",
-    "{work} subcontractor updates never reach the owner report",
-    "{work} punch lists are rebuilt on paper at handover",
-    "{work} invoices and installed quantities do not match",
-    "clients ask which {work} package is issued for site"
-  ],
-  "education": [
-    "{work} enrollments arrive as form dumps with no pipeline",
-    "{work} term schedules live in a spreadsheet",
-    "learners ask for {work} materials because nothing is centralized",
-    "{work} renewals for next term surprise the office",
-    "{work} instructor notes never reach the next cohort",
-    "{work} attendance and invoicing sit in different tools"
-  ],
-  "finance": [
-    "{work} client documents arrive as email attachments",
-    "{work} filing and close deadlines live in a shared spreadsheet",
-    "{work} renewals surprise the team because dates live in chat",
-    "{work} fee quotes stall while someone hunts the latest rate card",
-    "{work} workpapers and the filed pack sit in different drives",
-    "clients ask for {work} status because there is no portal"
-  ],
-  "logistics": [
-    "{work} shipment exceptions sit in email instead of a board",
-    "{work} proof-of-delivery photos never meet the invoice",
-    "customers chase {work} ETA because there is no shared status",
-    "{work} carrier rate cards are hard to find at quote time",
-    "{work} warehouse and dispatch notes live in different tools",
-    "{work} claims are reconstructed from chat after the fact"
-  ],
-  "beauty": [
-    "{work} bookings and intake notes live in the inbox",
-    "{work} product-use notes never reach the next visit",
-    "follow-ups after {work} treatments are easy to miss",
-    "{work} retail and chair time sit in different tools",
-    "regulars are hard to recognize at the {work} desk",
-    "staff cannot see which {work} service was last sold"
-  ],
-  "fitness": [
-    "{work} intro bookings sit in DMs instead of a pipeline",
-    "{work} program notes never reach the next session",
-    "{work} renewals surprise the front desk because dates live in chat",
-    "{work} class capacity and payments sit in different tools",
-    "clients ask for the last {work} plan because nothing is centralized",
-    "{work} onboarding packets are rebuilt for every new member"
+    {
+      "text": "winning {work} clients depends on marketplaces that undercut on price",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "prospects who ask for a quote for {work} are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few public reviews or testimonials to show new clients",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "new {work} clients come only from referrals, with no steady pipeline",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    }
   ],
   "agriculture": [
-    "{work} field notes and season plans live in different notebooks",
-    "{work} input orders and delivery dates never meet",
-    "buyers ask for {work} lot status because there is no shared record",
-    "{work} compliance paperwork is rebuilt at inspection time",
-    "{work} weather delays are logged in chat instead of the job file",
-    "{work} invoices stall while someone finds the last weigh ticket"
+    {
+      "text": "buyers and retailers do not find your {work} business or its products online",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch",
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "your {work} business sells only through middlemen, with no direct online orders",
+      "packages": [
+        "website-ecommerce"
+      ]
+    },
+    {
+      "text": "direct {work} customers buy once and never hear from you again",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} business has few public reviews from buyers",
+      "packages": [
+        "reputation-management"
+      ]
+    }
+  ],
+  "ai_data": [
+    {
+      "text": "buyers cannot see proof of your {work} results: case studies, demos and references",
+      "packages": [
+        "website-business",
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} pipeline depends on referrals and a few large clients",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} demos impress but deals stall without a clear proposal and follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "prospects ask about data security in your {work} work and there is no written review to share",
+      "packages": [
+        "audit",
+        "bundle-ops-clarity"
+      ]
+    },
+    {
+      "text": "your {work} services do not show up when buyers search",
+      "packages": [
+        "seo-audit"
+      ]
+    }
+  ],
+  "audio_music": [
+    {
+      "text": "artists and brands cannot hear your {work} or see rates in one place",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} bookings come only through word of mouth",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} session enquiries are not followed up",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few public reviews from clients",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} rates and packages are explained over and over in messages",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
   ],
   "automotive": [
-    "{work} service bookings and follow-ups live in the inbox",
-    "{work} parts and job status are tracked on paper",
-    "repeat {work} customers are hard to recognize at the counter",
-    "{work} invoices and promised ready-times sit in different tools",
-    "{work} warranty notes never reach the next visit",
-    "{work} estimators rebuild the same quote from memory"
+    {
+      "text": "drivers searching for {work} nearby find competitors first",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "other {work} businesses have more recent Google reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "customers cannot see your {work} services, prices or contact details online",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} customers forget service intervals and do not come back",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "staff answer the same {work} questions about prices and opening hours all day",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
   ],
-  "real-estate": [
-    "{work} leads sit in inboxes instead of a viewing pipeline",
-    "{work} listing documents are scattered across drives",
-    "follow-ups after {work} viewings are easy to miss",
-    "{work} commission and status live in different tools",
-    "{work} offer packs multiply without a current version",
-    "sellers ask for {work} activity because there is no portal"
+  "beauty": [
+    {
+      "text": "booking platforms take a commission on {work} clients who could find you directly",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "no-shows and last-minute cancellations leave {work} appointments empty",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "{work} clients do not rebook, so the diary depends on new walk-ins",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "the {work} place down the street has more Google reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "your {work} business does not show up in \"near me\" searches",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "Instagram followers have no page with your {work} services, prices and contact details",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    }
   ],
-  "real_estate": [
-    "{work} leads sit in inboxes instead of a viewing pipeline",
-    "{work} listing documents are scattered across drives",
-    "follow-ups after {work} viewings are easy to miss",
-    "{work} commission and status live in different tools",
-    "{work} offer packs multiply without a current version",
-    "sellers ask for {work} activity because there is no portal"
+  "business_consulting": [
+    {
+      "text": "prospects cannot see your {work} expertise and results before the first call",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} work depends on a few referral relationships",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} proposals go out and stall without structured follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} expertise does not show up when buyers search for the problem you solve",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "your {work} practice has few published client testimonials or reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    }
   ],
-  "manufacturing": [
-    "{work} job travelers and quality notes live in different places",
-    "{work} change orders stall on the shop floor without a current spec",
-    "customers ask for {work} WIP status because there is no portal",
-    "{work} scrap and rework are reconstructed at month end",
-    "{work} purchase and production dates never meet",
-    "{work} ship dates slip while someone hunts the latest BOM"
+  "community_moderation": [
+    {
+      "text": "platforms and brands do not find your {work} service",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch",
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} proposals lack clear coverage, response times and pricing",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "{work} contracts depend on one or two clients",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "clients' members wait too long for answers to routine {work} questions",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "your {work} service has few public references or reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    }
   ],
-  "technology": [
-    "{work} tickets, deploys, and client updates live in different tools",
-    "{work} scope changes arrive in chat without a change record",
-    "clients ask for {work} status because there is no delivery portal",
-    "{work} runbooks exist only in the last engineer's notes",
-    "{work} invoices and shipped milestones do not match",
-    "onboarding a new {work} tenant repeats the same undocumented steps"
+  "construction": [
+    {
+      "text": "clients cannot find your past {work} projects, services and service area online",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "other {work} contractors in the area have more reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} quotes go out and are never followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "competing {work} firms appear first in local search",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "lead platforms charge for {work} jobs that could come to you directly",
+      "packages": [
+        "website-business",
+        "seo-audit"
+      ]
+    }
   ],
-  "media": [
-    "{work} pitches, slots, and finals live in different tools",
-    "{work} rights and embargo notes are easy to lose before publish",
-    "clients ask which {work} cut is approved to air",
-    "{work} revision comments never make it back into the rundown",
-    "{work} invoices and delivered spots are reconciled by hand",
-    "handoffs between {work} desk and production drop the brief"
+  "creator_services": [
+    {
+      "text": "brands cannot find your {work} media kit with audience, rates and past work",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} sponsorship enquiries are answered late and go cold",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "{work} income depends on platform reach, with no email list of your own",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few public testimonials from brands",
+      "packages": [
+        "reputation-management"
+      ]
+    }
   ],
-  "nonprofit": [
-    "{work} donor notes live in inboxes instead of one record",
-    "{work} grant deadlines sit in personal calendars",
-    "volunteers ask for the current {work} brief because nothing is shared",
-    "{work} program reports are rebuilt from scattered files",
-    "{work} acknowledgements stall after a campaign weekend",
-    "{work} board packs take a week because status lives in chat"
+  "customer_service": [
+    {
+      "text": "buyers cannot see your {work} coverage, languages and service levels on your site",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} contracts come from a few referrals and tenders",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} proposals stall without a clear demo and follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "clients' customers repeat {work} questions a knowledge base could answer",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "your {work} service has few public client references or reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    }
   ],
-  "government": [
-    "{work} requests arrive through too many unofficial channels",
-    "{work} status updates are rebuilt for every stakeholder",
-    "{work} handoffs between teams get lost between tools",
-    "{work} documentation is hard to find when an audit starts",
-    "{work} deadlines live in personal calendars",
-    "constituents ask for {work} case status because there is no portal"
+  "design_creative": [
+    {
+      "text": "prospects cannot see your {work} portfolio, services and prices in one place",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} jobs come mainly through marketplaces that compete on price",
+      "packages": [
+        "seo-audit",
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} proposals are sent and never followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few public reviews from past clients",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "the same questions about your {work} process and pricing arrive by email every week",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "development_it": [
+    {
+      "text": "your {work} team cannot take on more client websites or SEO audits without hiring",
+      "packages": [
+        "white-label-setup"
+      ]
+    },
+    {
+      "text": "new {work} clients depend on referrals and marketplaces",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} proposals go out without case studies and stall",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "the website does not show your past {work} work or the services you sell",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "prospects ask about your {work} security practices and there is no written review to share",
+      "packages": [
+        "audit",
+        "bundle-ops-clarity"
+      ]
+    }
+  ],
+  "ecommerce": [
+    {
+      "text": "shoppers abandon carts and your {work} business never reminds them",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "slow product pages on mobile lose shoppers for your {work} business",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "competitors' products rank above your {work} listings in Google",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "one-time buyers never come back to your {work} business because there are no post-purchase emails",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} business sells only on marketplaces, paying fees on every order with no store of its own",
+      "packages": [
+        "website-ecommerce"
+      ]
+    },
+    {
+      "text": "customers email your {work} business the same questions about shipping and returns",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "text": "families cannot find your {work} programmes, fees and enrolment steps on the website",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} enquiries from families are not followed up before the enrolment deadline",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} school does not appear when parents search locally",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "nearby {work} providers have more reviews from parents",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "the office answers the same {work} questions about dates, fees and documents",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "education_training": [
+    {
+      "text": "{work} enquiries do not turn into enrolments",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "there is no clear page explaining your {work} course, outcomes and price",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "your {work} courses do not show up when learners search for the topic",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "your {work} offer has few reviews from past learners",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "learners ask the same {work} questions about dates, access and payment",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
   ],
   "energy": [
-    "{work} site readings and work orders live in different tools",
-    "{work} outage notes never reach the customer update",
-    "{work} compliance evidence is rebuilt at audit time",
-    "contractors ask for {work} permit status that sits in email",
-    "{work} invoices and completed tickets do not match",
-    "handoffs between {work} field and office drop the latest reading"
+    {
+      "text": "lead marketplaces charge for {work} leads that could come to you directly",
+      "packages": [
+        "website-business",
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} quote requests are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing",
+        "setup-full"
+      ]
+    },
+    {
+      "text": "other {work} providers in the area have more reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "homeowners ask the same {work} questions about costs, subsidies and timelines",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "customers cannot see your {work} systems, prices and how to request a site visit",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    }
   ],
-  "travel": [
-    "{work} itineraries and change requests live in the inbox",
-    "{work} supplier confirmations never meet the client pack",
-    "travelers ask for {work} status because there is no portal",
-    "{work} invoices stall while someone finds the last voucher",
-    "{work} preference notes are easy to miss before departure",
-    "{work} group manifests are rebuilt from chat the night before"
+  "engineering_architecture": [
+    {
+      "text": "clients cannot see a portfolio of your completed {work} projects",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} work depends on repeat clients and tenders, with few new enquiries",
+      "packages": [
+        "seo-audit",
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} proposals and fee quotes are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} firm has few public reviews or client references",
+      "packages": [
+        "reputation-management"
+      ]
+    }
   ],
-  "professional": [
-    "{work} engagement notes live in email instead of one brief",
-    "{work} deliverables and invoices sit in different tools",
-    "clients ask for {work} status because there is no portal",
-    "{work} retainers renew without a clear delivery log",
-    "{work} handoffs between partners drop the last decision",
-    "{work} proposal versions multiply across threads"
+  "engineering_science": [
+    {
+      "text": "industrial clients cannot see your {work} capabilities, methods and past results",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} projects depend on conferences and personal contacts",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement",
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} proposals stall without a clear scope and follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "clients ask how you handle and secure {work} data and there is no written review",
+      "packages": [
+        "audit",
+        "bundle-ops-clarity"
+      ]
+    }
   ],
   "entertainment": [
-    "{work} talent, venue, and rundown notes live in different chats",
-    "clients ask which {work} cut or date is actually locked",
-    "{work} rights and hold notes are easy to lose before showtime",
-    "{work} invoices and performed dates are reconciled by hand",
-    "{work} crew call sheets never meet the last change",
-    "sponsors cannot see what {work} already shipped"
+    {
+      "text": "your {work} pages do not make dates, prices and where to buy easy to find",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "past {work} visitors never hear about the next event",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} venue or act does not show up in local searches",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "other {work} venues have more reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} bookers and sponsors stall without a clear pitch",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "finance": [
+    {
+      "text": "prospects cannot see what your {work} service covers or what it costs before calling",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "few new {work} prospects find you online, so growth depends on referrals",
+      "packages": [
+        "seo-audit",
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "prospects who ask for {work} advice are not followed up consistently",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package",
+        "sales-enablement",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "your {work} service has little public proof of trust: few reviews or testimonials",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "onboarding new {work} clients drags on while documents arrive by email",
+      "packages": [
+        "setup-quick",
+        "workflow-design",
+        "vertical-package"
+      ]
+    }
+  ],
+  "finance_accounting": [
+    {
+      "text": "owners facing Making Tax Digital or e-invoicing look for {work} help and find competitors first",
+      "packages": [
+        "seo-audit",
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "collecting records from {work} clients before each deadline means chasing by email and phone",
+      "packages": [
+        "setup-quick",
+        "workflow-design",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "every deadline brings the same {work} client questions again",
+      "packages": [
+        "ai-support-retainer",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "the website does not say which {work} services, software and fixed fees you offer",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "other firms have more {work} client reviews, so new businesses pick them",
+      "packages": [
+        "reputation-management"
+      ]
+    }
+  ],
+  "fitness": [
+    {
+      "text": "{work} trial visitors do not turn into members",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "{work} members cancel quietly, with no win-back",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} business does not show up in \"near me\" searches",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "other {work} providers nearby have more Google reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "there is no clear page with your {work} classes, prices and how to start",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    }
+  ],
+  "government": [
+    {
+      "text": "citizens cannot find {work} information online and call or visit for routine questions",
+      "packages": [
+        "ai-support-retainer",
+        "website-business"
+      ]
+    },
+    {
+      "text": "the {work} website is slow on mobile and hard to navigate",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "procurement asks about {work} IT security and stack risks before approving changes",
+      "packages": [
+        "audit",
+        "bundle-ops-clarity"
+      ]
+    },
+    {
+      "text": "routine {work} requests take too long because the process is not written down",
+      "packages": [
+        "workflow-design",
+        "bundle-ops-clarity"
+      ]
+    }
+  ],
+  "healthcare": [
+    {
+      "text": "new patients choose {work} practices with more and better Google reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "your practice does not appear when nearby patients search for {work}",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "patients cannot find your {work} treatments, prices or contact details on the website",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "missed {work} appointments leave empty slots because reminders are not sent",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "patients who enquire about {work} but do not book are never followed up",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "reception answers the same {work} questions about prices, insurance and opening hours all day",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
   ],
   "home_services": [
-    "{work} job bookings and photos live in the inbox",
-    "{work} parts runs and promised arrival times sit in different tools",
-    "follow-ups after a {work} visit are easy to miss",
-    "repeat {work} customers are hard to recognize at dispatch",
-    "{work} invoices stall while someone finds the last quote",
-    "crews ask for the current {work} scope because nothing is shared"
+    {
+      "text": "customers who cannot reach your {work} team by phone have nowhere online to request a quote",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "other {work} companies have more recent Google reviews, so searchers call them first",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "competing {work} companies show up first in local Google results",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} quotes are sent but never followed up, so the job goes to whoever calls back",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "lead marketplaces charge for {work} enquiries that could come to you directly",
+      "packages": [
+        "website-business",
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "your Google Business Profile shows outdated {work} hours, photos or services",
+      "packages": [
+        "reputation-management"
+      ]
+    }
   ],
-  "pets": [
-    "{work} bookings and care notes live in the inbox",
-    "{work} vaccine and visit history is hard to find at drop-off",
-    "follow-ups after a {work} stay are easy to miss",
-    "owners ask for {work} updates because there is no shared record",
-    "{work} retail and boarding sit in different tools",
-    "staff cannot see special-handling notes for {work} in time"
+  "hospitality": [
+    {
+      "text": "guests find your {work} business only on booking platforms that take a commission",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "few or unanswered reviews push {work} guests to competitors",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "past {work} guests never hear from you, so they do not come back",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "{work} reservation no-shows leave tables and rooms empty",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} venue does not show up in local searches",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "staff answer the same {work} questions about menus, hours and parking",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "hr_recruiting": [
+    {
+      "text": "hiring companies do not find your {work} service when they search",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "your {work} client pipeline depends on a few accounts",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "candidates and clients wait too long for {work} replies and go elsewhere",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} service has few reviews from candidates and clients",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} pitches to hiring managers lack proof of placements",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
   ],
   "industrial": [
-    "{work} work orders and safety notes live in different tools",
-    "{work} permit evidence is rebuilt at inspection time",
-    "customers ask for {work} job status because there is no portal",
-    "{work} parts and downtime logs never meet",
-    "{work} invoices and completed tickets do not match",
-    "handoffs between {work} shifts drop the latest reading"
+    {
+      "text": "buyers cannot find your {work} capabilities or an easy way to request a quote",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} contracts depend on trade fairs and a few accounts",
+      "packages": [
+        "sales-enablement",
+        "website-business"
+      ]
+    },
+    {
+      "text": "{work} quote requests are answered slowly and lost",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} business does not appear when buyers search for the product or service",
+      "packages": [
+        "seo-audit"
+      ]
+    }
+  ],
+  "legal": [
+    {
+      "text": "new {work} enquiries wait hours for a first reply and hire the firm that answers first",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "people searching for {work} help nearby find competing firms first",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "your {work} practice has too few client reviews to win trust against nearby firms",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "the website does not explain your {work} services, fees or next steps, so visitors leave",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} consultations that do not sign are never followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "legal_services": [
+    {
+      "text": "new {work} enquiries wait hours for a first reply and hire the firm that answers first",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "people searching for {work} help nearby find competing firms first",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "your {work} practice has too few client reviews to win trust against nearby firms",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "the website does not explain your {work} services, fees or next steps, so visitors leave",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} consultations that do not sign are never followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "localization": [
+    {
+      "text": "companies looking for {work} do not find you, so marketplaces set the price",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "the site does not show your {work} languages, specialisms and turnaround",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} quote requests are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few client reviews or references",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "new {work} business clients come only from referrals",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    }
+  ],
+  "logistics": [
+    {
+      "text": "shippers cannot easily request a quote for {work}, so they ask another provider",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} contracts depend on a few large customers",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} quotes are sent and not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "customers ask the same {work} questions about rates, coverage and documents",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "your {work} service has few reviews or references from shippers",
+      "packages": [
+        "reputation-management"
+      ]
+    }
+  ],
+  "manufacturing": [
+    {
+      "text": "export buyers cannot find your {work} capabilities, certifications or a way to request a quote",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} buyers depend on trade fairs",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} quote requests are answered slowly and lost to faster suppliers",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} business does not appear when buyers search for its products",
+      "packages": [
+        "seo-audit"
+      ]
+    }
+  ],
+  "marketing": [
+    {
+      "text": "your {work} agency cannot add websites, landing pages or SEO audits without hiring",
+      "packages": [
+        "white-label-setup"
+      ]
+    },
+    {
+      "text": "new {work} clients depend on referrals, with no steady pipeline",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "leads from {work} campaign spikes are not followed up in time",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your own site does not rank for the {work} services you sell",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "{work} pitches lack a clear offer and case studies, so deals stall",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "media": [
+    {
+      "text": "{work} audience growth depends on social platforms, with no email list of your own",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} articles and episodes do not rank in search",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "advertisers cannot find your {work} media kit with audience and rates",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} ad and sponsorship sales stall without a clear pitch",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "nonprofit": [
+    {
+      "text": "{work} donors give once and never give again",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "supporters cannot easily see your {work} impact and how to give or volunteer",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "your {work} organisation does not show up when people search for the cause",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} volunteers and donors ask the same questions again and again",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "pets": [
+    {
+      "text": "pet owners searching for {work} nearby find competitors first",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "nearby {work} competitors have more Google reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} clients forget vaccinations and visits without reminders",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "there is no clear page with your {work} services, prices and contact details",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "staff answer the same {work} questions about prices and opening hours",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "photography": [
+    {
+      "text": "clients cannot see your {work} portfolio, packages and prices in one place",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "you do not show up in local searches for {work}",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} enquiries are not followed up and go to someone else",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "other {work} providers nearby have more reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "the same questions about {work} packages and availability arrive every day",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "product_project_management": [
+    {
+      "text": "clients cannot see what your {work} service delivers or results from past projects",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} engagements depend on referrals",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} proposals stall without follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few public client references",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} clients expect documented processes and a rollout plan from day one",
+      "packages": [
+        "workflow-design",
+        "bundle-ops-clarity"
+      ]
+    }
+  ],
+  "professional": [
+    {
+      "text": "prospects cannot see your {work} services, fees and how to start",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "new {work} clients depend on referrals",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} enquiries wait too long for a reply",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} business has few client reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "your {work} business does not appear when buyers search for the service",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "onboarding new {work} clients drags on while documents arrive by email",
+      "packages": [
+        "setup-quick",
+        "workflow-design",
+        "vertical-package"
+      ]
+    }
+  ],
+  "real_estate": [
+    {
+      "text": "{work} leads go cold before anyone replies",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} listings and leads depend on property portals that own the relationship",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "other {work} businesses in the area have more reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "your {work} business does not show up when owners search locally",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} valuation and viewing requests are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "real_estate_services": [
+    {
+      "text": "{work} leads go cold before anyone replies",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} listings and leads depend on property portals that own the relationship",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "other {work} businesses in the area have more reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "your {work} business does not show up when owners search locally",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "{work} valuation and viewing requests are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "retail": [
+    {
+      "text": "local shoppers do not find your {work} shop on Google Maps or in search",
+      "packages": [
+        "reputation-management",
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "nearby {work} shops have more Google reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "your {work} shop has no online store, so sales stop when the doors close",
+      "packages": [
+        "website-ecommerce"
+      ]
+    },
+    {
+      "text": "one-time {work} shoppers never hear from you again",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "the website does not show your {work} products, opening hours or location",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    }
+  ],
+  "sales": [
+    {
+      "text": "{work} deals die after the demo without structured follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} pipeline is thin and depends on a few referral sources",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} reps pitch differently and close rates vary",
+      "packages": [
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "prospects cannot find a clear {work} offer or proof of results online",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} leads are logged late or not at all, so follow-ups are missed",
+      "packages": [
+        "setup-full",
+        "vertical-package"
+      ]
+    }
+  ],
+  "technology": [
+    {
+      "text": "{work} trial users and demo requests are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} site does not explain the value clearly, so visitors leave",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "search brings little traffic to your {work} site compared with competitors",
+      "packages": [
+        "seo-audit"
+      ]
+    },
+    {
+      "text": "larger prospects ask about your {work} security practices and there is no written review",
+      "packages": [
+        "audit",
+        "bundle-ops-clarity"
+      ]
+    },
+    {
+      "text": "{work} customers wait for answers to routine support questions",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "your {work} pipeline depends on the founders’ networks",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    }
+  ],
+  "travel": [
+    {
+      "text": "travellers book {work} through platforms that take a commission instead of contacting you",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "past {work} travellers never hear from you again",
+      "packages": [
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "competing {work} businesses have more recent reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "{work} trip enquiries are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "travellers ask the same {work} questions about itineraries, visas and payments",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    }
+  ],
+  "video_animation": [
+    {
+      "text": "brands cannot see your {work} showreel, packages and prices",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} jobs come through marketplaces that compete on price",
+      "packages": [
+        "seo-audit",
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} quote requests are not followed up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few reviews or testimonials from clients",
+      "packages": [
+        "reputation-management"
+      ]
+    }
+  ],
+  "web3": [
+    {
+      "text": "partners ask about your {work} security practices and there is no written review to share",
+      "packages": [
+        "audit",
+        "bundle-ops-clarity"
+      ]
+    },
+    {
+      "text": "your {work} project site does not explain the product clearly",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "the {work} community asks the same questions in every channel",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "{work} partnerships stall without a clear pitch",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    }
+  ],
+  "writing_translation": [
+    {
+      "text": "clients cannot see your {work} samples, specialisms and rates",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} jobs depend on marketplaces that set the price",
+      "packages": [
+        "seo-audit",
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    },
+    {
+      "text": "{work} quote requests go cold without follow-up",
+      "packages": [
+        "sales-enablement",
+        "bundle-sales-launch",
+        "email-marketing"
+      ]
+    },
+    {
+      "text": "your {work} service has few public client reviews",
+      "packages": [
+        "reputation-management"
+      ]
+    }
+  ],
+  "_default": [
+    {
+      "text": "new customers cannot find your {work} business when they search online",
+      "packages": [
+        "seo-audit",
+        "website-business"
+      ]
+    },
+    {
+      "text": "the website does not explain your {work} services and prices or make it easy to get in touch",
+      "packages": [
+        "landing",
+        "website-business",
+        "bundle-portal-presence",
+        "bundle-sales-launch"
+      ]
+    },
+    {
+      "text": "{work} enquiries that do not buy straight away are never followed up",
+      "packages": [
+        "email-marketing",
+        "setup-full",
+        "vertical-package"
+      ]
+    },
+    {
+      "text": "your {work} business has too few recent reviews to win trust against competitors",
+      "packages": [
+        "reputation-management"
+      ]
+    },
+    {
+      "text": "customers ask the same {work} questions by phone and email every day",
+      "packages": [
+        "ai-support-retainer"
+      ]
+    },
+    {
+      "text": "new {work} business depends on referrals, with no steady pipeline",
+      "packages": [
+        "lead-gen-retainer",
+        "sales-enablement"
+      ]
+    }
   ]
 }

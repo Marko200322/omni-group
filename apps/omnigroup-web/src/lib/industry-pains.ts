@@ -1,16 +1,16 @@
 import CATEGORY_PAINS_JSON from './industry-pains.json';
 
+/**
+ * Buyer-outcome problems per industry. Mirrors INDUSTRY_BUYER_PAINS / GENERIC_BUYER_PAINS in
+ * atina-platform/atina/src/modules/billing/lib/industry-buyer-pains.ts (Atina tests enforce it).
+ */
 export const GENERIC_PAINS = [
-  'leads sit in inboxes instead of a pipeline',
-  'invoices and delivery status live in different tools',
-  'handoffs between sales and fulfillment get lost',
-  'support questions repeat because nothing is documented',
-  'reporting is a spreadsheet rebuilt every Friday',
-  'new hires cannot see what the last project promised',
-  'quotes stall while someone hunts for the latest price list',
-  'clients ask for status because there is no portal',
-  'renewals surprise the team because dates live in chat',
-  'operations still copy data between CRM and billing',
+  'New customers cannot find the business when they search online',
+  'The website does not explain services and prices or make it easy to get in touch',
+  'Enquiries that do not buy straight away are never followed up',
+  'Too few recent reviews to win trust against competitors',
+  'Customers ask the same questions by phone and email every day',
+  'New business depends on referrals, with no steady pipeline',
 ] as const;
 
 export const CATEGORY_PAINS: Record<string, string[]> = CATEGORY_PAINS_JSON;

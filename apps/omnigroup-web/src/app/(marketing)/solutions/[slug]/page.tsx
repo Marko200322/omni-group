@@ -13,7 +13,6 @@ function landingCopy(solution: NonNullable<Awaited<ReturnType<typeof fetchSoluti
     slug: solution.slug,
     name: solution.name,
     category: solution.category,
-    valueProp: solution.deliveryPack.valueProp,
   });
 }
 

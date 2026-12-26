@@ -1,7 +1,9 @@
+import FRAMES from './industry-pain-frames.json';
+
 /**
- * Capability-based industry → SKU recommendations.
- * One SKU serves many niches; the set must match the category's operating work.
- * Prices stay on the public catalog. Do not dump the full catalog onto a landing.
+ * Industry → SKU recommendations derived from the category's buyer problems
+ * (industry-pain-frames.json), so a landing only recommends packages that address
+ * the problems it lists. Prices stay on the public catalog.
  */
 
 export type CapabilityCluster =
@@ -19,56 +21,41 @@ export type RecommendedSku = {
   why: string;
 };
 
-const CLUSTER_SKUS: Record<CapabilityCluster, RecommendedSku[]> = {
-  regulated_ops: [
-    { id: 'audit', why: 'Document risks, access, and a 90-day plan before anything is automated.' },
-    { id: 'workflow-design', why: 'Map intake, review, and handoff so work is auditable.' },
-    { id: 'setup-quick', why: 'Give staff and clients one portal for files, billing, and status.' },
-    { id: 'support-priority', why: 'A person answers inside a 24h target after the workspace is live.' },
-  ],
-  local_services: [
-    { id: 'landing', why: 'A live page so bookings and inquiries have one public URL.' },
-    { id: 'setup-quick', why: 'Portal for appointments, invoices, and follow-up notes.' },
-    { id: 'sales-enablement', why: 'Scripts and FAQ the front desk can reuse.' },
-    { id: 'bundle-portal-presence', why: 'Portal plus landing in one checkout when both are needed.' },
-  ],
-  commerce: [
-    { id: 'website-ecommerce', why: 'Complete live storefront with catalog, cart, and orders. Stripe Connect/LIVE: CONFIGURATION REQUIRED.' },
-    { id: 'landing', why: 'A campaign page while the catalog is still being defined.' },
-    { id: 'setup-quick', why: 'Portal for orders, files, and billing status.' },
-    { id: 'sales-enablement', why: 'Offer language and FAQ for the catalog you already sell.' },
-  ],
-  growth: [
-    { id: 'landing', why: 'A public page so campaigns have a place to land.' },
-    { id: 'lead-gen-retainer', why: 'COMPLETE ops pack (CRM + sequences + status). Ads/Apollo CONFIGURATION REQUIRED — Titanis leads_generated=0 until keys.' },
-    { id: 'sales-enablement', why: 'Scripts and hooks aligned to the niche offer.' },
-    { id: 'bundle-sales-launch', why: 'Landing plus sales kit in one purchase.' },
-  ],
-  professional: [
-    { id: 'setup-quick', why: 'Client portal for matters, files, and invoices.' },
-    { id: 'audit', why: 'A written view of stack risk before you add more tools.' },
-    { id: 'workflow-design', why: 'SOPs for intake, review, and delivery.' },
-    { id: 'bundle-ops-clarity', why: 'Audit and workflow plan together when both are needed.' },
-  ],
-  product_ops: [
-    { id: 'workflow-design', why: 'Job travelers, RFIs, and handoffs need one written flow.' },
-    { id: 'audit', why: 'See where status and invoices currently split.' },
-    { id: 'setup-full', why: 'CRM and automation modules for the ops team.' },
-    { id: 'integration', why: 'A documented map for the tools you already run — not live wiring.' },
-  ],
-  technology: [
-    { id: 'audit', why: 'Stack, env, and delivery-risk report first.' },
-    { id: 'integration', why: 'Webhook and auth notes your engineer can follow.' },
-    { id: 'setup-full', why: 'Portal, CRM seed, and training outline.' },
-    { id: 'custom-software', why: 'Starter API + SPA kit when they need a codebase, not a finished product.' },
-  ],
-  creative: [
-    { id: 'landing', why: 'A live page for the current offer or reel.' },
-    { id: 'setup-quick', why: 'Portal so briefs, files, and invoices stay together.' },
-    { id: 'workflow-design', why: 'Revision rounds and approvals mapped as steps.' },
-    { id: 'sales-enablement', why: 'FAQ and close language for retainers.' },
-  ],
+/** What each package delivers, in buyer terms. Never claim sending or live connections we do not provide. */
+export const BUYER_SKU_WHY: Record<string, string> = {
+  landing: 'A one-page site with your services and contact details, live on an Omni Group web address (custom domain not included).',
+  'website-business': 'A multi-page website with a page per service, a sitemap and a Google Business Profile checklist.',
+  'seo-audit': 'We crawl your site and up to 3 competitors, check page speed, and hand you a prioritised 90-day fix list.',
+  'reputation-management': 'A Google Business Profile audit, a review-request funnel and reply templates. Automated review requests need setup on your own accounts before anything is sent.',
+  'email-marketing': 'Four written email sequences and two SMS blueprints for follow-up and repeat business. Sending runs from your own email/SMS provider once it is connected.',
+  'sales-enablement': 'Sales scripts, answers to common objections and a closing checklist your team can reuse on every enquiry.',
+  'lead-gen-retainer': 'A prospect pipeline, outreach sequences and a weekly plan. Live lead sourcing starts only once your ad or data accounts are connected.',
+  'ai-support-retainer': 'An AI knowledge base and FAQ built from your answers that drafts first replies to customer questions.',
+  'website-ecommerce': 'A shop with catalogue, cart, stock and bank-transfer orders. Card payments on your own merchant account need setup.',
+  'setup-quick': 'A client portal where clients see notifications, invoices and tasks, with a welcome checklist.',
+  'setup-full': 'A seeded client pipeline, automation templates, data import and training, with 30 days of support.',
+  'workflow-design': 'A written, step-by-step process for intake and delivery, so every client gets the same experience.',
+  audit: 'A written review of your tools, access and risks, with a prioritised plan you can show clients or auditors.',
+  'white-label-setup': 'A brand pack and a live partner page so you can resell services under your own brand.',
 };
+
+const LANDING_SKU_LIMIT = 4;
+
+type FramePackages = { packages: string[] };
+
+function framePackagesFor(category: string): FramePackages[] {
+  const frames = FRAMES as Record<string, FramePackages[]>;
+  const raw = category.trim().toLowerCase();
+  const key = normalizeIndustryCategory(category);
+  if (raw.startsWith('_')) return frames._default ?? [];
+  return frames[raw] ?? frames[key] ?? frames._default ?? [];
+}
+
+/** First recommendable package for one problem, or undefined. */
+export function primarySkuForPackages(packages: readonly string[]): RecommendedSku | undefined {
+  const id = packages.find((p) => BUYER_SKU_WHY[p]);
+  return id ? { id, why: BUYER_SKU_WHY[id] as string } : undefined;
+}
 
 const CATEGORY_CLUSTER: Record<string, CapabilityCluster> = {
   healthcare: 'regulated_ops',
@@ -148,26 +135,18 @@ export function resolveIndustryCategory(slugOrCategory: string): string | undefi
   return undefined;
 }
 
-export function capabilityClusterFor(category: string): CapabilityCluster {
-  const raw = category.trim().toLowerCase();
-  const key = normalizeIndustryCategory(category);
-  return CATEGORY_CLUSTER[raw] ?? CATEGORY_CLUSTER[key] ?? 'professional';
-}
-
+/** One package per problem first (in problem order), then the remaining matches. */
 export function recommendSkusForIndustry(category: string): RecommendedSku[] {
-  return CLUSTER_SKUS[capabilityClusterFor(category)];
+  const lists = framePackagesFor(category).map((f) => f.packages.filter((p) => BUYER_SKU_WHY[p]));
+  const ids: string[] = [];
+  for (const list of lists) {
+    const next = list.find((p) => !ids.includes(p));
+    if (next) ids.push(next);
+  }
+  for (const list of lists) for (const p of list) if (!ids.includes(p)) ids.push(p);
+  return ids.slice(0, LANDING_SKU_LIMIT).map((id) => ({ id, why: BUYER_SKU_WHY[id] as string }));
 }
 
 export function recommendSkuIdsForIndustry(category: string): string[] {
   return recommendSkusForIndustry(category).map((row) => row.id);
 }
-
-/** True when a delivery pack is dumping the whole catalog instead of a capability set. */
-export function isCatalogDump(ids: string[]): boolean {
-  return ids.length > 8;
-}
-
-export const FORBIDDEN_SKU_CLUSTERS: Record<string, CapabilityCluster[]> = {
-  'website-ecommerce': ['regulated_ops', 'professional', 'technology', 'creative', 'product_ops', 'local_services'],
-  'lead-gen-retainer': ['regulated_ops'],
-};

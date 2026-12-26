@@ -17,15 +17,39 @@ export function nicheWorkNoun(name: string): string {
     .trim();
 }
 
-export function framesForCategory(category: string): string[] {
+/**
+ * Buyer problem with a {work} slot, plus the packages that address it. Mirrors
+ * INDUSTRY_BUYER_PAINS in atina-platform/atina/src/modules/billing/lib/industry-buyer-pains.ts
+ * one-to-one (Atina tests enforce it); `_default` mirrors GENERIC_BUYER_PAINS.
+ */
+export type NicheFrame = { text: string; packages: string[] };
+
+const FRAME_MAP = FRAMES as Record<string, NicheFrame[]>;
+
+export const DEFAULT_FRAMES: NicheFrame[] = FRAME_MAP._default ?? [];
+
+export function framesForCategory(category: string): NicheFrame[] {
   const raw = category.trim().toLowerCase();
+  if (!raw || raw.startsWith('_')) return [];
   const normalized = raw.replace(/-/g, '_');
-  const frames = FRAMES as Record<string, string[]>;
-  return frames[raw] ?? frames[normalized] ?? [];
+  return FRAME_MAP[raw] ?? FRAME_MAP[normalized] ?? [];
+}
+
+/** Lowercase the niche for mid-sentence use, keeping acronyms such as SEO or CRM. */
+export function workPhrase(work: string): string {
+  return work
+    .split(/(\s+)/)
+    .map((w) => (/[A-Z].*[A-Z]/.test(w) ? w : w.toLowerCase()))
+    .join('');
 }
 
 export function bindWorkFrame(frame: string, work: string): string {
-  return frame.replace(/\{work\}/g, work.toLowerCase());
+  return frame.replace(/\{work\}/g, workPhrase(work));
+}
+
+export function toSentence(text: string): string {
+  const t = text.trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
 
 export function hashSlug(slug: string): number {

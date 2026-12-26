@@ -2,17 +2,12 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import type { SolutionDetail } from '@/lib/public-site-api';
 import { formatEur } from '@/lib/category-pricing';
 import { getClientOffer, getPublicListPriceEur } from '@/lib/client-offers';
 import { DELIVERABLE_CATALOG } from '@/lib/deliverable-catalog';
-import {
-  capabilityClusterFor,
-  FORBIDDEN_SKU_CLUSTERS,
-  isCatalogDump,
-  recommendSkusForIndustry,
-} from '@/lib/industry-sku-map';
+import { recommendSkusForIndustry } from '@/lib/industry-sku-map';
 import { getPackageAvailability } from '@/lib/package-delivery-spec';
 import { buildLoginNextForQuote } from '@/lib/checkout-navigation';
 import { buildVerticalLandingCopy } from '@/lib/vertical-landing-copy';
@@ -27,7 +22,6 @@ function deliverableDisplayName(id: string, fallback: string) {
 }
 
 export function VerticalLanding({ solution }: Props) {
-  const pack = solution.deliveryPack;
   const verticalOffer = getClientOffer('vertical-package');
   const verticalAvailability = getPackageAvailability('vertical-package');
   const verticalReady = verticalAvailability.saleStatus === 'READY_TO_BUY';
@@ -41,26 +35,12 @@ export function VerticalLanding({ solution }: Props) {
     slug: solution.slug,
     name: solution.name,
     category: solution.category,
-    valueProp: pack.valueProp,
   });
-  const cluster = capabilityClusterFor(solution.category);
-  const mapped = recommendSkusForIndustry(solution.category);
-  const packIds = pack.recommendedDeliverables.map((d) => d.id);
-  const filteredPack = pack.recommendedDeliverables.filter((d) => {
-    const banned = FORBIDDEN_SKU_CLUSTERS[d.id];
-    return !banned || !banned.includes(cluster);
-  });
-  const recommended = isCatalogDump(packIds) || filteredPack.length === 0
-    ? mapped.map((row) => ({
-        id: row.id,
-        name: deliverableDisplayName(row.id, row.id),
-        why: row.why,
-      }))
-    : filteredPack.slice(0, 4).map((d) => ({
-        id: d.id,
-        name: deliverableDisplayName(d.id, d.name ?? d.nameSr ?? d.id),
-        why: mapped.find((row) => row.id === d.id)?.why,
-      }));
+  const recommended = recommendSkusForIndustry(solution.category).map((row) => ({
+    id: row.id,
+    name: deliverableDisplayName(row.id, row.id),
+    why: row.why,
+  }));
 
   return (
     <div className="px-4 py-16">
@@ -78,8 +58,10 @@ export function VerticalLanding({ solution }: Props) {
             </p>
           ) : null}
           <ul className="mt-6 space-y-2 text-sm text-slate-400">
-            {copy.pains.map((pain) => (
-              <li key={pain}>• {pain}</li>
+            {copy.painFixes.map((row) => (
+              <li key={row.pain}>
+                • {row.pain}. <span className="text-slate-500">Addressed by {row.packageName}.</span>
+              </li>
             ))}
           </ul>
         </motion.div>
@@ -99,22 +81,6 @@ export function VerticalLanding({ solution }: Props) {
             </Link>
           ))}
         </div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-          className="mt-10 flex flex-wrap gap-2"
-        >
-          {pack.keywords.slice(0, 8).map((kw) => (
-            <span
-              key={kw}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300"
-            >
-              {kw}
-            </span>
-          ))}
-        </motion.div>
 
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <motion.section
@@ -142,8 +108,8 @@ export function VerticalLanding({ solution }: Props) {
               {formatEur(verticalOffer?.priceEur ?? getPublicListPriceEur('vertical-package'))}/mo
             </p>
             <p className="mt-2 text-sm text-slate-400">
-              Monthly industry pack: CRM setup, automations, and AI support for this niche — scoped deliverable, not a
-              custom rebuild of the whole practice.
+              Monthly industry pack: a client pipeline, automation templates and billing set up for this niche, with an
+              industry FAQ to start from. Scoped deliverable, not a custom rebuild of the whole business.
             </p>
             {!verticalReady && (
               <p className="mt-3 text-sm text-amber-100">
@@ -206,30 +172,6 @@ export function VerticalLanding({ solution }: Props) {
             </ul>
           </motion.section>
         </div>
-
-        {pack.workflowSteps.length > 0 ? (
-          <motion.section
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="mt-12 rounded-2xl border border-white/10 bg-white/[0.02] p-6"
-          >
-            <h2 className="font-display text-xl font-semibold text-white">How we deliver</h2>
-            <ol className="mt-6 grid gap-4 md:grid-cols-2">
-              {pack.workflowSteps.slice(0, 6).map((step, i) => (
-                <li key={`${step.step}-${i}`} className="flex gap-3 text-sm text-slate-300">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                  <div>
-                    <span className="font-medium text-white">
-                      {i + 1}. {step.step}
-                    </span>
-                    <p className="mt-1 text-slate-400">{step.action}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </motion.section>
-        ) : null}
 
         <motion.div
           initial={{ opacity: 0 }}
