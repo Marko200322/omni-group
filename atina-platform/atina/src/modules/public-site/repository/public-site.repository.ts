@@ -168,6 +168,25 @@ export class PublicSiteRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Re-running a paid delivery publishes fresh slugs; sites the same payment published before
+   * `createdBefore` are archived so only the newest run stays public (and in the sitemap feed).
+   */
+  async archiveSupersededPaymentSites(paymentId: string, createdBefore: Date): Promise<string[]> {
+    const { rows } = await query<{ slug: string }>(
+      `UPDATE client_public_sites s
+       SET status = 'archived', published_at = NULL, updated_at = NOW()
+       FROM product_factory_projects p
+       WHERE s.project_id = p.id
+         AND p.metadata->>'paymentId' = $1
+         AND s.created_at < $2
+         AND s.status = 'published'
+       RETURNING s.slug`,
+      [paymentId, createdBefore],
+    );
+    return rows.map((r) => r.slug);
+  }
+
   async listPublishedClientSites(limit = 500): Promise<ClientPublicSiteRow[]> {
     const { rows } = await query<ClientPublicSiteRow>(
       `SELECT * FROM client_public_sites

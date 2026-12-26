@@ -129,6 +129,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const deliverable = getDeliverable(deliverableId);
   const clientOffer = getClientOffer(deliverableId);
   const checkoutAllowed = canCheckoutPackage(deliverableId);
+  // Delivered content is written for one industry: an industry SKU locks it, otherwise the buyer picks.
+  const industryMissing = !parseIndustryPackageId(deliverableId)?.industrySlug && !industryCategory;
   const checkoutIds = listCheckoutPackages();
   const catalogOrdered = [
     ...BASE_DELIVERABLE_CATALOG.filter((d) => checkoutIds.includes(d.id)),
@@ -197,6 +199,10 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       setError('This package is currently available by request — use “Ask before buying” or Contact and our team will set it up for you.');
       return;
     }
+    if (industryMissing) {
+      setError('Choose your industry first — the delivered content is written for it.');
+      return;
+    }
     const buyer = buyerPayload();
     if (!buyer) return;
     setLoading(true);
@@ -260,6 +266,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   }, [
     deliverableId,
     industryCategory,
+    industryMissing,
     checkoutAllowed,
     stripePreferred,
     maintenanceTierId,
@@ -347,7 +354,14 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         value={industryCategory}
         onChange={setIndustryCategory}
         className="rounded-xl border border-white/5 bg-white/[0.02] p-3"
+        label="Your industry (required)"
+        emptyLabel="Choose your industry…"
       />
+      {industryMissing && (
+        <p className="text-xs text-amber-200/90" data-testid="industry-required-hint">
+          Choose your industry to continue — the package content is written for it.
+        </p>
+      )}
 
       {packageContext && industryCategory && (
         <div className="rounded-lg border border-white/10 bg-black/25 p-3 text-sm text-slate-300">
@@ -469,7 +483,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           type="button"
           className="btn-primary text-sm disabled:opacity-50"
           onClick={startCheckout}
-          disabled={disabled || loading || !checkoutAllowed}
+          disabled={disabled || loading || !checkoutAllowed || industryMissing}
         >
           {loading
             ? stripePreferred
