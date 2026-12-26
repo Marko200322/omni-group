@@ -2,7 +2,7 @@ import dns from 'dns';
 import http from 'http';
 import https from 'https';
 import type { LookupFunction } from 'net';
-import { isNonPublicIp, normalizeSeoSiteUrl, SeoUrlError } from './seo-url-guard';
+import { isAllowedResolvedIp, normalizeSeoSiteUrl, SeoUrlError } from './seo-url-guard';
 
 export const SEO_USER_AGENT = 'Mozilla/5.0 (compatible; OmniSEOAudit/1.0; +https://omnigrouptech.com)';
 
@@ -34,7 +34,7 @@ export type SeoFetcher = (url: string, opts?: SeoFetchOptions) => Promise<SeoFet
 export const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
   dns.lookup(hostname, { ...options, all: true }, (err, addresses) => {
     if (err) return callback(err, '', 0);
-    const list = (addresses as dns.LookupAddress[]).filter((a) => !isNonPublicIp(a.address));
+    const list = (addresses as dns.LookupAddress[]).filter((a) => isAllowedResolvedIp(a.address));
     if (!list.length) {
       return callback(new Error(`Blocked non-public address for ${hostname}`), '', 0);
     }

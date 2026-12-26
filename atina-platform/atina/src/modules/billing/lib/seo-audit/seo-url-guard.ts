@@ -48,6 +48,17 @@ export function isNonPublicIp(ip: string): boolean {
 }
 
 /**
+ * SEO_AUDIT_FAKE_IP_DNS=1 is for hosts whose DNS answers with fake IPs in 198.18.0.0/15 and routes them
+ * through an egress proxy (sandboxed VMs). Only that range is trusted, and only for DNS answers:
+ * IP literals in buyer URLs stay blocked.
+ */
+export function isAllowedResolvedIp(ip: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (!isNonPublicIp(ip)) return true;
+  if (env.SEO_AUDIT_FAKE_IP_DNS !== '1' || net.isIP(ip) !== 4) return false;
+  return ipv4ToInt(ip) >>> 17 === ipv4ToInt('198.18.0.0') >>> 17;
+}
+
+/**
  * Normalizes a buyer-supplied site URL: http(s) only, default ports, no credentials,
  * public hostname (IP literals must be public). Returns the URL without hash.
  */

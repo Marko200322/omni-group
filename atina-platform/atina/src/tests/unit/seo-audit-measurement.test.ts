@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
+  isAllowedResolvedIp,
   isNonPublicIp,
   normalizeCompetitorUrls,
   normalizeSeoSiteUrl,
@@ -147,6 +148,18 @@ describe('SEO URL guard', () => {
     for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) {
       expect(isNonPublicIp(ip)).toBe(false);
     }
+  });
+
+  it('trusts fake-IP DNS answers only when opted in, and only in 198.18.0.0/15', () => {
+    expect(isAllowedResolvedIp('198.18.128.14', {})).toBe(false);
+    const env = { SEO_AUDIT_FAKE_IP_DNS: '1' };
+    expect(isAllowedResolvedIp('198.18.128.14', env)).toBe(true);
+    expect(isAllowedResolvedIp('198.19.255.1', env)).toBe(true);
+    for (const ip of ['10.0.0.1', '127.0.0.1', '169.254.169.254', '100.64.0.1', '192.168.1.1', '::1']) {
+      expect(isAllowedResolvedIp(ip, env)).toBe(false);
+    }
+    expect(isAllowedResolvedIp('8.8.8.8', {})).toBe(true);
+    expect(() => normalizeSeoSiteUrl('http://198.18.0.5/')).toThrow(SeoUrlError);
   });
 
   it('dedupes competitors by host, drops the client site, caps at three', () => {
