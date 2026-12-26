@@ -180,6 +180,7 @@ describe('client wording across all 50 checkout industries', () => {
     ['setup-quick', (i) => docs.generateSetupPack({ tier: 'quick', clientName: 'Northwind Studio', industryCategory: i })],
     ['setup-full', (i) => docs.generateSetupPack({ tier: 'full', clientName: 'Northwind Studio', industryCategory: i })],
     ['setup-custom', (i) => docs.generateSetupPack({ tier: 'custom', clientName: 'Northwind Studio', industryCategory: i })],
+    ['sales-enablement', (i) => docs.generateSalesEnablement({ clientName: 'Northwind Studio', industryCategory: i })],
     ['white-label-setup', (i) => docs.generateWhiteLabelPack({ clientName: 'Northwind Studio', industryCategory: i })],
     ['email-marketing', (i) => docs.generateEmailMarketingPack({ clientName: 'Northwind Studio', industryCategory: i })],
     ['reputation-management', (i) => docs.generateReputationManagementPack({ clientName: 'Northwind Studio', industryCategory: i })],
