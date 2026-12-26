@@ -20,7 +20,7 @@ import {
 import { ASSISTANT_NAME } from '@/lib/brand';
 import { assistantAskLabel } from '@/lib/marketing-nav';
 import { hasAnalyticsConsent } from '@/lib/cookie-consent';
-import { useCookieConsentPending } from '@/lib/use-cookie-consent-pending';
+import { useCookieBannerVisible } from '@/lib/use-cookie-banner-visible';
 import { buildOmiUiPageContext, omiQuickActions } from '@/lib/omi-page-context';
 import { csrfFetch } from '@/lib/csrf-fetch';
 import {
@@ -360,11 +360,11 @@ export function ClientAiAssistant({ userName }: Props) {
 
   const firstName = userName?.split(' ')[0];
   const displayName = ASSISTANT_NAME;
-  const cookieConsentPending = useCookieConsentPending();
-  const fabBottomClass = isClientPortal
-    ? 'bottom-6'
-    : cookieConsentPending
-      ? 'bottom-[7.75rem] sm:bottom-[8.25rem]'
+  const cookieBannerVisible = useCookieBannerVisible();
+  const fabBottomClass = cookieBannerVisible
+    ? 'bottom-[7.75rem] sm:bottom-[8.25rem]'
+    : isClientPortal
+      ? 'bottom-6'
       : 'bottom-5';
   const fabSideClass = isClientPortal ? 'right-6' : 'left-4 right-auto sm:left-6';
   const assistantLayerClass = 'z-[60]';
@@ -411,7 +411,7 @@ export function ClientAiAssistant({ userName }: Props) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 16, scale: 0.98 }}
             transition={motionOff}
-            className={`fixed inset-x-3 bottom-3 ${chatLayerClass} flex h-[min(560px,calc(100dvh-5.5rem))] w-auto flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d11]/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(560px,calc(100vh-3rem))] sm:w-[min(380px,calc(100vw-2rem))] ${cookieConsentPending && !isClientPortal ? 'max-sm:bottom-[8.5rem]' : ''}`}
+            className={`fixed inset-x-3 bottom-3 ${chatLayerClass} flex h-[min(560px,calc(100dvh-5.5rem))] w-auto flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d11]/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(560px,calc(100vh-3rem))] sm:w-[min(380px,calc(100vw-2rem))] ${cookieBannerVisible ? 'max-sm:bottom-[8.5rem]' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-label={`${displayName} chat`}

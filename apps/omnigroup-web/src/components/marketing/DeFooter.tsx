@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
+import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 import { DE_ROUTES } from '@/lib/de-market';
 
 type Props = {
@@ -57,6 +58,9 @@ export function DeFooter({ legalName, address, supportEmail }: Props) {
                 {label}
               </Link>
             ))}
+            <CookieSettingsButton className="text-left text-slate-400 transition hover:text-white">
+              Cookie-Einstellungen
+            </CookieSettingsButton>
           </div>
           <div className="flex flex-col gap-2">
             <span className="font-medium text-white">Sprache</span>

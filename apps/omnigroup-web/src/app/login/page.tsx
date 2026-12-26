@@ -12,6 +12,7 @@ import { staggerContainer, fadeUp, tapScale } from '@/lib/animations';
 import { safeInternalPath } from '@/lib/safe-internal-path';
 import { isPublicRegistrationOpen } from '@/lib/registration-public';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
+import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 
 function friendlyLoginError(code: string | undefined, status: number): string {
   switch (code) {
@@ -396,6 +397,9 @@ export default function LoginPage() {
           <Suspense fallback={<div className="mt-10 h-64 animate-pulse rounded-2xl bg-white/5" />}>
             <LoginForm />
           </Suspense>
+          <p className="mt-8 text-xs text-slate-500">
+            <CookieSettingsButton className="underline-offset-2 hover:text-slate-300 hover:underline" />
+          </p>
         </motion.div>
 
         <div className="hidden flex-1 items-center justify-center border-l border-white/[0.06] bg-white/[0.02] p-12 lg:flex">

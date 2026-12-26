@@ -12,6 +12,7 @@ import { safeInternalPath } from '@/lib/safe-internal-path';
 import { isPublicRegistrationOpen } from '@/lib/registration-public';
 import { trackConversion } from '@/components/marketing/UtmCapture';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
+import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 
 function friendlyRegisterError(code: string | undefined): string {
   switch (code) {
@@ -239,6 +240,9 @@ export default function RegisterPage() {
               </p>
             </div>
           )}
+          <p className="mt-8 text-xs text-slate-500">
+            <CookieSettingsButton className="underline-offset-2 hover:text-slate-300 hover:underline" />
+          </p>
         </motion.div>
       </div>
     </motion.div>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { staggerContainer, fadeUp } from '@/lib/animations';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
+import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 import { formatPlanMoney, getSaaSPlanPrice } from '@/lib/saas-plans';
 import { DE_ROUTES, isDeMarketEnabled } from '@/lib/de-market';
 
@@ -116,6 +117,9 @@ export function Footer({ impressum, supportEmail = PUBLIC_SUPPORT_EMAIL }: Foote
                 </Link>
               </motion.div>
             ))}
+            <motion.div whileHover={{ x: 4 }}>
+              <CookieSettingsButton className="text-left text-slate-400 transition hover:text-white" />
+            </motion.div>
           </motion.div>
           <motion.div className="flex flex-col gap-2">
             <span className="font-medium text-white">Add-ons</span>

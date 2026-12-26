@@ -2,7 +2,6 @@
 
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { CookieBanner } from '@/components/marketing/CookieBanner';
 import { PageEnter } from '@/components/motion/PageEnter';
 
 export function MarketingShell({
@@ -21,7 +20,6 @@ export function MarketingShell({
         <PageEnter>{children}</PageEnter>
       </main>
       <Footer impressum={impressum} supportEmail={supportEmail} />
-      <CookieBanner />
     </div>
   );
 }

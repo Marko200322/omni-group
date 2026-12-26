@@ -8,6 +8,7 @@ import {
   X,
   LogOut,
   ChevronRight,
+  Cookie,
   Shield,
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
@@ -15,6 +16,7 @@ import { AnimatedBackground } from './AnimatedBackground';
 import { fadeUp, staggerContainer, tapScale } from '@/lib/animations';
 import { OmniGroupLogoMark } from '@/components/brand/OmniGroupLogoMark';
 import { NotificationBell } from '@/components/platform/NotificationBell';
+import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 import { buildAdminNavItems, buildClientNavItems, type PlatformNavItem } from '@/lib/platform-nav';
 import { isPlatformNavActive } from '@/lib/workspace-routes';
 import { getFactoryPhase } from '@/lib/factory-phase';
@@ -155,6 +157,9 @@ export function PlatformShell({
           >
             <LogOut className="h-4 w-4" /> Sign out
           </button>
+          <CookieSettingsButton className="btn-ghost flex w-full items-center gap-2 text-slate-400">
+            <Cookie className="h-4 w-4" /> Cookie settings
+          </CookieSettingsButton>
           {isDemo && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
               <p className="font-medium text-amber-200">Demo preview</p>
@@ -218,6 +223,11 @@ export function PlatformShell({
                   );
                 })}
               </nav>
+              <div className="border-t border-white/10 p-3">
+                <CookieSettingsButton className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/5">
+                  <Cookie className="h-4 w-4" /> Cookie settings
+                </CookieSettingsButton>
+              </div>
             </motion.aside>
           </>
         )}

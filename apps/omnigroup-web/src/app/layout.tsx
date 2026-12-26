@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Syne } from 'next/font/google';
 import { getSiteUrl, rootSiteMetadata } from '@/lib/site-metadata';
 import { AtinaAssistantHost } from '@/components/platform/AtinaAssistantHost';
+import { CookieBanner } from '@/components/marketing/CookieBanner';
 import { MarketingAnalytics } from '@/components/marketing/MarketingAnalytics';
 import { MarketingPixels } from '@/components/marketing/MarketingPixels';
 import { UtmCapture } from '@/components/marketing/UtmCapture';
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MarketingPixels />
         {children}
         <AtinaAssistantHost />
+        <CookieBanner />
       </body>
     </html>
   );
