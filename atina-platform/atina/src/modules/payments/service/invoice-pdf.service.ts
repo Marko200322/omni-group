@@ -25,7 +25,7 @@ import {
 
 export { pdfSafeText } from '../lib/invoice-pdf-fonts';
 
-type IssuerFields = {
+export type IssuerFields = {
   companyLegalName?: string;
   companyTaxId?: string;
   companyRegistrationNumber?: string;
@@ -33,7 +33,7 @@ type IssuerFields = {
   accountName?: string;
 };
 
-type BankFields = {
+export type BankFields = {
   accountName?: string;
   iban?: string;
   bankName?: string;
@@ -41,7 +41,7 @@ type BankFields = {
 };
 
 /** Shared by proforma and invoice: place of issue, seller VAT status line and contact shown in the header. */
-type DocumentContext = {
+export type DocumentContext = {
   /** Mesto izdavanja. Default: `INVOICE_PLACE_OF_ISSUE`, else the city in the issuer address. */
   placeOfIssue?: string;
   /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
@@ -98,9 +98,9 @@ export type ProformaPdfInput = DocumentContext & {
   taxNote?: string;
 };
 
-const L = (sr: string, en: string): BiLabel => ({ sr, en });
+export const L = (sr: string, en: string): BiLabel => ({ sr, en });
 
-const LABELS = {
+export const LABELS = {
   address: L('Adresa', 'Address'),
   country: L('Država', 'Country'),
   pib: L('PIB', 'Tax ID'),
@@ -122,11 +122,11 @@ const LABELS = {
   period: L('Period usluge', 'Service period'),
 };
 
-function clean(value: string | undefined | null): string {
+export function clean(value: string | undefined | null): string {
   return (value ?? '').trim();
 }
 
-function rows(pairs: Array<[BiLabel, string | undefined, boolean?]>): LabeledValue[] {
+export function rows(pairs: Array<[BiLabel, string | undefined, boolean?]>): LabeledValue[] {
   return pairs
     .filter(([, value]) => clean(value))
     .map(([label, value, strong]) => ({ label, value: clean(value), ...(strong ? { strong } : {}) }));
@@ -170,7 +170,12 @@ export function buyerParty(toName: string, toEmail: string, buyer?: InvoiceBuyer
   };
 }
 
-function footerLines(issuer: IssuerFields, bank: BankFields, brandName: string, ctx: DocumentContext): string[] {
+export function footerLines(
+  issuer: IssuerFields,
+  bank: BankFields,
+  brandName: string,
+  ctx: Pick<DocumentContext, 'website' | 'supportEmail'>,
+): string[] {
   const company = [
     clean(issuer.companyLegalName) || brandName,
     clean(issuer.companyAddress),
@@ -196,7 +201,7 @@ function vatLabel(rate: number): BiLabel {
   return L(`PDV ${r}%`, `VAT ${r}%`);
 }
 
-function baseModel(
+export function baseModel(
   kind: InvoiceDocumentKind,
   ctx: DocumentContext & { taxNote?: string },
   issuer: IssuerFields,
