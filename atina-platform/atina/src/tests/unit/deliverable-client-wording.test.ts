@@ -1,0 +1,69 @@
+jest.mock('../../integrations', () => ({
+  getAiClient: () => ({ isConfigured: () => false }),
+}));
+
+import { DeliverableDocumentGeneratorService } from '../../modules/billing/service/deliverable-document-generator.service';
+import { injectProblemsCoveredSection } from '../../modules/billing/lib/deliverable-handlers/artifact-helpers';
+import { LEGACY_SMB_DELIVERY_PROFILES } from '../../modules/autonomy-loop/lib/vertical-delivery-profiles';
+import { LEGACY_SMB_INDUSTRY_CATEGORIES } from '../../modules/billing/lib/category-pricing';
+
+const INTERNAL_PHRASES = [
+  /OmniTrix/i,
+  /do not oversell/i,
+  /Honesty boundaries/i,
+  /Modules referenced/i,
+  /Industry hooks to mention/i,
+  /\bHonesty:/,
+  /target 5–10/,
+];
+
+function docText(doc: { title: string; subtitle?: string; sections: { heading: string; body: string }[] }) {
+  return [doc.title, doc.subtitle ?? '', ...doc.sections.map((s) => `${s.heading}\n${s.body}`)].join('\n');
+}
+
+describe('client-facing wording in delivered packs', () => {
+  const docs = new DeliverableDocumentGeneratorService();
+
+  it('legacy SMB industries use the English industry name in hooks and keywords', () => {
+    for (const meta of LEGACY_SMB_INDUSTRY_CATEGORIES) {
+      const profile = LEGACY_SMB_DELIVERY_PROFILES[meta.slug];
+      if (meta.name === meta.nameSr || !profile.outreachHooks[0]?.startsWith('Turnkey delivery for')) continue;
+      const printed = [...profile.outreachHooks, ...profile.baseKeywords, ...profile.researchFocus].join(' | ');
+      expect(printed).toContain(`Turnkey delivery for ${meta.name}`);
+      const serbian = new RegExp(`(^|[^\\p{L}])${meta.nameSr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\p{L}]|$)`, 'iu');
+      expect(printed).not.toMatch(serbian);
+    }
+  });
+
+  it('problems section reads as client copy, not an internal gate note', () => {
+    const doc = injectProblemsCoveredSection(
+      { title: 'Audit', sections: [{ heading: 'Summary', body: 'x' }] },
+      'audit',
+      'fitness',
+    );
+    const body = doc.sections[0].body;
+    expect(doc.sections[0].heading).toBe('Problems this package addresses');
+    expect(body).toMatch(/^The \d+ problems this pack works through for Fitness:/);
+    expect(body).not.toMatch(/OmniTrix|× industry|target 5/);
+  });
+
+  it.each(['quick', 'full', 'custom'] as const)('setup-%s pack has no internal seller notes', async (tier) => {
+    const doc = await docs.generateSetupPack({ tier, clientName: 'Buyer GmbH', industryCategory: 'professional' });
+    const text = docText(doc);
+    for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
+    expect(text).not.toContain('Profesionalne usluge');
+  });
+
+  it('SEO, email and reputation packs drop the generic CRM/lead-gen value thesis', async () => {
+    const packs = await Promise.all([
+      docs.generateSeoAuditReport({ clientName: 'Buyer GmbH', industryCategory: 'hospitality' }),
+      docs.generateEmailMarketingPack({ clientName: 'Buyer GmbH', industryCategory: 'hospitality' }),
+      docs.generateReputationManagementPack({ clientName: 'Buyer GmbH', industryCategory: 'hospitality' }),
+    ]);
+    for (const doc of packs) {
+      const text = docText(doc);
+      expect(text).not.toMatch(/Industry context: End-to-end delivery/);
+      for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
+    }
+  });
+});

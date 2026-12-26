@@ -578,9 +578,15 @@ function legacyPrimaryDeliverables(slug: string): string[] {
   return ['setup-quick', 'audit', 'workflow-design', 'support-priority'];
 }
 
-function legacySmbProfile(meta: { slug: string; nameSr: string; tier: PricingTier }): CategoryDeliveryProfile {
-  const label = meta.nameSr;
-  return profile(meta.slug, label, {
+function legacySmbProfile(meta: {
+  slug: string;
+  name: string;
+  nameSr: string;
+  tier: PricingTier;
+}): CategoryDeliveryProfile {
+  // Hooks, keywords and research lenses are printed into English client packs.
+  const label = meta.name;
+  return profile(meta.slug, meta.nameSr, {
     primaryDeliverables: legacyPrimaryDeliverables(meta.slug),
     coreModules: ['crm', 'client-hunter', 'outreach', 'automation', 'billing'],
     marketIntensityDefault: legacyIntensityForTier(meta.tier),

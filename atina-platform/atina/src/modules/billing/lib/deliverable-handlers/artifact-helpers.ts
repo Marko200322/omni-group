@@ -330,18 +330,18 @@ export function injectProblemsCoveredSection(
     /problems this package addresses|industry problems covered/i.test(s.heading),
   );
   if (already) return doc;
-  const industry = industryCategory?.trim() || 'general';
+  const industryLabel = getIndustryCategory(industryCategory)?.name;
   return {
     ...doc,
     sections: [
       {
         heading: 'Problems this package addresses',
         body: [
-          `Package ${deliverableId} × industry ${industry} — ${problems.length} concrete problems (target ${MIN_PROBLEMS_COVERED}–10):`,
+          industryLabel
+            ? `The ${problems.length} problems this pack works through for ${industryLabel}:`
+            : `The ${problems.length} problems this pack works through:`,
           '',
           ...problems.map((p, i) => `${i + 1}. ${p}`),
-          '',
-          'These map to checkout OmniTrix claims and must appear in the delivered pack — not marketing-only copy.',
         ].join('\n'),
       },
       ...doc.sections,
