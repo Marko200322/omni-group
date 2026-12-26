@@ -19,5 +19,7 @@ export const buyerCheckoutShape = {
     .toUpperCase()
     .refine(isIsoCountryCode, 'Unknown ISO 3166-1 country code')
     .optional(),
+  /** ISO 3166-2 (e.g. UA-46); validated against the country in `resolveB2bBuyer`. */
+  buyerRegion: z.string().trim().toUpperCase().min(4).max(6).optional(),
   acceptB2bTerms: z.literal(true).optional(),
 };

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Lock, Mail, User, Building2, AlertCircle, Globe2, Receipt } from 'lucide-react';
+import { ArrowLeft, Lock, Mail, User, Building2, AlertCircle, Globe2, MapPin, Receipt } from 'lucide-react';
 import { Suspense, useMemo, useState } from 'react';
 import { AnimatedBackground } from '@/components/platform/AnimatedBackground';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
@@ -15,11 +15,13 @@ import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 import {
-  B2B_BUYER_ERROR_MESSAGES,
+  BUYER_CLIENT_ERROR_MESSAGES,
+  BUYER_REGIONS,
   countryOptions,
+  countryRequiresRegion,
   countryRequiresVatId,
   vatIdExample,
-  type B2bBuyerErrorCode,
+  type BuyerClientErrorCode,
 } from '@/lib/b2b-buyer';
 
 function friendlyRegisterError(code: string | undefined): string {
@@ -45,8 +47,8 @@ function friendlyRegisterError(code: string | undefined): string {
     case 'network':
       return 'Network error. Check your connection and try again.';
     default:
-      if (code && code in B2B_BUYER_ERROR_MESSAGES) {
-        return B2B_BUYER_ERROR_MESSAGES[code as B2bBuyerErrorCode];
+      if (code && code in BUYER_CLIENT_ERROR_MESSAGES) {
+        return BUYER_CLIENT_ERROR_MESSAGES[code as BuyerClientErrorCode];
       }
       return 'Unable to create your account right now. Please try again.';
   }
@@ -82,6 +84,7 @@ function RegisterForm() {
   const [country, setCountry] = useState('');
   const countries = useMemo(() => countryOptions(), []);
   const vatRequired = countryRequiresVatId(country);
+  const regions = countryRequiresRegion(country) ? BUYER_REGIONS[country] : null;
 
   return (
     <motion.form
@@ -99,6 +102,7 @@ function RegisterForm() {
           password: String(fd.get('password') || ''),
           company: String(fd.get('company') || ''),
           country: String(fd.get('country') || ''),
+          region: String(fd.get('region') || ''),
           vatId: String(fd.get('vatId') || ''),
           acceptB2bTerms: fd.get('acceptB2bTerms') === 'on',
         };
@@ -203,6 +207,28 @@ function RegisterForm() {
           </select>
         </div>
       </label>
+      {regions ? (
+        <label className="block text-sm text-slate-400">
+          Region
+          <div className="relative mt-1">
+            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <select
+              name="region"
+              required
+              disabled={status === 'loading'}
+              defaultValue=""
+              className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-4 text-white outline-none transition-shadow focus:border-violet-500/50 appearance-none"
+            >
+              <option value="">Select region…</option>
+              {regions.map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
+      ) : null}
       <label className="block text-sm text-slate-400">
         {vatRequired ? 'VAT ID' : 'VAT / tax ID (optional)'}
         <div className="relative mt-1">

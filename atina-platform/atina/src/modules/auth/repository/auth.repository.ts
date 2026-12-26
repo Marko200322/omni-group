@@ -22,6 +22,7 @@ export interface UserRecord {
   metadata?: unknown;
   company?: string | null;
   buyer_country?: string | null;
+  buyer_region?: string | null;
   buyer_vat_id?: string | null;
   b2b_terms_accepted_at?: Date | null;
 }
@@ -95,14 +96,14 @@ export class AuthRepository {
     company?: string;
     timezone?: string;
     planId: string | null;
-    buyer?: { country: string; vatId?: string; termsVersion: string };
+    buyer?: { country: string; region?: string; vatId?: string; termsVersion: string };
   }): Promise<UserRecord> {
     const verificationToken = crypto.randomBytes(32).toString('hex');
     if (data.buyer) {
       const { rows } = await query<UserRecord>(
         `INSERT INTO users (email, password_hash, name, company, timezone, plan_id, email_verification_token,
-                            buyer_country, buyer_vat_id, b2b_terms_accepted_at, b2b_terms_version)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), $10)
+                            buyer_country, buyer_vat_id, b2b_terms_accepted_at, b2b_terms_version, buyer_region)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), $10, $11)
          RETURNING *`,
         [
           data.email,
@@ -115,6 +116,7 @@ export class AuthRepository {
           data.buyer.country,
           data.buyer.vatId || null,
           data.buyer.termsVersion,
+          data.buyer.region || null,
         ]
       );
       return rows[0];

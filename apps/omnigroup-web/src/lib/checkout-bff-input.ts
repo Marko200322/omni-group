@@ -1,5 +1,5 @@
 import type { BillingCurrency } from './saas-plans';
-import { normalizeCountryCode, vatIdError } from './b2b-buyer';
+import { normalizeCountryCode, normalizeRegionCode, vatIdError } from './b2b-buyer';
 
 export type PlanCheckoutInput = {
   planSlug: 'starter' | 'pro' | 'enterprise';
@@ -10,6 +10,7 @@ export type PlanCheckoutInput = {
   buyerVatId?: string;
   buyerBillingAddress?: string;
   buyerCountry?: string;
+  buyerRegion?: string;
   acceptB2bTerms?: true;
 };
 
@@ -17,7 +18,7 @@ type UnknownBody = Record<string, unknown>;
 
 export type BuyerBillingInput = Pick<
   PlanCheckoutInput,
-  'buyerCompany' | 'buyerVatId' | 'buyerBillingAddress' | 'buyerCountry' | 'acceptB2bTerms'
+  'buyerCompany' | 'buyerVatId' | 'buyerBillingAddress' | 'buyerCountry' | 'buyerRegion' | 'acceptB2bTerms'
 >;
 
 function optionalText(value: unknown, max: number): string | undefined {
@@ -39,6 +40,9 @@ export function parseBuyerBillingInput(body: UnknownBody): BuyerBillingInput {
   const countryRaw = optionalText(body.buyerCountry, 2);
   const buyerCountry = countryRaw ? normalizeCountryCode(countryRaw) : undefined;
   if (countryRaw && !buyerCountry) throw new Error('b2b_country_invalid');
+  const regionRaw = optionalText(body.buyerRegion, 6)?.toUpperCase();
+  const buyerRegion = regionRaw && buyerCountry ? normalizeRegionCode(buyerCountry, regionRaw) : regionRaw;
+  if (regionRaw && !buyerRegion) throw new Error('b2b_region_invalid');
   if (buyerCountry && buyerVatId && vatIdError(buyerCountry, buyerVatId)) throw new Error('b2b_vat_id_invalid');
   if (body.acceptB2bTerms !== undefined && body.acceptB2bTerms !== true) throw new Error('b2b_terms_required');
   return {
@@ -46,6 +50,7 @@ export function parseBuyerBillingInput(body: UnknownBody): BuyerBillingInput {
     ...(buyerVatId ? { buyerVatId } : {}),
     ...(buyerBillingAddress ? { buyerBillingAddress } : {}),
     ...(buyerCountry ? { buyerCountry } : {}),
+    ...(buyerRegion ? { buyerRegion } : {}),
     ...(body.acceptB2bTerms === true ? { acceptB2bTerms: true as const } : {}),
   };
 }

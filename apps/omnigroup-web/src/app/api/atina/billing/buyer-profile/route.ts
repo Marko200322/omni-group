@@ -5,6 +5,7 @@ import { getServerSession } from '@/lib/auth-session';
 type BuyerProfile = {
   company: string | null;
   country: string | null;
+  region: string | null;
   vatId: string | null;
   b2bTermsAccepted: boolean;
 };
@@ -25,6 +26,7 @@ export async function GET() {
   const data: BuyerProfile = {
     company: typeof p.company === 'string' ? p.company : null,
     country: typeof p.country === 'string' ? p.country : null,
+    region: typeof p.region === 'string' ? p.region : null,
     vatId: typeof p.vatId === 'string' ? p.vatId : null,
     b2bTermsAccepted: p.b2bTermsAccepted === true,
   };

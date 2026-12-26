@@ -112,6 +112,31 @@ await test('country picker lists real countries with names', () => {
   assert.ok(!options.some((o) => o.code === 'AQ'), 'uninhabited territories are hidden');
 });
 
+await test('Ukrainian region list and region rules agree with the API', () => {
+  assert.deepEqual(web.BUYER_REGIONS, api.BUYER_REGIONS);
+  assert.equal(web.BUYER_REGIONS.UA.length, 27);
+  for (const [country, region, expected] of [
+    ['UA', '', 'b2b_region_required'],
+    ['UA', 'UA-99', 'b2b_region_invalid'],
+    ['UA', 'ua-46', null],
+    ['DE', '', null],
+  ]) {
+    assert.equal(web.regionError(country, region), expected, `web ${country} ${region}`);
+    assert.equal(api.regionError(country, region), expected, `api ${country} ${region}`);
+  }
+  const ua = { company: 'Kyiv Soft LLC', country: 'UA', termsAccepted: true };
+  assert.equal(web.b2bBuyerError(ua), 'b2b_region_required');
+  assert.equal(web.b2bBuyerError({ ...ua, region: 'UA-30' }), null);
+});
+
+await test('sanctions refusal maps to a polite client message', () => {
+  assert.equal(web.b2bClientErrorCode('BUYER_COUNTRY_BLOCKED'), 'buyer_country_blocked');
+  assert.match(web.BUYER_CLIENT_ERROR_MESSAGES.buyer_country_blocked, /sorry/i);
+  assert.match(web.BUYER_CLIENT_ERROR_MESSAGES.buyer_country_blocked, /sanctions/);
+  const register = read('src/app/api/auth/register/route.ts');
+  assert.match(register, /BUYER_BLOCKED_CODE \? 403/);
+});
+
 await test('upstream error codes map to B2B client codes', () => {
   assert.equal(web.b2bClientErrorCode('B2B_VAT_ID_REQUIRED'), 'b2b_vat_id_required');
   assert.equal(web.b2bClientErrorCode('b2b_terms_required'), 'b2b_terms_required');
@@ -142,6 +167,11 @@ await test('BFF plan checkout input forwards B2B fields and rejects bad ones', (
     /b2b_vat_id_invalid/,
   );
   assert.throws(() => bffInput.parseBuyerBillingInput({ acceptB2bTerms: false }), /b2b_terms_required/);
+  assert.equal(bffInput.parseBuyerBillingInput({ buyerCountry: 'ua', buyerRegion: 'ua-46' }).buyerRegion, 'UA-46');
+  assert.throws(
+    () => bffInput.parseBuyerBillingInput({ buyerCountry: 'UA', buyerRegion: 'UA-99' }),
+    /b2b_region_invalid/,
+  );
 });
 
 await test('"for businesses only" statement on pricing, registration, checkout and /de', () => {
@@ -163,6 +193,7 @@ await test('registration requires company, country, VAT where applicable and B2B
   assert.match(page, /name="company"\s+type="text"\s+required/);
   assert.match(page, /name="country"\s+required/);
   assert.match(page, /name="acceptB2bTerms"\s+type="checkbox"\s+required/);
+  assert.match(page, /name="region"\s+required/);
   const route = read('src/app/api/auth/register/route.ts');
   assert.match(route, /b2bBuyerError\(/);
   assert.match(route, /acceptB2bTerms: true/);

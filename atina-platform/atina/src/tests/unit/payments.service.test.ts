@@ -303,7 +303,115 @@ describe('PaymentsService', () => {
       });
       await new Promise((resolve) => setImmediate(resolve));
       const saveCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('UPDATE users'));
-      expect(saveCall?.[1]).toEqual([uid, 'Acme GmbH', 'DE', 'DE 123 456 789', expect.any(String)]);
+      expect(saveCall?.[1]).toEqual([uid, 'Acme GmbH', 'DE', 'DE 123 456 789', expect.any(String), null]);
+    });
+  });
+
+  describe('sanctioned buyers (BLOCKED_BUYER_COUNTRIES / BLOCKED_BUYER_REGIONS)', () => {
+    const uid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const auditCall = () =>
+      mockQuery.mock.calls.find((c) => String(c[0]).includes("'buyer_country_blocked'")) as
+        | [string, unknown[]]
+        | undefined;
+
+    beforeEach(() => {
+      (service.resolveB2bBuyer as jest.Mock).mockRestore();
+      (config as { payments: { manual: { accountName: string; iban: string } } }).payments.manual.accountName = 'Omni Group';
+      (config as { payments: { manual: { accountName: string; iban: string } } }).payments.manual.iban = 'RS35100000000000000000';
+    });
+
+    it.each([
+      [{ buyerCompany: 'Tehran Trading', buyerCountry: 'IR', acceptB2bTerms: true }, 'IR', null],
+      [{ buyerCompany: 'Pyongyang Co', buyerCountry: 'kp', acceptB2bTerms: true }, 'KP', null],
+      [{ buyerCompany: 'Crimea Ltd', buyerCountry: 'UA', buyerRegion: 'UA-43', acceptB2bTerms: true }, 'UA', 'UA-43'],
+      [{ buyerCompany: 'Kherson Ltd', buyerCountry: 'UA', buyerRegion: 'ua-65', acceptB2bTerms: true }, 'UA', 'UA-65'],
+    ])('refuses a sanctioned buyer at checkout with 403 and an audit event (%#)', async (buyer, country, region) => {
+      await expect(service.resolveB2bBuyer(uid, buyer, 'stripe_plan')).rejects.toMatchObject({
+        statusCode: 403,
+        code: 'BUYER_COUNTRY_BLOCKED',
+      });
+      const audit = auditCall();
+      expect(audit).toBeDefined();
+      expect(audit![1].slice(0, 3)).toEqual([uid, 'user', uid]);
+      expect(JSON.parse(String(audit![1][3]))).toMatchObject({ source: 'checkout', country, region, checkout: 'stripe_plan' });
+    });
+
+    it('refuses a stored sanctioned profile when the checkout sends no buyer fields (Omi)', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            company: 'Havana SA',
+            buyer_country: 'CU',
+            buyer_region: null,
+            buyer_vat_id: null,
+            b2b_terms_accepted_at: new Date(),
+          },
+        ],
+        rowCount: 1,
+      } as never);
+      await expect(service.resolveB2bBuyer(uid, {})).rejects.toMatchObject({ code: 'BUYER_COUNTRY_BLOCKED' });
+      expect(auditCall()).toBeDefined();
+    });
+
+    it('reuses the stored Ukrainian region and still refuses an occupied one', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            company: 'Donetsk LLC',
+            buyer_country: 'UA',
+            buyer_region: 'UA-14',
+            buyer_vat_id: null,
+            b2b_terms_accepted_at: new Date(),
+          },
+        ],
+        rowCount: 1,
+      } as never);
+      await expect(service.resolveB2bBuyer(uid, {})).rejects.toMatchObject({
+        statusCode: 403,
+        details: { scope: 'region', country: 'UA', region: 'UA-14' },
+      });
+    });
+
+    it('requires a region for Ukrainian buyers', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 } as never);
+      await expect(
+        service.resolveB2bBuyer(uid, { buyerCompany: 'Kyiv Soft', buyerCountry: 'UA', acceptB2bTerms: true }),
+      ).rejects.toMatchObject({ statusCode: 400, code: 'B2B_REGION_REQUIRED' });
+      expect(auditCall()).toBeUndefined();
+    });
+
+    it('accepts a Ukrainian buyer outside the sanctioned regions and keeps the region on order and account', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ id: 'pay-ua' }], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [{ email: 'buyer@kyiv.ua', name: 'Buyer' }], rowCount: 1 } as never)
+        .mockResolvedValue({ rows: [], rowCount: 1 } as never);
+      await service.createManualCheckout(
+        uid,
+        'pro',
+        'monthly',
+        undefined,
+        { buyerCompany: 'Kyiv Soft', buyerCountry: 'UA', buyerRegion: 'ua-30', acceptB2bTerms: true },
+        'EUR',
+      );
+      const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+      const meta = JSON.parse(String((insertCall![1] as unknown[]).find((v) => String(v).includes('buyerCountry'))));
+      expect(meta).toMatchObject({ buyerCountry: 'UA', buyerRegion: 'UA-30' });
+      await new Promise((resolve) => setImmediate(resolve));
+      const saveCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('UPDATE users'));
+      expect(saveCall?.[1]).toEqual([uid, 'Kyiv Soft', 'UA', null, expect.any(String), 'UA-30']);
+      expect(auditCall()).toBeUndefined();
+    });
+
+    it('createManualCheckout writes no payment row for a sanctioned buyer', async () => {
+      await expect(
+        service.createManualCheckout(uid, 'pro', 'monthly', undefined, {
+          buyerCompany: 'Damascus Co',
+          buyerCountry: 'SY',
+          acceptB2bTerms: true,
+        }),
+      ).rejects.toMatchObject({ code: 'BUYER_COUNTRY_BLOCKED' });
+      expect(mockQuery.mock.calls.some((c) => String(c[0]).includes('INSERT INTO payments'))).toBe(false);
+      expect(JSON.parse(String(auditCall()![1][3]))).toMatchObject({ checkout: 'manual_plan', country: 'SY' });
     });
   });
 

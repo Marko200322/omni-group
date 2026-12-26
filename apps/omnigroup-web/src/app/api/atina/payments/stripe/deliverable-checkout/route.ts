@@ -19,6 +19,7 @@ export async function POST(req: Request) {
     buyerVatId?: unknown;
     buyerBillingAddress?: unknown;
     buyerCountry?: unknown;
+    buyerRegion?: unknown;
     acceptB2bTerms?: unknown;
   } = {};
   try {
