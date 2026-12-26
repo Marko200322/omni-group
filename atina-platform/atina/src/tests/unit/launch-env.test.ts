@@ -54,4 +54,17 @@ describe('launch env checks', () => {
       expect.stringMatching(/^INVOICE_VAT_STATUS_NOTE is not set/),
     ]);
   });
+
+  it('INVOICE_VAT_STATUS alone is enough; custom note text without it or a typo is reported', () => {
+    expect(launchEnvWarnings({ ...COMPLETE, INVOICE_VAT_STATUS_NOTE: '', INVOICE_VAT_STATUS: 'in_vat_system' })).toEqual([]);
+    expect(
+      launchEnvWarnings({ ...COMPLETE, INVOICE_VAT_STATUS_NOTE: 'Obveznik PDV-a.', INVOICE_VAT_STATUS: 'in_vat_system' }),
+    ).toEqual([]);
+    expect(launchEnvWarnings({ ...COMPLETE, INVOICE_VAT_STATUS_NOTE: 'Obveznik PDV-a.' })).toEqual([
+      expect.stringMatching(/^INVOICE_VAT_STATUS is not set/),
+    ]);
+    expect(launchEnvWarnings({ ...COMPLETE, INVOICE_VAT_STATUS: 'yes' })).toEqual([
+      expect.stringMatching(/^INVOICE_VAT_STATUS="yes" is not recognised/),
+    ]);
+  });
 });

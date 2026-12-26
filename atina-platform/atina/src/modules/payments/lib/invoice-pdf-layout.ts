@@ -23,6 +23,9 @@ export type InvoiceDocumentItem = {
 /** Extra rows between subtotal and total (e.g. VAT once domestic VAT is charged). */
 export type InvoiceDocumentTaxLine = { label: BiLabel; amount: number };
 
+/** Totals in a second currency (RSD equivalent for Serbian buyers), printed under the subtotal/VAT rows. */
+export type InvoiceDocumentEquivalent = { currency: string; rows: Array<{ label: BiLabel; amount: number }> };
+
 export type InvoiceDocumentModel = {
   kind: InvoiceDocumentKind;
   title: BiLabel;
@@ -36,8 +39,11 @@ export type InvoiceDocumentModel = {
   buyer: InvoiceDocumentParty;
   currency: string;
   items: InvoiceDocumentItem[];
+  /** Item prices include VAT (VAT is split out under the subtotal). */
+  itemsIncludeVat?: boolean;
   subtotal: number;
   taxLines?: InvoiceDocumentTaxLine[];
+  equivalent?: InvoiceDocumentEquivalent;
   total: number;
   totalLabel: BiLabel;
   payment: { heading: BiLabel; rows: LabeledValue[]; note?: string };
@@ -231,14 +237,18 @@ function drawParties(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocum
 
 type Column = { label: BiLabel; width: number; align: 'left' | 'right' | 'center'; pad: number };
 
-function itemColumns(currency: string): Column[] {
-  const fixed = 26 + 48 + 92 + 96;
+function itemColumns(currency: string, includeVat = false): Column[] {
+  const priceW = includeVat ? 100 : 92;
+  const amountW = includeVat ? 102 : 96;
+  const fixed = 26 + 48 + priceW + amountW;
+  const withVat = includeVat ? ' sa PDV' : '';
+  const withVatEn = includeVat ? ' incl. VAT' : '';
   return [
     { label: { sr: '#', en: '' }, width: 26, align: 'center', pad: 3 },
     { label: { sr: 'Opis', en: 'Description' }, width: CW - fixed, align: 'left', pad: 7 },
     { label: { sr: 'Kol.', en: 'Qty' }, width: 48, align: 'right', pad: 7 },
-    { label: { sr: `Cena (${currency})`, en: 'Unit price' }, width: 92, align: 'right', pad: 7 },
-    { label: { sr: `Iznos (${currency})`, en: 'Amount' }, width: 96, align: 'right', pad: 7 },
+    { label: { sr: `Cena${withVat} (${currency})`, en: `Unit price${withVatEn}` }, width: priceW, align: 'right', pad: 7 },
+    { label: { sr: `Iznos${withVat} (${currency})`, en: `Amount${withVatEn}` }, width: amountW, align: 'right', pad: 7 },
   ];
 }
 
@@ -260,7 +270,7 @@ function drawTableHeader(p: InvoicePainter, doc: PDFKit.PDFDocument, cols: Colum
 }
 
 function drawItems(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocumentModel): void {
-  const cols = itemColumns(m.currency.toUpperCase());
+  const cols = itemColumns(m.currency.toUpperCase(), m.itemsIncludeVat);
   p.ensure(26 + 40);
   drawTableHeader(p, doc, cols);
   const descPad = cols[1].pad;
@@ -312,7 +322,8 @@ function paymentBoxHeight(p: InvoicePainter, m: InvoiceDocumentModel, innerW: nu
 }
 
 function totalsBoxHeight(m: InvoiceDocumentModel): number {
-  return 12 + 16 * (1 + (m.taxLines?.length ?? 0)) + 8 + 44;
+  const equivalentRows = m.equivalent?.rows.length ? m.equivalent.rows.length + 1 : 0;
+  return 12 + 16 * (1 + (m.taxLines?.length ?? 0) + equivalentRows) + 8 + 44;
 }
 
 function drawTotalsAndPayment(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocumentModel): void {
@@ -335,15 +346,29 @@ function drawTotalsAndPayment(p: InvoicePainter, doc: PDFKit.PDFDocument, m: Inv
 
   const tx = M + payW + gap;
   doc.roundedRect(tx, top, totalsW, totH, 6).lineWidth(0.8).stroke(C.border);
-  const lineRow = (label: BiLabel, amount: number, rowY: number) => {
+  const lineRow = (label: BiLabel, amount: number, rowY: number, currency = cur) => {
     p.text(inlineLabel(label), tx + 12, rowY, { width: totalsW - 110, size: 8.4, color: C.muted });
-    p.text(`${formatInvoiceAmount(amount)} ${cur}`, tx + totalsW - 112, rowY, { width: 100, size: 9, color: C.ink, align: 'right' });
+    p.text(`${formatInvoiceAmount(amount)} ${currency}`, tx + totalsW - 112, rowY, { width: 100, size: 9, color: C.ink, align: 'right' });
   };
   let ry = top + 12;
   lineRow({ sr: 'Osnovica', en: 'Subtotal' }, m.subtotal, ry);
   for (const tax of m.taxLines ?? []) {
     ry += 16;
     lineRow(tax.label, tax.amount, ry);
+  }
+  if (m.equivalent?.rows.length) {
+    ry += 16;
+    doc.moveTo(tx + 12, ry + 4).lineTo(tx + totalsW - 12, ry + 4).lineWidth(0.6).stroke(C.border);
+    p.text(`Protivvrednost / Equivalent (${m.equivalent.currency})`.toUpperCase(), tx + 12, ry + 7, {
+      width: totalsW - 24,
+      size: 6.6,
+      bold: true,
+      color: C.violetDeep,
+    });
+    for (const row of m.equivalent.rows) {
+      ry += 16;
+      lineRow(row.label, row.amount, ry, m.equivalent.currency);
+    }
   }
   const bandY = top + totH - 50;
   doc.save();

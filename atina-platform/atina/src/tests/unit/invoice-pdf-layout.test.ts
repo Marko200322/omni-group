@@ -1,5 +1,11 @@
 import PDFDocument from 'pdfkit';
-import { DEFAULT_REVERSE_CHARGE_NOTE } from '../../modules/payments/lib/invoice-tax-notes';
+import {
+  DEFAULT_DOMESTIC_NOT_IN_VAT_NOTE,
+  DEFAULT_REVERSE_CHARGE_NOTE,
+  DEFAULT_SEF_NOTE,
+  resolveInvoiceTaxNote,
+  RSD_CONVERSION_NOTE,
+} from '../../modules/payments/lib/invoice-tax-notes';
 import {
   INVOICE_NO_STAMP_NOTE,
   PROFORMA_NOT_TAX_INVOICE_NOTE,
@@ -61,6 +67,9 @@ const proformaInput: ProformaPdfInput = {
   issueDate: '2027-02-05T10:00:00.000Z',
   buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad' },
 };
+
+const taxConfig = { reverseChargeEnabled: true, reverseChargeNote: '', foreignB2bNote: '', vatStatus: 'not_in_vat_system' };
+const rsBuyer = { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad', country: 'RS' };
 
 const valueOf = (rows: Array<{ label: { sr: string }; value: string }>, sr: string) =>
   rows.find((r) => r.label.sr === sr)?.value;
@@ -128,6 +137,68 @@ describe('invoice document model', () => {
     expect(m.taxNote).toBeUndefined();
   });
 
+  it('takes the VAT box text from the tax treatment when no explicit note is given', () => {
+    const taxTreatment = resolveInvoiceTaxNote({ vatId: 'GB123456789', country: 'GB' }, taxConfig);
+    const m = buildInvoiceDocument({ ...invoiceInput, taxNote: undefined, taxTreatment });
+    expect(m.taxNote).toBe(taxTreatment?.note);
+    expect(m.taxLines).toBeUndefined();
+    expect(m.subtotal).toBe(99);
+    expect(m.itemsIncludeVat).toBeUndefined();
+  });
+
+  it('Serbian buyer while in the VAT system: VAT split out of the paid total, SEF + RSD lines, RSD equivalent', () => {
+    const taxTreatment = resolveInvoiceTaxNote(rsBuyer, { ...taxConfig, vatStatus: 'in_vat_system' });
+    const vat = SELLER_VAT_STATUS_PRESETS.in_vat_system;
+    const m = buildInvoiceDocument({
+      ...invoiceInput,
+      buyer: rsBuyer,
+      taxNote: undefined,
+      taxTreatment,
+      vatStatusNote: vat,
+      rsdExchangeRate: { rate: 117.15, date: '2027-02-07' },
+    });
+    expect(m.total).toBe(99);
+    expect(m.subtotal).toBe(82.5);
+    expect(m.taxLines).toEqual([{ label: { sr: 'PDV 20%', en: 'VAT 20%' }, amount: 16.5 }]);
+    expect(m.itemsIncludeVat).toBe(true);
+    expect(m.items[0].unitPrice).toBe(49.5);
+    expect(m.equivalent).toEqual({
+      currency: 'RSD',
+      rows: [
+        { label: { sr: 'PDV 20%', en: 'VAT 20%' }, amount: 1932.98 },
+        { label: { sr: 'Ukupno', en: 'Total' }, amount: 11597.85 },
+      ],
+    });
+    expect(m.taxNote).toContain('PDV obračunat po stopi od 20%');
+    expect(m.legalNotes).toEqual([vat, DEFAULT_SEF_NOTE, expect.stringMatching(/^Srednji kurs NBS na dan 2027-02-07/), INVOICE_NO_STAMP_NOTE]);
+
+    const proforma = buildProformaDocument({ ...proformaInput, taxTreatment, vatStatusNote: vat });
+    expect(proforma.subtotal).toBe(457.5);
+    expect(proforma.taxLines).toEqual([{ label: { sr: 'PDV 20%', en: 'VAT 20%' }, amount: 91.5 }]);
+    expect(proforma.total).toBe(549);
+    expect(valueOf(proforma.payment.rows, 'Iznos')).toBe('549.00 EUR');
+    expect(proforma.legalNotes).toEqual([vat, RSD_CONVERSION_NOTE, PROFORMA_NOT_TAX_INVOICE_NOTE]);
+  });
+
+  it('Serbian buyer outside the VAT system: no VAT row, no SEF line, RSD clause', () => {
+    const taxTreatment = resolveInvoiceTaxNote(rsBuyer, taxConfig);
+    const m = buildInvoiceDocument({ ...invoiceInput, buyer: rsBuyer, taxNote: undefined, taxTreatment });
+    expect(m.taxLines).toBeUndefined();
+    expect(m.subtotal).toBe(99);
+    expect(m.equivalent).toBeUndefined();
+    expect(m.taxNote).toBe(DEFAULT_DOMESTIC_NOT_IN_VAT_NOTE);
+    expect(m.legalNotes).toEqual([SELLER_VAT_STATUS_PRESETS.not_in_vat_system, RSD_CONVERSION_NOTE, INVOICE_NO_STAMP_NOTE]);
+  });
+
+  it('explicit taxLines win over the derived VAT row', () => {
+    const taxTreatment = resolveInvoiceTaxNote(rsBuyer, { ...taxConfig, vatStatus: 'in_vat_system' });
+    const taxLines = [{ label: { sr: 'PDV 10%', en: 'VAT 10%' }, amount: 9 }];
+    const m = buildInvoiceDocument({ ...invoiceInput, amount: 90, total: 99, taxTreatment, taxLines });
+    expect(m.taxLines).toBe(taxLines);
+    expect(m.subtotal).toBe(90);
+    expect(m.itemsIncludeVat).toBeUndefined();
+  });
+
   it('prints identical Serbian/English labels once', () => {
     expect(inlineLabel({ sr: 'IBAN', en: 'IBAN' })).toBe('IBAN');
     expect(inlineLabel({ sr: 'Banka', en: 'Bank' })).toBe('Banka / Bank');
@@ -161,6 +232,37 @@ describe('invoice PDF rendering', () => {
       DEFAULT_REVERSE_CHARGE_NOTE,
       INVOICE_NO_STAMP_NOTE,
       PROFORMA_NOT_TAX_INVOICE_NOTE,
+    ]) {
+      expect(lines).toContain(expected);
+    }
+  });
+
+  it('renders the VAT row, VAT-inclusive columns and the RSD equivalent for a Serbian buyer in the VAT system', async () => {
+    const text = jest.spyOn(PDFDocument.prototype, 'text');
+    const taxTreatment = resolveInvoiceTaxNote(rsBuyer, { ...taxConfig, vatStatus: 'in_vat_system' });
+    const pdf = await generateInvoicePdfBuffer({
+      ...invoiceInput,
+      buyer: rsBuyer,
+      taxNote: undefined,
+      taxTreatment,
+      rsdExchangeRate: { rate: 117.15, date: '2027-02-07' },
+    });
+    const lines = text.mock.calls.map((call) => String(call[0]));
+    text.mockRestore();
+
+    expect(pageCount(pdf)).toBe(1);
+    for (const expected of [
+      'CENA SA PDV (EUR)',
+      'Unit price incl. VAT',
+      'Osnovica / Subtotal',
+      '82.50 EUR',
+      'PDV 20% / VAT 20%',
+      '16.50 EUR',
+      '99.00 EUR',
+      'PROTIVVREDNOST / EQUIVALENT (RSD)',
+      '1,932.98 RSD',
+      '11,597.85 RSD',
+      DEFAULT_SEF_NOTE,
     ]) {
       expect(lines).toContain(expected);
     }

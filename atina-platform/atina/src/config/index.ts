@@ -361,13 +361,30 @@ export const config = {
     reverseChargeEnabled: optionalBool('INVOICE_REVERSE_CHARGE_ENABLED', true),
     /** EU business buyer (EU VAT id). Empty → built-in EN + SR default. */
     reverseChargeNote: optional('INVOICE_REVERSE_CHARGE_NOTE', ''),
-    /** Non-EU foreign business buyer (e.g. CH, GB, NO tax id). Empty → built-in EN + SR default. */
+    /** Non-EU, non-UK foreign business buyer (export of services). Empty → built-in EN + SR default. */
     foreignB2bNote: optional('INVOICE_FOREIGN_B2B_NOTE', ''),
+    /** UK (GB) business buyer. Empty → built-in EN + SR default (outside scope + UK reverse charge). */
+    ukReverseChargeNote: optional('INVOICE_UK_REVERSE_CHARGE_NOTE', ''),
+    /**
+     * Seller VAT status (accountant decides): `in_vat_system` or `not_in_vat_system`. Drives VAT on
+     * invoices to Serbian buyers. Empty → read from INVOICE_VAT_STATUS_NOTE when that is a preset key.
+     */
+    vatStatus: optional('INVOICE_VAT_STATUS', ''),
     /**
      * Seller VAT status line on every proforma/invoice (accountant decides): `not_in_vat_system`,
-     * `in_vat_system`, or custom text. Empty → no line. See modules/payments/lib/invoice-legal-notes.ts.
+     * `in_vat_system`, or custom text. Empty → preset text for INVOICE_VAT_STATUS, else no line.
+     * See modules/payments/lib/invoice-legal-notes.ts.
      */
     vatStatusNote: optional('INVOICE_VAT_STATUS_NOTE', ''),
+    /** VAT rate (%) on invoices to Serbian buyers while in the VAT system (opšta stopa, čl. 23 ZPDV). */
+    domesticVatRate: optionalNumber('INVOICE_DOMESTIC_VAT_RATE', 20),
+    /** VAT note for Serbian (RS) buyers. Empty → built-in SR + EN text for the seller VAT status. */
+    domesticNote: optional('INVOICE_DOMESTIC_NOTE', ''),
+    /**
+     * SEF (e-faktura) line on invoices to Serbian buyers. Empty → built-in text while in the VAT system,
+     * nothing otherwise; `off` → never; any other value is printed as written. No SEF API integration.
+     */
+    sefNote: optional('INVOICE_SEF_NOTE', ''),
     /** Mesto izdavanja (place of issue). Empty → city from COMPANY_ADDRESS. */
     placeOfIssue: optional('INVOICE_PLACE_OF_ISSUE', ''),
   },

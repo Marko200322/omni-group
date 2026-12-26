@@ -28,6 +28,10 @@ export type InvoiceDetail = {
     buyerBillingAddress?: string | null;
     buyerCountry?: string | null;
     taxNote?: string | null;
+    /** Serbian buyer while the seller is in the VAT system: VAT included in the total. */
+    vatRate?: number | null;
+    vatAmount?: number | null;
+    subtotal?: number | null;
     issuer?: {
       companyLegalName?: string | null;
       companyTaxId?: string | null;
@@ -107,11 +111,24 @@ function amountText(amount: number, currency: string): string {
   return formatMoney(Number.isFinite(amount) ? amount : 0, currency);
 }
 
+function finiteNumber(value: unknown): number | null {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+function rateText(rate: number): string {
+  return Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
+}
+
 /** Printable HTML invoice/receipt for the client dashboard (billing_details snapshot from Atina). */
 export function renderPrintableInvoice(inv: InvoiceDetail, viewerEmail: string): string {
   const currency = (inv.currency ?? 'EUR').toUpperCase();
   const total = Number(inv.total_amount ?? inv.amount ?? 0);
   const details = inv.billing_details ?? {};
+  const vatAmount = finiteNumber(details.vatAmount) ?? 0;
+  const vatRate = finiteNumber(details.vatRate) ?? 0;
+  const hasVat = vatAmount > 0 && vatRate > 0;
+  const subtotal = hasVat ? finiteNumber(details.subtotal) ?? total - vatAmount : total;
   const lines =
     Array.isArray(inv.line_items) && inv.line_items.length > 0
       ? inv.line_items
@@ -295,8 +312,8 @@ export function renderPrintableInvoice(inv: InvoiceDetail, viewerEmail: string):
             <th class="num">#</th>
             <th>Opis<small>Description</small></th>
             <th class="r">Kol.<small>Qty</small></th>
-            <th class="r">Cena<small>Unit price</small></th>
-            <th class="r">Iznos<small>Amount</small></th>
+            <th class="r">${hasVat ? 'Cena sa PDV<small>Unit price incl. VAT</small>' : 'Cena<small>Unit price</small>'}</th>
+            <th class="r">${hasVat ? 'Iznos sa PDV<small>Amount incl. VAT</small>' : 'Iznos<small>Amount</small>'}</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -307,7 +324,8 @@ export function renderPrintableInvoice(inv: InvoiceDetail, viewerEmail: string):
           ${rowsHtml(paymentRows)}
         </div>
         <div class="totals">
-          <div class="line"><span>Osnovica / Subtotal</span><span>${escapeHtml(amountText(total, currency))}</span></div>
+          <div class="line"><span>Osnovica / Subtotal</span><span>${escapeHtml(amountText(subtotal, currency))}</span></div>
+          ${hasVat ? `<div class="line"><span>PDV ${rateText(vatRate)}% / VAT ${rateText(vatRate)}%</span><span>${escapeHtml(amountText(vatAmount, currency))}</span></div>` : ''}
           <div class="grand"><div class="cap">Ukupno<small>Total</small></div><strong>${escapeHtml(amountText(total, currency))}</strong></div>
         </div>
       </section>
