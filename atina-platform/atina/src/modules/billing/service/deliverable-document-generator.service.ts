@@ -369,13 +369,13 @@ function fallbackIntegration(clientName: string, pack: VerticalPack): Structured
         body: [
           `${clientName} (${industryLabel}) integrations should treat Omni REST surfaces as the system of record for payments, deliverables, and portal identity.`,
           '',
-          'Scope honesty: this package is a documented map + integration-config.json — tools are NOT already connected until your developer adds API keys.',
+          'Scope note: this package is a documented map + integration-config.json — tools are NOT already connected until your developer adds API keys.',
           '',
           bullets([
             'Base path: /api/v1 (JWT bearer)',
             'Idempotency: send Idempotency-Key on payment-confirm and webhook retries',
-            `Vertical modules in scope: ${pack.coreModules.join(', ')}`,
-            `Industry domain tokens: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
+            `Portal modules in scope: ${pack.coreModules.map((m) => m.replace(/-/g, ' ')).join(', ')}`,
+            `Industry terms: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
             'Error contract: JSON { error, code, requestId } — log requestId for support',
             'Download integration-config.json for envMap, webhookEndpoints, retryPolicy, and onboardingChecklist',
           ]),
@@ -691,7 +691,7 @@ function fallbackSetup(
         {
           heading: 'Automations & training',
           body: [
-            'Automation honesty: portal module may be entitled while external connectors stay NOT CONNECTED until keys exist.',
+            'Automation note: portal module may be entitled while external connectors stay NOT CONNECTED until keys exist.',
             '',
             bullets([
               'Payment confirm → fulfillment job',

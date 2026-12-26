@@ -7,6 +7,7 @@ import { injectProblemsCoveredSection } from '../../modules/billing/lib/delivera
 import { LEGACY_SMB_DELIVERY_PROFILES } from '../../modules/autonomy-loop/lib/vertical-delivery-profiles';
 import { LEGACY_SMB_INDUSTRY_CATEGORIES } from '../../modules/billing/lib/category-pricing';
 import { bindDocToOrder, buildOrderIdentity } from '../../modules/billing/lib/order-identity';
+import { withCustomScopedScopeCap } from '../../modules/billing/lib/deliverable-handlers/consulting-doc.handler';
 
 const INTERNAL_PHRASES = [
   /OmniTrix/i,
@@ -18,7 +19,8 @@ const INTERNAL_PHRASES = [
   /Honesty rule/i,
   /System Admin/,
   /value thesis/i,
-  /Domain tokens/,
+  /domain tokens/i,
+  /\w+ honesty:/i,
   /Same delivery as|Alias of/,
   /target 5–10/,
 ];
@@ -103,5 +105,18 @@ describe('client-facing wording in delivered packs', () => {
     const text = docText(doc);
     for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
     expect(text).not.toMatch(/Pravne usluge|Finansije/);
+  });
+
+  it('integration guide and the custom-scoped scope cap read as client copy', async () => {
+    const guide = await docs.generateIntegrationGuide({ clientName: 'Buyer GmbH', industryCategory: 'professional' });
+    const scoped = withCustomScopedScopeCap(guide, 'Buyer GmbH');
+    for (const doc of [guide, scoped]) {
+      const text = docText(doc);
+      for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
+    }
+    expect(scoped.sections[0].heading).toBe('Scope cap & exclusions');
+    expect(scoped.sections[0].body).toMatch(/one bounded workflow or one connector map for Buyer GmbH/);
+    expect(scoped.sections[0].body).toMatch(/penetration test/);
+    expect(scoped.sections).toHaveLength(guide.sections.length + 1);
   });
 });
