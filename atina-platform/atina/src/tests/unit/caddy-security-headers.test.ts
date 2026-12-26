@@ -29,13 +29,19 @@ describe('infra/caddy/Caddyfile security headers', () => {
       'Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"',
     );
     expect(body).toContain(
-      'Content-Security-Policy "default-src \'self\'; base-uri \'self\'; frame-ancestors \'self\'; form-action \'self\'"',
+      'Content-Security-Policy "base-uri \'self\'; frame-ancestors \'self\'; form-action \'self\'; object-src \'none\'"',
     );
     // Header names are not valid Caddy directives; they must live inside header {}.
     const withoutHeaderBlock = body.replace(/header\s*\{[\s\S]*?\}/, '');
     expect(withoutHeaderBlock).not.toMatch(
       /Strict-Transport-Security|X-Content-Type-Options|X-Frame-Options|Referrer-Policy|Permissions-Policy|Content-Security-Policy/,
     );
+  });
+
+  it('does not restrict inline scripts/styles that Next.js pages need', () => {
+    const csp = caddy.match(/Content-Security-Policy "([^"]*)"/);
+    expect(csp).toBeTruthy();
+    expect(csp![1]).not.toMatch(/(^|;\s*)(default-src|script-src|style-src)\b/);
   });
 
   it('blocks untokened /metrics on the API host', () => {
