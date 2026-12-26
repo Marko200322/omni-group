@@ -26,8 +26,14 @@ export type InvoiceDocumentTaxLine = { label: BiLabel; amount: number };
 /** Totals in a second currency (RSD equivalent for Serbian buyers), printed under the subtotal/VAT rows. */
 export type InvoiceDocumentEquivalent = { currency: string; rows: Array<{ label: BiLabel; amount: number }> };
 
+/** Contract clause: Serbian and English paragraphs side by side, paired by index. */
+export type InvoiceDocumentSection = { heading: BiLabel; sr: string[]; en: string[] };
+
+/** Contract documents (order form, enterprise agreement, partner agreement) share the invoice layout. */
+export type ContractDocumentKind = 'order_form' | 'enterprise_agreement' | 'partner_agreement';
+
 export type InvoiceDocumentModel = {
-  kind: InvoiceDocumentKind;
+  kind: InvoiceDocumentKind | ContractDocumentKind;
   title: BiLabel;
   number: string;
   status?: BiLabel;
@@ -47,6 +53,11 @@ export type InvoiceDocumentModel = {
   total: number;
   totalLabel: BiLabel;
   payment: { heading: BiLabel; rows: LabeledValue[]; note?: string };
+  /** Payment box spans the full width and the totals box is not drawn. */
+  hideTotals?: boolean;
+  sections?: InvoiceDocumentSection[];
+  /** Seller / buyer signature or acceptance cards, drawn last in the same card style as the parties. */
+  signatures?: { seller: InvoiceDocumentParty; buyer: InvoiceDocumentParty };
   taxNote?: string;
   legalNotes: string[];
   footerLines: string[];
@@ -224,14 +235,18 @@ function drawParty(p: InvoicePainter, doc: PDFKit.PDFDocument, party: InvoiceDoc
   for (const row of party.rows) y = p.row(row, x + pad, y, innerW);
 }
 
-function drawParties(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocumentModel): void {
+function drawParties(
+  p: InvoicePainter,
+  doc: PDFKit.PDFDocument,
+  parties: { seller: InvoiceDocumentParty; buyer: InvoiceDocumentParty },
+): void {
   const gap = 14;
   const w = (CW - gap) / 2;
   const innerW = w - 24;
-  const h = Math.max(partyHeight(p, m.seller, innerW), partyHeight(p, m.buyer, innerW));
+  const h = Math.max(partyHeight(p, parties.seller, innerW), partyHeight(p, parties.buyer, innerW));
   p.ensure(h);
-  drawParty(p, doc, m.seller, M, w, h, C.violet);
-  drawParty(p, doc, m.buyer, M + w + gap, w, h, C.cyan);
+  drawParty(p, doc, parties.seller, M, w, h, C.violet);
+  drawParty(p, doc, parties.buyer, M + w + gap, w, h, C.cyan);
   p.y += h + 16;
 }
 
@@ -314,10 +329,10 @@ function drawItems(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocumen
   p.y += 14;
 }
 
-function paymentBoxHeight(p: InvoicePainter, m: InvoiceDocumentModel, innerW: number): number {
+function paymentBoxHeight(p: InvoicePainter, payment: InvoiceDocumentModel['payment'], innerW: number): number {
   let h = 12 + 22;
-  for (const row of m.payment.rows) h += p.rowHeight(row, innerW, 8.6);
-  if (m.payment.note) h += 6 + p.height(m.payment.note, { width: innerW, size: 7.6, lineGap: 1.5 });
+  for (const row of payment.rows) h += p.rowHeight(row, innerW, 8.6);
+  if (payment.note) h += 6 + p.height(payment.note, { width: innerW, size: 7.6, lineGap: 1.5 });
   return h + 10;
 }
 
@@ -327,24 +342,29 @@ function totalsBoxHeight(m: InvoiceDocumentModel): number {
 }
 
 function drawTotalsAndPayment(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocumentModel): void {
+  const { payment } = m;
   const gap = 14;
-  const totalsW = 222;
-  const payW = CW - totalsW - gap;
+  const totalsW = m.hideTotals ? 0 : 222;
+  const payW = m.hideTotals ? CW : CW - totalsW - gap;
   const payInner = payW - 24;
-  const payH = paymentBoxHeight(p, m, payInner);
-  const totH = totalsBoxHeight(m);
+  const payH = paymentBoxHeight(p, payment, payInner);
+  const totH = m.hideTotals ? 0 : totalsBoxHeight(m);
   p.ensure(Math.max(payH, totH));
   const top = p.y;
   const cur = m.currency.toUpperCase();
 
   doc.roundedRect(M, top, payW, payH, 6).fillAndStroke(C.cyanTint, '#a5f3fc');
   p.sectionBar(M + 12, top + 11, 16, C.cyanDeep);
-  p.label(m.payment.heading, M + 20, top + 10, payInner - 8, C.cyanDeep);
+  p.label(payment.heading, M + 20, top + 10, payInner - 8, C.cyanDeep);
   let y = top + 12 + 22;
-  for (const row of m.payment.rows) y = p.row(row, M + 12, y, payInner, 8.6);
-  if (m.payment.note) p.text(m.payment.note, M + 12, y + 6, { width: payInner, size: 7.6, color: C.muted, lineGap: 1.5 });
+  for (const row of payment.rows) y = p.row(row, M + 12, y, payInner, 8.6);
+  if (payment.note) p.text(payment.note, M + 12, y + 6, { width: payInner, size: 7.6, color: C.muted, lineGap: 1.5 });
+  if (m.hideTotals) {
+    p.y = top + payH + 16;
+    return;
+  }
 
-  const tx = M + payW + gap;
+  const tx = M + CW - totalsW;
   doc.roundedRect(tx, top, totalsW, totH, 6).lineWidth(0.8).stroke(C.border);
   const lineRow = (label: BiLabel, amount: number, rowY: number, currency = cur) => {
     p.text(inlineLabel(label), tx + 12, rowY, { width: totalsW - 110, size: 8.4, color: C.muted });
@@ -379,6 +399,39 @@ function drawTotalsAndPayment(p: InvoicePainter, doc: PDFKit.PDFDocument, m: Inv
   p.text(`${formatInvoiceAmount(m.total)} ${cur}`, tx + 16, bandY + 24, { width: totalsW - 32, size: 14, bold: true, color: C.violetDeep, align: 'right' });
 
   p.y = top + Math.max(payH, totH) + 16;
+}
+
+/** Numbered clauses: bilingual heading with the section bar, then SR | EN columns paired per paragraph. */
+function drawSections(p: InvoicePainter, sections: InvoiceDocumentSection[]): void {
+  const gap = 18;
+  const colW = (CW - 12 - gap) / 2;
+  const srX = M + 12;
+  const enX = srX + colW + gap;
+  const style = { width: colW, size: 7.9, lineGap: 1.5 };
+  sections.forEach((section, i) => {
+    const pairs = Math.max(section.sr.length, section.en.length);
+    const firstH = pairs ? Math.max(p.height(section.sr[0] ?? '', style), p.height(section.en[0] ?? '', style)) : 0;
+    p.ensure(24 + firstH);
+    p.sectionBar(M, p.y, 16, i % 2 ? C.cyan : C.violet);
+    p.label(
+      { sr: `${i + 1}. ${section.heading.sr}`, en: `${i + 1}. ${section.heading.en}` },
+      M + 9,
+      p.y,
+      CW - 9,
+    );
+    p.y += 21;
+    for (let k = 0; k < pairs; k += 1) {
+      const sr = section.sr[k] ?? '';
+      const en = section.en[k] ?? '';
+      const h = Math.max(p.height(sr, style), p.height(en, style));
+      p.ensure(h + 4);
+      p.text(sr, srX, p.y, { ...style, color: C.text });
+      p.text(en, enX, p.y, { ...style, color: C.muted });
+      p.y += h + 4;
+    }
+    p.y += 6;
+  });
+  p.y += 4;
 }
 
 function drawNotes(p: InvoicePainter, doc: PDFKit.PDFDocument, m: InvoiceDocumentModel): void {
@@ -451,9 +504,14 @@ export function renderInvoiceDocumentPdf(m: InvoiceDocumentModel): Promise<Buffe
     drawHeader(p, doc, m);
     drawMeta(p, doc, m.meta);
     drawParties(p, doc, m);
-    drawItems(p, doc, m);
+    if (m.items.length) drawItems(p, doc, m);
     drawTotalsAndPayment(p, doc, m);
+    if (m.sections?.length) drawSections(p, m.sections);
     drawNotes(p, doc, m);
+    if (m.signatures) {
+      p.y += 8;
+      drawParties(p, doc, m.signatures);
+    }
     drawPageChrome(p, doc, m);
 
     doc.end();
