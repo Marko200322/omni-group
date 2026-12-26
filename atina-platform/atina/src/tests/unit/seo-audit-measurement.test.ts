@@ -347,6 +347,7 @@ describe('analysis, report and caching', () => {
     const csv = pagesCsv(m.site.crawl).split('\n');
     expect(csv[0]).toMatch(/^url,final_url,status/);
     expect(csv).toHaveLength(m.site.crawl.pages.length + 2);
+    for (const re of [/OmniTrix/i, /Honesty/i, /value thesis/i, /System Admin/, /target 5–10/]) expect(text).not.toMatch(re);
     const threshold = substanceThresholdFor('seo-audit')!;
     expect(documentSubstancePasses(assessDocumentQuality(doc, { clientName: 'Acme Plumbing d.o.o.' }), threshold)).toBe(true);
   });

@@ -85,7 +85,7 @@ test('both deliverable checkout BFF routes forward the SEO intake to Atina', () 
 
 test('checkout panel asks for the site and competitors only when the order includes the audit', () => {
   const panel = read('src/components/platform/DeliverableQuotePanel.tsx');
-  assert.match(panel, /needsSeoAuditIntake\(deliverableId\)/);
+  assert.match(panel, /needsSeoAuditIntake\(deliverableId, isCombo \? comboParts : null\)/);
   assert.match(panel, /\{seoIntakeNeeded && \(/);
   assert.match(panel, /data-testid="seo-site-url"/);
   assert.match(panel, /data-testid="seo-competitor-urls"/);
