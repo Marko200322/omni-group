@@ -34,7 +34,7 @@ export const PORTFOLIO_PACKAGE_MATRIX: PortfolioPackageRow[] = [
   { id: 'bundle-ops-clarity', name: 'Ops clarity bundle', industries: ['agriculture', 'pets', 'entertainment', 'government'], completedExamples: 4 },
   { id: 'seo-audit', name: 'SEO + AI visibility audit', industries: ['media', 'technology', 'real-estate', 'industrial'], completedExamples: 6 },
   { id: 'email-marketing', name: 'Email & SMS flows setup', industries: ['nonprofit', 'retail', 'photography', 'hr_recruiting'], completedExamples: 5 },
-  { id: 'reputation-management', name: 'Reputation & reviews', industries: ['home_services', 'healthcare', 'finance', 'retail', 'technology'], completedExamples: 5 },
+  { id: 'reputation-management', name: 'Reviews & reputation setup', industries: ['home_services', 'healthcare', 'finance', 'retail', 'technology'], completedExamples: 5 },
 ];
 
 export const PORTFOLIO_PROOF = {

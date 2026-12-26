@@ -31,7 +31,7 @@ describe('package-pitch', () => {
   it('maps roles to relevant packages and localizes names', () => {
     expect(selectPitchPackages({ roleTitle: 'Kundenservice (m/w/d)' }, 'de').map((p) => p.name)).toEqual([
       'KI-Support (monatlich)',
-      'Priority-Support',
+      'Care-Plan',
       'Workflow-Design',
     ]);
     expect(selectPitchPackages({ roleTitle: 'Sales Manager' }, 'en')[0].id).toBe('sales-enablement');

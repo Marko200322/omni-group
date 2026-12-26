@@ -28,12 +28,12 @@ const FAQ_CHUNKS: string[] = [
 Setup packages: setup-quick (rapid onboarding docs), setup-full (full onboarding document set), setup-custom (tailored onboarding for specific business).
 Audit packages: audit (technical/business audit report).
 Integration & workflow: integration (system integration guide), workflow-design (workflow blueprint documents).
-Support retainers: support-priority (priority support retainer, monthly), support-dedicated (dedicated agent support retainer, monthly).
+Support retainers: support-priority (Care plan, monthly, cancel any month), support-dedicated (dedicated agent support retainer, monthly).
 Website packages: landing (landing page), website-business (business website), website-ecommerce (e-commerce website), white-label-setup (white-label configuration).
-Sales & marketing: sales-enablement (sales deck + materials), vertical-package (industry-specific vertical content), lead-gen-retainer (monthly lead generation retainer), email-marketing (email campaign setup), reputation-management (online reputation management).
+Sales & marketing: sales-enablement (sales deck + materials), vertical-package (industry-specific vertical content), lead-gen-retainer (Outbound setup kit, one-time), email-marketing (Email & SMS flows setup, one-time), reputation-management (Reviews & reputation setup, one-time; automated review requests are not included).
 AI & custom software: ai-support-retainer (monthly AI-powered support retainer), custom-software (bespoke software delivery).
 Bundles: bundle-portal-presence (portal + website presence combo), bundle-sales-launch (sales enablement + landing combo), bundle-ops-clarity (operations clarity bundle).
-SEO: seo-audit (search engine optimisation audit).
+SEO: seo-audit (SEO + AI visibility audit, one-time).
 Total: 23 packages. All packages produce a PDF deliverable plus a Markdown companion file delivered to the client portal.`,
 
   // Chunk 1 — How delivery works

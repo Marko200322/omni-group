@@ -13,7 +13,7 @@ const PACKAGE_LABELS_DE: Record<string, string> = {
   audit: 'Technisches Audit',
   integration: 'Individuelle Integration',
   'workflow-design': 'Workflow-Design',
-  'support-priority': 'Priority-Support',
+  'support-priority': 'Care-Plan',
   'support-dedicated': 'Dedizierter Support',
   landing: 'Landingpage mit Texten',
   'website-business': 'Unternehmenswebsite',
@@ -21,15 +21,15 @@ const PACKAGE_LABELS_DE: Record<string, string> = {
   'white-label-setup': 'White-Label-Paket',
   'sales-enablement': 'Sales Enablement',
   'vertical-package': 'Branchenlösung',
-  'lead-gen-retainer': 'Lead-Generierung (monatlich)',
+  'lead-gen-retainer': 'Outbound-Setup (einmalig)',
   'ai-support-retainer': 'KI-Support (monatlich)',
   'custom-software': 'Software-Starterkit',
   'bundle-portal-presence': 'Paket Portal + Präsenz',
   'bundle-sales-launch': 'Paket Vertriebsstart',
   'bundle-ops-clarity': 'Paket Prozessklarheit',
-  'seo-audit': 'SEO-Audit mit 90-Tage-Plan',
-  'email-marketing': 'E-Mail- & SMS-Marketing',
-  'reputation-management': 'Bewertungs- & Reputationsmanagement',
+  'seo-audit': 'SEO- & KI-Sichtbarkeits-Audit',
+  'email-marketing': 'E-Mail- & SMS-Flows (Einrichtung)',
+  'reputation-management': 'Bewertungen & Reputation (Einrichtung)',
 };
 
 const RULES: Array<{ re: RegExp; packages: string[] }> = [

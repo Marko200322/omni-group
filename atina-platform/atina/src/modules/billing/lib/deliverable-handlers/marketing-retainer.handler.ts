@@ -198,7 +198,7 @@ async function fulfillEmailMarketing(
     ctx,
     doc,
     artifactType: 'email_marketing',
-    filename: 'email-marketing-strategy.pdf',
+    filename: 'email-sms-flows-setup.pdf',
   });
   const enriched = pdf.doc;
   const md = await persistMarkdownBundle({ ctx, doc: enriched, artifactType: 'email_marketing_md' });
@@ -288,7 +288,7 @@ async function fulfillReputationManagement(
     ctx,
     doc,
     artifactType: 'reputation_management',
-    filename: 'reputation-management-plan.pdf',
+    filename: 'reviews-reputation-setup.pdf',
   });
   const enriched = pdf.doc;
   const md = await persistMarkdownBundle({ ctx, doc: enriched, artifactType: 'reputation_management_md' });

@@ -234,7 +234,7 @@ const ROWS: DeliveryHonesty[] = [
       'Review funnel design and response templates are automated. Automated review requests require Google Business / Yelp API keys — CONFIGURATION REQUIRED.',
     nameMatchesScope: true,
     publicNameNote: 'SERVICE + DOCS — review funnel + response templates, not live review requests.',
-    label: 'SERVICE + DOCS · reputation & review management',
+    label: 'SERVICE + DOCS · reviews & reputation setup',
     prePurchaseWarning:
       'Automated review requests require Google Business / Yelp API keys — CONFIGURATION REQUIRED. Templates + monitoring plan delivered automatically.',
   },

@@ -18,6 +18,7 @@ import {
 } from '../../modules/billing/lib/package-maintenance-tiers';
 import { getCheckoutPlanPrice } from '../../modules/billing/lib/saas-price-book';
 import { getAcceptanceContract } from '../../modules/billing/lib/deliverable-acceptance-contract';
+import { selectPitchPackages } from '../../modules/client-hunter/lib/package-pitch';
 
 describe('industry price multiplier cap', () => {
   it('clamps any tier × market stack to 0.8–1.2', () => {
@@ -144,5 +145,23 @@ describe('Care plan add-on tiers', () => {
 
   it('does not sell Care on top of monthly subscriptions', () => {
     expect(getMaintenanceTiersForPackage('support-priority', 'monthly')).toBeNull();
+  });
+});
+
+describe('reviews & reputation naming', () => {
+  it('never promises automated review sending in customer-facing names', () => {
+    const d = getDeliverable('reputation-management');
+    expect(d?.name).toBe('Reviews & reputation setup');
+    expect(getAcceptanceContract('reputation-management')?.name).toBe('Reviews & reputation setup');
+    for (const item of listFullPackageCatalog().filter((p) => p.id.startsWith('reputation-management'))) {
+      expect(item.name).toMatch(/Reviews & reputation setup$/);
+      expect(item.name).not.toMatch(/review automation/i);
+    }
+  });
+
+  it('German outreach pitch uses the renamed setups', () => {
+    const names = selectPitchPackages({ roleTitle: 'Online Marketing' }, 'de').map((p) => p.name);
+    expect(names).toContain('SEO- & KI-Sichtbarkeits-Audit');
+    expect(names.join(' ')).not.toMatch(/monatlich|Marketing\b/);
   });
 });
