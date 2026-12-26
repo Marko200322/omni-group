@@ -1,5 +1,6 @@
 import { extractPageSignals } from './seo-html';
 import type { SeoFetcher } from './seo-http';
+import { analyzeAiCrawlerAccess, isLlmsTxtBody, type SeoAiSearchReadiness } from './seo-ai-visibility';
 
 export type SeoCrawledPage = {
   url: string;
@@ -45,6 +46,7 @@ export type SeoCrawlResult = {
   linksChecked: number;
   brokenLinks: SeoBrokenLink[];
   blockedByRobots: string[];
+  aiSearch?: SeoAiSearchReadiness;
   error?: string;
 };
 
@@ -170,6 +172,8 @@ export async function crawlSite(startUrl: string, opts: SeoCrawlOptions): Promis
   const robotsPresent = robotsRes.status === 200 && !/<html/i.test(robotsRes.body.slice(0, 500));
   const robotsParsed = robotsPresent ? parseRobotsTxt(robotsRes.body) : { disallowRules: [], sitemaps: [], disallowAll: false };
   const sitemap = await readSitemap(fetcher, [...robotsParsed.sitemaps, `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`]);
+  const llmsTxtUrl = `${origin}/llms.txt`;
+  const llmsRes = await fetcher(llmsTxtUrl, { maxBytes: 200_000 });
 
   const result: SeoCrawlResult = {
     startUrl,
@@ -185,6 +189,10 @@ export async function crawlSite(startUrl: string, opts: SeoCrawlOptions): Promis
     linksChecked: 0,
     brokenLinks: [],
     blockedByRobots: [],
+    aiSearch: {
+      crawlers: analyzeAiCrawlerAccess(robotsPresent ? robotsRes.body : null),
+      llmsTxt: { url: llmsTxtUrl, status: llmsRes.status, present: isLlmsTxtBody(llmsRes.status, llmsRes.body) },
+    },
   };
 
   if (first.status === 0) {

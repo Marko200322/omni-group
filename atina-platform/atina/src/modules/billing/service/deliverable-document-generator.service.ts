@@ -1224,7 +1224,7 @@ ${
       {
         heading: 'What is included',
         body: [
-          d?.description ?? 'Monthly retainer services per agreement.',
+          d?.description ?? 'Services per agreement.',
           '',
           `Industry framing (${pack.displayName}): ${pack.valueProp}`,
         ].join('\n'),
@@ -1253,7 +1253,7 @@ ${
         ]),
       },
       {
-        heading: 'Monthly deliverables',
+        heading: input.deliverableId === 'lead-gen-retainer' ? 'Setup deliverables' : 'Monthly deliverables',
         body: [
           bullets([
             'Performance summary',
@@ -1261,7 +1261,9 @@ ${
             'Recommended next actions tied to KPIs',
           ]),
           '',
-          'Milestone cadence: Week 1 baseline · Week 2 optimizations · Month-end review.',
+          input.deliverableId === 'lead-gen-retainer'
+            ? 'Setup cadence: Week 1 baseline · Week 2 tuning · handoff with next actions. One-time setup, no monthly fee.'
+            : 'Milestone cadence: Week 1 baseline · Week 2 optimizations · Month-end review.',
         ].join('\n'),
       },
       {
@@ -1815,7 +1817,7 @@ ${
     const industry = sub.labelEn || pack.displayName;
     return this.finishDoc(
       {
-        title: `SEO Audit & Monthly Optimization Plan`,
+        title: `SEO Audit & 90-Day Optimization Plan`,
         subtitle: `${input.clientName} — ${industry}`,
         sections: [
           {
@@ -1823,9 +1825,9 @@ ${
             body: [
               `Technical SEO audit for ${input.clientName} in ${industry}.`,
               '',
-              `This report covers: crawlability, Core Web Vitals, mobile-first indexing, keyword gap analysis, competitor benchmark, and a 90-day monthly improvement roadmap.`,
+              `This report covers: crawlability, Core Web Vitals, mobile-first indexing, keyword gap analysis, competitor benchmark, and a 90-day improvement roadmap.`,
               '',
-              'Key deliverables: prioritized fix list, keyword opportunity map, monthly SEO task calendar.',
+              'Key deliverables: prioritized fix list, keyword opportunity map, 90-day SEO task calendar.',
               'Milestone: Week 1 — implement critical technical fixes. Month 1 — baseline rankings recorded.',
             ].join('\n'),
           },
@@ -1920,7 +1922,7 @@ ${
             ].join('\n'),
           },
           {
-            heading: '90-day monthly SEO roadmap',
+            heading: '90-day SEO roadmap',
             body: [
               'Month 1 — Foundation:',
               numbered([
@@ -1946,7 +1948,7 @@ ${
                 'Competitor re-benchmark to track gap closure',
               ]),
               '',
-              'Note: monthly on-page improvements require CMS access — NOT CONNECTED until credentials provided.',
+              'Note: on-page improvements require CMS access — NOT CONNECTED until credentials provided.',
               `Checklist: ☐ GSC access ☐ analytics baseline ☐ rank tracker configured ☐ ${input.clientName} CMS access pending`,
             ].join('\n'),
           },
@@ -1967,13 +1969,13 @@ ${
     const industry = sub.labelEn || pack.displayName;
     return this.finishDoc(
       {
-        title: `Email & SMS Marketing Strategy`,
+        title: `Email & SMS Flows Setup`,
         subtitle: `${input.clientName} — ${industry}`,
         sections: [
           {
             heading: 'Campaign strategy overview',
             body: [
-              `Email & SMS marketing blueprint for ${input.clientName} in ${industry}.`,
+              `Email & SMS flows setup for ${input.clientName} in ${industry}. One-time setup, no monthly fee.`,
               '',
               'This pack delivers:',
               bullets([
@@ -2090,7 +2092,7 @@ ${
           {
             heading: 'KPI tracking & reporting',
             body: [
-              'Monthly metrics to track:',
+              'Metrics to track each month in your own analytics tool:',
               '',
               bullets([
                 'Open rate: target 25-40% (industry-adjusted)',
@@ -2123,13 +2125,13 @@ ${
     const industry = sub.labelEn || pack.displayName;
     return this.finishDoc(
       {
-        title: `Reputation & Review Management Plan`,
+        title: `Reviews & Reputation Setup`,
         subtitle: `${input.clientName} — ${industry}`,
         sections: [
           {
             heading: 'Reputation strategy overview',
             body: [
-              `Review management and reputation automation plan for ${input.clientName} in ${industry}.`,
+              `Reviews and reputation setup for ${input.clientName} in ${industry}. One-time setup, no monthly fee.`,
               '',
               'This pack delivers:',
               bullets([
@@ -2245,7 +2247,7 @@ ${
                 'Google Business Profile: real-time notifications for new reviews',
                 'Yelp / industry directories: daily scan for new reviews',
                 'Social media mentions: brand name monitoring on key platforms',
-                'Competitor review tracking: monthly benchmark report',
+                'Competitor review tracking: monthly benchmark template',
                 'Response time target: < 24 hours for all reviews, < 4 hours for negative',
                 'Alert routing: negative → owner/manager immediately, positive → marketing for amplification',
               ]),
@@ -2257,7 +2259,7 @@ ${
             ].join('\n'),
           },
           {
-            heading: 'Monthly targets & reporting',
+            heading: 'Monthly targets & self-tracking',
             body: [
               'Review growth framework:',
               '',
@@ -2269,7 +2271,7 @@ ${
                 'Competitor gap: close rating/count gap by 10% per quarter',
               ]),
               '',
-              'Monthly report includes:',
+              'Monthly report template covers:',
               numbered([
                 'New reviews this month (count + average rating)',
                 'Response rate and average response time',
@@ -2280,7 +2282,7 @@ ${
               ]),
               '',
               `Tracking template customized for ${input.clientName} in ${industry}.`,
-              'Milestone: first monthly report delivered 30 days after review funnel goes live.',
+              'Milestone: fill in the first monthly report 30 days after the review funnel goes live.',
             ].join('\n'),
           },
         ],

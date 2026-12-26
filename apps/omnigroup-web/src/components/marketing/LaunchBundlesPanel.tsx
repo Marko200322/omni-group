@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { resolveLaunchBundles } from '@/lib/launch-bundles';
 import { formatEur } from '@/lib/category-pricing';
 
-export function LaunchBundlesPanel() {
-  const bundles = resolveLaunchBundles();
+export function LaunchBundlesPanel({ country }: { country?: string | null } = {}) {
+  const bundles = resolveLaunchBundles(country);
   if (bundles.length === 0) return null;
 
   return (

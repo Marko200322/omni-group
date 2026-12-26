@@ -11,7 +11,7 @@ import ts from 'typescript';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = mkdtempSync(join(tmpdir(), 'plan-card-price-'));
-for (const name of ['category-pricing', 'saas-plans']) {
+for (const name of ['market-pricing', 'category-pricing', 'saas-plans']) {
   const source = readFileSync(join(root, `src/lib/${name}.ts`), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
@@ -29,7 +29,8 @@ for (const plan of plans.SAAS_PLANS) {
     assert.equal(pricing.getPlanListPrice(plan.slug, cycle), plan[cycle].EUR, `${plan.slug} ${cycle} list = EUR card`);
   }
 }
-assert.equal(plans.getCheckoutPlanPrice('starter', 'monthly', 'EUR'), 79, '€79 on the card is €79 at checkout');
+assert.equal(plans.getCheckoutPlanPrice('starter', 'monthly', 'EUR'), 39, '€39 on the card is €39 at checkout');
+assert.equal(plans.getCheckoutPlanPrice('pro', 'monthly', 'EUR'), 149, '€149 on the card is €149 at checkout');
 
 for (const row of pricing.getCategoryPricingMatrix()) {
   for (const p of row.plans) {
@@ -37,6 +38,6 @@ for (const row of pricing.getCategoryPricingMatrix()) {
     assert.equal(p.yearly, plans.getSaaSPlanPrice(p.slug, 'yearly', 'EUR'), `${row.slug} ${p.slug} yearly`);
   }
 }
-assert.equal(pricing.getModulePriceLabel('platform', ['starter', 'pro', 'enterprise']), 'in bundle from €79/mo');
+assert.equal(pricing.getModulePriceLabel('platform', ['starter', 'pro', 'enterprise']), 'in bundle from €39/mo');
 
 console.log('test-plan-card-price: ok');

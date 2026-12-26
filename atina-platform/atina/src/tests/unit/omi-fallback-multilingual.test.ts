@@ -175,8 +175,8 @@ describe('Omi fallback transcripts (reported regressions)', () => {
     expect(skus).toEqual(['landing', 'website-business', 'bundle-portal-presence']);
     expect(skus).not.toContain('support-priority');
     expect(text).toMatch(/Na osnovu onoga što ste napisali/);
-    expect(text).toMatch(/Nišni landing sajt — €1,058 jednokratno \(uvodna cena/);
-    expect(text).toMatch(/redovna cena €1,290/);
+    expect(text).toMatch(/Nišni landing sajt — €472 jednokratno \(uvodna cena/);
+    expect(text).toMatch(/redovna cena €575/);
     expect(text).toMatch(/nijedan od ovih paketa ne uključuje sistem za rezervacije/);
     expect(text).not.toMatch(/I'm Omi|Tell me/);
   });
@@ -192,7 +192,7 @@ describe('Omi fallback transcripts (reported regressions)', () => {
       'website-business',
     ]);
     expect(text).toMatch(/Nach Ihrer Beschreibung passen diese Pakete am besten/);
-    expect(text).toMatch(/€402 einmalig \(Einführungspreis/);
+    expect(text).toMatch(/€607 einmalig \(Einführungspreis/);
     expect(text).toMatch(/Ihr Kundenportal/);
     expect(text).not.toMatch(/\b(du|dein|dir)\b/);
   });
@@ -215,7 +215,7 @@ describe('Omi fallback transcripts (reported regressions)', () => {
     expect(packet.meta.replyScript).toBe('cyrillic');
     expect(packet.meta.recommendReasons[0]?.skuId).toBe('landing');
     expect(text).toMatch(/На основу онога што сте написали/);
-    expect(text).toMatch(/Nišni landing sajt — €1,058 једнократно/);
+    expect(text).toMatch(/Nišni landing sajt — €472 једнократно/);
     expect(text).toMatch(/\/products#landing/);
   });
 
@@ -229,7 +229,7 @@ describe('Omi fallback transcripts (reported regressions)', () => {
   it('bare greetings get a localized greeting; greetings with a question do not', async () => {
     expect((await ask('Zdravo!')).text).toMatch(/^Zdravo, ja sam Omi/);
     expect((await ask('Guten Tag')).text).toMatch(/^Guten Tag, ich bin Omi/);
-    expect((await ask('Hi, how much is the SEO audit?')).text).toMatch(/SEO audit \+ 90-day roadmap — €402/);
+    expect((await ask('Hi, how much is the SEO audit?')).text).toMatch(/SEO \+ AI visibility audit — €607/);
   });
 
   it('French without a model key gets an honest locale limit instead of English catalog text', async () => {

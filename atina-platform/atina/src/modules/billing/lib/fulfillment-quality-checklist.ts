@@ -688,8 +688,8 @@ export function runFulfillmentQualityChecklist(
       id: 'lead_gen_kickoff',
       passed: kickoffOk,
       message: kickoffOk
-        ? `Lead gen ops pack + analysis delivered (mode=${stats?.mode ?? 'unknown'}, live_hot=${stats?.leadsGenerated ?? 0}, samples=${stats?.sampleLeadsSeeded ?? 0}, hunt=${huntMeta?.gate?.shouldHunt ? 'yes' : 'no'})`
-        : 'Lead gen retainer requires analysis pack + pipeline workspace + kickoff report (honest mode) — not blind harvest',
+        ? `Outbound setup kit + analysis delivered (mode=${stats?.mode ?? 'unknown'}, live_hot=${stats?.leadsGenerated ?? 0}, samples=${stats?.sampleLeadsSeeded ?? 0}, hunt=${huntMeta?.gate?.shouldHunt ? 'yes' : 'no'})`
+        : 'Outbound setup kit requires analysis pack + pipeline workspace + kickoff report (honest mode) — not blind harvest',
     });
     items.push({
       id: 'lead_gen_analysis_before_hunt',
@@ -697,7 +697,7 @@ export function runFulfillmentQualityChecklist(
       message:
         hasAnalysis && analysisMeta?.rulesVersion
           ? `ICP analysis artifact present (rules=${analysisMeta.rulesVersion}, huntReady=${analysisMeta.huntReady ?? false})`
-          : 'Lead gen must persist Phase A ICP analysis before any live hunt claim',
+          : 'Outbound setup kit must persist Phase A ICP analysis before any live hunt claim',
     });
     const channels = stats?.channelStatuses;
     const honestyOk =
@@ -711,7 +711,7 @@ export function runFulfillmentQualityChecklist(
       passed: honestyOk,
       message: honestyOk
         ? `Channel statuses recorded: ${channels!.map((c) => `${c.channel}=${c.status}`).join(', ')}`
-        : 'Lead gen must mark LinkedIn/Google Ads/etc CONNECTED or NOT CONNECTED',
+        : 'Outbound setup kit must mark LinkedIn/Google Ads/etc CONNECTED or NOT CONNECTED',
     });
 
     // Anti-theater: simulated/invented harvest cannot PASS.
@@ -751,8 +751,8 @@ export function runFulfillmentQualityChecklist(
       id: 'retainer_project',
       passed: Boolean(result.projectId?.trim()),
       message: result.projectId
-        ? 'Retainer project scaffold in client workspace'
-        : 'Retainer/support package requires a client-visible project',
+        ? 'Package project scaffold in client workspace'
+        : 'Setup, Care plan and support packages require a client-visible project',
     });
     const hasSla = result.artifacts.some(
       (a) =>
@@ -765,7 +765,7 @@ export function runFulfillmentQualityChecklist(
       passed: hasSla,
       message: hasSla
         ? 'SLA / onboarding pack artifact delivered'
-        : 'Retainer requires downloadable SLA/onboarding pack',
+        : 'Package requires downloadable SLA/onboarding pack',
     });
   }
 
@@ -778,7 +778,7 @@ export function runFulfillmentQualityChecklist(
       passed: Boolean(support?.slaHours),
       message: support?.slaHours
         ? `Automated support active (SLA ${support.slaHours}h)`
-        : 'Support retainer requires automated support queue',
+        : 'Care plan / support package requires automated support queue',
     });
     const hasFaq = result.artifacts.some(
       (a) => a.type === 'support_faq_seed' || a.filename.includes('support-faq'),
@@ -788,7 +788,7 @@ export function runFulfillmentQualityChecklist(
       passed: hasFaq,
       message: hasFaq
         ? 'Support FAQ seed delivered'
-        : 'Support retainer requires downloadable FAQ seed',
+        : 'Care plan / support package requires downloadable FAQ seed',
     });
     const hasHealth = result.artifacts.some(
       (a) => a.type === 'health_check' || a.filename.toLowerCase().includes('health-check'),
@@ -797,8 +797,8 @@ export function runFulfillmentQualityChecklist(
       id: 'health_check_artifact',
       passed: hasHealth,
       message: hasHealth
-        ? 'Health-check PDF delivered (kickoff snapshot; scheduler refreshes monthly)'
-        : 'Support retainer requires a downloadable health-check PDF — a task title is not the check',
+        ? 'Health-check PDF delivered (kickoff snapshot; Care plan scheduler refreshes monthly)'
+        : 'Care plan / support package requires a downloadable health-check PDF — a task title is not the check',
     });
     const ticketOk = kickoffTicketOk(result);
     items.push({
@@ -806,7 +806,7 @@ export function runFulfillmentQualityChecklist(
       passed: ticketOk,
       message: ticketOk
         ? `Kickoff ticket persisted (${String(result.metadata?.kickoffTicketId)})`
-        : 'Support retainer requires a persisted kickoff ticket id — PDF + SLA hours alone is not a queue',
+        : 'Care plan / support package requires a persisted kickoff ticket id — PDF + SLA hours alone is not a queue',
     });
   }
 
@@ -867,7 +867,7 @@ export function runFulfillmentQualityChecklist(
       passed: ticketOk,
       message: ticketOk
         ? `Kickoff ticket persisted (${String(result.metadata?.kickoffTicketId)})`
-        : `${baseId} retainer requires a persisted kickoff ticket — docs alone are not a service queue`,
+        : `${baseId} setup requires a persisted kickoff ticket — docs alone are not a service queue`,
     });
   }
 

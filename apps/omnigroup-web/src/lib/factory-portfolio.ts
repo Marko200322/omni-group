@@ -18,7 +18,7 @@ export const PORTFOLIO_PACKAGE_MATRIX: PortfolioPackageRow[] = [
   { id: 'audit', name: 'Technical audit', industries: ['legal', 'finance', 'professional', 'marketing', 'ecommerce'], completedExamples: 7 },
   { id: 'integration', name: 'Custom integration', industries: ['construction', 'customer_service', 'sales', 'automotive'], completedExamples: 4 },
   { id: 'workflow-design', name: 'Workflow design', industries: ['manufacturing', 'legal', 'fitness', 'logistics'], completedExamples: 5 },
-  { id: 'support-priority', name: 'Priority support', industries: ['retail', 'nonprofit', 'media', 'agriculture'], completedExamples: 4 },
+  { id: 'support-priority', name: 'Care plan', industries: ['retail', 'nonprofit', 'media', 'agriculture'], completedExamples: 4 },
   { id: 'support-dedicated', name: 'Dedicated support', industries: ['hospitality', 'travel', 'energy', 'home_services'], completedExamples: 4 },
   { id: 'landing', name: 'Landing + copy', industries: ['real-estate', 'pets', 'entertainment', 'government'], completedExamples: 4 },
   { id: 'website-business', name: 'Business website', industries: ['education', 'construction', 'development_it', 'real-estate', 'industrial'], completedExamples: 5 },
@@ -26,15 +26,15 @@ export const PORTFOLIO_PACKAGE_MATRIX: PortfolioPackageRow[] = [
   { id: 'white-label-setup', name: 'White-label packaging', industries: ['marketing', 'technology', 'finance', 'healthcare'], completedExamples: 4 },
   { id: 'sales-enablement', name: 'Sales enablement', industries: ['professional', 'legal', 'construction', 'manufacturing'], completedExamples: 4 },
   { id: 'vertical-package', name: 'Vertical solution', industries: ['automotive', 'education', 'hospitality', 'retail'], completedExamples: 4 },
-  { id: 'lead-gen-retainer', name: 'Lead gen retainer', industries: ['sales', 'professional', 'marketing', 'ecommerce'], completedExamples: 4 },
+  { id: 'lead-gen-retainer', name: 'Outbound setup kit', industries: ['sales', 'professional', 'marketing', 'ecommerce'], completedExamples: 4 },
   { id: 'ai-support-retainer', name: 'AI support retainer', industries: ['customer_service', 'sales', 'automotive'], completedExamples: 4 },
   { id: 'custom-software', name: 'Software starter kit', industries: ['logistics', 'fitness', 'beauty'], completedExamples: 4 },
   { id: 'bundle-portal-presence', name: 'Portal + presence', industries: ['fitness', 'nonprofit', 'media', 'agriculture'], completedExamples: 4 },
   { id: 'bundle-sales-launch', name: 'Sales launch bundle', industries: ['beauty', 'travel', 'energy', 'home_services'], completedExamples: 4 },
   { id: 'bundle-ops-clarity', name: 'Ops clarity bundle', industries: ['agriculture', 'pets', 'entertainment', 'government'], completedExamples: 4 },
-  { id: 'seo-audit', name: 'SEO audit + 90-day roadmap', industries: ['media', 'technology', 'real-estate', 'industrial'], completedExamples: 6 },
-  { id: 'email-marketing', name: 'Email & SMS marketing', industries: ['nonprofit', 'retail', 'photography', 'hr_recruiting'], completedExamples: 5 },
-  { id: 'reputation-management', name: 'Reputation & reviews', industries: ['home_services', 'healthcare', 'finance', 'retail', 'technology'], completedExamples: 5 },
+  { id: 'seo-audit', name: 'SEO + AI visibility audit', industries: ['media', 'technology', 'real-estate', 'industrial'], completedExamples: 6 },
+  { id: 'email-marketing', name: 'Email & SMS flows setup', industries: ['nonprofit', 'retail', 'photography', 'hr_recruiting'], completedExamples: 5 },
+  { id: 'reputation-management', name: 'Reviews & reputation setup', industries: ['home_services', 'healthcare', 'finance', 'retail', 'technology'], completedExamples: 5 },
 ];
 
 export const PORTFOLIO_PROOF = {

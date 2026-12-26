@@ -92,9 +92,9 @@ export const BASE_PUBLIC_COPY: Record<string, BasePublicCopy> = {
 };
 
 const MAINTENANCE_FOLLOWON_EN =
-  'After delivery, optional Essential / Professional / Premium maintenance tiers can be added at checkout (monitoring, patch guidance, email support — not unlimited build hours).';
+  'After delivery, an optional Care plan can be added at checkout: Care Basic €29, Care Plus €59 or Care Pro €99 per month (monitoring, updates, support and small edits — not unlimited build hours).';
 const MAINTENANCE_FOLLOWON_SR =
-  'Posle isporuke, na checkout-u možete dodati Essential / Professional / Premium održavanje (monitoring, patch vodič, email podrška — nije neograničen razvoj).';
+  'Posle isporuke, na checkout-u možete dodati Care plan: Care Basic €29, Care Plus €59 ili Care Pro €99 mesečno (monitoring, ažuriranja, podrška i sitne izmene — nije neograničen razvoj).';
 
 const REGULATED_DISCLAIMER_EN =
   'Documents and portal setup only — not legal, medical, or financial advice; no compliance certification or pentest.';

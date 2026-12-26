@@ -1,7 +1,7 @@
 /** Client-side dynamic pricing — synced with Atina billing/lib/dynamic-pricing.engine.ts */
 
 import { resolveIndustryContext } from './industry-catalog';
-import { type PricingTier } from './category-pricing';
+import { capIndustryPriceMultiplier, type PricingTier } from './category-pricing';
 import { getCategoryMarketIndex } from './market-pricing';
 import {
   getDeliverable,
@@ -122,7 +122,11 @@ function computeMarketValueEur(input: {
   const intensityFactor = 0.82 + intensity / 250;
   return {
     marketEur:
-      input.anchorEur * tierMultiplier * categoryMarketIndex * tamFactor * competitionFactor * intensityFactor,
+      input.anchorEur *
+      capIndustryPriceMultiplier(tierMultiplier * categoryMarketIndex) *
+      tamFactor *
+      competitionFactor *
+      intensityFactor,
     factors: { tamFactor, competitionFactor, intensityFactor, tierMultiplier, categoryMarketIndex },
   };
 }

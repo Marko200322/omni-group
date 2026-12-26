@@ -4,6 +4,7 @@
  */
 import { getClientOffer, getPublicListPriceEur, type ClientOffer } from './client-offers';
 import { CATALOG_BUNDLE_IDS } from './catalog-bundle-ids';
+import { applyCountryPriceIndex } from './country-pricing';
 
 export { CATALOG_BUNDLE_IDS } from './catalog-bundle-ids';
 
@@ -26,12 +27,12 @@ export type ResolvedLaunchBundle = LaunchBundleSpec & {
   savingsEur: number;
 };
 
-export function resolveLaunchBundles(): ResolvedLaunchBundle[] {
+export function resolveLaunchBundles(country?: string | null): ResolvedLaunchBundle[] {
   const rows: ResolvedLaunchBundle[] = [];
   for (const spec of LAUNCH_BUNDLE_SPECS) {
-    const offer = getClientOffer(spec.id);
+    const offer = getClientOffer(spec.id, { country });
     if (!offer) continue;
-    const listEur = getPublicListPriceEur(spec.id);
+    const listEur = applyCountryPriceIndex(getPublicListPriceEur(spec.id), country);
     rows.push({
       ...spec,
       offer,

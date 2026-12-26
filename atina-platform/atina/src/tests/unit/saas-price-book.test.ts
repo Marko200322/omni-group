@@ -11,8 +11,8 @@ describe('saas price book', () => {
   });
 
   it('returns the requested currency price', () => {
-    expect(getSaaSPrice('starter', 'monthly', 'USD')).toBe(89);
-    expect(getSaaSPrice('pro', 'yearly', 'EUR')).toBe(2490);
+    expect(getSaaSPrice('starter', 'monthly', 'USD')).toBe(45);
+    expect(getSaaSPrice('pro', 'yearly', 'EUR')).toBe(1490);
     expect(normalizeBillingCurrency('usd')).toBe('USD');
     expect(normalizeBillingCurrency('anything-else')).toBe('EUR');
   });

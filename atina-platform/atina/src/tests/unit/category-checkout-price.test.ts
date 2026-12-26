@@ -11,8 +11,8 @@ describe('category checkout price', () => {
         }
       }
     }
-    expect(getCheckoutPlanPrice('starter', 'monthly', 'EUR')).toBe(79);
-    expect(getCheckoutPlanPrice('pro', 'yearly', 'USD')).toBe(2790);
+    expect(getCheckoutPlanPrice('starter', 'monthly', 'EUR')).toBe(39);
+    expect(getCheckoutPlanPrice('pro', 'yearly', 'USD')).toBe(1690);
   });
 
   it('charges industry bundles and retainers at the catalog page price', () => {

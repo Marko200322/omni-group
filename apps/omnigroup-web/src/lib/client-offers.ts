@@ -33,6 +33,7 @@ import {
 import { isCatalogBundle } from './catalog-bundle-ids';
 import { getOfferProblems } from './package-problem-specs';
 import { parseIndustryPackageId } from './thousand-package-catalog';
+import { applyCountryPriceIndex } from './country-pricing';
 
 export { isCatalogBundle } from './catalog-bundle-ids';
 
@@ -92,11 +93,11 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     notIncluded: ['Building automations in your tools', 'Live connected product'],
   },
   'support-priority': {
-    promise: 'Priority help every month.',
+    promise: 'Care plan: help and upkeep every month, one price in every industry.',
     summary:
-      'Monthly support with a 24h response target, portal access for tickets, and a welcome pack so you know how to ask for help.',
+      'Care Plus — €59/month: support with a 24h response target, portal access for tickets, a monthly health-check, and a welcome pack so you know how to ask for help.',
     readMore:
-      'Includes welcome PDF, support queue with a 24h response target, and portal modules for notifications. Unlimited development hours and weekend emergency coverage are not included. The target is not an automated SLA clock.',
+      'Includes welcome PDF, support queue with a 24h response target, monthly health-check PDF, and portal modules for notifications. Care Basic (€29/month, 72h target) and Care Pro (€99/month) can be added at checkout to any one-time package. Unlimited development hours and weekend emergency coverage are not included. The target is not an automated SLA clock. Cancel any month.',
     when: 'Starts after first payment · renews monthly',
     youGet: ['24h response-target queue', 'Kickoff ticket in portal', 'Health-check PDF', 'Welcome guide PDF'],
     notIncluded: ['Unlimited build hours', 'Weekend emergency coverage', 'Automated SLA clock'],
@@ -204,17 +205,17 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     notIncluded: ['Outbound hunting in lean mode'],
   },
   'lead-gen-retainer': {
-    promise: 'Monthly lead-gen ops pack into your CRM.',
+    promise: 'Outbound setup kit in your CRM — one payment, no monthly fee.',
     summary:
-      'COMPLETE ops pack: lead report, CRM pipeline, sequences, weekly plan, channel status. Ads/Apollo/LinkedIn: CONFIGURATION REQUIRED / NOT CONNECTED until keys.',
+      'One-time ops pack: kickoff lead report, CRM pipeline, sequences, weekly plan, channel status. Ads/Apollo/LinkedIn: CONFIGURATION REQUIRED / NOT CONNECTED until keys.',
     readMore:
-      'Ops pack ships COMPLETE after payment. Without API credentials, channels stay NOT CONNECTED, Titanis leads_generated stays 0, and simulated harvest cannot PASS — that is CONFIGURATION REQUIRED (external), not an incomplete HYBRID product. No guaranteed meetings.',
-    when: 'Starts after first payment · renews monthly',
-    youGet: ['Monthly ops pack + channel status', 'CRM + outreach modules', 'Sequence templates + weekly plan'],
+      'Ops pack ships COMPLETE after payment and is billed once. Without API credentials, channels stay NOT CONNECTED, Titanis leads_generated stays 0, and simulated harvest cannot PASS — that is CONFIGURATION REQUIRED (external), not an incomplete HYBRID product. Monthly managed outbound is not sold until sending channels are connected. No guaranteed meetings.',
+    when: 'Usually within 2–3 days after payment',
+    youGet: ['Ops pack + channel status', 'CRM + outreach modules', 'Sequence templates + weekly plan'],
     notIncluded: [
       'Guaranteed meetings',
       'Ads/Apollo harvest without keys (CONFIGURATION REQUIRED)',
-      'Simulated Titanis lead counts as PASS',
+      'Monthly managed outbound',
     ],
   },
   'ai-support-retainer': {
@@ -257,34 +258,34 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     notIncluded: ['On-site visit', 'Automation build in your stack', 'Live connected product'],
   },
   'seo-audit': {
-    promise: 'Measured technical SEO audit of your site, benchmarked against your competitors, with a 90-day roadmap.',
+    promise: 'Measured SEO + AI visibility audit of your site, benchmarked against your competitors, with a 90-day roadmap.',
     summary:
-      'SERVICE + DOCS: real crawl of your site, Core Web Vitals measured on mobile, keyword/content gaps and speed vs up to 3 competitors, prioritized fixes, 90-day roadmap.',
+      'SERVICE + DOCS: real crawl of your site, Core Web Vitals measured on mobile, AI search readiness (can ChatGPT, Perplexity, Claude and Gemini crawlers read your site, llms.txt, structured data), keyword/content gaps and speed vs up to 3 competitors, prioritized fixes, 90-day roadmap.',
     readMore:
-      'You enter your website (and up to 3 competitors) at checkout. The PDF shows the measured numbers with the date measured; anything we could not measure is marked "not measured". On-page changes need CMS access — CONFIGURATION REQUIRED.',
+      'You enter your website (and up to 3 competitors) at checkout. The PDF shows the measured numbers with the date measured; anything we could not measure is marked "not measured". The AI section checks whether AI crawlers are allowed to read your site — it does not measure how often AI assistants mention or cite you. On-page changes need CMS access — CONFIGURATION REQUIRED.',
     when: 'Usually within 3–4 days',
-    youGet: ['Site crawl report (status codes, titles/meta, headings, canonicals, sitemap/robots, broken links)', 'Core Web Vitals measured on mobile', 'Keyword/content gap vs competitors', 'Competitor benchmark (up to 3 you name)', 'Prioritized fix list + 90-day roadmap', 'Pages CSV + measurements JSON', 'Kickoff ticket + companion'],
-    notIncluded: ['CMS access / content changes', 'Ranking, search-volume and backlink data', 'Backlink building', 'Google Ads management'],
+    youGet: ['Site crawl report (status codes, titles/meta, headings, canonicals, sitemap/robots, broken links)', 'Core Web Vitals measured on mobile', 'AI search readiness: AI crawler access in robots.txt, llms.txt, structured data', 'Keyword/content gap vs competitors', 'Competitor benchmark (up to 3 you name)', 'Prioritized fix list + 90-day roadmap', 'Pages CSV + measurements JSON'],
+    notIncluded: ['CMS access / content changes', 'AI assistant mention/citation tracking', 'Ranking, search-volume and backlink data', 'Backlink building'],
   },
   'email-marketing': {
-    promise: 'Campaign strategy with sequence templates and compliance checklist.',
+    promise: 'Email & SMS flows set up once — strategy, sequences and compliance checklist.',
     summary:
-      'SERVICE + DOCS: 4 email sequences + 2 SMS blueprints + segmentation + compliance. Sending CONFIGURATION REQUIRED.',
+      'One-time SERVICE + DOCS: 4 email sequences + 2 SMS blueprints + segmentation + compliance. No monthly fee. Sending CONFIGURATION REQUIRED.',
     readMore:
-      'Strategy and templates delivered automatically. Email/SMS sending requires Resend or Twilio API keys — CONFIGURATION REQUIRED.',
+      'Strategy and templates delivered automatically and billed once. Email/SMS sending requires Resend or Twilio API keys — CONFIGURATION REQUIRED. We do not charge monthly for templates.',
     when: 'Usually within 3–4 days',
     youGet: ['Campaign strategy PDF', '4 email sequences', '2 SMS blueprints', 'Segmentation framework', 'Compliance checklist', 'KPI dashboard template'],
     notIncluded: ['Sending infrastructure setup', 'List building', 'Ongoing campaign management'],
   },
   'reputation-management': {
-    promise: 'Review funnel design with response templates and monitoring plan.',
+    promise: 'Reviews & reputation set up once — funnel, response templates and monitoring plan.',
     summary:
-      'SERVICE + DOCS: review funnel + 15 response templates + GBP audit + monitoring dashboard. Automated requests CONFIGURATION REQUIRED.',
+      'One-time SERVICE + DOCS: review funnel + 15 response templates + GBP audit + monitoring plan. No monthly fee. Automated requests CONFIGURATION REQUIRED.',
     readMore:
-      'Templates and monitoring plan delivered automatically. Automated review requests require Google Business / Yelp API keys — CONFIGURATION REQUIRED.',
+      'Templates and monitoring plan delivered automatically and billed once. Automated review requests require Google Business / Yelp API keys — CONFIGURATION REQUIRED.',
     when: 'Usually within 3–4 days',
-    youGet: ['GBP audit report', 'Review funnel design', '15 response templates', 'Monitoring plan', 'Competitor benchmark', 'Monthly targets'],
-    notIncluded: ['Google/Yelp API configuration', 'Review outreach execution', 'Social media management'],
+    youGet: ['GBP audit report', 'Review funnel design', '15 response templates', 'Monitoring plan', 'Competitor benchmark', 'Growth targets'],
+    notIncluded: ['Google/Yelp API configuration', 'Ongoing monthly review management', 'Social media management'],
   },
   'custom-software': {
     promise: 'Software starter kit — scaffold + tests, not a finished custom product.',
@@ -424,7 +425,13 @@ function fallbackCopy(d: DeliverableDefinition): ClientOfferCopy {
 
 export function getClientOffer(
   id: string,
-  opts?: { category?: string; vertical?: string; industryRow?: PackageIndustryMatrixRow | null },
+  opts?: {
+    category?: string;
+    vertical?: string;
+    industryRow?: PackageIndustryMatrixRow | null;
+    /** Buyer company country (ISO2) — same country index checkout applies. */
+    country?: string | null;
+  },
 ): ClientOffer | null {
   const d = getDeliverable(id);
   if (!d) return null;
@@ -448,7 +455,7 @@ export function getClientOffer(
     row?.recommendedForIndustry && row.businessOutcome
       ? row.businessOutcome.split('—')[0]?.trim() || copy.promise
       : copy.promise;
-  const priceEur = d.anchorEur > 0 ? d.anchorEur : getPublicListPriceEur(baseId);
+  const priceEur = applyCountryPriceIndex(d.anchorEur > 0 ? d.anchorEur : getPublicListPriceEur(baseId), opts?.country);
   const availability = getPackageAvailability(baseId);
   const saleStatus = saleStatusFromAvailability(availability);
   const category = opts?.category ?? d.industrySlug;
@@ -513,6 +520,7 @@ export function listClientOffers(opts?: {
   availableOnly?: boolean;
   /** Hide bundle SKUs — they have their own Pricing panel. */
   excludeBundles?: boolean;
+  country?: string | null;
   /**
    * When true, iterate FULL_PACKAGE_CATALOG (1150).
    * Default: industry filter → industry packages for that slug; no filter → base templates (20).
@@ -538,6 +546,7 @@ export function listClientOffers(opts?: {
       category: opts?.category || d.industrySlug,
       vertical: opts?.vertical,
       industryRow: opts?.industryMatrix?.get(baseId) ?? opts?.industryMatrix?.get(d.id) ?? null,
+      country: opts?.country,
     });
     if (!offer) continue;
     if (opts?.excludeBundles && offer.isBundle) continue;

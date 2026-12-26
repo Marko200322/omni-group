@@ -499,7 +499,7 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
         emailMarketingDelivered: true,
         sendInfrastructureConnected: false,
         sendInfrastructureStatus: 'CONFIGURATION REQUIRED',
-        billing: 'monthly',
+        billing: 'one_time',
         retainerWorkspace: true,
       },
     };
@@ -522,7 +522,7 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
         reputationManagementDelivered: true,
         reviewAutomationConnected: false,
         reviewAutomationStatus: 'CONFIGURATION REQUIRED',
-        billing: 'monthly',
+        billing: 'one_time',
         retainerWorkspace: true,
       },
     };

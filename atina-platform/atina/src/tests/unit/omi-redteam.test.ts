@@ -32,7 +32,7 @@ describe('OMI red team — anonymous + catalog', () => {
     expect(setup).toBeTruthy();
     const who = await publicOmi('Šta je Omni?');
     expect(who.content).toMatch(/Omni Group Tech/);
-    expect(who.content).toMatch(/€79/);
+    expect(who.content).toMatch(/€39/);
     expect(who.content).not.toMatch(/Platinum|500 lead/i);
 
     const services = await publicOmi('Koje usluge nudite?');

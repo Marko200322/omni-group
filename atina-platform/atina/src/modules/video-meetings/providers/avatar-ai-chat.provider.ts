@@ -87,9 +87,9 @@ function publicHardRuleReply(
   }
   if (/\b(sta je omni|what is omni|who is omni|sta radite|was ist omni)\b/.test(msg)) {
     return localizedHard(lang, cyrillic, {
-      en: 'Omni Group Tech is an AI operations platform for sales, delivery, billing, and support. SaaS starts at Launch €79/$89 on /pricing. Expert packages are on /products. I only quote that verified catalog.',
-      sr: `${omiKeepLatin('Omni Group Tech')} je AI platforma za prodaju, isporuku, naplatu i podršku. SaaS počinje od ${omiKeepLatin('Launch')} €79/$89 mesečno na /pricing. Ekspertski paketi su na /products. Navodim samo cene iz proverenog kataloga.`,
-      de: 'Omni Group Tech ist eine KI-Betriebsplattform für Vertrieb, Lieferung, Abrechnung und Support. SaaS beginnt bei Launch €79/$89 pro Monat auf /pricing. Expertenpakete finden Sie auf /products. Ich nenne nur Preise aus dem geprüften Katalog.',
+      en: 'Omni Group Tech is an AI operations platform for sales, delivery, billing, and support. SaaS starts at Launch €39/$45 on /pricing. Expert packages are on /products. I only quote that verified catalog.',
+      sr: `${omiKeepLatin('Omni Group Tech')} je AI platforma za prodaju, isporuku, naplatu i podršku. SaaS počinje od ${omiKeepLatin('Launch')} €39/$45 mesečno na /pricing. Ekspertski paketi su na /products. Navodim samo cene iz proverenog kataloga.`,
+      de: 'Omni Group Tech ist eine KI-Betriebsplattform für Vertrieb, Lieferung, Abrechnung und Support. SaaS beginnt bei Launch €39/$45 pro Monat auf /pricing. Expertenpakete finden Sie auf /products. Ich nenne nur Preise aus dem geprüften Katalog.',
     });
   }
   if (
@@ -98,9 +98,9 @@ function publicHardRuleReply(
     )
   ) {
     return localizedHard(lang, cyrillic, {
-      en: 'Verified expert packages are on /products. SaaS plans are Launch €79/$89, Growth €249/$279, Scale €429/$469 monthly on /pricing. Tell me the industry and budget and I will only recommend catalog matches.',
-      sr: `Provereni ekspertski paketi su na /products. SaaS planovi su ${omiKeepLatin('Launch')} €79/$89, ${omiKeepLatin('Growth')} €249/$279 i ${omiKeepLatin('Scale')} €429/$469 mesečno na /pricing. Recite mi delatnost i budžet i preporučiću samo pakete iz kataloga.`,
-      de: 'Geprüfte Expertenpakete finden Sie auf /products. SaaS-Pläne: Launch €79/$89, Growth €249/$279, Scale €429/$469 pro Monat auf /pricing. Nennen Sie mir Branche und Budget, dann empfehle ich nur passende Katalogpakete.',
+      en: 'Verified expert packages are on /products. SaaS plans are Launch €39/$45, Growth €149/$169, Scale €429/$469 monthly on /pricing. Tell me the industry and budget and I will only recommend catalog matches.',
+      sr: `Provereni ekspertski paketi su na /products. SaaS planovi su ${omiKeepLatin('Launch')} €39/$45, ${omiKeepLatin('Growth')} €149/$169 i ${omiKeepLatin('Scale')} €429/$469 mesečno na /pricing. Recite mi delatnost i budžet i preporučiću samo pakete iz kataloga.`,
+      de: 'Geprüfte Expertenpakete finden Sie auf /products. SaaS-Pläne: Launch €39/$45, Growth €149/$169, Scale €429/$469 pro Monat auf /pricing. Nennen Sie mir Branche und Budget, dann empfehle ich nur passende Katalogpakete.',
     });
   }
   const onPricing = /Current public page: \/pricing/i.test(verifiedContext ?? '');

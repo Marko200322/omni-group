@@ -3,11 +3,14 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getPublicCatalogStats } from '@/lib/public-catalog';
+import { getPlanListPrice } from '@/lib/category-pricing';
+import { COUNTRY_PRICE_GROUPS } from '@/lib/country-pricing';
 
 /** Short pricing FAQ — competitor pattern: reduce hesitation with plain answers. */
 export function PricingClarityFaq() {
   const s = getPublicCatalogStats();
   const sellable = s.sellablePackages.toLocaleString('en-US');
+  const launchEur = getPlanListPrice('starter', 'monthly');
   const faq: { q: string; a: ReactNode }[] = [
     {
       q: 'What am I buying — the platform or a package?',
@@ -15,7 +18,7 @@ export function PricingClarityFaq() {
         <>
           The <strong className="font-medium text-white">subscription</strong> is the workspace (CRM, workflows,
           billing, documents, AI support). <strong className="font-medium text-white">Expert packages</strong> are
-          optional fixed-scope delivery (landing, website, audit, retainers…) you add only when you need them.
+          optional fixed-scope delivery (landing, website, audit, Care plan…) you add only when you need them.
         </>
       ),
     },
@@ -67,8 +70,41 @@ export function PricingClarityFaq() {
           Package cards show the <strong className="font-medium text-white">regular list</strong> price. While package
           intro slots remain, checkout charges <strong className="font-medium text-white">-18%</strong> for those
           packages only; after that everyone pays the full list shown. SaaS plan cards show exactly what checkout
-          charges in your currency (€79 on the card is €79 at checkout), in every industry. The separate founding
+          charges in your currency (€{launchEur} on the card is €{launchEur} at checkout), in every industry and
+          country. The separate founding
           promo above, when active, is applied at checkout as a visible discount on that card price.
+        </>
+      ),
+    },
+    {
+      q: 'Why does the package price depend on my country?',
+      a: (
+        <>
+          List prices are set for Germany, the UK and the US. Businesses registered in lower-cost markets pay a fixed
+          share of that list price:{' '}
+          {COUNTRY_PRICE_GROUPS.map((g, i) => (
+            <span key={g.id}>
+              {i > 0 ? '; ' : ''}
+              <strong className="font-medium text-white">{g.label}</strong> {Math.round(g.index * 100)}% (
+              {g.countries.join(', ')})
+            </span>
+          ))}
+          . It uses the company country you enter at checkout, and the same amount appears on your proforma and invoice
+          (Serbian invoices also show the dinar equivalent at the National Bank rate). It covers expert packages and the
+          Care plan; SaaS plans have one price per currency. Within one country, the same package differs by at most
+          ±20% between industries.
+        </>
+      ),
+    },
+    {
+      q: 'What does ongoing maintenance cost?',
+      a: (
+        <>
+          The <strong className="font-medium text-white">Care plan</strong> replaces separate maintenance and priority
+          support: Care Basic €29/month (monitoring, updates, critical fixes; 72h response target), Care Plus €59/month
+          (24h, up to 1 hour of small edits a month, monthly health-check) and Care Pro €99/month (24h, up to 3 hours
+          of small edits, quarterly review call). Same price in every industry, adjusted for your country, cancel any
+          month. Email, reputation and outbound packages are one-time setups — no monthly fee for templates.
         </>
       ),
     },

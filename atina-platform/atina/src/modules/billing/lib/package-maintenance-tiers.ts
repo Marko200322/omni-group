@@ -1,8 +1,9 @@
 /**
- * Maintenance: 3 optional tiers for one-time packages; included in monthly subscriptions.
+ * Care plan: 3 optional monthly tiers for one-time packages (same price for every package and industry);
+ * monthly subscriptions already include care.
  */
+import { applyCountryPriceIndex } from './country-pricing';
 import type { DeliverableBilling } from './deliverable-catalog';
-import { resolveBaseDeliverableId } from './industry-package-id';
 import { getPackageDeliverySpec } from './package-delivery-spec';
 
 export type MaintenanceTierId = 'essential' | 'professional' | 'premium';
@@ -15,44 +16,41 @@ export type MaintenanceTier = {
   slaHours: number;
 };
 
-const THREE_TIERS: Record<
-  MaintenanceTierId,
-  Omit<MaintenanceTier, 'monthlyEur'> & { priceMultiplier: number }
-> = {
+export const CARE_PLAN_TIERS: Readonly<Record<MaintenanceTierId, MaintenanceTier>> = {
   essential: {
     id: 'essential',
-    label: 'Essential',
-    priceMultiplier: 1,
-    slaHours: 48,
+    label: 'Care Basic',
+    monthlyEur: 29,
+    slaHours: 72,
     includes: [
-      'Monitoring checks',
+      'Uptime monitoring of the delivered site or portal',
+      'Security and platform updates',
       'Critical bug fixes',
-      'Security patch guidance',
       'Email support',
     ],
   },
   professional: {
     id: 'professional',
-    label: 'Professional',
-    priceMultiplier: 2,
+    label: 'Care Plus',
+    monthlyEur: 59,
     slaHours: 24,
     includes: [
-      'Everything in Essential',
-      'Performance monitoring',
-      'Integration health checks',
-      'Priority support',
+      'Everything in Care Basic',
+      'Small content edits (text, images, prices) up to 1 hour per month',
+      'Ticket queue with AI triage',
+      'Monthly health-check report',
     ],
   },
   premium: {
     id: 'premium',
-    label: 'Premium',
-    priceMultiplier: 3.5,
-    slaHours: 8,
+    label: 'Care Pro',
+    monthlyEur: 99,
+    slaHours: 24,
     includes: [
-      'Everything in Professional',
-      'Proactive optimization',
-      'SLA-backed response',
-      'Quarterly system review',
+      'Everything in Care Plus',
+      'Small content edits up to 3 hours per month',
+      'Integration health checks',
+      'Quarterly review call',
     ],
   },
 };
@@ -62,49 +60,37 @@ export function isMaintenanceIncludedInSubscription(billing: DeliverableBilling)
   return billing === 'monthly' || billing === 'yearly';
 }
 
-function maintenanceBaseEur(deliverableId: string): number {
-  const baseId = resolveBaseDeliverableId(deliverableId);
-  const complex = ['setup-custom', 'website-ecommerce', 'custom-software', 'integration', 'custom-scoped'].includes(baseId);
-  const medium = ['setup-full', 'website-business', 'white-label-setup', 'landing'].includes(baseId);
-  if (complex) return 750;
-  if (medium) return 450;
-  return 299;
-}
-
-/** Optional add-on tiers for one-time packages only (3 levels). */
+/** Optional Care add-on tiers for one-time packages only (3 levels), priced for the buyer's country. */
 export function getMaintenanceTiersForPackage(
   deliverableId: string,
   billing: DeliverableBilling,
+  buyerCountry?: string | null,
 ): MaintenanceTier[] | null {
   if (isMaintenanceIncludedInSubscription(billing)) return null;
   if (!getPackageDeliverySpec(deliverableId)) return null;
-  const base = maintenanceBaseEur(deliverableId);
-  return (Object.keys(THREE_TIERS) as MaintenanceTierId[]).map((id) => {
-    const t = THREE_TIERS[id];
-    return {
-      id: t.id,
-      label: t.label,
-      monthlyEur: Math.round(base * t.priceMultiplier),
-      includes: t.includes,
-      slaHours: t.slaHours,
-    };
-  });
+  return (Object.keys(CARE_PLAN_TIERS) as MaintenanceTierId[]).map((id) => ({
+    ...CARE_PLAN_TIERS[id],
+    monthlyEur: applyCountryPriceIndex(CARE_PLAN_TIERS[id].monthlyEur, buyerCountry),
+    includes: [...CARE_PLAN_TIERS[id].includes],
+  }));
 }
 
 export function getMaintenanceTierById(
   deliverableId: string,
   tierId: MaintenanceTierId,
+  buyerCountry?: string | null,
 ): MaintenanceTier | null {
-  return getMaintenanceTiersForPackage(deliverableId, 'one_time')?.find((t) => t.id === tierId) ?? null;
+  return getMaintenanceTiersForPackage(deliverableId, 'one_time', buyerCountry)?.find((t) => t.id === tierId) ?? null;
 }
 
 const VALID_TIER_IDS = new Set<string>(['essential', 'professional', 'premium']);
 
-/** Resolve optional maintenance add-on for one-time packages (throws on invalid input). */
+/** Resolve optional Care add-on for one-time packages (throws on invalid input). */
 export function resolveOptionalMaintenanceTier(
   deliverableId: string,
   billing: DeliverableBilling,
   tierId?: string | null,
+  buyerCountry?: string | null,
 ): MaintenanceTier | null {
   const normalized = tierId?.trim();
   if (!normalized) return null;
@@ -114,7 +100,7 @@ export function resolveOptionalMaintenanceTier(
   if (!VALID_TIER_IDS.has(normalized)) {
     throw new Error('Unknown maintenance tier');
   }
-  const tier = getMaintenanceTierById(deliverableId, normalized as MaintenanceTierId);
+  const tier = getMaintenanceTierById(deliverableId, normalized as MaintenanceTierId, buyerCountry);
   if (!tier) throw new Error('Maintenance tier not available for this package');
   return tier;
 }

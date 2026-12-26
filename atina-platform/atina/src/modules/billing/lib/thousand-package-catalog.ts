@@ -13,13 +13,11 @@ import {
 } from './base-deliverable-catalog';
 import {
   INDUSTRY_CATEGORIES,
-  PRICING_TIER_META,
   getIndustryCategory,
-  resolvePricingTier,
+  getPackageIndustryMultiplier,
   roundCategoryPrice,
 } from './category-pricing';
 import { buildIndustryPackageId } from './industry-package-id';
-import { getCategoryMarketIndex } from './market-pricing';
 import {
   listResolvedPackageIndustryProblems,
   MAX_PROBLEMS_COVERED,
@@ -45,8 +43,7 @@ function buildIndustryPackage(
   const id = buildIndustryPackageId(base.id, industrySlug);
   const label = cat.name;
   const labelSr = cat.nameSr || label;
-  const tier = resolvePricingTier(industrySlug);
-  const mult = PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(industrySlug);
+  const mult = getPackageIndustryMultiplier(base.id, industrySlug);
   const anchorEur =
     base.id === 'custom-combo' ? 0 : roundCategoryPrice(base.anchorEur * mult);
 

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { config } from '../../config';
 import { PaymentError, NotFoundError } from '../../utils/errors';
 import { B2B_TERMS_SHA256, B2B_TERMS_VERSION } from '../../modules/payments/lib/b2b-buyer';
+import { getPackageAnchorEur } from '../../modules/billing/lib/package-delivery-spec';
 
 jest.mock('../../database/connection');
 
@@ -469,7 +470,7 @@ describe('PaymentsService', () => {
           customer: 'cus_old',
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 24900 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 14900 }),
             }),
           ],
         })
@@ -489,7 +490,7 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 249000 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 149000 }),
             }),
           ],
         })
@@ -541,7 +542,7 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 24900 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 14900 }),
             }),
           ],
           discounts: [{ coupon: 'omni_founding_15_12m' }],
@@ -599,7 +600,7 @@ describe('PaymentsService', () => {
           expect.objectContaining({
             line_items: [
               expect.objectContaining({
-                price_data: expect.objectContaining({ currency: 'eur', unit_amount: 249000 }),
+                price_data: expect.objectContaining({ currency: 'eur', unit_amount: 149000 }),
               }),
             ],
           }),
@@ -630,7 +631,7 @@ describe('PaymentsService', () => {
             expect.objectContaining({
               price_data: expect.objectContaining({
                 currency: 'eur',
-                unit_amount: 24900,
+                unit_amount: 14900,
               }),
             }),
           ],
@@ -650,7 +651,7 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           line_items: [
             expect.objectContaining({
-              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 24900 }),
+              price_data: expect.objectContaining({ currency: 'eur', unit_amount: 14900 }),
             }),
           ],
         }),
@@ -671,7 +672,7 @@ describe('PaymentsService', () => {
             expect.objectContaining({
               price_data: expect.objectContaining({
                 currency: 'usd',
-                unit_amount: 27900,
+                unit_amount: 16900,
               }),
             }),
           ],
@@ -1468,7 +1469,7 @@ describe('PaymentsService', () => {
       expect(out.instructions.reference).toBe(out.reference);
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
-        expect.arrayContaining([2490])
+        expect.arrayContaining([1490])
       );
     });
 
@@ -1482,7 +1483,7 @@ describe('PaymentsService', () => {
 
       expect(mockQuery).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO payments'),
-        expect.arrayContaining([249])
+        expect.arrayContaining([149])
       );
     });
 
@@ -1594,8 +1595,9 @@ describe('PaymentsService', () => {
         expect(quote).toMatchObject({
           deliverableId: 'audit__healthcare',
           currency: 'EUR',
-          listPriceEur: 1420,
-          chargeEur: 1164,
+          // 890 × industry factor capped at 1.2; intro −18%.
+          listPriceEur: 1068,
+          chargeEur: 876,
           introApplied: true,
           discountPct: 18,
         });
@@ -1688,7 +1690,7 @@ describe('PaymentsService', () => {
       );
 
       expect(out.paymentId).toBe('manual-pay-1');
-      expect(out.amount).toBe(249);
+      expect(out.amount).toBe(149);
       expect(out.reference).toMatch(/^OMNI-AAAAAAAA-\d+$/);
       expect(out.instructions.accountName).toBeTruthy();
       expect(paymentNotifyApi.sendManualCheckoutInstructions).toHaveBeenCalled();
@@ -2143,6 +2145,54 @@ describe('PaymentsService', () => {
       } finally {
         manual.currency = saved;
       }
+    });
+
+    it('createDeliverableManualCheckout charges an RS company the country-indexed price and Care tier', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ id: 'pay-rs', email: 'ana@cacak.rs', name: 'Ana', n: '50' }], rowCount: 1 } as never);
+      const listEur = getPackageAnchorEur('landing__retail');
+      const out = await service.createDeliverableManualCheckout('u1', {
+        deliverableId: 'landing__retail',
+        maintenanceTierId: 'professional',
+        buyerCompany: 'Čačak Digital DOO',
+        buyerCountry: 'RS',
+        acceptB2bTerms: true,
+      });
+      const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+      const params = insertCall?.[1] as unknown[];
+      const meta = JSON.parse(String(params.at(-1))) as Record<string, unknown>;
+      const expected = Math.round(listEur * 0.45);
+      expect(params).toEqual(expect.arrayContaining([expected]));
+      expect(out).toMatchObject({ amount: expected, currency: 'EUR' });
+      expect(meta).toMatchObject({
+        listPriceEur: expected,
+        chargeEur: expected,
+        countryPriceIndex: 0.45,
+        buyerCountry: 'RS',
+        maintenanceTierId: 'professional',
+        maintenanceMonthlyEur: 27,
+        maintenanceLabel: 'Care Plus',
+      });
+    });
+
+    it('createDeliverableManualCheckout charges DE/UK/US companies the list price', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ id: 'pay-de2', email: 'a@acme.de', name: 'A', n: '50' }], rowCount: 1 } as never);
+      const listEur = getPackageAnchorEur('landing__retail');
+      const out = await service.createDeliverableManualCheckout('u1', {
+        deliverableId: 'landing__retail',
+        buyerCountry: 'DE',
+      });
+      expect(out).toMatchObject({ amount: listEur });
+    });
+
+    it('getDeliverablePriceQuote returns the same country-indexed amount checkout charges', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ n: '50' }], rowCount: 1 } as never);
+      const listEur = getPackageAnchorEur('seo-audit');
+      const rs = await service.getDeliverablePriceQuote('seo-audit', { buyerCountry: 'rs' });
+      expect(rs).toMatchObject({ buyerCountry: 'RS', countryPriceIndex: 0.45, listPriceEur: Math.round(listEur * 0.45) });
+      const es = await service.getDeliverablePriceQuote('seo-audit', { buyerCountry: 'ES' });
+      expect(es).toMatchObject({ countryPriceIndex: 0.7, listPriceEur: Math.round(listEur * 0.7) });
+      const unknown = await service.getDeliverablePriceQuote('seo-audit', { buyerCountry: 'ZZ' });
+      expect(unknown).toMatchObject({ buyerCountry: null, countryPriceIndex: 1, listPriceEur: listEur });
     });
 
     it('confirmPendingPayment splits Serbian VAT out of the paid total while the seller is in the VAT system', async () => {

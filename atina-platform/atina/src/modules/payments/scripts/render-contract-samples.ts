@@ -60,7 +60,7 @@ const samples: Array<{ file: string; input: ContractPdfInput }> = [
       toEmail: 'juergen@mueller-soehne.de',
       buyer: de,
       currency: 'EUR',
-      items: [{ description: 'Website Pro — business website (manufacturing)', billingCycle: 'one_time', quantity: 1, unitPrice: 549 }],
+      items: [{ description: 'Business website (manufacturing)', billingCycle: 'one_time', quantity: 1, unitPrice: 1488 }],
       orderReference: reference,
       taxTreatment: resolveInvoiceTaxNote(de, taxConfig),
       template: { ...templateBase, billing: 'one_time', proformaNumber: buildProformaNumber(reference, issued) },
@@ -87,9 +87,10 @@ const samples: Array<{ file: string; input: ContractPdfInput }> = [
       buyer: rs,
       currency: 'EUR',
       items: [
-        { description: 'Growth plan — platform (Pro)', billingCycle: 'monthly', quantity: 1, unitPrice: 99 },
-        { description: 'Priority support retainer', billingCycle: 'monthly', quantity: 1, unitPrice: 290 },
-        { description: 'Full onboarding — CRM migration, automations, training', billingCycle: 'one_time', quantity: 1, unitPrice: 1290 },
+        { description: 'Growth plan — platform (Pro)', billingCycle: 'monthly', quantity: 1, unitPrice: 149 },
+        // Expert packages and Care for an RS company use the 0.45 country index (country-pricing.ts); SaaS does not.
+        { description: 'Care plan (Care Plus)', billingCycle: 'monthly', quantity: 1, unitPrice: 27 },
+        { description: 'Full onboarding — CRM migration, automations, training', billingCycle: 'one_time', quantity: 1, unitPrice: 716 },
       ],
       orderReference: 'OMNI-5E6F7A8B-1770287400000',
       taxTreatment: resolveInvoiceTaxNote(rs, taxConfig),

@@ -64,9 +64,9 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
       'Kickoff-Ticket, Workspace und Rechnung sowie Workflow- und SOP-Dokumentation als PDF, begleitend zum Projekt.',
   },
   'support-priority': {
-    title: 'Priority-Support',
+    title: 'Care-Plan',
     description:
-      'Monatlicher Support mit Willkommens-PDF, SLA- und Onboarding-Paket, Support-Queue mit Antwortziel von 24 Stunden, Kickoff-Ticket und Portalmodulen. Antworten erfolgen durch unser Team.',
+      'Monatlicher Care-Plan, monatlich kündbar: Willkommens-PDF, SLA- und Onboarding-Paket, Support-Queue mit Antwortziel von 24 Stunden, Kickoff-Ticket, monatlicher Health-Check und Portalmodule. Antworten erfolgen durch unser Team.',
   },
   'support-dedicated': {
     title: 'Dedizierter Support',
@@ -103,9 +103,9 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
       'Monatlich: Branchen-Briefing als PDF, CRM-Grunddaten, SLA- und Onboarding-Paket, Workspace-Projekt sowie CRM-, Automations- und Abrechnungsmodule für Ihre Branche.',
   },
   'lead-gen-retainer': {
-    title: 'Lead-Generierung (monatlich)',
+    title: 'Outbound-Setup (einmalig)',
     description:
-      'CRM-Pipeline-Stufen, Sequenzvorlagen, Wochenplan und Kanal-Board. Werbekonten und Live-Recherche von Kontakten nur nach separater Anbindung – ohne diese werden keine Leads erzeugt.',
+      'Einmalige Einrichtung ohne Monatsgebühr: CRM-Pipeline-Stufen, Sequenzvorlagen, Wochenplan und Kanal-Board. Werbekonten und Live-Recherche von Kontakten nur nach separater Anbindung – ohne diese werden keine Leads erzeugt.',
   },
   'ai-support-retainer': {
     title: 'KI-Support (monatlich)',
@@ -131,19 +131,19 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
     description: 'Audit- und Workflow-Dokumentation als PDF mit Kickoff, Begleitservice und Rechnung.',
   },
   'seo-audit': {
-    title: 'SEO-Audit mit 90-Tage-Plan',
+    title: 'SEO- & KI-Sichtbarkeits-Audit',
     description:
-      'Technischer SEO-Crawl, Core Web Vitals, Keyword-Lückenanalyse, Wettbewerbsvergleich und 90-Tage-Roadmap als PDF (einmalig). Änderungen in Ihrem CMS erst nach Freigabe des Zugangs.',
+      'Technischer SEO-Crawl, Core Web Vitals, Prüfung der KI-Suchbereitschaft (Zugriff von KI-Crawlern, llms.txt), Keyword-Lückenanalyse, Wettbewerbsvergleich und 90-Tage-Roadmap als PDF (einmalig). Nennungen in KI-Assistenten werden nicht gemessen. Änderungen in Ihrem CMS erst nach Freigabe des Zugangs.',
   },
   'email-marketing': {
-    title: 'E-Mail- & SMS-Marketing',
+    title: 'E-Mail- & SMS-Flows (Einrichtung)',
     description:
-      'Kampagnenstrategie, 4 E-Mail-Sequenzen, 2 SMS-Vorlagen, Zielgruppensegmentierung und Compliance-Checkliste. Für den Versand muss ein Versanddienst eingerichtet werden.',
+      'Einmalige Einrichtung ohne Monatsgebühr: Kampagnenstrategie, 4 E-Mail-Sequenzen, 2 SMS-Vorlagen, Zielgruppensegmentierung und Compliance-Checkliste. Für den Versand muss ein Versanddienst eingerichtet werden.',
   },
   'reputation-management': {
-    title: 'Bewertungs- & Reputationsmanagement',
+    title: 'Bewertungen & Reputation (Einrichtung)',
     description:
-      'Konzept für Bewertungsanfragen, Antwortvorlagen, Prüfung Ihres Google-Unternehmensprofils und Monitoring-Dashboard. Automatisierte Bewertungsanfragen erfordern die Anbindung der jeweiligen Plattform.',
+      'Einmalige Einrichtung ohne Monatsgebühr: Konzept für Bewertungsanfragen, Antwortvorlagen, Prüfung Ihres Google-Unternehmensprofils und Monitoring-Plan. Automatisierte Bewertungsanfragen sind nicht enthalten und erfordern die Anbindung der jeweiligen Plattform.',
   },
   'custom-scoped': {
     title: 'Individuell / nach Maß (begrenzter Umfang)',

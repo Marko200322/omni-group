@@ -17,6 +17,9 @@ import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 import { isRegulatedIndustryCategory } from '@/lib/regulated-founding-partner';
 import { getClientOffer, getPublicCatalogStats, listClientOffers } from '@/lib/public-catalog';
 import { getIndustryCategory } from '@/lib/category-pricing';
+import { countryOptions } from '@/lib/b2b-buyer';
+import { COUNTRY_PRICE_GROUPS, getCountryPriceGroup } from '@/lib/country-pricing';
+import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
 import { useIndustryPackageMatrix } from '@/hooks/useIndustryPackageMatrix';
 import type { BillingCurrency } from '@/lib/saas-plans';
 
@@ -25,6 +28,9 @@ export default function PricingPage() {
   const { matrix: industryMatrix, packageCount: matrixCount } = useIndustryPackageMatrix(industryCategory);
   const [showAdjust, setShowAdjust] = useState(false);
   const [currency, setCurrency] = useState<BillingCurrency>('USD');
+  const [buyerCountry, setBuyerCountry] = useState('');
+  const countryGroup = getCountryPriceGroup(buyerCountry);
+  const countries = useMemo(() => countryOptions(), []);
 
   const { available, later } = useMemo(
     () =>
@@ -32,8 +38,9 @@ export default function PricingPage() {
         category: industryCategory || undefined,
         industryMatrix: industryCategory ? industryMatrix : undefined,
         excludeBundles: true,
+        country: buyerCountry || null,
       }),
-    [industryCategory, industryMatrix],
+    [industryCategory, industryMatrix, buyerCountry],
   );
 
   const categoryMeta = industryCategory ? getIndustryCategory(industryCategory) : null;
@@ -105,6 +112,27 @@ export default function PricingPage() {
               emptyLabel="All industries — show base capabilities"
               label="Filter packages by industry"
             />
+            <label className="block text-sm">
+              <span className="text-slate-400">Your company country</span>
+              <select
+                className={CHECKOUT_SELECT_CLASS}
+                value={buyerCountry}
+                onChange={(e) => setBuyerCountry(e.target.value)}
+                aria-describedby="country-pricing-note"
+              >
+                <option value="">Germany, UK, US and other markets — list price</option>
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p id="country-pricing-note" className="text-xs text-slate-500">
+              {countryGroup
+                ? `${countryGroup.label}: package and Care plan prices below are ${Math.round(countryGroup.index * 100)}% of the list price. Checkout and your invoice use the same amount, based on your company country.`
+                : `Package prices adjust to your company country: ${COUNTRY_PRICE_GROUPS.map((g) => `${g.label} ${Math.round(g.index * 100)}%`).join(', ')} of list price.`}
+            </p>
             {categoryMeta && (
               <p className="text-sm text-slate-400">
                 Showing packages for <strong className="text-white">{categoryMeta.name}</strong>
@@ -125,8 +153,9 @@ export default function PricingPage() {
             </button>
             {showAdjust && (
               <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-400">
-                SaaS subscription prices are fixed by currency and do not change by industry. Expert-service prices can
-                adjust for scope and regulated-industry requirements. Cards show regular list; intro discount (if
+                SaaS subscription prices are fixed by currency and do not change by industry or country. Expert-package
+                prices vary by industry by at most ±20% of the base price, and by your company country (the same
+                country rule applies at checkout and on the invoice). Cards show regular list; intro discount (if
                 active) applies at checkout for the first package clients only. Payment methods after sign-in depend on
                 what is enabled for your account. Want something custom?{' '}
                 <Link href="/contact" className="text-violet-300 underline-offset-2 hover:underline">
@@ -139,7 +168,7 @@ export default function PricingPage() {
           <IndustryBrowseGrid value={industryCategory} onChange={setIndustryCategory} />
         </motion.div>
 
-        <LaunchBundlesPanel />
+        <LaunchBundlesPanel country={buyerCountry || null} />
 
         {industryCategory && isRegulatedIndustryCategory(industryCategory) && (
           <RegulatedFoundingPartnerPanel industryCategory={industryCategory} />
@@ -173,6 +202,7 @@ export default function PricingPage() {
                       getClientOffer(offer.id, {
                         category: industryCategory || undefined,
                         industryRow: industryCategory ? industryMatrix.get(offer.id) ?? null : null,
+                        country: buyerCountry || null,
                       }) ?? offer
                     }
                     id={`offer-${offer.id}`}
@@ -203,6 +233,7 @@ export default function PricingPage() {
                       getClientOffer(offer.id, {
                         category: industryCategory || undefined,
                         industryRow: industryCategory ? industryMatrix.get(offer.id) ?? null : null,
+                        country: buyerCountry || null,
                       }) ?? offer
                     }
                     id={`offer-${offer.id}`}

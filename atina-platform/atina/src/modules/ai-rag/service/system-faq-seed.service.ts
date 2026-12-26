@@ -28,12 +28,12 @@ const FAQ_CHUNKS: string[] = [
 Setup packages: setup-quick (rapid onboarding docs), setup-full (full onboarding document set), setup-custom (tailored onboarding for specific business).
 Audit packages: audit (technical/business audit report).
 Integration & workflow: integration (system integration guide), workflow-design (workflow blueprint documents).
-Support retainers: support-priority (priority support retainer, monthly), support-dedicated (dedicated agent support retainer, monthly).
+Support retainers: support-priority (Care plan, monthly, cancel any month), support-dedicated (dedicated agent support retainer, monthly).
 Website packages: landing (landing page), website-business (business website), website-ecommerce (e-commerce website), white-label-setup (white-label configuration).
-Sales & marketing: sales-enablement (sales deck + materials), vertical-package (industry-specific vertical content), lead-gen-retainer (monthly lead generation retainer), email-marketing (email campaign setup), reputation-management (online reputation management).
+Sales & marketing: sales-enablement (sales deck + materials), vertical-package (industry-specific vertical content), lead-gen-retainer (Outbound setup kit, one-time), email-marketing (Email & SMS flows setup, one-time), reputation-management (Reviews & reputation setup, one-time; automated review requests are not included).
 AI & custom software: ai-support-retainer (monthly AI-powered support retainer), custom-software (bespoke software delivery).
 Bundles: bundle-portal-presence (portal + website presence combo), bundle-sales-launch (sales enablement + landing combo), bundle-ops-clarity (operations clarity bundle).
-SEO: seo-audit (search engine optimisation audit).
+SEO: seo-audit (SEO + AI visibility audit, one-time).
 Total: 23 packages. All packages produce a PDF deliverable plus a Markdown companion file delivered to the client portal.`,
 
   // Chunk 1 — How delivery works
@@ -101,7 +101,7 @@ Price changes: Omni reserves the right to update prices for new orders. Existing
   // Chunk 7 — Support SLA and AI solver
   `Omni Group support process and SLA:
 How to raise a ticket: Go to /dashboard/support → click "New Ticket" → describe your issue. Attach screenshots, order IDs, or invoice numbers if relevant.
-Response SLA: First human response within 48 business hours for standard tickets. Priority support retainer (support-priority) clients receive a 24-hour SLA. Dedicated support retainer (support-dedicated) clients receive a 4-hour SLA during business hours.
+Response SLA: First human response within 48 business hours for standard tickets. Care plan (support-priority, Care Plus/Pro) clients receive a 24-hour SLA; Care Basic add-on clients 72 hours. Dedicated support retainer (support-dedicated) clients receive a 4-hour SLA during business hours.
 AI solver: When a ticket is submitted, the platform's AI support agent automatically attempts to resolve the issue using knowledge of Omni packages, portal navigation, and common problems. The AI resolution appears in the ticket within minutes. If the AI marks the ticket as solved, the client can confirm resolution or escalate to human review.
 Human escalation: Any ticket marked needsHuman=true is automatically queued for a human agent. Do not re-submit the same ticket repeatedly; it is already in the queue.
 AI limitations: The AI solver cannot: activate Stripe LIVE, complete DNS configuration, process refunds, modify legal/VAT data, or confirm bank transfer receipt. These require human action.

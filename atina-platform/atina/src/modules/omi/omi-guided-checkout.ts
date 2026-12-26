@@ -421,17 +421,20 @@ type GuidedTurnResult = {
 async function quoteReviewTotalEur(
   review: NonNullable<OmiGuidedCheckoutMeta['reviewCard']>,
   payments: PaymentsService,
+  userId?: string | null,
 ): Promise<number> {
+  const buyerCountry = await payments.getBuyerPriceCountry(userId);
   if (review.usesComboSku && review.comboDeliverableId && review.comboParts?.length) {
     const q = await payments.getDeliverablePriceQuote(review.comboDeliverableId, {
       comboParts: review.comboParts,
       industryCategory: review.comboIndustrySlug ?? null,
+      buyerCountry,
     });
     return q.chargeEur;
   }
   let total = 0;
   for (const line of review.lines) {
-    const q = await payments.getDeliverablePriceQuote(line.deliverableId);
+    const q = await payments.getDeliverablePriceQuote(line.deliverableId, { buyerCountry });
     total += q.chargeEur;
   }
   return total;
@@ -506,7 +509,7 @@ export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<
       };
     }
     const card = prior.reviewCard;
-    const totalEur = await quoteReviewTotalEur(card, input.payments);
+    const totalEur = await quoteReviewTotalEur(card, input.payments, input.userId);
     const updatedCard = { ...card, totalChargeEur: totalEur };
     const billingNote = updatedCard.billingDisclosure?.summary ?? '';
     if (input.stripeCustomerConnected && stripeMethodAvailable(input.commerce) && updatedCard.lines.length === 1) {
@@ -553,7 +556,7 @@ export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<
   }
 
   if (prior?.phase === 'await_payment_setup' && prior.reviewCard && input.userId && wantsStart) {
-    const totalEur = await quoteReviewTotalEur(prior.reviewCard, input.payments);
+    const totalEur = await quoteReviewTotalEur(prior.reviewCard, input.payments, input.userId);
     if (reviewMissingIndustry(prior.reviewCard)) return INDUSTRY_QUESTION_TURN;
     const handoff = await startGuidedInvoiceHandoff({
       userId: input.userId,

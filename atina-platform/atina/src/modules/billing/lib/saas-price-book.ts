@@ -7,12 +7,12 @@ type PlanPrice = Record<BillingCycle, Record<BillingCurrency, number>>;
 /** Mirror of omnigroup-web/src/lib/saas-plans.ts. Verified by the SaaS readiness gate. */
 export const SAAS_PRICE_BOOK: Record<PlanSlug, PlanPrice> = {
   starter: {
-    monthly: { EUR: 79, USD: 89 },
-    yearly: { EUR: 790, USD: 890 },
+    monthly: { EUR: 39, USD: 45 },
+    yearly: { EUR: 390, USD: 450 },
   },
   pro: {
-    monthly: { EUR: 249, USD: 279 },
-    yearly: { EUR: 2490, USD: 2790 },
+    monthly: { EUR: 149, USD: 169 },
+    yearly: { EUR: 1490, USD: 1690 },
   },
   enterprise: {
     monthly: { EUR: 429, USD: 469 },
