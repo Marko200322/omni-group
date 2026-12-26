@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { clientSafeBffError } from '@/lib/atina-bff-route-handlers';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
 import { parseBuyerBillingInput, type BuyerBillingInput } from '@/lib/checkout-bff-input';
+import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
 
 export async function POST(req: Request) {
   const session = await getServerSession();
@@ -19,6 +19,8 @@ export async function POST(req: Request) {
     buyerCompany?: unknown;
     buyerVatId?: unknown;
     buyerBillingAddress?: unknown;
+    buyerCountry?: unknown;
+    acceptB2bTerms?: unknown;
   } = {};
   try {
     body = (await req.json()) as typeof body;
@@ -39,8 +41,11 @@ export async function POST(req: Request) {
   let buyer: BuyerBillingInput;
   try {
     buyer = parseBuyerBillingInput(body);
-  } catch {
-    return NextResponse.json({ ok: false, error: 'invalid_billing_details' }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: checkoutInputErrorCode(error, 'invalid_billing_details') },
+      { status: 400 },
+    );
   }
 
   const r = await fetchAtinaForBff<Record<string, unknown>>(
@@ -62,7 +67,7 @@ export async function POST(req: Request) {
   );
 
   if (!r.ok) {
-    return clientSafeBffError('checkout_failed', r.message, r.status || 502);
+    return checkoutUpstreamError('checkout_failed', r);
   }
 
   return NextResponse.json({ ok: true, data: r.data });

@@ -150,7 +150,8 @@ def register(web: str, company: str, tag: str) -> tuple[requests.Session, str]:
     email = f"fulfillment-{tag}-{uuid.uuid4().hex[:6]}@example.com"
     s = requests.Session()
     res = e2e.call(s, "POST", f"{web}/api/auth/register", "register",
-                   {"name": f"{company} Owner", "email": email, "password": "FtClient!2026", "company": company})
+                   {"name": f"{company} Owner", "email": email, "password": "FtClient!2026", "company": company,
+                    "country": "US", "acceptB2bTerms": True})
     if res.get("ok") is not True:
         raise RuntimeError(f"register failed: {json.dumps(res)[:200]}")
     return e2e.login(web, email, "FtClient!2026"), email

@@ -59,7 +59,7 @@ function resolveApiBase(): string {
 async function fetchAtina<T>(
   path: string,
   init: RequestInit & { timeoutMs?: number } = {},
-): Promise<{ ok: boolean; status: number; data: T | null; meta?: AtinaFetchMeta; message?: string }> {
+): Promise<{ ok: boolean; status: number; data: T | null; meta?: AtinaFetchMeta; message?: string; code?: string }> {
   const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -89,6 +89,7 @@ async function fetchAtina<T>(
       data,
       meta: body?.meta,
       message,
+      ...(body?.error?.code ? { code: body.error.code } : {}),
     };
   } catch (err) {
     const aborted =
@@ -109,7 +110,10 @@ export async function atinaRegister(input: {
   name: string;
   email: string;
   password: string;
-  company?: string;
+  company: string;
+  country: string;
+  vatId?: string;
+  acceptB2bTerms: true;
   timezone?: string;
 }): Promise<AtinaLoginResult> {
   const r = await fetchAtina<AtinaLoginResult>('/api/v1/auth/register', {
@@ -118,12 +122,17 @@ export async function atinaRegister(input: {
       name: input.name.trim(),
       email: input.email.trim().toLowerCase(),
       password: input.password,
-      company: input.company?.trim() || undefined,
+      company: input.company.trim(),
+      country: input.country,
+      ...(input.vatId?.trim() ? { vatId: input.vatId.trim() } : {}),
+      acceptB2bTerms: input.acceptB2bTerms,
       timezone: input.timezone?.trim() || 'UTC',
     }),
   });
   if (!r.ok || !r.data?.accessToken || !r.data.refreshToken || !r.data.user) {
-    throw new Error(r.message ?? `register_failed_${r.status}`);
+    const error = new Error(r.message ?? `register_failed_${r.status}`) as Error & { code?: string };
+    if (r.code) error.code = r.code;
+    throw error;
   }
   return r.data;
 }
@@ -256,7 +265,7 @@ export async function fetchAtinaAuthenticated<T>(
   path: string,
   session: AuthSession,
   init: RequestInit & { timeoutMs?: number } = {},
-): Promise<{ ok: boolean; status: number; data: T | null; meta?: AtinaFetchMeta; message?: string }> {
+): Promise<{ ok: boolean; status: number; data: T | null; meta?: AtinaFetchMeta; message?: string; code?: string }> {
   if (session.demo) {
     // Demo sessions are sandboxed and must never reach live backend endpoints.
     return { ok: false, status: 403, data: null, message: 'demo_session' };

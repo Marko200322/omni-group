@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
-import { PaymentsService } from '../service/payments.service';
+import { PaymentsService, type BuyerBillingInput } from '../service/payments.service';
 import { sendSuccess, sendCreated, paginate } from '../../../utils/response';
 import { headerFirst } from '../../../utils/http-headers';
 import { z } from 'zod';
-import { PaymentHistoryQueryDto } from '../dto/payments.dto';
+import { PaymentHistoryQueryDto, buyerCheckoutShape } from '../dto/payments.dto';
 
 const DeliverableCheckoutDto = z
   .object({
@@ -25,9 +25,7 @@ const DeliverableCheckoutDto = z
       .min(2)
       .max(5)
       .optional(),
-    buyerCompany: z.string().trim().min(1).max(120).optional(),
-    buyerVatId: z.string().trim().min(1).max(64).optional(),
-    buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
+    ...buyerCheckoutShape,
   })
   .strict();
 
@@ -43,15 +41,23 @@ const CheckoutDto = z
       .max(64)
       .regex(/^[a-z0-9_-]+$/, 'Invalid industry category slug')
       .optional(),
-    buyerCompany: z.string().trim().min(1).max(120).optional(),
-    buyerVatId: z.string().trim().min(1).max(64).optional(),
-    buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
+    ...buyerCheckoutShape,
   })
   .strict();
 
 const KriptomanCheckoutDto = CheckoutDto.extend({
   cryptoCurrency: z.string().min(2).max(12).optional(),
 }).strict();
+
+function buyerFromBody(body: z.infer<typeof CheckoutDto>): BuyerBillingInput {
+  return {
+    buyerCompany: body.buyerCompany,
+    buyerVatId: body.buyerVatId,
+    buyerBillingAddress: body.buyerBillingAddress,
+    buyerCountry: body.buyerCountry,
+    acceptB2bTerms: body.acceptB2bTerms,
+  };
+}
 
 export class PaymentsController {
   private service: PaymentsService;
@@ -68,11 +74,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      {
-        buyerCompany: body.buyerCompany,
-        buyerVatId: body.buyerVatId,
-        buyerBillingAddress: body.buyerBillingAddress,
-      },
+      buyerFromBody(body),
       body.currency,
     );
     sendCreated(res, result, 'Checkout session created');
@@ -116,11 +118,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      {
-        buyerCompany: body.buyerCompany,
-        buyerVatId: body.buyerVatId,
-        buyerBillingAddress: body.buyerBillingAddress,
-      },
+      buyerFromBody(body),
       body.currency,
     );
     sendCreated(res, result);
@@ -139,11 +137,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      {
-        buyerCompany: body.buyerCompany,
-        buyerVatId: body.buyerVatId,
-        buyerBillingAddress: body.buyerBillingAddress,
-      },
+      buyerFromBody(body),
       body.currency,
     );
     sendCreated(res, result, 'Transfer instructions generated');
@@ -198,11 +192,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      {
-        buyerCompany: body.buyerCompany,
-        buyerVatId: body.buyerVatId,
-        buyerBillingAddress: body.buyerBillingAddress,
-      },
+      buyerFromBody(body),
       body.currency,
     );
     sendCreated(res, result, 'Bank transfer instructions generated');
@@ -244,11 +234,7 @@ export class PaymentsController {
       body.billingCycle,
       body.cryptoCurrency,
       body.industryCategory,
-      {
-        buyerCompany: body.buyerCompany,
-        buyerVatId: body.buyerVatId,
-        buyerBillingAddress: body.buyerBillingAddress,
-      },
+      buyerFromBody(body),
       body.currency,
     );
     sendCreated(res, result, 'Kriptoman checkout created');

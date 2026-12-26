@@ -1,2 +1,23 @@
+import { z } from 'zod';
+import { isIsoCountryCode } from '../lib/b2b-buyer';
+
 /** GET `/history` — shared strict pagination (see `api/dto/pagination-query.dto`). */
 export { StrictPaginationQueryDto as PaymentHistoryQueryDto } from '../../../api/dto/pagination-query.dto';
+
+/**
+ * B2B buyer fields on every checkout body. Optional here because the service falls back to the
+ * account's stored profile; `PaymentsService` rejects the checkout when the merged result is not
+ * a complete business buyer (company, country, VAT id where required, accepted B2B terms).
+ */
+export const buyerCheckoutShape = {
+  buyerCompany: z.string().trim().min(1).max(120).optional(),
+  buyerVatId: z.string().trim().min(1).max(64).optional(),
+  buyerBillingAddress: z.string().trim().min(1).max(240).optional(),
+  buyerCountry: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine(isIsoCountryCode, 'Unknown ISO 3166-1 country code')
+    .optional(),
+  acceptB2bTerms: z.literal(true).optional(),
+};

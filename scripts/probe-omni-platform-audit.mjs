@@ -94,6 +94,8 @@ const report = {
       email,
       password: 'AuditProbe1!',
       company: 'Audit Co',
+      country: 'US',
+      acceptB2bTerms: true,
     }),
   });
 
@@ -280,6 +282,8 @@ const auth = token ? { Authorization: `Bearer ${token}` } : {};
       email: clientEmail,
       password: 'IsoClient1!',
       company: 'Iso Co',
+      country: 'US',
+      acceptB2bTerms: true,
     }),
   });
   const clientToken =

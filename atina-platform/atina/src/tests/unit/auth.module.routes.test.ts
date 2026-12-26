@@ -143,15 +143,41 @@ describe('AuthModule HTTP routes', () => {
     authServiceMock.disableTwoFactor.mockResolvedValue(undefined);
   });
 
+  const b2bSignup = { company: 'Acme GmbH', country: 'de', vatId: 'DE123456789', acceptB2bTerms: true };
+
   it('POST /auth/register returns 201 and calls register', async () => {
     const res = await request(server)
       .post('/auth/register')
-      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12' });
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2bSignup });
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(authServiceMock.register).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'n@b.com', name: 'Ni', password: 'P@ssw0rd12' })
+      expect.objectContaining({ email: 'n@b.com', name: 'Ni', password: 'P@ssw0rd12', country: 'DE' })
     );
+  });
+
+  it.each([
+    [{ ...b2bSignup, company: undefined }, 'company'],
+    [{ ...b2bSignup, country: undefined }, 'country'],
+    [{ ...b2bSignup, country: 'ZZ' }, 'country'],
+    [{ ...b2bSignup, vatId: undefined }, 'vatId'],
+    [{ ...b2bSignup, vatId: 'DE12' }, 'vatId'],
+    [{ ...b2bSignup, acceptB2bTerms: false }, 'acceptB2bTerms'],
+  ])('POST /auth/register rejects a non-business sign-up (%#)', async (b2b, field) => {
+    const res = await request(server)
+      .post('/auth/register')
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2b });
+    expect(res.status).toBe(400);
+    expect(res.body.error?.code).toBe('VALIDATION_ERROR');
+    expect(JSON.stringify(res.body.error?.details)).toContain(field);
+    expect(authServiceMock.register).not.toHaveBeenCalled();
+  });
+
+  it('POST /auth/register accepts a US business without a tax id', async () => {
+    const res = await request(server)
+      .post('/auth/register')
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', company: 'Acme Inc', country: 'US', acceptB2bTerms: true });
+    expect(res.status).toBe(201);
   });
 
   it('POST /auth/login forwards client chain and rememberMe', async () => {

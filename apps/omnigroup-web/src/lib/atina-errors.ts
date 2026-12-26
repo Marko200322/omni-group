@@ -1,3 +1,5 @@
+import { B2B_BUYER_ERROR_MESSAGES } from './b2b-buyer';
+
 /** Map internal BFF / Atina error codes to user-facing English copy. */
 export function describeAtinaError(code: string | undefined): string {
   if (!code) return 'Something went wrong. Please try again.';
@@ -17,6 +19,8 @@ export function describeAtinaError(code: string | undefined): string {
     register_failed: 'Registration failed. Please try again.',
     email_already_registered: 'This email is already registered.',
     plan_required: 'This feature requires a higher plan.',
+    invalid_billing_details: 'Check your company billing details and try again.',
+    ...B2B_BUYER_ERROR_MESSAGES,
   };
   if (map[code]) return map[code];
   if (code.startsWith('http_')) return 'The service didn’t respond. Please try again in a moment.';

@@ -192,7 +192,8 @@ def register_client(web: str) -> tuple[requests.Session, str]:
     s = requests.Session()
     bootstrap_csrf(s, web)
     res = call(s, "POST", f"{web}/api/auth/register", "register",
-               {"name": "E2E Client", "email": email, "password": password, "company": "E2E Client d.o.o."})
+               {"name": "E2E Client", "email": email, "password": password, "company": "E2E Client d.o.o.",
+                "country": "RS", "vatId": "123456789", "acceptB2bTerms": True})
     if res.get("ok") is not True:
         raise RuntimeError(f"register failed: {json.dumps(res)[:200]}")
     # Same-second login used to collide on refresh_tokens.token_hash (HTTP 500).

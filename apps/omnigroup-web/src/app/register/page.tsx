@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Lock, Mail, User, Building2, AlertCircle } from 'lucide-react';
-import { Suspense, useState } from 'react';
+import { ArrowLeft, Lock, Mail, User, Building2, AlertCircle, Globe2, Receipt } from 'lucide-react';
+import { Suspense, useMemo, useState } from 'react';
 import { AnimatedBackground } from '@/components/platform/AnimatedBackground';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
 import { staggerContainer, fadeUp, tapScale } from '@/lib/animations';
@@ -13,6 +13,14 @@ import { isPublicRegistrationOpen } from '@/lib/registration-public';
 import { trackConversion } from '@/components/marketing/UtmCapture';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
+import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
+import {
+  B2B_BUYER_ERROR_MESSAGES,
+  countryOptions,
+  countryRequiresVatId,
+  vatIdExample,
+  type B2bBuyerErrorCode,
+} from '@/lib/b2b-buyer';
 
 function friendlyRegisterError(code: string | undefined): string {
   switch (code) {
@@ -37,6 +45,9 @@ function friendlyRegisterError(code: string | undefined): string {
     case 'network':
       return 'Network error. Check your connection and try again.';
     default:
+      if (code && code in B2B_BUYER_ERROR_MESSAGES) {
+        return B2B_BUYER_ERROR_MESSAGES[code as B2bBuyerErrorCode];
+      }
       return 'Unable to create your account right now. Please try again.';
   }
 }
@@ -68,6 +79,9 @@ function RegisterForm() {
   const loginHref = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login';
   const [status, setStatus] = useState<'idle' | 'loading' | 'err'>('idle');
   const [errMsg, setErrMsg] = useState('');
+  const [country, setCountry] = useState('');
+  const countries = useMemo(() => countryOptions('en'), []);
+  const vatRequired = countryRequiresVatId(country);
 
   return (
     <motion.form
@@ -84,6 +98,9 @@ function RegisterForm() {
           email: String(fd.get('email') || ''),
           password: String(fd.get('password') || ''),
           company: String(fd.get('company') || ''),
+          country: String(fd.get('country') || ''),
+          vatId: String(fd.get('vatId') || ''),
+          acceptB2bTerms: fd.get('acceptB2bTerms') === 'on',
         };
         try {
           const res = await fetch('/api/auth/register', {
@@ -148,14 +165,55 @@ function RegisterForm() {
         </div>
       </label>
       <label className="block text-sm text-slate-400">
-        Company (optional)
+        Company name
         <div className="relative mt-1">
           <Building2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input
             name="company"
             type="text"
+            required
+            minLength={2}
+            maxLength={120}
+            autoComplete="organization"
             disabled={status === 'loading'}
-            placeholder="Your company"
+            placeholder="Acme GmbH"
+            className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-4 text-white outline-none transition-shadow focus:border-violet-500/50"
+          />
+        </div>
+      </label>
+      <label className="block text-sm text-slate-400">
+        Country of registration
+        <div className="relative mt-1">
+          <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <select
+            name="country"
+            required
+            autoComplete="country"
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            disabled={status === 'loading'}
+            className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-4 text-white outline-none transition-shadow focus:border-violet-500/50 appearance-none"
+          >
+            <option value="">Select country…</option>
+            {countries.map((o) => (
+              <option key={o.code} value={o.code}>
+                {o.name} ({o.code})
+              </option>
+            ))}
+          </select>
+        </div>
+      </label>
+      <label className="block text-sm text-slate-400">
+        {vatRequired ? 'VAT ID' : 'VAT / tax ID (optional)'}
+        <div className="relative mt-1">
+          <Receipt className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            name="vatId"
+            type="text"
+            required={vatRequired}
+            maxLength={64}
+            disabled={status === 'loading'}
+            placeholder={vatIdExample(country) ?? 'e.g. EIN, ABN, GSTIN'}
             className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-4 text-white outline-none transition-shadow focus:border-violet-500/50"
           />
         </div>
@@ -174,6 +232,22 @@ function RegisterForm() {
             className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-4 text-white outline-none transition-shadow focus:border-violet-500/50"
           />
         </div>
+      </label>
+      <label className="flex items-start gap-2 text-xs text-slate-300">
+        <input
+          name="acceptB2bTerms"
+          type="checkbox"
+          required
+          disabled={status === 'loading'}
+          className="mt-0.5 h-4 w-4 rounded border-white/20 bg-black/40 accent-violet-500"
+        />
+        <span>
+          I am registering on behalf of the company above, not as a consumer, and I accept the{' '}
+          <Link href="/legal/terms" target="_blank" className="text-violet-300 underline-offset-2 hover:underline">
+            B2B terms
+          </Link>
+          .
+        </span>
       </label>
       <motion.button
         type="submit"
@@ -219,6 +293,7 @@ export default function RegisterPage() {
                 ? 'Register for the client portal — track orders, billing, and project delivery in one place.'
                 : 'Public registration is closed. Request access and we will send you a portal invite.'}
             </p>
+            <BusinessOnlyNotice className="mt-6 max-w-md" />
           </motion.div>
           {isPublicRegistrationOpen() ? (
             <Suspense fallback={<div className="mt-10 h-64 animate-pulse rounded-2xl bg-white/5" />}>
