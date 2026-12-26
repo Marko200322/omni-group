@@ -5,7 +5,7 @@
 
 import { config } from '../../../config';
 import { resolveIndustryContext } from '../../../shared/industry/industry-catalog';
-import { type PricingTier } from './category-pricing';
+import { capIndustryPriceMultiplier, type PricingTier } from './category-pricing';
 import { getDeliverable, listDeliverables, type DeliverableBilling, type DeliverableDefinition } from './deliverable-catalog';
 import { usesFixedPhasePricing } from './factory-phase';
 import { computeCompetitiveClientSubtotal } from './competitive-catalog-pricing';
@@ -122,7 +122,11 @@ export function computeMarketValueEur(input: {
   const intensityFactor = 0.82 + intensity / 250;
 
   const marketEur =
-    input.anchorEur * tierMultiplier * categoryMarketIndex * tamFactor * competitionFactor * intensityFactor;
+    input.anchorEur *
+    capIndustryPriceMultiplier(tierMultiplier * categoryMarketIndex) *
+    tamFactor *
+    competitionFactor *
+    intensityFactor;
   return {
     marketEur,
     factors: { tamFactor, competitionFactor, intensityFactor, tierMultiplier, categoryMarketIndex },

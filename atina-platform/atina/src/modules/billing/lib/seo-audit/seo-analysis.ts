@@ -1,4 +1,5 @@
 import type { SeoCrawlResult, SeoCrawledPage } from './seo-crawler';
+import { AI_SEARCH_RESULT_AGENTS } from './seo-ai-visibility';
 import type { SeoPerformanceResult } from './seo-performance';
 
 export type SeoIssueSeverity = 'high' | 'medium' | 'low';
@@ -355,6 +356,20 @@ export function detectIssues(crawl: SeoCrawlResult, performance: SeoPerformanceR
       evidence: `None of the ${html.length} crawled HTML pages has JSON-LD or microdata.`,
       fix: 'Add Organization/LocalBusiness on the homepage and Service, Product, FAQPage or Article where relevant.',
       affectedUrls: [home.url],
+    });
+  }
+  const aiBlocked = (crawl.aiSearch?.crawlers ?? []).filter((c) => c.status === 'blocked');
+  if (aiBlocked.length && !crawl.robots.disallowAll) {
+    const searchBlocked = aiBlocked.filter((c) => AI_SEARCH_RESULT_AGENTS.has(c.agent));
+    add({
+      id: 'ai_crawlers_blocked',
+      severity: searchBlocked.length ? 'medium' : 'low',
+      title: searchBlocked.length ? 'robots.txt blocks AI search crawlers' : 'robots.txt blocks AI training crawlers',
+      evidence: `${crawl.origin}/robots.txt disallows the whole site for: ${aiBlocked.map((c) => `${c.agent} (${c.owner})`).join(', ')}.`,
+      fix: searchBlocked.length
+        ? 'If you want to appear in ChatGPT search and Perplexity answers, allow OAI-SearchBot, ChatGPT-User and PerplexityBot (training bots can stay blocked).'
+        : 'Optional: training crawlers are blocked by choice; search crawlers are allowed, so AI search answers can still link to the site.',
+      affectedUrls: [`${crawl.origin}/robots.txt`],
     });
   }
   if (!home.lang) {

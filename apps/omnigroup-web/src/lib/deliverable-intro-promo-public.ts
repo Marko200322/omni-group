@@ -20,6 +20,9 @@ export type DeliverablePriceQuote = {
   deliverableId: string;
   billing: string;
   currency: 'EUR';
+  /** Company country the list price was localized for (null = list price, index 1). */
+  buyerCountry?: string | null;
+  countryPriceIndex?: number;
   listPriceEur: number;
   chargeEur: number;
   introApplied: boolean;
@@ -31,10 +34,15 @@ export type DeliverablePriceQuote = {
 export async function fetchDeliverablePriceQuote(
   deliverableId: string,
   combo?: { comboParts: string[]; industryCategory: string },
+  buyerCountry?: string | null,
 ): Promise<DeliverablePriceQuote | null> {
-  const qs = combo
-    ? `?${new URLSearchParams({ comboParts: combo.comboParts.join(','), industryCategory: combo.industryCategory })}`
-    : '';
+  const params = new URLSearchParams();
+  if (combo) {
+    params.set('comboParts', combo.comboParts.join(','));
+    params.set('industryCategory', combo.industryCategory);
+  }
+  if (buyerCountry) params.set('buyerCountry', buyerCountry);
+  const qs = params.size ? `?${params}` : '';
   try {
     const res = await fetch(`/api/atina/payments/deliverable-price/${encodeURIComponent(deliverableId)}${qs}`, {
       cache: 'no-store',

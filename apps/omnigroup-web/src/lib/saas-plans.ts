@@ -31,8 +31,8 @@ export const SAAS_PLANS: readonly SaaSPlan[] = [
     name: 'Launch',
     tagline: 'For one business replacing disconnected tools',
     highlighted: false,
-    monthly: { EUR: 79, USD: 89 },
-    yearly: { EUR: 790, USD: 890 },
+    monthly: { EUR: 39, USD: 45 },
+    yearly: { EUR: 390, USD: 450 },
     features: [
       'CRM, pipeline, and lead capture',
       'Client portal, projects, and deliveries',
@@ -48,8 +48,8 @@ export const SAAS_PLANS: readonly SaaSPlan[] = [
     name: 'Growth',
     tagline: 'For teams running sales and operations together',
     highlighted: true,
-    monthly: { EUR: 249, USD: 279 },
-    yearly: { EUR: 2490, USD: 2790 },
+    monthly: { EUR: 149, USD: 169 },
+    yearly: { EUR: 1490, USD: 1690 },
     features: [
       'Everything in Launch',
       'Advanced workflows and automation runs',

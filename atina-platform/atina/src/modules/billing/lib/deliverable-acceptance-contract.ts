@@ -205,7 +205,7 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
   },
   'support-priority': {
     deliverableId: 'support-priority',
-    name: 'Priority support',
+    name: 'Care plan',
     description: DELIVERABLE_CATALOG[6].description,
     billing: 'monthly',
     criteria: [
@@ -316,9 +316,9 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
   },
   'lead-gen-retainer': {
     deliverableId: 'lead-gen-retainer',
-    name: 'Lead gen retainer',
+    name: 'Outbound setup kit',
     description: DELIVERABLE_CATALOG[14].description,
-    billing: 'monthly',
+    billing: 'one_time',
     criteria: [
       ...COMMERCIAL_BASE,
       CR.pdf,
@@ -407,16 +407,16 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
   },
   'seo-audit': {
     deliverableId: 'seo-audit',
-    name: 'SEO audit + 90-day roadmap',
+    name: 'SEO + AI visibility audit',
     description: DELIVERABLE_CATALOG.find((d) => d.id === 'seo-audit')!.description,
     billing: 'one_time',
     criteria: [...COMMERCIAL_BASE, CR.pdf, CR.docSubstance, CR.serviceCompanion],
   },
   'email-marketing': {
     deliverableId: 'email-marketing',
-    name: 'Email & SMS marketing',
+    name: 'Email & SMS flows setup',
     description: DELIVERABLE_CATALOG.find((d) => d.id === 'email-marketing')!.description,
-    billing: 'monthly',
+    billing: 'one_time',
     criteria: [
       ...COMMERCIAL_BASE,
       CR.pdf,
@@ -430,9 +430,9 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
   },
   'reputation-management': {
     deliverableId: 'reputation-management',
-    name: 'Reputation & review automation',
+    name: 'Reviews & reputation setup',
     description: DELIVERABLE_CATALOG.find((d) => d.id === 'reputation-management')!.description,
-    billing: 'monthly',
+    billing: 'one_time',
     criteria: [
       ...COMMERCIAL_BASE,
       CR.pdf,

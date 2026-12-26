@@ -64,6 +64,7 @@ describe('omi-guided-checkout', () => {
     };
     const prior = { phase: 'await_confirm' as const, reviewCard };
     const payments = {
+      getBuyerPriceCountry: jest.fn().mockResolvedValue(null),
       getDeliverablePriceQuote: jest.fn().mockResolvedValue({ chargeEur: 360 }),
       createDeliverableStripeCheckout: jest.fn(),
       createDeliverableManualCheckout: jest.fn(),
@@ -128,6 +129,7 @@ describe('omi-guided-checkout', () => {
       usesComboSku: false,
     };
     const payments = {
+      getBuyerPriceCountry: jest.fn().mockResolvedValue(null),
       getDeliverablePriceQuote: jest.fn().mockResolvedValue({ chargeEur: 549 }),
       createDeliverableStripeCheckout: jest.fn(),
       createDeliverableManualCheckout: jest.fn(),

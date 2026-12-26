@@ -13,6 +13,7 @@ import {
   PACKAGE_DELIVERY_SPECS,
 } from './package-delivery-spec';
 import { getFactoryPhase } from './factory-phase';
+import { FLAT_PRICE_BASE_IDS } from './category-pricing';
 import { getMaintenanceTiersForPackage } from './package-maintenance-tiers';
 import { PACKAGE_PROBLEM_SPECS } from './package-industry-problems';
 
@@ -46,7 +47,9 @@ function inferFlags(d: DeliverableDefinition, price: number): string[] {
   const impliedMin = effort * 45;
   if (price > 0 && price < impliedMin * 0.6) flags.push('POSSIBLE_UNDERPRICED');
   if (price > impliedMin * 3.5) flags.push('POSSIBLE_OVERPRICED');
-  if (d.billing === 'monthly' && price < 199) flags.push('LOW_MONTHLY_RETAINER');
+  if (d.billing === 'monthly' && price < 199 && !FLAT_PRICE_BASE_IDS.has(d.id)) {
+    flags.push('LOW_MONTHLY_RETAINER');
+  }
   return flags;
 }
 

@@ -1,6 +1,7 @@
 /** Industry-category pricing — base plans × tier multiplier (aligned with omnigroup-web). */
 
 import { FREELANCE_PLATFORM_CATEGORY_META } from '../../autonomy-loop/data/freelance-platform-taxonomy';
+import { getCategoryMarketIndex } from './market-pricing';
 
 export type PlanSlug = 'starter' | 'pro' | 'enterprise';
 export type BillingCycle = 'monthly' | 'yearly';
@@ -15,8 +16,8 @@ export type IndustryCategoryMeta = {
 };
 
 export const BASE_PLAN_PRICES: Record<PlanSlug, { monthly: number; yearly: number }> = {
-  starter: { monthly: 79, yearly: 790 },
-  pro: { monthly: 249, yearly: 2490 },
+  starter: { monthly: 39, yearly: 390 },
+  pro: { monthly: 149, yearly: 1490 },
   enterprise: { monthly: 429, yearly: 4290 },
 };
 
@@ -121,6 +122,28 @@ export function getIndustryCategory(slug: string | null | undefined): IndustryCa
 
 export function resolvePricingTier(industryCategory?: string | null): PricingTier {
   return getIndustryCategory(industryCategory)?.tier ?? 'standard';
+}
+
+/** The same deliverable may cost at most ±20% of its base price between industries. */
+export const INDUSTRY_PRICE_MULTIPLIER_MIN = 0.8;
+export const INDUSTRY_PRICE_MULTIPLIER_MAX = 1.2;
+
+export function capIndustryPriceMultiplier(multiplier: number): number {
+  return Math.min(INDUSTRY_PRICE_MULTIPLIER_MAX, Math.max(INDUSTRY_PRICE_MULTIPLIER_MIN, multiplier));
+}
+
+/** Industry factor on expert packages: tier × category market index, capped to 0.8–1.2. */
+export function getIndustryPriceMultiplier(industryCategory?: string | null): number {
+  const tier = resolvePricingTier(industryCategory);
+  return capIndustryPriceMultiplier(PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(industryCategory));
+}
+
+/** Packages sold at one price in every industry (Care plan). */
+export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority']);
+
+export function getPackageIndustryMultiplier(baseDeliverableId: string, industryCategory?: string | null): number {
+  if (FLAT_PRICE_BASE_IDS.has(baseDeliverableId)) return 1;
+  return getIndustryPriceMultiplier(industryCategory);
 }
 
 /** SaaS plans cost the same in every industry; tier multipliers apply to expert packages only. */

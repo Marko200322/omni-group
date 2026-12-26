@@ -17,8 +17,7 @@ import type { ProdMode } from './prod-mode';
 import { getProdMode } from './prod-mode';
 import { saleStatusFromFlags, type OfferSaleStatus } from './sale-status';
 import { parseIndustryPackageId } from './thousand-package-catalog';
-import { PRICING_TIER_META, resolvePricingTier, roundCategoryPrice } from './category-pricing';
-import { getCategoryMarketIndex } from './market-pricing';
+import { getPackageIndustryMultiplier, roundCategoryPrice } from './category-pricing';
 
 export type { OfferSaleStatus } from './sale-status';
 
@@ -313,9 +312,9 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'support-priority',
     description:
-      'Monthly retainer: welcome PDF, SLA/onboarding pack, support queue with a 24h response target, kickoff ticket, portal modules — human replies by our team.',
+      'Care plan (€59/month, same price in every industry): welcome PDF, SLA/onboarding pack, support queue with a 24h response target, kickoff ticket, monthly health-check, portal modules — human replies by our team. Care Basic €29 and Care Pro €99 are add-ons with one-time packages.',
     descriptionSr:
-      'Mesecni retainer: welcome PDF, SLA/onboarding paket, support queue sa ciljem odziva 24h, kickoff tiket, moduli na portalu — odgovori našeg tima.',
+      'Care plan (€59/mesečno, ista cena u svakoj industriji): welcome PDF, SLA/onboarding paket, support queue sa ciljem odziva 24h, kickoff tiket, mesečni health-check, moduli na portalu — odgovori našeg tima. Care Basic €29 i Care Pro €99 su dodaci uz jednokratne pakete.',
     includes: [
       'Welcome PDF',
       'SLA & onboarding pack (downloadable)',
@@ -329,10 +328,10 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     excludes: [
       'Unlimited dev hours',
       'Emergency weekend SLA',
-      'Separate maintenance invoice (already included)',
+      'Separate maintenance invoice (Care is the maintenance)',
       'Live LinkedIn/Google Ads campaign management',
     ],
-    anchorByPhase: { M0: 199, M2: 249, M4: 249, M6: 299 },
+    anchorByPhase: { M6: 59 },
     phaseUnlocks: [
       {
         fromPhase: 'M0',
@@ -406,7 +405,7 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'Stock photography licensing',
       'Unlimited revision rounds / brand-voice rewrite',
     ],
-    anchorByPhase: { M0: 690, M2: 690, M4: 990, M6: 1290 },
+    anchorByPhase: { M6: 575 },
     phaseUnlocks: [
       {
         fromPhase: 'M0',
@@ -451,7 +450,7 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'Copywriting beyond AI/vertical first draft',
       'Custom photography / illustration',
     ],
-    anchorByPhase: { M0: 1290, M3: 1490, M4: 1490, M6: 2290 },
+    anchorByPhase: { M6: 1240 },
     phaseUnlocks: [
       {
         fromPhase: 'M0',
@@ -501,7 +500,8 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'Payment processing fees',
       'Ads / remarketing pixel account IDs (EXTERNAL CONFIGURATION REQUIRED)',
     ],
-    anchorByPhase: { M3: 1990, M4: 1990, M6: 2790 },
+    // Bank-transfer storefront price (cards = CONFIGURATION REQUIRED).
+    anchorByPhase: { M6: 1490 },
     minCheckoutPhase: 'M3',
     leanCheckout: true,
     fullCheckout: true,
@@ -582,9 +582,9 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'lead-gen-retainer',
     description:
-      'Monthly lead-gen ops pack COMPLETE after payment: deterministic CRM stages, sequence templates, weekly plan, channel board (same industry ? same structure), honest CONNECTED / NOT CONNECTED. Ads sync: LINKEDIN_ADS_* / GOOGLE_ADS_* + MARKETING_ADS_LIVE_SYNC. Live harvest: APOLLO_API_KEY + LEAD_DATABASE_ENABLED + LEAD_DATABASE_ROLLOUT_PHASE=F4 + LEAD_LIVE_HARVEST_ON_KICKOFF — else leads_generated=0; Titanis never invents; simulated harvest cannot PASS.',
+      'One-time outbound setup kit COMPLETE after payment (no monthly fee while live harvest/sending is not connected): deterministic CRM stages, sequence templates, weekly plan, channel board (same industry ? same structure), honest CONNECTED / NOT CONNECTED. Ads sync: LINKEDIN_ADS_* / GOOGLE_ADS_* + MARKETING_ADS_LIVE_SYNC. Live harvest: APOLLO_API_KEY + LEAD_DATABASE_ENABLED + LEAD_DATABASE_ROLLOUT_PHASE=F4 + LEAD_LIVE_HARVEST_ON_KICKOFF — else leads_generated=0; Titanis never invents; simulated harvest cannot PASS.',
     descriptionSr:
-      'Mesecni lead-gen ops paket COMPLETE nakon placanja: deterministicki CRM stage-ovi, sequence šabloni, nedeljni plan, channel board (ista industrija ? ista struktura), pošten CONNECTED / NOT CONNECTED. Ads sync: LINKEDIN_ADS_* / GOOGLE_ADS_* + MARKETING_ADS_LIVE_SYNC. Live harvest: APOLLO_API_KEY + LEAD_DATABASE_ENABLED + LEAD_DATABASE_ROLLOUT_PHASE=F4 + LEAD_LIVE_HARVEST_ON_KICKOFF — inace leads_generated=0; Titanis ne izmišlja; simulirani harvest ne može PASS.',
+      'Jednokratni outbound setup kit COMPLETE nakon plaćanja (bez mesečne naplate dok harvest/slanje nisu povezani): deterministicki CRM stage-ovi, sequence šabloni, nedeljni plan, channel board (ista industrija ? ista struktura), pošten CONNECTED / NOT CONNECTED. Ads sync: LINKEDIN_ADS_* / GOOGLE_ADS_* + MARKETING_ADS_LIVE_SYNC. Live harvest: APOLLO_API_KEY + LEAD_DATABASE_ENABLED + LEAD_DATABASE_ROLLOUT_PHASE=F4 + LEAD_LIVE_HARVEST_ON_KICKOFF — inace leads_generated=0; Titanis ne izmišlja; simulirani harvest ne može PASS.',
     includes: [
       'Welcome PDF',
       'Honest channel status board (CONNECTED / NOT CONNECTED · ads/Apollo CONFIGURATION REQUIRED)',
@@ -593,22 +593,21 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'Kickoff report (live harvest only when LEAD_LIVE_HARVEST_ON_KICKOFF + enrichment returns contacts; else leads_generated=0)',
       'SLA & onboarding pack',
       'Workspace project visible in portal',
-      'Scheduled pipeline refresh when stack is live',
-      'Pipeline maintenance & outreach ops included in subscription',
     ],
     excludes: [
       'Guaranteed qualified meetings',
       'LinkedIn/Google Ads/Apollo live harvest without API credentials (CONFIGURATION REQUIRED — LINKEDIN_ADS_* / GOOGLE_ADS_* / Apollo keys + LEAD_* flags)',
       'Invented Titanis lead counts / simulated harvest / Math.random theater as fulfillment PASS',
       'Works fully in lean prod (scraper/outbound off)',
+      'Monthly managed outbound (offered separately once channels are connected)',
     ],
-    anchorByPhase: { M4: 349, M6: 449 },
+    anchorByPhase: { M6: 690 },
     minCheckoutPhase: 'M4',
     phaseUnlocks: [
       {
         fromPhase: 'M5',
-        includes: ['Autonomy micro-campaign suggestions in monthly report'],
-        includesSr: ['Autonomy micro-kampanje u mesečnom izveštaju'],
+        includes: ['Autonomy micro-campaign suggestions in the kickoff report'],
+        includesSr: ['Autonomy micro-kampanje u kickoff izveštaju'],
       },
       {
         fromPhase: 'M6',
@@ -686,7 +685,8 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'Full CRM onboarding / DEMO seed (see Full onboarding)',
       'External automations CONNECTED',
     ],
-    anchorByPhase: { M3: 1190, M4: 1190, M6: 1590 },
+    // ~14% below setup-quick + landing bought separately.
+    anchorByPhase: { M6: 1090 },
     minCheckoutPhase: 'M3',
     leanCheckout: true,
     fullCheckout: true,
@@ -704,7 +704,8 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'Contact section on landing',
     ],
     excludes: ['Custom domain', 'Live sales calls', 'CRM setup'],
-    anchorByPhase: { M3: 1290, M4: 1390, M6: 1790 },
+    // ~12% below landing + sales-enablement bought separately.
+    anchorByPhase: { M6: 1290 },
     minCheckoutPhase: 'M3',
     leanCheckout: true,
     fullCheckout: true,
@@ -734,14 +735,15 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'seo-audit',
     description:
-      'SERVICE + DOCS: you give your website (and up to 3 competitors) at checkout; we crawl it (status codes, titles/meta, headings, canonicals, sitemap/robots, broken links), measure Core Web Vitals on mobile, benchmark speed and content against your competitors, and deliver a dated PDF with the measured numbers plus a 90-day roadmap (one-time). On-page CMS edits NOT CONNECTED until CMS access granted.',
+      'SERVICE + DOCS: you give your website (and up to 3 competitors) at checkout; we crawl it (status codes, titles/meta, headings, canonicals, sitemap/robots, broken links), measure Core Web Vitals on mobile, benchmark speed and content against your competitors, checks AI search readiness (whether AI search crawlers may crawl the site, llms.txt, structured data) and deliver a dated PDF with the measured numbers plus a 90-day roadmap (one-time). On-page CMS edits NOT CONNECTED until CMS access granted.',
     descriptionSr:
-      'USLUGA + DOKUMENTI: pri porudžbini unosite adresu sajta (i do 3 konkurenta); mi ga crawl-ujemo (statusi, naslovi/meta, naslovi H1, canonical, sitemap/robots, pokvareni linkovi), merimo Core Web Vitals na mobilnom, poredimo brzinu i sadržaj sa konkurencijom i isporučujemo PDF sa izmerenim brojevima i datumom merenja + 90-dnevni plan (jednokratno). CMS izmene NOT CONNECTED dok nema pristupa.',
+      'USLUGA + DOKUMENTI: pri porudžbini unosite adresu sajta (i do 3 konkurenta); mi ga crawl-ujemo (statusi, naslovi/meta, naslovi H1, canonical, sitemap/robots, pokvareni linkovi), merimo Core Web Vitals na mobilnom, poredimo brzinu i sadržaj sa konkurencijom, proveravamo spremnost za AI pretragu (da li AI crawleri smeju da pristupe sajtu, llms.txt, strukturirani podaci) i isporučujemo PDF sa izmerenim brojevima i datumom merenja + 90-dnevni plan (jednokratno). CMS izmene NOT CONNECTED dok nema pristupa.',
     includes: [
       'Site crawl (up to 30 pages): status codes, redirects, titles/meta, headings, canonicals, robots.txt, XML sitemap, broken links',
       'Core Web Vitals measured on mobile (PageSpeed Insights or Lighthouse), with source and date',
       'Keyword and content gap vs your competitors (from their page content)',
       'Competitor benchmark: same crawl and speed test on up to 3 competitors you name',
+      'AI search readiness: robots.txt access for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot and Google-Extended, llms.txt, structured-data coverage',
       'Prioritized fix list built from the measured issues',
       '90-day SEO roadmap (client-executable; not auto CMS edits)',
       'Pages CSV + raw measurements JSON',
@@ -751,10 +753,11 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'CMS access / content changes (CONFIGURATION REQUIRED)',
       'Automatic monthly on-page SEO without CMS access',
       'Ranking positions, search volumes and backlink data (need Search Console or a paid SEO data provider)',
+      'How often AI assistants mention or cite your business (not measured)',
       'Backlink building / outreach',
       'Google Ads / PPC management',
     ],
-    anchorByPhase: { M6: 490 },
+    anchorByPhase: { M6: 740 },
     minCheckoutPhase: 'M6',
     leanCheckout: true,
     fullCheckout: true,
@@ -762,9 +765,9 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'email-marketing',
     description:
-      'SERVICE + DOCS: campaign strategy, 4 email sequences, 2 SMS blueprints, audience segmentation, compliance checklist. Sending infrastructure CONFIGURATION REQUIRED (Resend/Twilio API keys).',
+      'One-time setup — SERVICE + DOCS: campaign strategy, 4 email sequences, 2 SMS blueprints, audience segmentation, compliance checklist. No monthly fee while sending is not connected. Sending infrastructure CONFIGURATION REQUIRED (Resend/Twilio API keys).',
     descriptionSr:
-      'USLUGA + DOKUMENTI: strategija kampanja, 4 email sekvence, 2 SMS šablona, segmentacija publike, compliance checklista.',
+      'Jednokratno podešavanje — USLUGA + DOKUMENTI: strategija kampanja, 4 email sekvence, 2 SMS šablona, segmentacija publike, compliance checklista. Bez mesečne naplate dok slanje nije povezano.',
     includes: [
       'Campaign strategy document',
       '4 email sequence templates (welcome, nurture, re-engage, post-purchase)',
@@ -773,14 +776,14 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
       'CAN-SPAM / GDPR / TCPA compliance checklist',
       'KPI tracking dashboard template',
       'Kickoff ticket + SLA pack',
-      'Monthly campaign ops refresh pack (scheduler) while subscription is active',
     ],
     excludes: [
       'Sending infrastructure setup (CONFIGURATION REQUIRED — Resend/Twilio keys)',
       'List building / lead acquisition',
       'Sending live campaigns without your send keys',
+      'Ongoing monthly campaign management',
     ],
-    anchorByPhase: { M6: 349 },
+    anchorByPhase: { M6: 490 },
     minCheckoutPhase: 'M6',
     leanCheckout: true,
     fullCheckout: true,
@@ -788,25 +791,25 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'reputation-management',
     description:
-      'SERVICE + DOCS: review funnel design, response templates, Google Business profile audit, monitoring dashboard. Automated review requests CONFIGURATION REQUIRED (Google/Yelp API keys).',
+      'One-time setup — SERVICE + DOCS: review funnel design, response templates, Google Business profile audit, monitoring dashboard plan. No monthly fee while automated requests are not connected (Google/Yelp API keys: CONFIGURATION REQUIRED).',
     descriptionSr:
-      'USLUGA + DOKUMENTI: dizajn review levka, šabloni odgovora, audit Google Business profila, monitoring dashboard.',
+      'Jednokratno podešavanje — USLUGA + DOKUMENTI: dizajn review levka, šabloni odgovora, audit Google Business profila, plan monitoringa. Bez mesečne naplate dok automatski zahtevi nisu povezani.',
     includes: [
       'Google Business Profile audit + optimization guide',
       'Review funnel design (trigger → ask → respond → amplify)',
       '15 response templates (positive, neutral, negative)',
       'Monitoring + alert setup plan',
       'Competitor review benchmark',
-      'Monthly growth targets + reporting framework',
+      'Growth targets + reporting framework',
       'Kickoff ticket + SLA pack',
-      'Monthly reputation ops pulse (scheduler) while subscription is active',
     ],
     excludes: [
       'Google Business / Yelp API configuration (CONFIGURATION REQUIRED)',
       'Automated review requests without API keys',
       'Social media management',
+      'Ongoing monthly review management',
     ],
-    anchorByPhase: { M6: 249 },
+    anchorByPhase: { M6: 290 },
     minCheckoutPhase: 'M6',
     leanCheckout: true,
     fullCheckout: true,
@@ -851,9 +854,7 @@ export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase =
   if (base <= 0) return 0;
   const parsed = parseIndustryPackageId(deliverableId);
   if (!parsed) return base;
-  const tier = resolvePricingTier(parsed.industrySlug);
-  const mult = PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(parsed.industrySlug);
-  return roundCategoryPrice(base * mult);
+  return roundCategoryPrice(base * getPackageIndustryMultiplier(parsed.baseId, parsed.industrySlug));
 }
 
 export type ResolvedPackageOffer = {

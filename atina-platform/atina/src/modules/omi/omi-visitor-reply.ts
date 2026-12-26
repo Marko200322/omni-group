@@ -134,9 +134,9 @@ const SKU_BLURB: Record<string, L> = {
     de: 'Ihre Abläufe (Eingang, Prüfung, Übergabe) als schriftliche Arbeitsanweisungen',
   },
   'support-priority': {
-    en: 'monthly support queue with a 24h response target and AI ticket triage',
-    sr: 'mesečna podrška sa ciljem odgovora u roku od 24h i AI razvrstavanjem tiketa',
-    de: 'monatlicher Support mit 24-Stunden-Reaktionsziel und KI-Ticket-Triage',
+    en: 'Care plan: monthly support queue with a 24h response target, AI ticket triage and a monthly health check',
+    sr: 'Care plan: mesečna podrška sa ciljem odgovora u roku od 24h, AI razvrstavanjem tiketa i mesečnom proverom',
+    de: 'Care-Plan: monatlicher Support mit 24-Stunden-Reaktionsziel, KI-Ticket-Triage und monatlichem Health-Check',
   },
   'support-dedicated': {
     en: 'dedicated monthly support with an 8h response target and human escalation',
@@ -174,9 +174,9 @@ const SKU_BLURB: Record<string, L> = {
     de: 'CRM- und Automatisierungsmodule, vorkonfiguriert für Ihre Branche (monatlich)',
   },
   'lead-gen-retainer': {
-    en: 'monthly lead-generation operations: CRM pipeline, sequences and a weekly plan (you connect your ad accounts)',
-    sr: 'mesečno generisanje upita: CRM tok, sekvence poruka i nedeljni plan (oglasne naloge povezujete vi)',
-    de: 'monatliche Lead-Generierung: CRM-Pipeline, Sequenzen und Wochenplan (Werbekonten verbinden Sie selbst)',
+    en: 'one-time outbound setup: CRM pipeline, sequences and a weekly plan (you connect your ad accounts; no monthly fee)',
+    sr: 'jednokratno podešavanje outbound prodaje: CRM tok, sekvence poruka i nedeljni plan (oglasne naloge povezujete vi; bez mesečne naplate)',
+    de: 'einmaliges Outbound-Setup: CRM-Pipeline, Sequenzen und Wochenplan (Werbekonten verbinden Sie selbst; keine Monatsgebühr)',
   },
   'ai-support-retainer': {
     en: 'AI support: knowledge base, ticket queue and AI answers to common questions (monthly)',
@@ -204,19 +204,19 @@ const SKU_BLURB: Record<string, L> = {
     de: 'technisches Audit plus Prozessplan zusammen',
   },
   'seo-audit': {
-    en: 'technical SEO audit, keyword gaps, competitor benchmark and a 90-day roadmap',
-    sr: 'tehnički SEO audit, analiza ključnih reči i konkurencije i plan za 90 dana',
-    de: 'technisches SEO-Audit, Keyword-Lücken, Wettbewerbsvergleich und 90-Tage-Roadmap',
+    en: 'technical SEO audit, AI search readiness check (can AI crawlers read your site), keyword gaps, competitor benchmark and a 90-day roadmap',
+    sr: 'tehnički SEO audit, provera spremnosti za AI pretragu (da li AI pretraživači mogu da čitaju sajt), analiza ključnih reči i konkurencije i plan za 90 dana',
+    de: 'technisches SEO-Audit, Check der KI-Suchbereitschaft (dürfen KI-Crawler Ihre Website lesen), Keyword-Lücken, Wettbewerbsvergleich und 90-Tage-Roadmap',
   },
   'email-marketing': {
-    en: 'email/SMS campaign strategy, sequence templates and audience segmentation',
-    sr: 'strategija imejl/SMS kampanja, šabloni sekvenci i segmentacija publike',
-    de: 'E-Mail-/SMS-Kampagnenstrategie, Sequenzvorlagen und Zielgruppensegmentierung',
+    en: 'one-time email/SMS setup: campaign strategy, sequence templates and audience segmentation',
+    sr: 'jednokratno podešavanje imejl/SMS kampanja: strategija, šabloni sekvenci i segmentacija publike',
+    de: 'einmaliges E-Mail-/SMS-Setup: Kampagnenstrategie, Sequenzvorlagen und Zielgruppensegmentierung',
   },
   'reputation-management': {
-    en: 'review funnel, response templates and a Google Business profile audit',
-    sr: 'sistem za prikupljanje recenzija, šabloni odgovora i audit Google Business profila',
-    de: 'Bewertungs-Funnel, Antwortvorlagen und Audit Ihres Google-Unternehmensprofils',
+    en: 'one-time reviews setup: review funnel, response templates and a Google Business profile audit',
+    sr: 'jednokratno podešavanje: sistem za prikupljanje recenzija, šabloni odgovora i audit Google Business profila',
+    de: 'einmaliges Bewertungs-Setup: Bewertungs-Funnel, Antwortvorlagen und Audit Ihres Google-Unternehmensprofils',
   },
 };
 

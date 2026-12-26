@@ -184,7 +184,8 @@ for (const item of rawItems) {
   );
 }
 
-assert(saasPlans.includes('monthly: { EUR: 79, USD: 89 }'), 'SaaS Launch list price must stay 79/89 unless explicitly changed');
+assert(saasPlans.includes('monthly: { EUR: 39, USD: 45 }'), 'SaaS Launch list price must stay 39/45 unless explicitly changed');
+assert(saasPlans.includes('monthly: { EUR: 149, USD: 169 }'), 'SaaS Growth list price must stay 149/169 unless explicitly changed');
 assert(existsSync(join(root, 'src/lib/sale-status.ts')), 'sale-status.ts must exist');
 assert(contactForm.includes('CONTACT_BUDGETS'), 'Contact form must collect budget from the shared intake enum');
 assert(contactForm.includes('CONTACT_TIMELINES'), 'Contact form must collect timeline from the shared intake enum');
@@ -206,10 +207,29 @@ assert(
   priceRoute.includes("qs.set('comboParts'") && priceRoute.includes("qs.set('industryCategory'"),
   'Deliverable price BFF must forward comboParts + industryCategory so combo quotes match checkout',
 );
+assert(
+  priceRoute.includes("qs.set('buyerCountry'") && quotePanel.includes('buyerCountry,'),
+  'Order panel must quote for the buyer company country so the shown price equals checkout (country index)',
+);
+assert(
+  offers.includes('applyCountryPriceIndex') && pricing.includes('country: buyerCountry'),
+  'Pricing cards must apply the same country index as checkout',
+);
 assert(!availability.includes('comboParts[]'), 'Public custom-combo card must not show API field names');
 assert(
   offerCard.includes('offer.priceEur > 0') && offerCard.includes('Sum of the packages you pick'),
   'Offer card must not show "€0" for custom-combo; it is priced from the picked parts',
 );
+
+// Country index and industry cap must be identical on web (display) and Atina (checkout/invoice).
+const countryBlock = (src) => src.slice(src.indexOf('export const COUNTRY_PRICE_GROUPS'), src.indexOf('export const COUNTRY_PRICE_INDEX'));
+const webCountry = read('src/lib/country-pricing.ts');
+const atinaCountry = readRepo('atina-platform/atina/src/modules/billing/lib/country-pricing.ts');
+assert(countryBlock(webCountry).includes("'RS'"), 'web country-pricing must list RS');
+assert(countryBlock(webCountry) === countryBlock(atinaCountry), 'COUNTRY_PRICE_GROUPS drift between web and Atina');
+const capOf = (src) => [...src.matchAll(/INDUSTRY_PRICE_MULTIPLIER_(MIN|MAX) = ([\d.]+)/g)].map((m) => m.slice(1).join('=')).join(',');
+const atinaCategory = readRepo('atina-platform/atina/src/modules/billing/lib/category-pricing.ts');
+assert(capOf(read('src/lib/category-pricing.ts')) === 'MIN=0.8,MAX=1.2', 'web industry multiplier cap must be 0.8–1.2');
+assert(capOf(atinaCategory) === 'MIN=0.8,MAX=1.2', 'Atina industry multiplier cap must be 0.8–1.2');
 
 console.log('test-public-catalog-consistency: ok');

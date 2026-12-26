@@ -26,6 +26,7 @@ import {
   resolveCustomComboPricing,
 } from '../../billing/lib/custom-combo-checkout';
 import { canCheckoutPackage, getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
+import { applyCountryPriceIndex, getCountryPriceIndex } from '../../billing/lib/country-pricing';
 import { resolveOptionalMaintenanceTier } from '../../billing/lib/package-maintenance-tiers';
 import { buildDeliverableStripeSessionParams } from '../lib/deliverable-stripe-checkout';
 import {
@@ -412,16 +413,19 @@ function comboComponentPackageIdsFromMetadata(metadata: Record<string, unknown>)
   return null;
 }
 
+/** List price for the buyer's company country (see country-pricing.ts); combo parts are indexed one by one. */
 function resolveDeliverableListPriceEur(
   deliverableId: string,
-  input: { comboParts?: string[] | null; industryCategory?: string | null },
+  input: { comboParts?: string[] | null; industryCategory?: string | null; buyerCountry?: string | null },
 ): {
   listPriceEur: number;
+  countryPriceIndex: number;
   comboPartBaseIds?: string[];
   comboComponentPackageIds?: string[];
   comboLineItems?: Array<{ deliverableId: string; listPriceEur: number }>;
   industryCategory?: string;
 } {
+  const countryPriceIndex = getCountryPriceIndex(input.buyerCountry);
   if (isCustomComboDeliverable(deliverableId)) {
     let combo: ReturnType<typeof resolveCustomComboPricing>;
     try {
@@ -433,17 +437,22 @@ function resolveDeliverableListPriceEur(
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid custom combo');
     }
+    const comboLineItems = combo.lineItems.map((line) => ({
+      ...line,
+      listPriceEur: applyCountryPriceIndex(line.listPriceEur, input.buyerCountry),
+    }));
     return {
-      listPriceEur: combo.listPriceEur,
+      listPriceEur: comboLineItems.reduce((sum, line) => sum + line.listPriceEur, 0),
+      countryPriceIndex,
       comboPartBaseIds: combo.partBaseIds,
       comboComponentPackageIds: combo.componentPackageIds,
-      comboLineItems: combo.lineItems,
+      comboLineItems,
       industryCategory: combo.industrySlug,
     };
   }
-  const listPriceEur = getPackageAnchorEur(deliverableId);
-  if (listPriceEur <= 0) throw new PaymentError('Unknown deliverable price');
-  return { listPriceEur };
+  const anchorEur = getPackageAnchorEur(deliverableId);
+  if (anchorEur <= 0) throw new PaymentError('Unknown deliverable price');
+  return { listPriceEur: applyCountryPriceIndex(anchorEur, input.buyerCountry), countryPriceIndex };
 }
 
 function dispatchAutoFulfillment(input: {
@@ -537,6 +546,13 @@ export class PaymentsService {
     };
   }
 
+  /** Company country stored on the account, used to price quotes before checkout (null when unknown). */
+  async getBuyerPriceCountry(userId?: string | null): Promise<string | null> {
+    if (!userId) return null;
+    const profile = await this.loadBuyerProfile(userId);
+    return normalizeCountryCode(profile?.buyer_country);
+  }
+
   private async loadBuyerProfile(userId: string) {
     try {
       const { rows } = await this.db.getUserBuyerProfile(userId);
@@ -621,7 +637,7 @@ export class PaymentsService {
   /** Same list/charge math as deliverable checkout, so the quote panel shows what will be charged. */
   async getDeliverablePriceQuote(
     deliverableId: string,
-    opts?: { comboParts?: string[] | null; industryCategory?: string | null },
+    opts?: { comboParts?: string[] | null; industryCategory?: string | null; buyerCountry?: string | null },
   ) {
     const deliverable = getDeliverable(deliverableId);
     if (!deliverable) throw new NotFoundError('Deliverable');
@@ -630,6 +646,7 @@ export class PaymentsService {
       comboMeta = resolveDeliverableListPriceEur(deliverable.id, {
         comboParts: opts?.comboParts,
         industryCategory: opts?.industryCategory,
+        buyerCountry: opts?.buyerCountry,
       });
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable quote');
@@ -639,6 +656,8 @@ export class PaymentsService {
       deliverableId: deliverable.id,
       billing: deliverable.billing,
       currency: 'EUR' as const,
+      buyerCountry: normalizeCountryCode(opts?.buyerCountry) ?? null,
+      countryPriceIndex: comboMeta.countryPriceIndex,
       listPriceEur: priced.listPriceEur,
       chargeEur: priced.chargeEur,
       introApplied: priced.introApplied,
@@ -1939,6 +1958,7 @@ export class PaymentsService {
         deliverable.id,
         deliverable.billing,
         input.maintenanceTierId,
+        b2bBuyer.buyerCountry,
       );
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
@@ -1949,6 +1969,7 @@ export class PaymentsService {
       priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
         comboParts: input.comboParts,
         industryCategory: input.industryCategory,
+        buyerCountry: b2bBuyer.buyerCountry,
       });
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
@@ -1979,6 +2000,7 @@ export class PaymentsService {
         reference,
         listPriceEur: priced.listPriceEur,
         chargeEur: priced.chargeEur,
+        countryPriceIndex: priceMeta.countryPriceIndex,
         introPromo: priced.introApplied ? '1' : '0',
         introDiscountPct: priced.discountPct,
         introPromoLabel: priced.promoLabel,
@@ -2087,6 +2109,7 @@ export class PaymentsService {
         deliverable.id,
         deliverable.billing,
         input.maintenanceTierId,
+        b2bBuyer.buyerCountry,
       );
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
@@ -2097,6 +2120,7 @@ export class PaymentsService {
       priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
         comboParts: input.comboParts,
         industryCategory: input.industryCategory,
+        buyerCountry: b2bBuyer.buyerCountry,
       });
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
@@ -2123,6 +2147,7 @@ export class PaymentsService {
         billing: deliverable.billing,
         listPriceEur: priced.listPriceEur,
         chargeEur: priced.chargeEur,
+        countryPriceIndex: priceMeta.countryPriceIndex,
         introPromo: priced.introApplied ? '1' : '0',
         introDiscountPct: priced.discountPct,
         introPromoLabel: priced.promoLabel,

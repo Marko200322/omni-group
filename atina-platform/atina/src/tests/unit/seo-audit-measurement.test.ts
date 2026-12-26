@@ -212,6 +212,21 @@ describe('robots.txt and crawl', () => {
     expect(home).toMatchObject({ status: 200, lang: 'en', hasViewport: true, imagesTotal: 1, imagesMissingAlt: 1 });
     expect(home.structuredDataTypes).toEqual(['LocalBusiness']);
     expect(home.title).toBe('Acme Plumbing — emergency plumber in Belgrade');
+    expect(calls).toContain('GET https://acme-plumbing.com/llms.txt');
+    expect(crawl.aiSearch?.llmsTxt).toEqual({ url: 'https://acme-plumbing.com/llms.txt', status: 404, present: false });
+    expect(new Set(crawl.aiSearch?.crawlers.map((c) => c.status))).toEqual(new Set(['partial']));
+  });
+
+  it('flags robots.txt rules that hide the site from AI search crawlers', async () => {
+    const site = siteFixture();
+    site['https://acme-plumbing.com/robots.txt'] = {
+      contentType: 'text/plain',
+      body: 'User-agent: *\nDisallow: /private/\n\nUser-agent: OAI-SearchBot\nUser-agent: GPTBot\nDisallow: /\n',
+    };
+    const crawl = await crawlSite('https://acme-plumbing.com/', { fetcher: fakeFetcher(site) });
+    const issue = detectIssues(crawl, null).find((i) => i.id === 'ai_crawlers_blocked');
+    expect(issue).toMatchObject({ severity: 'medium', title: 'robots.txt blocks AI search crawlers' });
+    expect(issue?.evidence).toContain('OAI-SearchBot (OpenAI), GPTBot (OpenAI)');
   });
 
   it('reports an unreachable site without inventing pages', async () => {
@@ -357,6 +372,11 @@ describe('analysis, report and caching', () => {
     expect(text).toContain('INP needs real users, so it is not reported');
     expect(text).not.toMatch(/INP \d/);
     expect(text).toContain('404 https://partner.example.org/gone'.replace('404 ', ''));
+    expect(doc.title).toBe('SEO + AI visibility audit — acme-plumbing.com');
+    const ai = doc.sections.find((s) => s.heading === 'AI search readiness')!.body;
+    expect(ai).toContain('PerplexityBot (Perplexity, Perplexity search results): allowed, except /private/');
+    expect(ai).toContain('llms.txt: not found (HTTP 404)');
+    expect(ai).toContain('Not measured: how often ChatGPT, Perplexity, Gemini or Claude mention or cite your business.');
     const csv = pagesCsv(m.site.crawl).split('\n');
     expect(csv[0]).toMatch(/^url,final_url,status/);
     expect(csv).toHaveLength(m.site.crawl.pages.length + 2);

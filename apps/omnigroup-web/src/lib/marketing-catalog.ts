@@ -340,8 +340,8 @@ const SERVICE_CATEGORIES_SOURCE: CatalogCategory[] = [
       },
       {
         id: 'support-priority',
-        name: 'Priority support',
-        description: '24h response target, help with env and minor changes.',
+        name: 'Care plan',
+        description: 'From €29/month — monitoring, updates, fixes; 24h response target on Care Plus and Care Pro.',
         priceLabel: '',
         href: serviceCatalogHref('support-priority'),
       },

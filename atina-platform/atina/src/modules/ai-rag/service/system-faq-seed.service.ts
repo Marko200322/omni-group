@@ -101,7 +101,7 @@ Price changes: Omni reserves the right to update prices for new orders. Existing
   // Chunk 7 — Support SLA and AI solver
   `Omni Group support process and SLA:
 How to raise a ticket: Go to /dashboard/support → click "New Ticket" → describe your issue. Attach screenshots, order IDs, or invoice numbers if relevant.
-Response SLA: First human response within 48 business hours for standard tickets. Priority support retainer (support-priority) clients receive a 24-hour SLA. Dedicated support retainer (support-dedicated) clients receive a 4-hour SLA during business hours.
+Response SLA: First human response within 48 business hours for standard tickets. Care plan (support-priority, Care Plus/Pro) clients receive a 24-hour SLA; Care Basic add-on clients 72 hours. Dedicated support retainer (support-dedicated) clients receive a 4-hour SLA during business hours.
 AI solver: When a ticket is submitted, the platform's AI support agent automatically attempts to resolve the issue using knowledge of Omni packages, portal navigation, and common problems. The AI resolution appears in the ticket within minutes. If the AI marks the ticket as solved, the client can confirm resolution or escalate to human review.
 Human escalation: Any ticket marked needsHuman=true is automatically queued for a human agent. Do not re-submit the same ticket repeatedly; it is already in the queue.
 AI limitations: The AI solver cannot: activate Stripe LIVE, complete DNS configuration, process refunds, modify legal/VAT data, or confirm bank transfer receipt. These require human action.

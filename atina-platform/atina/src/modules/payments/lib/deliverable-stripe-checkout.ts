@@ -41,7 +41,7 @@ function maintenanceRecurringLine(tier: MaintenanceTier): Stripe.Checkout.Sessio
     price_data: {
       currency: 'eur',
       product_data: {
-        name: `Maintenance — ${tier.label}`,
+        name: `Care plan — ${tier.label}`,
         description: tier.includes.join(' · ').slice(0, 200),
       },
       unit_amount: Math.round(tier.monthlyEur * 100),

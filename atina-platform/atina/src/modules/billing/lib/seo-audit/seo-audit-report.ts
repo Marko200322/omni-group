@@ -2,6 +2,7 @@ import type { StructuredDeliverableDoc } from '../../service/deliverable-documen
 import { CWV_THRESHOLDS, type SeoIssue } from './seo-analysis';
 import type { SeoAuditMeasurement, SeoMeasuredSite } from './seo-audit-measurement';
 import type { SeoPerformanceResult } from './seo-performance';
+import type { AiCrawlerAccess, SeoAiSearchReadiness } from './seo-ai-visibility';
 
 export const fmtUtc = (iso: string): string => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
@@ -123,6 +124,26 @@ function benchmarkSection(m: SeoAuditMeasurement): string {
   ].join('\n');
 }
 
+function aiSearchSection(ai: SeoAiSearchReadiness, robotsPresent: boolean): string {
+  const label = (c: AiCrawlerAccess) =>
+    c.status === 'blocked'
+      ? 'BLOCKED for the whole site'
+      : c.status === 'partial'
+        ? `allowed, except ${c.disallowRules.slice(0, 5).join(', ')}`
+        : 'allowed';
+  return [
+    robotsPresent
+      ? 'Whether AI assistants are allowed to read the site, from the rules in robots.txt (a group naming the crawler overrides "User-agent: *"):'
+      : 'No robots.txt was found, so every AI crawler below is allowed by default:',
+    bullets(ai.crawlers.map((c) => `${c.agent} (${c.owner}, ${c.purpose}): ${label(c)}`)),
+    '',
+    `llms.txt: ${ai.llmsTxt.present ? `present at ${ai.llmsTxt.url}` : `not found (HTTP ${ai.llmsTxt.status || 'no response'})`}. It is an optional plain-text guide for AI tools; no major assistant has confirmed it changes answers, so a missing file is not listed as an issue.`,
+    'Structured data coverage (see On-page findings) also helps AI search tools understand the business.',
+    '',
+    'Not measured: how often ChatGPT, Perplexity, Gemini or Claude mention or cite your business. These checks show whether those tools are allowed to read the site, not whether they recommend it.',
+  ].join('\n');
+}
+
 function issueLine(i: SeoIssue, n: number): string {
   const urls = i.affectedUrls.length ? `\n   Examples: ${i.affectedUrls.slice(0, 3).join(', ')}` : '';
   return `${n}. [${i.severity.toUpperCase()}] ${i.title}\n   Found: ${i.evidence}\n   Fix: ${i.fix}${urls}`;
@@ -216,6 +237,7 @@ export function buildMeasuredSeoAuditDoc(input: {
         'The full page list with status, title, description, H1, canonical and word count is in the attached pages CSV.',
       ].join('\n'),
     },
+    ...(crawl.aiSearch ? [{ heading: 'AI search readiness', body: aiSearchSection(crawl.aiSearch, crawl.robots.present) }] : []),
     {
       heading: 'On-page findings',
       body: [
@@ -276,14 +298,14 @@ export function buildMeasuredSeoAuditDoc(input: {
       body: [
         `Crawler: our own crawler (user agent "OmniSEOAudit/1.0"), same host only, breadth-first from the homepage plus sitemap URLs, up to ${crawl.pageLimit} pages and 3 links deep, respecting robots.txt disallow rules. Run ${fmtUtc(crawl.startedAt)} to ${fmtUtc(crawl.finishedAt)}.`,
         `Performance: ${performanceSourceLabel(p)}. PageSpeed Insights adds Google's real-user Chrome UX Report data when the site has enough traffic; a local Lighthouse run gives lab numbers only.`,
-        'Checks: HTTP status and redirects, robots.txt, XML sitemap, title, meta description, H1, canonical, meta robots, viewport, lang, structured data, image alt text, word count, internal and outbound link status, time to first byte.',
+        'Checks: HTTP status and redirects, robots.txt, XML sitemap, title, meta description, H1, canonical, meta robots, viewport, lang, structured data, image alt text, word count, internal and outbound link status, time to first byte, AI crawler access in robots.txt, llms.txt.',
         'Attached files: pages CSV (one row per crawled URL) and the raw measurements JSON (every value in this PDF).',
       ].join('\n'),
     },
   ];
 
   return {
-    title: `SEO audit — ${host(site.url)}`,
+    title: `SEO + AI visibility audit — ${host(site.url)}`,
     subtitle: `${input.clientName} · measured ${fmtUtc(m.startedAt)}`,
     sections,
   };

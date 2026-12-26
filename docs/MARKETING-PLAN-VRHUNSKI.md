@@ -45,7 +45,7 @@ Srpski (ops / lokalni outreach kasnije):
 | Trenutno (problem) | Ispravka |
 |--------------------|----------|
 | `Industries online 25+` | Uskladiti sa **50 kategorija** / ukloniti broj ili reći „industry catalog“ bez lažne preciznosti |
-| `Support 24/7 AI` | „Priority support · 24h response target“ (usklađeno sa package spec) |
+| `Support 24/7 AI` | „Care plan · 24h response target“ (usklađeno sa package spec) |
 | Logo marquee Atina/Astra/Titan/Forge | Nije social proof — ukloniti ili zameniti pravim klijentima kad postoje |
 
 ---
@@ -85,6 +85,8 @@ Ostalih 902 vertical stranica: ostaju u katalogu, ali **ne** nose paid/outbound 
 
 ### Prodaj SADA (M0 budget-launch — 6 paketa)
 
+> **Istorijske M0 cene.** Važeći cenovnik (lansiranje 5. feb 2027) je u kodu: `package-delivery-spec.ts` (paketi), `saas-price-book.ts` (Launch €39 / Growth €149 / Scale €429), `package-maintenance-tiers.ts` (Care plan €29/59/99 mesečno) i `country-pricing.ts` (indeks po zemlji kupca, Srbija 0,45×). Industrijski faktor je ograničen na 0,8–1,2× osnovne cene.
+
 | ID | Ime | Billing | Anchor € | Promise (skraćeno) |
 |----|-----|---------|----------|-------------------|
 | `setup-quick` | Quick setup | one-time | 249 | Client portal ready · 1–2 dana |
@@ -92,7 +94,7 @@ Ostalih 902 vertical stranica: ostaju u katalogu, ali **ne** nose paid/outbound 
 | `workflow-design` | Workflow design | one-time | 449 | Procesi → plan · 2–3 dana |
 | `landing` | Landing + copy | one-time | 549 | Live landing · 2–4 dana |
 | `website-business` | Business website | one-time | 990 | Multi-page site · 5–7 dana |
-| `support-priority` | Priority support | monthly | 99 | Priority help · 24h target |
+| `support-priority` | Care plan (bilo: Priority support) | monthly | 59 (danas) | Care Plus · 24h target |
 
 Ostalih 11 paketa: badge **Currently under construction** / „Notify me when ready“ — iskreno, ne sakrivati.
 
@@ -262,7 +264,7 @@ Auto-unlock (kod): `factory-phase-effective.ts` — M1 = prva uplata; M2 = MRR �
 
 ### One-liner za outbound draft (M2+)
 
-> I help teams get finished delivery (CRM setup, landing/site, workflows) — not a SaaS subscription. Package from €249; transparent includes/excludes.
+> I help teams get finished delivery (CRM setup, landing/site, workflows) — not a SaaS subscription. Fixed-price packages, adjusted to your country; transparent includes/excludes.
 
 ### Odgovor na „imate li AI autonomiju?“
 

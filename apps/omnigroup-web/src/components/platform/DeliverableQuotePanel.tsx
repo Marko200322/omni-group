@@ -34,7 +34,8 @@ import { transferInstructionRows } from '@/lib/transfer-instructions';
 import { isLeanProdMode } from '@/lib/prod-mode';
 import { formatBillingLabel } from '@/lib/dynamic-pricing';
 import { describeAtinaError } from '@/lib/atina-errors';
-import { b2bClientErrorCode } from '@/lib/b2b-buyer';
+import { b2bClientErrorCode, normalizeCountryCode } from '@/lib/b2b-buyer';
+import { applyCountryPriceIndex, getCountryPriceGroup } from '@/lib/country-pricing';
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 import { buildSeoAuditPayload, needsSeoAuditIntake, SEO_MAX_COMPETITORS } from '@/lib/seo-audit-intake';
 
@@ -168,11 +169,25 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   }, [isCombo, deliverableId, industryCategory, comboParts]);
   const comboQuoteKey = comboPricing ? `${comboPricing.industrySlug}|${comboPricing.partBaseIds.join(',')}` : '';
 
+  // Expert packages and Care are priced for the buyer's company country (same rule as checkout).
+  const buyerCountry = normalizeCountryCode(b2bBuyer.buyer.country);
+  const countryGroup = getCountryPriceGroup(buyerCountry);
   const localListPriceEur = isCombo
-    ? (comboPricing?.listPriceEur ?? 0)
-    : deliverable?.anchorEur && deliverable.anchorEur > 0
-      ? deliverable.anchorEur
-      : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId);
+    ? (comboPricing?.lineItems.reduce((sum, l) => sum + applyCountryPriceIndex(l.listPriceEur, buyerCountry), 0) ?? 0)
+    : applyCountryPriceIndex(
+        deliverable?.anchorEur && deliverable.anchorEur > 0
+          ? deliverable.anchorEur
+          : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId),
+        buyerCountry,
+      );
+  const careTiers = useMemo(
+    () =>
+      packageContext?.optionalMaintenanceTiers?.map((t) => ({
+        ...t,
+        monthlyEur: applyCountryPriceIndex(t.monthlyEur, buyerCountry),
+      })) ?? null,
+    [packageContext, buyerCountry],
+  );
   // The web phase/anchor env can drift from the API's; the server quote is what checkout will charge.
   const listPriceEur = serverPrice?.listPriceEur ?? localListPriceEur;
   const chargePriceEur = serverPrice?.chargeEur ?? introDisplayPriceEur(localListPriceEur, introPromo);
@@ -188,13 +203,14 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       const quote = await fetchDeliverablePriceQuote(
         deliverableId,
         isCombo ? { comboParts: comboPartList.split(','), industryCategory: comboIndustry } : undefined,
+        buyerCountry,
       );
       if (!cancelled) setServerPrice(quote);
     })();
     return () => {
       cancelled = true;
     };
-  }, [deliverableId, isCombo, comboQuoteKey]);
+  }, [deliverableId, isCombo, comboQuoteKey, buyerCountry]);
 
   useEffect(() => {
     setCheckout(null);
@@ -479,20 +495,20 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           ) : null}
           {packageContext.maintenanceIncludedInPrice ? (
             <p className="mt-2 text-xs text-amber-200/90">
-              Maintenance, monitoring, and support are included in this monthly subscription — that is why the
-              recurring price is higher than a one-time project.
+              Maintenance, monitoring, and support are included in this monthly subscription — no separate Care
+              plan is needed.
             </p>
-          ) : packageContext.optionalMaintenanceTiers && packageContext.optionalMaintenanceTiers.length > 0 ? (
+          ) : careTiers && careTiers.length > 0 ? (
             <div className="mt-3 space-y-2">
-              <p className="text-xs text-slate-400">Optional maintenance after delivery (3 levels):</p>
+              <p className="text-xs text-slate-400">Optional Care plan after delivery (cancel any month):</p>
               <select
                 className={CHECKOUT_SELECT_CLASS}
                 value={maintenanceTierId}
                 onChange={(e) => setMaintenanceTierId(e.target.value)}
                 disabled={disabled || loading}
               >
-                <option value="">No maintenance add-on</option>
-                {packageContext.optionalMaintenanceTiers.map((t) => (
+                <option value="">No Care plan</option>
+                {careTiers.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label} — {formatEur(t.monthlyEur)}/mo (response target {t.slaHours}h)
                   </option>
@@ -500,7 +516,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
               </select>
               {maintenanceTierId ? (
                 <ul className="space-y-1 text-xs text-slate-500">
-                  {packageContext.optionalMaintenanceTiers
+                  {careTiers
                     .find((t) => t.id === maintenanceTierId)
                     ?.includes.map((line) => (
                       <li key={line}>✓ {line}</li>
@@ -599,12 +615,16 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         <span className="mt-1 block text-xs text-slate-500">
           {clientOffer?.when ?? 'After payment confirmation'}
         </span>
-        {maintenanceTierId && packageContext?.optionalMaintenanceTiers ? (
+        {countryGroup && !comboIncomplete ? (
+          <span className="mt-1 block text-xs text-emerald-200/80">
+            {countryGroup.label} pricing ({Math.round(countryGroup.index * 100)}% of the EU/US list price), based on
+            your company country. The same amount goes on your invoice.
+          </span>
+        ) : null}
+        {maintenanceTierId && careTiers ? (
           <span className="mt-1 block text-xs text-amber-200/80">
-            + maintenance{' '}
-            {formatEur(
-              packageContext.optionalMaintenanceTiers.find((t) => t.id === maintenanceTierId)?.monthlyEur ?? 0,
-            )}
+            + Care plan{' '}
+            {formatEur(careTiers.find((t) => t.id === maintenanceTierId)?.monthlyEur ?? 0)}
             /mo —{' '}
             {stripePreferred
               ? 'Stripe subscription line item at checkout (starts after delivery payment)'

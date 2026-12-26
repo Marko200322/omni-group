@@ -180,11 +180,13 @@ export class PaymentsController {
           : undefined;
     const industryCategory =
       typeof req.query.industryCategory === 'string' ? req.query.industryCategory : undefined;
+    const buyerCountry = typeof req.query.buyerCountry === 'string' ? req.query.buyerCountry : undefined;
     sendSuccess(
       res,
       await this.service.getDeliverablePriceQuote(req.params.deliverableId, {
         comboParts,
         industryCategory,
+        buyerCountry,
       }),
     );
   };

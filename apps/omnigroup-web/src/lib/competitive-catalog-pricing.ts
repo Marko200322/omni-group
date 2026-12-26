@@ -1,6 +1,6 @@
 /** Sync with atina-platform/atina/src/modules/billing/lib/competitive-catalog-pricing.ts */
 import type { DeliverableDefinition } from './deliverable-catalog';
-import { getIndustryCategory, type PricingTier } from './category-pricing';
+import { capIndustryPriceMultiplier, getIndustryCategory, type PricingTier } from './category-pricing';
 import { getCategoryMarketIndex } from './market-pricing';
 
 const TIER_COMPETITIVE: Record<PricingTier, number> = {
@@ -51,7 +51,7 @@ export function getIndustryCompetitiveFactor(
   const cat = industryCategory ? getIndustryCategory(industryCategory) : null;
   const tier = cat?.tier ?? pricingTier;
   const tierAdj = TIER_COMPETITIVE[tier] ?? 1;
-  return clamp(tierAdj * 0.55 + marketBlend * 0.45, 0.68, 1.22);
+  return capIndustryPriceMultiplier(tierAdj * 0.55 + marketBlend * 0.45);
 }
 
 export function roundQuoteEur(amount: number): number {
