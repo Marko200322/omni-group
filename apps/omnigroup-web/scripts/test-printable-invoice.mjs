@@ -122,4 +122,57 @@ test('buyer country label: ISO code from B2B checkout, legacy VAT-prefix values 
   assert.ok(!html.includes('Država / Country'));
 });
 
+test('Serbian buyer while in the VAT system: subtotal, VAT row and VAT-inclusive item columns', () => {
+  const html = renderPrintableInvoice(
+    {
+      ...base,
+      total_amount: 549,
+      amount: 457.5,
+      line_items: [{ description: 'Website Pro', amount: 549, quantity: 1 }],
+      billing_details: {
+        documentKind: 'tax_invoice',
+        buyerCompany: 'Čačak Digital DOO',
+        buyerVatId: '109876543',
+        buyerCountry: 'RS',
+        taxNote: 'PDV obračunat po stopi od 20% (član 23. ZPDV); iznos za uplatu sadrži PDV.',
+        vatRate: 20,
+        vatAmount: 91.5,
+        subtotal: 457.5,
+        legalNotes: [
+          'Obveznik je u sistemu PDV-a. / The supplier is registered for VAT in Serbia.',
+          'Faktura se izdaje i u Sistemu elektronskih faktura (SEF); ovaj PDF je informativna kopija.',
+        ],
+      },
+    },
+    'v@example.com',
+  );
+  assert.ok(html.includes('Osnovica / Subtotal</span><span>€457.50</span>'), 'subtotal without VAT');
+  assert.ok(html.includes('PDV 20% / VAT 20%</span><span>€91.50</span>'), 'VAT row');
+  assert.ok(html.includes('Cena sa PDV<small>Unit price incl. VAT</small>'));
+  assert.ok(html.includes('<strong>€549.00</strong>'), 'grand total is the amount paid');
+  assert.ok(html.includes('Sistemu elektronskih faktura (SEF)'));
+});
+
+test('snapshots without VAT fields render exactly as before (subtotal = total, no VAT row)', () => {
+  const html = renderPrintableInvoice(
+    { ...base, billing_details: { documentKind: 'tax_invoice', buyerCountry: 'DE', taxNote: 'Reverse charge' } },
+    'v@example.com',
+  );
+  assert.ok(html.includes('Osnovica / Subtotal</span><span>€730.00</span>'));
+  assert.ok(!html.includes('PDV 20%'));
+  assert.ok(html.includes('Cena<small>Unit price</small>'));
+  const zero = renderPrintableInvoice(
+    { ...base, billing_details: { vatRate: 20, vatAmount: 0, subtotal: 730 } },
+    'v@example.com',
+  );
+  assert.ok(!zero.includes('VAT 20%'));
+});
+
+test('currency label follows the invoice currency', () => {
+  const html = renderPrintableInvoice({ ...base, currency: 'usd' }, 'v@example.com');
+  assert.ok(html.includes('Valuta<small>Currency</small></div><strong>USD</strong>'));
+  assert.ok(html.includes('$730.00'));
+  assert.ok(!html.includes('€'));
+});
+
 console.log(`\n${passed} passed`);

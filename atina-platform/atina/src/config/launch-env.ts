@@ -11,6 +11,9 @@ export const COMPANY_LEGAL_ENV_KEYS = [
   'COMPANY_REGISTRATION_NUMBER',
 ] as const;
 
+/** `INVOICE_VAT_STATUS` values (also accepted as `INVOICE_VAT_STATUS_NOTE` preset keys). */
+const SELLER_VAT_STATUSES = ['in_vat_system', 'not_in_vat_system'];
+
 type Env = Record<string, string | undefined>;
 
 const trimmed = (env: Env, key: string): string => (env[key] ?? '').trim();
@@ -51,10 +54,25 @@ export function launchEnvWarnings(env: Env): string[] {
         'and the issuer block on proforma/invoice PDFs is incomplete.',
     );
   }
-  if (!trimmed(env, 'INVOICE_VAT_STATUS_NOTE')) {
+  const vatStatus = trimmed(env, 'INVOICE_VAT_STATUS').toLowerCase();
+  const vatStatusNote = trimmed(env, 'INVOICE_VAT_STATUS_NOTE');
+  const isPreset = (v: string) => SELLER_VAT_STATUSES.includes(v.toLowerCase());
+  if (vatStatus && !isPreset(vatStatus)) {
     warnings.push(
-      'INVOICE_VAT_STATUS_NOTE is not set: proforma/invoice PDFs carry no seller VAT status line. Ask the ' +
-        'accountant and set not_in_vat_system, in_vat_system or custom text.',
+      `INVOICE_VAT_STATUS="${vatStatus}" is not recognised: use in_vat_system or not_in_vat_system. ` +
+        'Invoices to Serbian buyers carry no VAT treatment until it is fixed.',
+    );
+  }
+  if (!vatStatusNote && !vatStatus) {
+    warnings.push(
+      'INVOICE_VAT_STATUS_NOTE is not set (nor INVOICE_VAT_STATUS): proforma/invoice PDFs carry no seller VAT ' +
+        'status line and invoices to Serbian buyers no VAT treatment. Ask the accountant and set ' +
+        'INVOICE_VAT_STATUS to in_vat_system or not_in_vat_system.',
+    );
+  } else if (!isPreset(vatStatus) && !isPreset(vatStatusNote)) {
+    warnings.push(
+      'INVOICE_VAT_STATUS is not set and INVOICE_VAT_STATUS_NOTE is custom text: invoices to Serbian buyers ' +
+        'carry no VAT treatment. Set INVOICE_VAT_STATUS to in_vat_system or not_in_vat_system.',
     );
   }
   return warnings;

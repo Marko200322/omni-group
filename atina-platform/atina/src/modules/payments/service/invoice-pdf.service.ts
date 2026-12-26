@@ -1,6 +1,12 @@
 import { config } from '../../../config';
 import { formatBillingCycleSr, formatDateSr, type InvoiceLineItem } from '../templates/invoice-email.template';
-import { countryNameSrEn, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import {
+  countryNameSrEn,
+  invoiceTaxSummary,
+  type InvoiceBuyer,
+  type InvoiceTaxNote,
+  type RsdExchangeRate,
+} from '../lib/invoice-tax-notes';
 import {
   documentLegalNotes,
   resolvePlaceOfIssue,
@@ -42,8 +48,12 @@ type DocumentContext = {
   vatStatusNote?: string;
   website?: string;
   supportEmail?: string;
-  /** Rows between subtotal and total (e.g. VAT); none today, so subtotal equals total. */
+  /** Explicit rows between subtotal and total; overrides the VAT row derived from `taxTreatment`. */
   taxLines?: InvoiceDocumentTaxLine[];
+  /** Buyer-country tax treatment from `resolveInvoiceTaxNote`: VAT box text, domestic VAT, SEF/RSD lines. */
+  taxTreatment?: InvoiceTaxNote | null;
+  /** NBS middle rate for the RSD equivalent on documents to Serbian buyers; without it an RSD clause is printed. */
+  rsdExchangeRate?: RsdExchangeRate | null;
 };
 
 export type InvoicePdfInput = DocumentContext & {
@@ -68,7 +78,7 @@ export type InvoicePdfInput = DocumentContext & {
   /** Supplier bank details (IBAN/SWIFT) so foreign clients can pay or reconcile from the invoice. */
   bank?: BankFields;
   buyer?: InvoiceBuyer;
-  /** Buyer-dependent VAT note from `resolveInvoiceTaxNote`. */
+  /** VAT box text; default: `taxTreatment.note`. */
   taxNote?: string;
 };
 
@@ -176,22 +186,49 @@ function footerLines(issuer: IssuerFields, bank: BankFields, brandName: string, 
   return [company.join('  ·  '), contact.join('  ·  ')].filter(Boolean);
 }
 
+type BaseModel = Pick<
+  InvoiceDocumentModel,
+  'kind' | 'brandName' | 'website' | 'email' | 'legalNotes' | 'taxLines' | 'subtotal' | 'total' | 'itemsIncludeVat' | 'equivalent' | 'taxNote'
+> & { placeOfIssue?: string };
+
+function vatLabel(rate: number): BiLabel {
+  const r = Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
+  return L(`PDV ${r}%`, `VAT ${r}%`);
+}
+
 function baseModel(
   kind: InvoiceDocumentKind,
-  ctx: DocumentContext,
+  ctx: DocumentContext & { taxNote?: string },
   issuer: IssuerFields,
   brandName: string,
-): Pick<InvoiceDocumentModel, 'kind' | 'brandName' | 'website' | 'email' | 'legalNotes' | 'taxLines'> & {
-  placeOfIssue?: string;
-} {
+  amounts: { subtotal: number; total: number; currency: string },
+): BaseModel {
   const vatStatusNote = ctx.vatStatusNote ?? resolveSellerVatStatusNote();
+  const treatment = ctx.taxTreatment ?? null;
+  const tax = invoiceTaxSummary(treatment, { total: amounts.total, currency: amounts.currency, kind, rsdRate: ctx.rsdExchangeRate });
+  const vatLines = tax.vatAmount > 0 ? [{ label: vatLabel(tax.vatRate), amount: tax.vatAmount }] : undefined;
+  const equivalent = tax.rsd
+    ? {
+        currency: 'RSD',
+        rows: [
+          ...(tax.vatAmount > 0 ? [{ label: vatLabel(tax.vatRate), amount: tax.rsd.vatAmount }] : []),
+          { label: L('Ukupno', 'Total'), amount: tax.rsd.total },
+        ],
+      }
+    : undefined;
+  const splitVat = Boolean(vatLines && !ctx.taxLines);
   return {
     kind,
     brandName,
     website: clean(ctx.website) || undefined,
     email: clean(ctx.supportEmail) || undefined,
-    legalNotes: documentLegalNotes(kind, vatStatusNote),
-    taxLines: ctx.taxLines,
+    legalNotes: documentLegalNotes(kind, vatStatusNote, tax.extraNotes),
+    taxLines: ctx.taxLines ?? vatLines,
+    subtotal: splitVat ? tax.subtotal : amounts.subtotal,
+    total: amounts.total,
+    ...(splitVat ? { itemsIncludeVat: true } : {}),
+    ...(equivalent ? { equivalent } : {}),
+    taxNote: clean(ctx.taxNote) || clean(treatment?.note) || undefined,
     placeOfIssue: clean(ctx.placeOfIssue) || resolvePlaceOfIssue(config.invoice.placeOfIssue, clean(issuer.companyAddress)),
   };
 }
@@ -200,21 +237,25 @@ export function buildInvoiceDocument(input: InvoicePdfInput): InvoiceDocumentMod
   const issuer = input.issuer ?? {};
   const bank = input.bank ?? {};
   const kind: InvoiceDocumentKind = invoiceHasVatIdentity(issuer) ? 'invoice' : 'receipt';
-  const { placeOfIssue, ...base } = baseModel(kind, input, issuer, input.brandName);
+  const currency = input.currency.toUpperCase();
+  const { placeOfIssue, ...base } = baseModel(kind, input, issuer, input.brandName, {
+    subtotal: input.amount,
+    total: input.total,
+    currency,
+  });
   const period =
     input.periodStart && input.periodEnd && formatDateSr(input.periodStart) !== formatDateSr(input.periodEnd)
       ? `${LABELS.period.sr} / ${LABELS.period.en}: ${formatDateSr(input.periodStart)} – ${formatDateSr(input.periodEnd)}`
       : undefined;
   const source = input.lineItems.length
     ? input.lineItems
-    : [{ description: input.planName, amount: input.amount, quantity: 1 }];
+    : [{ description: input.planName, amount: base.itemsIncludeVat ? input.total : input.amount, quantity: 1 }];
   const items = source.map((item, i) => ({
     description: item.description,
     quantity: item.quantity ?? 1,
     unitPrice: item.amount,
     ...(i === 0 && period ? { detail: period } : {}),
   }));
-  const currency = input.currency.toUpperCase();
 
   return {
     ...base,
@@ -231,8 +272,6 @@ export function buildInvoiceDocument(input: InvoicePdfInput): InvoiceDocumentMod
     buyer: buyerParty(input.toName, input.toEmail, input.buyer),
     currency,
     items,
-    subtotal: input.amount,
-    total: input.total,
     totalLabel: L('Ukupno', 'Total'),
     payment: {
       heading: L('Plaćanje', 'Payment'),
@@ -245,7 +284,6 @@ export function buildInvoiceDocument(input: InvoicePdfInput): InvoiceDocumentMod
         [LABELS.swift, bank.swift],
       ]),
     },
-    taxNote: clean(input.taxNote) || undefined,
     footerLines: footerLines(issuer, bank, input.brandName, input),
   };
 }
@@ -260,8 +298,12 @@ export function buildProformaDocument(input: ProformaPdfInput): InvoiceDocumentM
     accountName: ins.accountName,
   };
   const bank: BankFields = { accountName: ins.accountName, iban: ins.iban, bankName: ins.bankName, swift: ins.swift };
-  const { placeOfIssue, ...base } = baseModel('proforma', input, issuer, input.brandName);
   const currency = input.currency.toUpperCase();
+  const { placeOfIssue, ...base } = baseModel('proforma', input, issuer, input.brandName, {
+    subtotal: input.amount,
+    total: input.amount,
+    currency,
+  });
 
   return {
     ...base,
@@ -279,8 +321,6 @@ export function buildProformaDocument(input: ProformaPdfInput): InvoiceDocumentM
     items: [
       { description: input.planName, detail: formatBillingCycleSr(input.billingCycle), quantity: 1, unitPrice: input.amount },
     ],
-    subtotal: input.amount,
-    total: input.amount,
     totalLabel: L('Za uplatu', 'Amount due'),
     payment: {
       heading: L('Podaci za uplatu', 'Payment details'),
@@ -294,7 +334,6 @@ export function buildProformaDocument(input: ProformaPdfInput): InvoiceDocumentM
       ]),
       note: clean(ins.note) || undefined,
     },
-    taxNote: clean(input.taxNote) || undefined,
     footerLines: footerLines(issuer, bank, input.brandName, input),
   };
 }

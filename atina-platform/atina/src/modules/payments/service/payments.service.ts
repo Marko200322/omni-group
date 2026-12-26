@@ -40,7 +40,12 @@ import {
 import { resolvePlanDeliverableId } from '../../billing/lib/plan-deliverable-map';
 import { type PaymentProviderId } from '../../billing/lib/dynamic-pricing.engine';
 import { PaymentNotificationsService } from './payment-notifications.service';
-import { buyerFromPaymentMetadata, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import {
+  buyerFromPaymentMetadata,
+  invoiceTaxSummary,
+  resolveInvoiceTaxNote,
+  type InvoiceBuyer,
+} from '../lib/invoice-tax-notes';
 import { documentLegalNotes, resolvePlaceOfIssue, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
 import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode, normalizeRegionCode } from '../lib/b2b-buyer';
 import { B2bBuyerError } from '../lib/b2b-buyer-error';
@@ -158,17 +163,51 @@ function invoiceBuyerFromInput(buyer?: BuyerBillingInput | null): InvoiceBuyer |
   return buyerFromPaymentMetadata(buyerBillingMeta(buyer));
 }
 
+function issuerSnapshot() {
+  const manual = config.payments.manual;
+  return {
+    companyLegalName: manual.companyLegalName?.trim() || null,
+    companyTaxId: manual.companyTaxId?.trim() || null,
+    companyRegistrationNumber: manual.companyRegistrationNumber?.trim() || null,
+    companyAddress: manual.companyAddress?.trim() || null,
+  };
+}
+
+function issuedDocumentKind(): 'invoice' | 'receipt' {
+  const issuer = issuerSnapshot();
+  return issuer.companyLegalName && issuer.companyTaxId ? 'invoice' : 'receipt';
+}
+
+/** Tax treatment and amounts for an invoice about to be issued to `buyer` for `total` (VAT-inclusive). */
+function invoiceTaxFor(buyer: InvoiceBuyer | undefined, total: number, currency: string) {
+  const treatment = buyer ? resolveInvoiceTaxNote(buyer) : null;
+  return { treatment, summary: invoiceTaxSummary(treatment, { total, currency, kind: issuedDocumentKind() }) };
+}
+
+/** `createInvoice` amounts: VAT split out of the paid total for Serbian buyers while in the VAT system. */
+function invoiceAmounts(tax: ReturnType<typeof invoiceTaxFor>, total: number): { amount: number; taxAmount?: number } {
+  return tax.summary.vatAmount > 0 ? { amount: tax.summary.subtotal, taxAmount: tax.summary.vatAmount } : { amount: total };
+}
+
 /** Buyer identity + tax treatment persisted on the invoice row so the archive matches the emailed document. */
-function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<string, unknown> {
+function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined, tax: ReturnType<typeof invoiceTaxFor>): Record<string, unknown> {
   if (!buyer) return {};
-  const taxNote = resolveInvoiceTaxNote(buyer);
+  const { treatment, summary } = tax;
   return {
     buyerCompany: buyer.company ?? null,
     buyerVatId: buyer.vatId ?? null,
     buyerBillingAddress: buyer.billingAddress ?? null,
     ...(buyer.country ? { buyerCountry: buyer.country } : {}),
-    ...(taxNote
-      ? { taxTreatment: taxNote.kind, buyerCountry: buyer.country ?? taxNote.buyerCountry, taxNote: taxNote.note }
+    ...(treatment
+      ? {
+          taxTreatment: treatment.kind,
+          buyerCountry: buyer.country ?? treatment.buyerCountry,
+          ...(treatment.note ? { taxNote: treatment.note } : {}),
+          ...(treatment.sellerVatStatus ? { sellerVatStatus: treatment.sellerVatStatus } : {}),
+        }
+      : {}),
+    ...(summary.vatAmount > 0
+      ? { vatRate: summary.vatRate, vatAmount: summary.vatAmount, subtotal: summary.subtotal }
       : {}),
   };
 }
@@ -177,22 +216,16 @@ function invoiceBuyerBillingDetails(buyer: InvoiceBuyer | undefined): Record<str
  * Supplier identity as of issue time — the printable dashboard invoice renders this snapshot,
  * so a later COMPANY_* change does not rewrite already-issued invoices.
  */
-function invoiceIssuerBillingDetails(): Record<string, unknown> {
-  const manual = config.payments.manual;
-  const issuer = {
-    companyLegalName: manual.companyLegalName?.trim() || null,
-    companyTaxId: manual.companyTaxId?.trim() || null,
-    companyRegistrationNumber: manual.companyRegistrationNumber?.trim() || null,
-    companyAddress: manual.companyAddress?.trim() || null,
-  };
-  const hasVatIdentity = Boolean(issuer.companyLegalName && issuer.companyTaxId);
+function invoiceIssuerBillingDetails(tax: ReturnType<typeof invoiceTaxFor>): Record<string, unknown> {
+  const issuer = issuerSnapshot();
+  const kind = issuedDocumentKind();
   const vatStatusNote = resolveSellerVatStatusNote();
   return {
-    documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
+    documentKind: kind === 'invoice' ? 'tax_invoice' : 'payment_receipt',
     ...(Object.values(issuer).some(Boolean) ? { issuer } : {}),
     placeOfIssue: resolvePlaceOfIssue() ?? null,
     vatStatusNote: vatStatusNote ?? null,
-    legalNotes: documentLegalNotes(hasVatIdentity ? 'invoice' : 'receipt', vatStatusNote),
+    legalNotes: documentLegalNotes(kind, vatStatusNote, tax.summary.extraNotes),
   };
 }
 
@@ -1425,17 +1458,18 @@ export class PaymentsService {
         quantity: 1,
       }];
 
+      const tax = invoiceTaxFor(buyer, paymentAmount, rows[0].currency);
       const createdInvoice = await this.db.runInTransaction(async (tx) => {
         await this.markPaymentCompletedOnce(tx, paymentId);
         return billingService.createInvoice({
           userId: rows[0].user_id,
           paymentId,
-          amount: paymentAmount,
+          ...invoiceAmounts(tax, paymentAmount),
           currency: rows[0].currency,
           lineItems,
           billingDetails: {
             receiptType: 'deliverable_purchase',
-            ...invoiceIssuerBillingDetails(),
+            ...invoiceIssuerBillingDetails(tax),
             supplyDate: purchasedAt,
             paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
             deliverableId,
@@ -1446,7 +1480,7 @@ export class PaymentsService {
             billingCycle: deliverable.billing,
             clientName: resolveFulfillmentClientName(client),
             clientEmail: client?.email ?? null,
-            ...invoiceBuyerBillingDetails(buyer),
+            ...invoiceBuyerBillingDetails(buyer, tax),
           },
         }, tx);
       });
@@ -1515,6 +1549,7 @@ export class PaymentsService {
       quantity: 1,
     }];
 
+    const tax = invoiceTaxFor(buyer, paymentAmount, rows[0].currency);
     const { activation, created } = await this.db.runInTransaction(async (client) => {
       await this.markPaymentCompletedOnce(client, paymentId);
 
@@ -1529,12 +1564,12 @@ export class PaymentsService {
         userId: rows[0].user_id,
         subscriptionId: subscription.subscriptionId,
         paymentId,
-        amount: paymentAmount,
+        ...invoiceAmounts(tax, paymentAmount),
         currency: rows[0].currency,
         lineItems: invoiceLineItems,
         billingDetails: {
           receiptType: 'purchase_confirmation',
-          ...invoiceIssuerBillingDetails(),
+          ...invoiceIssuerBillingDetails(tax),
           planName: plan.name,
           planSlug: plan.slug,
           planDescription: plan.description,
@@ -1543,7 +1578,7 @@ export class PaymentsService {
           periodEnd: subscription.periodEnd.toISOString(),
           supplyDate: subscription.periodStart.toISOString(),
           paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
-          ...invoiceBuyerBillingDetails(buyer),
+          ...invoiceBuyerBillingDetails(buyer, tax),
         },
       }, client);
 
@@ -1869,7 +1904,7 @@ export class PaymentsService {
     }
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
-    const currency = config.payments.manual.currency || 'EUR';
+    const currency = 'EUR';
     const reference = buildTransferReference(userId);
     // Industry SKUs (`base__industry`) lock industry into the id — prefer that over body.
     const lockedIndustry =

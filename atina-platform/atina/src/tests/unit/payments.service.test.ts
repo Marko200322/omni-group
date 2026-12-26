@@ -1994,6 +1994,76 @@ describe('PaymentsService', () => {
       );
     });
 
+    it('createDeliverableManualCheckout labels the EUR package price as EUR whatever MANUAL_PAYMENT_CURRENCY says', async () => {
+      const manual = (config as { payments: { manual: { currency: string } } }).payments.manual;
+      const saved = manual.currency;
+      manual.currency = 'RSD';
+      try {
+        mockQuery.mockResolvedValue({ rows: [{ id: 'pay-eur', email: 'buyer@test.com', name: 'Buyer', n: '50' }], rowCount: 1 } as never);
+        const out = await service.createDeliverableManualCheckout('u1', { deliverableId: 'setup-quick' });
+        const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+        expect(insertCall?.[1]).toEqual(expect.arrayContaining(['EUR']));
+        expect(insertCall?.[1]).not.toEqual(expect.arrayContaining(['RSD']));
+        expect(out).toMatchObject({ currency: 'EUR' });
+      } finally {
+        manual.currency = saved;
+      }
+    });
+
+    it('confirmPendingPayment splits Serbian VAT out of the paid total while the seller is in the VAT system', async () => {
+      const invoiceCfg = config.invoice as { vatStatus?: string };
+      const saved = invoiceCfg.vatStatus;
+      invoiceCfg.vatStatus = 'in_vat_system';
+      try {
+        mockQuery
+          .mockResolvedValueOnce({
+            rows: [
+              {
+                user_id: 'u1',
+                amount: 549,
+                currency: 'EUR',
+                status: 'pending',
+                metadata: {
+                  purchaseType: 'deliverable',
+                  deliverableId: 'setup-quick',
+                  buyerCompany: 'Čačak Digital DOO',
+                  buyerVatId: '109876543',
+                  buyerCountry: 'RS',
+                },
+              },
+            ],
+            rowCount: 1,
+          } as never)
+          .mockResolvedValueOnce({ rows: [{ email: 'ana@cacak.rs', name: 'Ana' }], rowCount: 1 } as never);
+        mockTransaction.mockImplementation(async (fn) => {
+          return fn({ query: jest.fn().mockResolvedValue({ rows: [{ id: 'pay' }], rowCount: 1 }) } as never);
+        });
+        billingApi.createInvoice.mockResolvedValueOnce({ invoice_number: 'INV-202702-0003' });
+
+        await service.confirmPendingPayment('pay-rs', 'admin-1', 'manual');
+
+        expect(billingApi.createInvoice).toHaveBeenCalledWith(
+          expect.objectContaining({
+            amount: 457.5,
+            taxAmount: 91.5,
+            currency: 'EUR',
+            billingDetails: expect.objectContaining({
+              buyerCountry: 'RS',
+              taxTreatment: 'domestic',
+              sellerVatStatus: 'in_vat_system',
+              vatRate: 20,
+              vatAmount: 91.5,
+              subtotal: 457.5,
+              taxNote: expect.stringContaining('PDV obračunat po stopi od 20%'),
+            }),
+          }),
+          expect.anything(),
+        );
+      } finally {
+        invoiceCfg.vatStatus = saved;
+      }
+    });
+
     it('confirmPendingPayment stores the ISO buyer country from B2B checkout, not the VAT prefix', async () => {
       mockQuery
         .mockResolvedValueOnce({

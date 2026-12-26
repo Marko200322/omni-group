@@ -14,7 +14,7 @@ import {
   type InvoiceLineItem,
 } from '../templates/invoice-email.template';
 import { generateInvoicePdfBuffer, generateProformaPdfBuffer } from './invoice-pdf.service';
-import { resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { invoiceTaxSummary, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 
 export { formatBillingCycleSr, formatDateSr, type InvoiceLineItem };
 
@@ -122,7 +122,9 @@ export class PaymentNotificationsService {
   async sendManualCheckoutInstructions(input: ManualCheckoutEmailInput): Promise<void> {
     const issueDate = new Date().toISOString();
     const proformaNumber = buildProformaNumber(input.reference, new Date(issueDate));
-    const taxNote = resolveInvoiceTaxNote(input.buyer)?.note;
+    const taxTreatment = resolveInvoiceTaxNote(input.buyer);
+    const taxNote = taxTreatment?.note || undefined;
+    const { extraNotes } = invoiceTaxSummary(taxTreatment, { total: input.amount, currency: input.currency, kind: 'proforma' });
     const instructions = {
       ...input.instructions,
       companyRegistrationNumber:
@@ -144,6 +146,7 @@ export class PaymentNotificationsService {
       issueDate,
       buyer: input.buyer,
       taxNote,
+      extraNotes,
     });
 
     const pdf = await generateProformaPdfBuffer({
@@ -162,6 +165,7 @@ export class PaymentNotificationsService {
       issueDate,
       buyer: input.buyer,
       taxNote,
+      taxTreatment,
     });
 
     await this.notifications.sendEmail(input.toEmail, subject, html, text, [
@@ -238,7 +242,14 @@ export class PaymentNotificationsService {
 
   async sendInvoiceConfirmationToClient(input: InvoicePaidEmailInput): Promise<void> {
     const billingUrl = webAppUrl('/dashboard/billing');
-    const taxNote = resolveInvoiceTaxNote(input.buyer)?.note;
+    const taxTreatment = resolveInvoiceTaxNote(input.buyer);
+    const taxNote = taxTreatment?.note || undefined;
+    const issuer = invoiceIssuer();
+    const { extraNotes } = invoiceTaxSummary(taxTreatment, {
+      total: input.total,
+      currency: input.currency,
+      kind: issuer.companyLegalName?.trim() && issuer.companyTaxId?.trim() ? 'invoice' : 'receipt',
+    });
     const { subject, html, text } = renderPaidInvoiceEmail({
       brand: invoiceBrand(),
       toName: input.toName,
@@ -257,10 +268,11 @@ export class PaymentNotificationsService {
       purchasedAt: input.purchasedAt,
       paymentReference: input.paymentReference,
       billingUrl,
-      issuer: invoiceIssuer(),
+      issuer,
       bank: invoiceBank(),
       buyer: input.buyer,
       taxNote,
+      extraNotes,
     });
 
     const pdf = await generateInvoicePdfBuffer({
@@ -280,10 +292,11 @@ export class PaymentNotificationsService {
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
       purchasedAt: input.purchasedAt,
-      issuer: { ...invoiceIssuer(), accountName: config.payments.manual.accountName },
+      issuer: { ...issuer, accountName: config.payments.manual.accountName },
       bank: invoiceBank(),
       buyer: input.buyer,
       taxNote,
+      taxTreatment,
     });
 
     await this.notifications.sendEmail(input.toEmail, subject, html, text, [

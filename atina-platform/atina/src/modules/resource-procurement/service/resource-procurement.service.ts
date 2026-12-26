@@ -15,7 +15,7 @@ function manualPaymentInstructions(reference: string, amountEur: number) {
   return {
     reference,
     amountEur,
-    currency: manual.currency || 'EUR',
+    currency: 'EUR',
     accountName: manual.accountName || '(popuni MANUAL_PAYMENT_ACCOUNT_NAME)',
     iban: manual.iban || '(popuni MANUAL_PAYMENT_IBAN)',
     bankName: manual.bankName || '(popuni MANUAL_PAYMENT_BANK)',
@@ -87,7 +87,7 @@ export class ResourceProcurementService {
     const { rows } = await this.repo.createOrder({
       userId,
       totalAmount: totalEur,
-      currency: config.payments.manual.currency || 'EUR',
+      currency: 'EUR',
       paymentReference: reference,
       items: items.map((i) => ({
         sku: i.sku,

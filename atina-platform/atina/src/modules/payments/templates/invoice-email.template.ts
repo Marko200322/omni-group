@@ -232,7 +232,7 @@ function paymentBox(title: string, rows: Array<[string, string]>, note?: string)
     </table>`;
 }
 
-/** Reverse-charge / export-of-services note box (foreign business buyers). */
+/** PDV / VAT note box: reverse charge, export of services or the Serbian-buyer VAT note. */
 export function taxNoteBox(note: string | undefined): string {
   if (!note?.trim()) return '';
   return `
@@ -281,6 +281,8 @@ export type ManualInvoiceEmailInput = {
   taxNote?: string;
   /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
   vatStatusNote?: string;
+  /** Buyer-dependent legal lines (SEF, RSD conversion) from `invoiceTaxSummary`. */
+  extraNotes?: string[];
 };
 
 export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput): {
@@ -289,7 +291,7 @@ export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput)
   text: string;
 } {
   const cycleLabel = formatBillingCycleSr(input.billingCycle);
-  const legalNotes = documentLegalNotes('proforma', input.vatStatusNote ?? resolveSellerVatStatusNote());
+  const legalNotes = documentLegalNotes('proforma', input.vatStatusNote ?? resolveSellerVatStatusNote(), input.extraNotes);
   const lineItems: InvoiceLineItem[] = [
     {
       description: `${input.planName} (${input.planSlug}) — ${cycleLabel}`,
@@ -399,6 +401,8 @@ export type PaidInvoiceEmailInput = {
   paymentReference?: string;
   /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
   vatStatusNote?: string;
+  /** Buyer-dependent legal lines (SEF, RSD conversion) from `invoiceTaxSummary`. */
+  extraNotes?: string[];
 };
 
 export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
@@ -417,6 +421,7 @@ export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
   const legalNotes = documentLegalNotes(
     vatReady ? 'invoice' : 'receipt',
     input.vatStatusNote ?? resolveSellerVatStatusNote(),
+    input.extraNotes,
   );
   const documentSubtitle = vatReady ? 'Purchase confirmation' : 'Payment confirmation (not a VAT tax invoice)';
   const footerNote = vatReady

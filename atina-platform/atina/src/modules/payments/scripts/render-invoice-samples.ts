@@ -1,16 +1,27 @@
 /**
- * Render sample proforma + invoice PDFs (EU and Serbian buyer) with placeholder company data, for design and
- * accountant review: `npm run invoice:samples -- <outDir>` (default ./invoice-samples).
+ * Render sample proforma + invoice PDFs, one pair per buyer-country tax case (DE, UK, US, RS), with
+ * placeholder company data, for design and accountant review: `npm run invoice:samples -- <outDir>`
+ * (default ./invoice-samples).
  */
 import fs from 'fs';
 import path from 'path';
 import { DEFAULT_BRAND_NAME } from '../../../config/launch-env';
-import { resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
-import { SELLER_VAT_STATUS_PRESETS } from '../lib/invoice-legal-notes';
+import {
+  resolveInvoiceTaxNote,
+  type InvoiceBuyer,
+  type InvoiceTaxNoteConfig,
+  type RsdExchangeRate,
+} from '../lib/invoice-tax-notes';
+import { resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
 import { buildProformaNumber } from '../service/payment-notifications.service';
 import { generateInvoicePdfBuffer, generateProformaPdfBuffer } from '../service/invoice-pdf.service';
 
-const taxConfig = { reverseChargeEnabled: true, reverseChargeNote: '', foreignB2bNote: '' };
+const baseTaxConfig: InvoiceTaxNoteConfig = {
+  reverseChargeEnabled: true,
+  reverseChargeNote: '',
+  foreignB2bNote: '',
+  vatStatus: 'not_in_vat_system',
+};
 
 const company = {
   companyLegalName: 'Omni Group Tech DOO Beograd',
@@ -28,23 +39,50 @@ const shared = {
   brandName: DEFAULT_BRAND_NAME,
   website: 'https://omnigrouptech.com',
   supportEmail: 'hello@omnigrouptech.com',
-  vatStatusNote: SELLER_VAT_STATUS_PRESETS.not_in_vat_system,
 };
 
-type Sample = { key: string; toName: string; toEmail: string; buyer: InvoiceBuyer };
+type Sample = {
+  key: string;
+  toName: string;
+  toEmail: string;
+  buyer: InvoiceBuyer;
+  taxConfig?: Partial<InvoiceTaxNoteConfig>;
+  /** Placeholder NBS rate: production has no rate source yet and prints the RSD clause instead. */
+  rsdExchangeRate?: RsdExchangeRate;
+};
 
 const samples: Sample[] = [
   {
-    key: 'eu-buyer',
+    key: 'de-buyer',
     toName: 'Jürgen Müller',
     toEmail: 'juergen@mueller-soehne.de',
     buyer: { company: 'Müller & Söhne GmbH', vatId: 'DE123456789', billingAddress: 'Große Straße 5, 80331 München', country: 'DE' },
+  },
+  {
+    key: 'uk-buyer',
+    toName: 'Olivia Bennett',
+    toEmail: 'olivia@northbridge-digital.co.uk',
+    buyer: { company: 'Northbridge Digital Ltd', vatId: 'GB123456789', billingAddress: '10 King Street, Manchester M2 6AG', country: 'GB' },
+  },
+  {
+    key: 'us-buyer',
+    toName: 'Michael Carter',
+    toEmail: 'michael@lakeshore-labs.com',
+    buyer: { company: 'Lakeshore Labs Inc.', vatId: '12-3456789', billingAddress: '200 N Michigan Ave, Chicago, IL 60601', country: 'US' },
   },
   {
     key: 'rs-buyer',
     toName: 'Đorđe Ćirić',
     toEmail: 'djordje@cacak-digital.rs',
     buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad', country: 'RS' },
+  },
+  {
+    key: 'rs-buyer-in-vat-system',
+    toName: 'Đorđe Ćirić',
+    toEmail: 'djordje@cacak-digital.rs',
+    buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad', country: 'RS' },
+    taxConfig: { vatStatus: 'in_vat_system' },
+    rsdExchangeRate: { rate: 117.15, date: '2027-02-07' },
   },
 ];
 
@@ -54,10 +92,13 @@ async function main(): Promise<void> {
   const issued = new Date('2027-02-05T10:30:00.000Z');
 
   for (const s of samples) {
-    const taxNote = resolveInvoiceTaxNote(s.buyer, taxConfig)?.note;
+    const taxConfig = { ...baseTaxConfig, ...s.taxConfig };
+    const taxTreatment = resolveInvoiceTaxNote(s.buyer, taxConfig);
+    const vatStatusNote = resolveSellerVatStatusNote('', taxConfig.vatStatus ?? '');
     const reference = 'OMNI-1A2B3C4D-1770287400000';
     const proforma = await generateProformaPdfBuffer({
       ...shared,
+      vatStatusNote,
       proformaNumber: buildProformaNumber(reference, issued),
       toName: s.toName,
       toEmail: s.toEmail,
@@ -73,12 +114,14 @@ async function main(): Promise<void> {
       },
       issueDate: issued.toISOString(),
       buyer: s.buyer,
-      taxNote,
+      taxTreatment,
+      rsdExchangeRate: s.rsdExchangeRate,
     });
     fs.writeFileSync(path.join(outDir, `proforma-${s.key}.pdf`), proforma);
 
     const invoice = await generateInvoicePdfBuffer({
       ...shared,
+      vatStatusNote,
       invoiceNumber: 'INV-202702-0001',
       toName: s.toName,
       toEmail: s.toEmail,
@@ -98,7 +141,8 @@ async function main(): Promise<void> {
       issuer: { ...company, accountName: bank.accountName },
       bank,
       buyer: s.buyer,
-      taxNote,
+      taxTreatment,
+      rsdExchangeRate: s.rsdExchangeRate,
     });
     fs.writeFileSync(path.join(outDir, `invoice-${s.key}.pdf`), invoice);
   }
