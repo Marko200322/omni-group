@@ -52,13 +52,13 @@ async function createRetainerProject(ctx: FulfillmentContext, title: string, des
 }
 
 /**
- * Fulfillment handler for marketing/growth retainer packages:
- * - seo-audit: Technical SEO audit + 90-day roadmap (SERVICE + DOCS; not a monthly retainer)
- * - email-marketing: Campaign strategy + sequence templates (monthly retainer)
- * - reputation-management: Review funnel + response templates (monthly retainer)
+ * Fulfillment handler for marketing/growth packages (all one-time):
+ * - seo-audit: SEO + AI visibility audit + 90-day roadmap (SERVICE + DOCS)
+ * - email-marketing: Email & SMS flows setup — campaign strategy + sequence templates
+ * - reputation-management: Reviews & reputation setup — review funnel + response templates
  *
  * Quality gates: DOC_SUBSTANCE + commercial invoice + service companion (seo-audit)
- * or kickoff ticket + modules (retainers).
+ * or kickoff ticket + modules (setups).
  */
 export const marketingRetainerFulfillmentHandler: DeliverableFulfillmentHandler = {
   ids: ['seo-audit', 'email-marketing', 'reputation-management'] as const,
@@ -133,14 +133,14 @@ export async function fulfillSeoAudit(
     filename: 'seo-audit-pages.csv',
     content: pagesCsv(measurement.site.crawl),
     type: 'seo_audit_pages_csv',
-    downloadLabel: 'SEO audit — crawled pages (CSV)',
+    downloadLabel: 'SEO + AI visibility audit — crawled pages (CSV)',
   });
   const json = persistJsonArtifact({
     ctx,
     filename: 'seo-audit-measurements.json',
     data: measurementForDelivery(measurement),
     type: 'seo_audit_measurements',
-    downloadLabel: 'SEO audit — raw measurements (JSON)',
+    downloadLabel: 'SEO + AI visibility audit — raw measurements (JSON)',
   });
   const meta = buildDocumentQualityMetadata(enriched, ctx, {
     pdfBytes: pdf.pdfBytes,
@@ -257,7 +257,7 @@ async function fulfillEmailMarketing(
       emailMarketingDelivered: true,
       sendInfrastructureConnected: false,
       sendInfrastructureStatus: 'CONFIGURATION REQUIRED',
-      billing: 'monthly',
+      billing: 'one_time',
       retainerWorkspace: true,
       ...(ticketOk ? {} : { reason: 'kickoff_ticket_missing' }),
     },
@@ -348,7 +348,7 @@ async function fulfillReputationManagement(
       reputationManagementDelivered: true,
       reviewAutomationConnected: false,
       reviewAutomationStatus: 'CONFIGURATION REQUIRED',
-      billing: 'monthly',
+      billing: 'one_time',
       retainerWorkspace: true,
       ...(ticketOk ? {} : { reason: 'kickoff_ticket_missing' }),
     },
