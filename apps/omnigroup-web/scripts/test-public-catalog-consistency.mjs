@@ -206,5 +206,10 @@ assert(
   priceRoute.includes("qs.set('comboParts'") && priceRoute.includes("qs.set('industryCategory'"),
   'Deliverable price BFF must forward comboParts + industryCategory so combo quotes match checkout',
 );
+assert(!availability.includes('comboParts[]'), 'Public custom-combo card must not show API field names');
+assert(
+  offerCard.includes('offer.priceEur > 0') && offerCard.includes('Sum of the packages you pick'),
+  'Offer card must not show "€0" for custom-combo; it is priced from the picked parts',
+);
 
 console.log('test-public-catalog-consistency: ok');
