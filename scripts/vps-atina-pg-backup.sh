@@ -20,6 +20,7 @@ VAULT_OUT="$BACKUP_DIR/forge-vault-${TS}.db"
 REDIS_OUT="$BACKUP_DIR/redis-${TS}.rdb"
 UPLOAD_OUT="$BACKUP_DIR/uploads-${TS}.tar.gz"
 DELIVERABLES_OUT="$BACKUP_DIR/deliverables-${TS}.tar.gz"
+ORDER_DOCS_OUT="$BACKUP_DIR/order-documents-${TS}.tar.gz"
 
 docker exec "$PG_CONT" pg_dump -U "$DB_USER" -d "$DB_NAME" -Fc -f /tmp/atina-backup.dump
 docker cp "$PG_CONT:/tmp/atina-backup.dump" "$OUT"
@@ -55,7 +56,11 @@ docker run --rm --volumes-from "$WEB_CONT" -v "$BACKUP_DIR:/backup" alpine:3.20 
 docker run --rm --volumes-from "$ATINA_CONT" -v "$BACKUP_DIR:/backup" alpine:3.20 \
   tar -czf "/backup/$(basename "$DELIVERABLES_OUT")" -C /app/data/client-deliverables .
 
-for artifact in "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT" "$DELIVERABLES_OUT"; do
+# Issued, accepted and e-signed contracts with their audit trails (order_documents volume).
+docker run --rm --volumes-from "$ATINA_CONT" -v "$BACKUP_DIR:/backup" alpine:3.20 \
+  sh -c 'mkdir -p /app/data/order-documents && tar -czf "/backup/$1" -C /app/data/order-documents .' _ "$(basename "$ORDER_DOCS_OUT")"
+
+for artifact in "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT" "$DELIVERABLES_OUT" "$ORDER_DOCS_OUT"; do
   test -s "$artifact"
   sha256sum "$artifact" > "${artifact}.sha256"
 done
@@ -65,7 +70,8 @@ find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" \
      -o -name 'forge-vault-*.db' -o -name 'forge-vault-*.db.sha256' \
      -o -name 'redis-*.rdb' -o -name 'redis-*.rdb.sha256' \
      -o -name 'uploads-*.tar.gz' -o -name 'uploads-*.tar.gz.sha256' \
-     -o -name 'deliverables-*.tar.gz' -o -name 'deliverables-*.tar.gz.sha256' \) -delete
+     -o -name 'deliverables-*.tar.gz' -o -name 'deliverables-*.tar.gz.sha256' \
+     -o -name 'order-documents-*.tar.gz' -o -name 'order-documents-*.tar.gz.sha256' \) -delete
 
-ls -lh "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT" "$DELIVERABLES_OUT"
-echo "BACKUP_OK postgres=$OUT forge=$VAULT_OUT redis=$REDIS_OUT uploads=$UPLOAD_OUT deliverables=$DELIVERABLES_OUT"
+ls -lh "$OUT" "$VAULT_OUT" "$REDIS_OUT" "$UPLOAD_OUT" "$DELIVERABLES_OUT" "$ORDER_DOCS_OUT"
+echo "BACKUP_OK postgres=$OUT forge=$VAULT_OUT redis=$REDIS_OUT uploads=$UPLOAD_OUT deliverables=$DELIVERABLES_OUT order_documents=$ORDER_DOCS_OUT"

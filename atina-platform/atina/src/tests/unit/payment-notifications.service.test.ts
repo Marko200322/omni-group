@@ -21,6 +21,7 @@ jest.mock('../../modules/admin/service/admin-ops-notifier.service', () => ({
 
 // Mock PDF generators to avoid accumulating large buffers across tests (prevents GC pressure / OOM)
 jest.mock('../../modules/payments/service/invoice-pdf.service', () => ({
+  ...jest.requireActual('../../modules/payments/service/invoice-pdf.service'),
   generateInvoicePdfBuffer: jest.fn().mockResolvedValue(Buffer.from('mock-pdf')),
   generateProformaPdfBuffer: jest.fn().mockResolvedValue(Buffer.from('mock-pdf')),
 }));
@@ -101,6 +102,96 @@ describe('PaymentNotificationsService', () => {
         expect.objectContaining({ filename: expect.stringMatching(/\.pdf$/i), content: expect.any(Buffer) }),
       ]),
     );
+  });
+
+  it('attaches the order contract to the proforma email and points the buyer to acceptance', async () => {
+    const contractPdf = { filename: 'ORD-202702-REF1.pdf', content: Buffer.from('contract'), contentType: 'application/pdf' };
+    const documents = {
+      issueForCheckout: jest.fn().mockResolvedValue({
+        document: { number: 'ORD-202702-REF1' },
+        attachment: contractPdf,
+        reviewUrl: 'https://omnigrouptech.com/dashboard/documents',
+        esign: false,
+      }),
+      contractAttachmentForInvoice: jest.fn(),
+    };
+    const svc = new PaymentNotificationsService(documents as never);
+    await svc.sendManualCheckoutInstructions({
+      toEmail: 'client@test.com',
+      toName: 'Marko',
+      planName: 'Website package',
+      planSlug: 'website',
+      billingCycle: 'one_time',
+      amount: 1490,
+      currency: 'EUR',
+      reference: 'OMNI-REF1',
+      paymentId: 'pay-1',
+      instructions: { iban: 'RS123' },
+      buyer: { company: 'Kunde GmbH', country: 'DE' },
+      userId: 'user-1',
+    });
+    expect(documents.issueForCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        paymentId: 'pay-1',
+        proformaPdf: expect.any(Buffer),
+        items: [{ description: 'Website package', billingCycle: 'one_time', quantity: 1, unitPrice: 1490 }],
+        billing: 'one_time',
+      }),
+    );
+    const [, , html, text, attachments] = sendEmail.mock.calls[0];
+    expect(attachments).toHaveLength(2);
+    expect(attachments[1]).toBe(contractPdf);
+    expect(text).toContain('https://omnigrouptech.com/dashboard/documents');
+    expect(html).toContain('ORD-202702-REF1');
+  });
+
+  it('still sends the proforma when the contract cannot be issued', async () => {
+    const documents = { issueForCheckout: jest.fn().mockRejectedValue(new Error('disk full')), contractAttachmentForInvoice: jest.fn() };
+    const svc = new PaymentNotificationsService(documents as never);
+    await svc.sendManualCheckoutInstructions({
+      toEmail: 'client@test.com',
+      toName: 'Marko',
+      planName: 'Pro',
+      planSlug: 'pro',
+      billingCycle: 'monthly',
+      amount: 49,
+      currency: 'EUR',
+      reference: 'OMNI-REF2',
+      paymentId: 'pay-2',
+      instructions: { iban: 'RS123' },
+      userId: 'user-1',
+    });
+    expect(sendEmail.mock.calls[0][4]).toHaveLength(1);
+  });
+
+  it('attaches the contract (signed copy when available) to the invoice email', async () => {
+    const signed = { filename: 'ORD-202702-REF1-signed.pdf', content: Buffer.from('signed'), contentType: 'application/pdf' };
+    const documents = { issueForCheckout: jest.fn(), contractAttachmentForInvoice: jest.fn().mockResolvedValue(signed) };
+    const svc = new PaymentNotificationsService(documents as never);
+    await svc.sendInvoiceConfirmationToClient({
+      toEmail: 'client@test.com',
+      toName: 'Marko',
+      invoiceNumber: 'INV-2027-0001',
+      planName: 'Website package',
+      planSlug: 'website',
+      billingCycle: 'one_time',
+      amount: 1490,
+      total: 1490,
+      currency: 'EUR',
+      paymentId: 'pay-1',
+      lineItems: [{ description: 'Website package', amount: 1490, quantity: 1 }],
+      periodStart: '2027-02-06T00:00:00.000Z',
+      periodEnd: '2027-02-06T00:00:00.000Z',
+      purchasedAt: '2027-02-06T00:00:00.000Z',
+      paymentReference: 'OMNI-REF1',
+      userId: 'user-1',
+    });
+    expect(documents.contractAttachmentForInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentId: 'pay-1', reference: 'OMNI-REF1', items: [expect.objectContaining({ unitPrice: 1490 })] }),
+    );
+    const attachments = sendEmail.mock.calls[0][4];
+    expect(attachments.map((a: { filename: string }) => a.filename)).toEqual(['INV-2027-0001.pdf', 'ORD-202702-REF1-signed.pdf']);
   });
 
   it('brands proforma and invoice PDFs as the Omni company, not the internal APP_NAME', async () => {

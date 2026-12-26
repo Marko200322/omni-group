@@ -343,20 +343,21 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `058`) i admin nalog
+## 9. Migracije (kroz `059`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`058_b2b_terms_acceptances`**, ukupno 60 fajlova
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`059_order_documents`**, ukupno 61 fajl
 (neki brojevi imaju po dve migracije). Poslednje tri:
 
-- `056_users_buyer_region`: `users.buyer_region` (region za Ukrajinu, zbog sankcija);
 - `057_invoices_paid_at_backfill`: popunjava `invoices.paid_at` za već plaćene fakture;
-- `058_b2b_terms_acceptances`: dokaz svakog prihvatanja B2B uslova (verzija, SHA-256 teksta, IP, user agent, izvor).
+- `058_b2b_terms_acceptances`: dokaz svakog prihvatanja B2B uslova (verzija, SHA-256 teksta, IP, user agent, izvor);
+- `059_order_documents`: proforme i ugovori uz porudžbine (order form, ugovor o uslugama, partnerski ugovor) i
+  njihov dnevnik prihvatanja / e-potpisa (vreme, IP, user agent, verzija šablona, SHA-256 PDF-a).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 058_b2b_terms_acceptances, count = 60
+# Očekivano: max = 059_order_documents, count = 61
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed
@@ -407,7 +408,8 @@ Test kupovina pravi pravi zapis u bazi — označi je u adminu kao test ili kori
 ## 11. Backup (svaki dan + van servera)
 
 Skripte iz repoa prave dump Postgres-a, Forge vault-a, Redis-a, upload-a i isporuka klijentima (`deliverable_data`,
-`/app/data/client-deliverables` — PDF-ovi i paketi koje je klijent platio), sa sha256 i čuvanjem 14 dana.
+`/app/data/client-deliverables` — PDF-ovi i paketi koje je klijent platio) i ugovora (`order_documents`,
+`/app/data/order-documents` — izdati, prihvaćeni i potpisani ugovori sa audit trail-om), sa sha256 i čuvanjem 14 dana.
 Nedeljni restore drill proverava da se dump može vratiti.
 
 ```bash

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { IModule } from '../../core/ModuleRegistry';
 import { PaymentsController } from './controller/payments.controller';
+import { OrderDocumentsController } from './controller/order-documents.controller';
 import { authenticate, requireAdmin, requirePermission } from '../../api/middleware/auth.middleware';
 import { authSessionLimiter, paymentsLimiter, webhookLimiter } from '../../api/middleware/rate-limit.middleware';
 import { validateBody, validateParams, validateQuery } from '../../api/middleware/validate.middleware';
@@ -96,6 +97,32 @@ const StripeSessionIdParamsDto = z
   })
   .strict();
 
+const DocumentIdParamsDto = z.object({ documentId: z.string().uuid() }).strict();
+
+const DocumentPdfQueryDto = z.object({ variant: z.enum(['issued', 'signed', 'audit']).default('issued') }).strict();
+
+const EsignProviderParamsDto = z.object({ provider: z.enum(['yousign']) }).strict();
+
+const PartnerAgreementDto = z
+  .object({
+    email: z.string().trim().email().max(255),
+    partnerCode: z.string().trim().min(2).max(64).regex(/^[A-Za-z0-9_-]+$/),
+    partnerIban: z.string().trim().min(15).max(34).regex(/^[A-Z]{2}\d{2}[A-Z0-9 ]+$/).optional(),
+    terms: z
+      .object({
+        commissionPercent: z.number().min(0).max(100),
+        laterRetainerPercent: z.number().min(0).max(100),
+        payoutDays: z.number().int().min(1).max(90),
+        noticeDays: z.number().int().min(1).max(180),
+        liabilityCapMonths: z.number().int().min(1).max(24),
+        whiteLabel: z.boolean(),
+      })
+      .partial()
+      .strict()
+      .optional(),
+  })
+  .strict();
+
 export class PaymentsModule implements IModule {
   name = 'Payments';
   slug = 'payments';
@@ -103,10 +130,12 @@ export class PaymentsModule implements IModule {
   isCore = true;
   router: Router;
   private controller: PaymentsController;
+  private documents: OrderDocumentsController;
 
   constructor() {
     this.router = Router();
     this.controller = new PaymentsController();
+    this.documents = new OrderDocumentsController();
   }
 
   async initialize(): Promise<void> {
@@ -339,6 +368,58 @@ export class PaymentsModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.confirmKriptomanPayment
+    );
+
+    // Proforma, order form / services agreement / partner agreement and their acceptance
+    this.router.get(
+      '/documents',
+      authenticate,
+      requirePermission('billing.read'),
+      authSessionLimiter,
+      paymentsLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.documents.list
+    );
+    this.router.get(
+      '/documents/:documentId/pdf',
+      authenticate,
+      requirePermission('billing.read'),
+      authSessionLimiter,
+      paymentsLimiter,
+      validateParams(DocumentIdParamsDto),
+      validateQuery(DocumentPdfQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.documents.download
+    );
+    this.router.post(
+      '/documents/:documentId/accept',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      validateParams(DocumentIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.documents.accept
+    );
+    this.router.post(
+      '/esign/:provider/webhook',
+      webhookLimiter,
+      validateParams(EsignProviderParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      this.documents.esignWebhook
+    ); // raw body set in CoreEngine
+    this.router.post(
+      '/admin/partner-agreements',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(PartnerAgreementDto),
+      this.documents.issuePartnerAgreement
     );
 
     // History

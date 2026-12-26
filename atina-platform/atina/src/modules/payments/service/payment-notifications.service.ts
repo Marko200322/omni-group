@@ -15,6 +15,8 @@ import {
 } from '../templates/invoice-email.template';
 import { generateInvoicePdfBuffer, generateProformaPdfBuffer } from './invoice-pdf.service';
 import { invoiceTaxSummary, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { orderDocuments, type Attachment, type IssuedContract, type OrderDocumentsService } from './order-documents.service';
+import type { ContractTemplateContext } from '../lib/contract-templates';
 
 export { formatBillingCycleSr, formatDateSr, type InvoiceLineItem };
 
@@ -58,6 +60,8 @@ export type ManualCheckoutEmailInput = {
   instructions: Record<string, string>;
   paymentId: string;
   buyer?: InvoiceBuyer;
+  /** Buyer account: with it the order form / services agreement is issued, stored and attached. */
+  userId?: string;
 };
 
 export type PaymentPendingAdminInput = {
@@ -90,7 +94,33 @@ export type InvoicePaidEmailInput = {
   /** Bank-transfer reference the buyer paid with (manual payments); printed on the invoice. */
   paymentReference?: string;
   buyer?: InvoiceBuyer;
+  /** Buyer account: with it the order contract is attached again (accepted/signed copy when available). */
+  userId?: string;
 };
+
+function contractBilling(billingCycle: string): ContractTemplateContext['billing'] {
+  if (billingCycle === 'monthly' || billingCycle === 'yearly') return billingCycle;
+  return 'one_time';
+}
+
+function contractEmailNote(contract: IssuedContract): { html: string; text: string } {
+  const title = `${contract.document.number}`;
+  const text = contract.esign
+    ? `The contract ${title} is attached. You will receive a separate e-signature request by email; please sign it before paying. / Ugovor ${title} je u prilogu; zahtev za elektronski potpis stiže posebnim mejlom.`
+    : `The contract ${title} is attached. Please review and accept it in your portal before paying: ${contract.reviewUrl} / Ugovor ${title} je u prilogu; pregledajte ga i prihvatite u portalu pre uplate.`;
+  return {
+    text,
+    html: `<p style="margin:16px 0;padding:12px 16px;border-left:3px solid #7c3aed;background:#f5f3ff;font-family:Arial,sans-serif;font-size:14px;color:#1f2937">${escapeHtml(text)}</p>`,
+  };
+}
+
+function withNote(html: string, text: string, note: { html: string; text: string }) {
+  const at = html.lastIndexOf('</body>');
+  return {
+    html: at >= 0 ? `${html.slice(0, at)}${note.html}${html.slice(at)}` : `${html}${note.html}`,
+    text: `${text}\n\n${note.text}`,
+  };
+}
 
 function invoiceIssuer() {
   const manual = config.payments.manual;
@@ -114,6 +144,8 @@ function invoiceBank() {
 
 export class PaymentNotificationsService {
   private readonly notifications = new NotificationsService();
+
+  constructor(private readonly documents: Pick<OrderDocumentsService, 'issueForCheckout' | 'contractAttachmentForInvoice'> = orderDocuments) {}
 
   private paymentNotifyEmail(): string {
     return config.paymentNotifyEmail.trim() || config.admin.email;
@@ -168,13 +200,37 @@ export class PaymentNotificationsService {
       taxTreatment,
     });
 
-    await this.notifications.sendEmail(input.toEmail, subject, html, text, [
-      {
-        filename: `${proformaNumber}.pdf`,
-        content: pdf,
-        contentType: 'application/pdf',
-      },
-    ]);
+    const attachments: Attachment[] = [{ filename: `${proformaNumber}.pdf`, content: pdf, contentType: 'application/pdf' }];
+    let body = { html, text };
+    if (input.userId) {
+      try {
+        const contract = await this.documents.issueForCheckout({
+          userId: input.userId,
+          paymentId: input.paymentId,
+          reference: input.reference,
+          proformaNumber,
+          issueDate,
+          proformaPdf: pdf,
+          toName: input.toName,
+          toEmail: input.toEmail,
+          buyer: input.buyer,
+          currency: input.currency,
+          items: [{ description: input.planName, billingCycle: input.billingCycle, quantity: 1, unitPrice: input.amount }],
+          billing: contractBilling(input.billingCycle),
+        });
+        if (contract) {
+          attachments.push(contract.attachment);
+          body = withNote(html, text, contractEmailNote(contract));
+        }
+      } catch (error) {
+        logger.error('Order contract was not issued; proforma sent without it', {
+          paymentId: input.paymentId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    await this.notifications.sendEmail(input.toEmail, subject, body.html, body.text, attachments);
   }
 
   async notifyAdminPaymentPending(input: PaymentPendingAdminInput): Promise<void> {
@@ -299,13 +355,36 @@ export class PaymentNotificationsService {
       taxTreatment,
     });
 
-    await this.notifications.sendEmail(input.toEmail, subject, html, text, [
-      {
-        filename: `${input.invoiceNumber}.pdf`,
-        content: pdf,
-        contentType: 'application/pdf',
-      },
-    ]);
+    const attachments: Attachment[] = [{ filename: `${input.invoiceNumber}.pdf`, content: pdf, contentType: 'application/pdf' }];
+    if (input.userId) {
+      try {
+        const reference = input.paymentReference || input.paymentId;
+        const contract = await this.documents.contractAttachmentForInvoice({
+          userId: input.userId,
+          paymentId: input.paymentId,
+          reference,
+          proformaNumber: buildProformaNumber(reference, new Date(input.purchasedAt)),
+          issueDate: input.purchasedAt,
+          toName: input.toName,
+          toEmail: input.toEmail,
+          buyer: input.buyer,
+          currency: input.currency,
+          items: (input.lineItems.length
+            ? input.lineItems
+            : [{ description: input.planName, amount: input.total, quantity: 1 }]
+          ).map((item) => ({ description: item.description, billingCycle: input.billingCycle, quantity: item.quantity ?? 1, unitPrice: item.amount })),
+          billing: contractBilling(input.billingCycle),
+        });
+        if (contract) attachments.push(contract);
+      } catch (error) {
+        logger.error('Order contract not attached to the invoice email', {
+          paymentId: input.paymentId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    await this.notifications.sendEmail(input.toEmail, subject, html, text, attachments);
   }
 
   buildPurchaseConfirmedMessage(input: {

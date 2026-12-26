@@ -1551,6 +1551,7 @@ export class PaymentsService {
             purchasedAt,
             paymentReference: paymentReferenceFromMetadata(metadata),
             buyer,
+            userId: rows[0].user_id,
           }),
           'deliverable_invoice_email',
         );
@@ -1681,6 +1682,7 @@ export class PaymentsService {
           purchasedAt,
           paymentReference: paymentReferenceFromMetadata(metadata),
           buyer,
+          userId: rows[0].user_id,
         }),
         'invoice_email'
       );
@@ -1874,6 +1876,7 @@ export class PaymentsService {
           instructions,
           paymentId,
           buyer: invoiceBuyerFromInput(b2bBuyer),
+          userId,
         }),
         'manual_checkout_email'
       );
@@ -2013,6 +2016,7 @@ export class PaymentsService {
           instructions,
           paymentId,
           buyer: buyerFromPaymentMetadata(buyerMeta),
+          userId,
         }),
         'deliverable_checkout_email'
       );

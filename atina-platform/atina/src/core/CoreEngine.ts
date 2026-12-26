@@ -261,6 +261,7 @@ export class CoreEngine {
     // Body parsing — stripe / kriptoman / Resend webhooks need raw body for signatures
     this.app.use('/api/v1/payments/stripe/webhook', express.raw({ type: 'application/json' }));
     this.app.use('/api/v1/payments/kriptoman/webhook', express.raw({ type: 'application/json' }));
+    this.app.use('/api/v1/payments/esign', express.raw({ type: 'application/json' }));
     this.app.use('/api/v1/marketing/webhooks/resend', express.raw({ type: 'application/json' }));
     this.app.use('/api/v1/owner-inbound/webhooks/resend-inbound', express.raw({ type: 'application/json' }));
     this.app.use(express.json({ limit: '10mb' }));

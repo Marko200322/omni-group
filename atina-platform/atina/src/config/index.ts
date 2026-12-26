@@ -356,6 +356,28 @@ export const config = {
       companyRegistrationNumber: optional('COMPANY_REGISTRATION_NUMBER', ''),
     },
   },
+  /** Per-order contract PDFs (order form / services agreement / partner agreement) — modules/payments/service/order-documents.service.ts. */
+  contracts: {
+    enabled: optionalBool('CONTRACT_DOCUMENTS_ENABLED', true),
+    storageDir: optional('CONTRACT_DOCUMENTS_DIR', path.resolve(process.cwd(), 'data', 'order-documents')),
+  },
+  /**
+   * External e-signature for contracts. Active when `YOUSIGN_API_KEY` and `YOUSIGN_WEBHOOK_SECRET` are
+   * set (and `ESIGN_PROVIDER` is empty or `yousign`); otherwise buyers accept by click in the portal.
+   */
+  esign: {
+    provider: optional('ESIGN_PROVIDER', ''),
+    yousign: {
+      apiKey: optional('YOUSIGN_API_KEY', ''),
+      webhookSecret: optional('YOUSIGN_WEBHOOK_SECRET', ''),
+      baseUrl: optional('YOUSIGN_API_BASE_URL', 'https://api-sandbox.yousign.app/v3'),
+      /** `advanced_electronic_signature` (needs the signer's phone, AES enabled on the account) or `electronic_signature`. */
+      signatureLevel: optional('YOUSIGN_SIGNATURE_LEVEL', 'advanced_electronic_signature'),
+    },
+    /** Signs enterprise and partner agreements for the company; empty → the buyer signs alone. */
+    sellerSignerName: optional('ESIGN_SELLER_SIGNER_NAME', ''),
+    sellerSignerEmail: optional('ESIGN_SELLER_SIGNER_EMAIL', ''),
+  },
   /** Invoice tax notes for foreign business buyers — see modules/payments/lib/invoice-tax-notes.ts. */
   invoice: {
     reverseChargeEnabled: optionalBool('INVOICE_REVERSE_CHARGE_ENABLED', true),
