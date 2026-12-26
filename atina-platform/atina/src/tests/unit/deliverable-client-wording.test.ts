@@ -17,6 +17,9 @@ const INTERNAL_PHRASES = [
   /\bHonesty:/,
   /Honesty rule/i,
   /System Admin/,
+  /value thesis/i,
+  /Domain tokens/,
+  /Same delivery as|Alias of/,
   /target 5–10/,
 ];
 
@@ -86,5 +89,12 @@ describe('client-facing wording in delivered packs', () => {
     }
     expect(docText(bound)).toContain('Order delivery scope');
     expect(docText(bound)).not.toMatch(/rediscover against this order/);
+  });
+
+  it.each(['legal', 'finance'])('audit for %s has no Serbian alias or seller positioning labels', async (industry) => {
+    const doc = await docs.generateAuditReport({ clientName: 'Buyer GmbH', industryCategory: industry });
+    const text = docText(doc);
+    for (const re of INTERNAL_PHRASES) expect(text).not.toMatch(re);
+    expect(text).not.toMatch(/Pravne usluge|Finansije/);
   });
 });

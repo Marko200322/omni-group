@@ -123,10 +123,10 @@ function fallbackAudit(
           '',
           'Headline findings (deterministic baseline — refine with live discovery notes):',
           bullets([
-            `Primary value thesis: ${pack.valueProp}`,
+            `Focus: ${pack.valueProp}`,
             `Recommended core modules: ${modules}`,
             `Top research lenses: ${focus.slice(0, 3).join('; ')}`,
-            `Domain tokens in scope: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
+            `Industry terms in scope: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
             '90-day outcome target: portal live, CRM pipeline seeded, first automation closed-loop, measurable lead response SLA',
           ]),
           '',
@@ -263,10 +263,10 @@ function fallbackAudit(
         body: [
           `${industryLabel} positioning for ${clientName} against peer SMB benchmarks:`,
           bullets([
-            `Value thesis: ${pack.valueProp}`,
+            `Positioning: ${pack.valueProp}`,
             `Keywords to own: ${pack.keywords.slice(0, 10).join(', ')}`,
             `Outreach hooks: ${pack.outreachHooks.join('; ')}`,
-            `Distinctive tokens to keep in client copy: ${sub.distinctiveTokens.join(', ')}`,
+            `Industry terms to keep in your copy: ${sub.distinctiveTokens.join(', ')}`,
           ]),
           '',
           'Competitive checklist:',
@@ -307,7 +307,7 @@ function fallbackWorkflow(clientName: string, pack: VerticalPack): StructuredDel
       ]),
       '',
       `Tools available in this vertical: ${pack.coreModules.join(', ')}`,
-      `Domain tokens: ${sub.distinctiveTokens.slice(0, 3).join(', ')}`,
+      `Industry terms: ${sub.distinctiveTokens.slice(0, 3).join(', ')}`,
     ].join('\n'),
   }));
 
@@ -663,7 +663,7 @@ function fallbackSetup(
               'Assign stage owners and SLA clocks before Week 1 ends',
               'Tag lead source for attribution (never invent live lead counts)',
               'Create at least one DEMO opportunity through to won/lost',
-              `Domain tokens to keep on records: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
+              `Industry terms to keep on records: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
               `Sales pains to validate: ${sub.salesPains.slice(0, 3).join('; ')}`,
             ]),
             '',
@@ -811,7 +811,7 @@ function fallbackSetup(
             'Runbook + env template + deploy script access for client ops',
             'Note: domainConfigured / sslProvisioned stay false until client completes DNS/TLS',
             `Vertical modules: ${pack.coreModules.join(', ')}`,
-            `Domain tokens: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
+            `Industry terms: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
             `Integration notes: ${sub.integrationNotes.slice(0, 2).join('; ')}`,
           ]),
           '',
@@ -1469,8 +1469,8 @@ ${
           input.pageCount ? `Pages generated: ${input.pageCount}` : 'Pages generated: see live site navigation',
           input.catalogCount ? `Catalog products: ${input.catalogCount}` : null,
           '',
-          `Value thesis: ${pack.valueProp}`,
-          `Domain tokens in copy scope: ${sub.distinctiveTokens.join(', ')}`,
+          `Positioning: ${pack.valueProp}`,
+          `Industry terms in copy scope: ${sub.distinctiveTokens.join(', ')}`,
           `Research lenses: ${pack.researchFocus.slice(0, 4).join('; ')}`,
         ]
           .filter((line) => line !== null)

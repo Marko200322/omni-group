@@ -663,7 +663,7 @@ Object.assign(LEGACY_SMB_DELIVERY_PROFILES, {
       'Intake workflow SOP PDF',
     ],
     valuePropTemplate:
-      'Same delivery as Pravne usluge: portal, audit, workflow docs for {niche} — not legal advice.',
+      'Client portal, technical audit and workflow docs for {niche} — not legal advice.',
     baseKeywords: ['legal', 'matter intake', 'client portal', 'law firm operations'],
     qualityGates: [...STANDARD_QUALITY_GATES, 'Copy reviewed: no legal advice claims'],
     workflowSteps: [
@@ -689,7 +689,7 @@ Object.assign(LEGACY_SMB_DELIVERY_PROFILES, {
       'Workflow SOPs for handoffs',
     ],
     valuePropTemplate:
-      'Alias of Finansije & računovodstvo: portal and technical docs for {niche} — not financial advice.',
+      'Client portal and technical docs for {niche} — not financial advice.',
     baseKeywords: ['finance', 'bookkeeping ops', 'client portal', 'reconciliation', 'invoicing'],
     qualityGates: [...STANDARD_QUALITY_GATES, 'Copy reviewed: no financial advice claims'],
     workflowSteps: [
