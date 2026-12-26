@@ -33,21 +33,26 @@ const OTHER_VAT_PREFIXES = new Set([
 
 /**
  * Accountant must confirm both texts before the first foreign invoice (docs/LAUNCH-ENV-CHECKLIST.md).
- * Basis: Serbian VAT Law Art. 12(4) (B2B services taxed where the recipient is established) and
- * Council Directive 2006/112/EC Art. 196 (EU recipient self-accounts VAT).
+ * Basis: Serbian VAT Law Art. 12(4) (B2B services: place of supply is where the recipient is established,
+ * so the supply is outside the scope of Serbian VAT, not an exemption) and Council Directive 2006/112/EC
+ * Art. 196 (EU recipient self-accounts VAT).
  */
 export const DEFAULT_REVERSE_CHARGE_NOTE =
-  'Reverse charge – VAT to be accounted for by the recipient per Art. 196 Council Directive 2006/112/EC. ' +
-  'Service not subject to Serbian VAT: place of supply is the recipient\'s place of establishment ' +
-  '(Art. 12(4) Law on VAT of the Republic of Serbia). / ' +
-  'Promet usluga nije oporeziv PDV-om u Republici Srbiji u skladu sa članom 12. stav 4. Zakona o porezu ' +
-  'na dodatu vrednost (mesto prometa je mesto sedišta primaoca); PDV obračunava primalac usluge.';
+  'Promet nije predmet oporezivanja PDV-om u Republici Srbiji – mesto prometa usluge je u inostranstvu ' +
+  '(član 12. stav 4. ZPDV). PDV obračunava primalac usluge. / ' +
+  'Not subject to Serbian VAT – place of supply is abroad (Art. 12(4) Serbian VAT Law). ' +
+  'Reverse charge: VAT to be accounted for by the recipient (Art. 196 Council Directive 2006/112/EC).';
 
 export const DEFAULT_FOREIGN_B2B_NOTE =
-  'Service not subject to Serbian VAT: place of supply is the recipient\'s place of establishment ' +
-  '(Art. 12(4) Law on VAT of the Republic of Serbia). Any local VAT/GST is to be accounted for by the recipient. / ' +
-  'Promet usluga nije oporeziv PDV-om u Republici Srbiji u skladu sa članom 12. stav 4. Zakona o porezu ' +
-  'na dodatu vrednost (mesto prometa je mesto sedišta primaoca).';
+  'Promet nije predmet oporezivanja PDV-om u Republici Srbiji – mesto prometa usluge je u inostranstvu ' +
+  '(član 12. stav 4. ZPDV). / ' +
+  'Not subject to Serbian VAT – place of supply is abroad (Art. 12(4) Serbian VAT Law). ' +
+  'Any VAT/GST due in the recipient\'s country is accounted for by the recipient.';
+
+export type InvoiceTaxNoteConfig = Pick<
+  typeof config.invoice,
+  'reverseChargeEnabled' | 'reverseChargeNote' | 'foreignB2bNote'
+>;
 
 function clean(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
@@ -85,9 +90,15 @@ export function isForeignBusinessBuyer(buyer: InvoiceBuyer | undefined | null): 
   return prefix !== null && prefix !== SUPPLIER_COUNTRY;
 }
 
+/**
+ * The one place the buyer-dependent tax note is chosen. Proforma + invoice PDFs, both emails and the
+ * stored invoice snapshot (portal printable invoice) all print whatever this returns, so buyer-country
+ * rules only need to change here. The seller's own VAT status line is separate
+ * (`resolveSellerVatStatusNote` in invoice-legal-notes.ts).
+ */
 export function resolveInvoiceTaxNote(
   buyer: InvoiceBuyer | undefined | null,
-  invoiceConfig: typeof config.invoice = config.invoice,
+  invoiceConfig: InvoiceTaxNoteConfig = config.invoice,
 ): InvoiceTaxNote | null {
   if (!invoiceConfig.reverseChargeEnabled || !isForeignBusinessBuyer(buyer)) return null;
   const buyerCountry = vatIdCountryPrefix(buyer?.vatId) as string;

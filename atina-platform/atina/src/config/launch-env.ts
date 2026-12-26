@@ -49,5 +49,11 @@ export function launchEnvWarnings(env: Env): string[] {
         'and the issuer block on proforma/invoice PDFs is incomplete.',
     );
   }
+  if (!trimmed(env, 'INVOICE_VAT_STATUS_NOTE')) {
+    warnings.push(
+      'INVOICE_VAT_STATUS_NOTE is not set: proforma/invoice PDFs carry no seller VAT status line. Ask the ' +
+        'accountant and set not_in_vat_system, in_vat_system or custom text.',
+    );
+  }
   return warnings;
 }

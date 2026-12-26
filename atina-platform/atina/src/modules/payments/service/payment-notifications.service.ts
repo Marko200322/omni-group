@@ -75,6 +75,8 @@ export type InvoicePaidEmailInput = {
   periodStart: string;
   periodEnd: string;
   purchasedAt: string;
+  /** Bank-transfer reference the buyer paid with (manual payments); printed on the invoice. */
+  paymentReference?: string;
   buyer?: InvoiceBuyer;
 };
 
@@ -135,6 +137,8 @@ export class PaymentNotificationsService {
     const pdf = await generateProformaPdfBuffer({
       proformaNumber,
       brandName: invoiceBrand().name,
+      website: invoiceBrand().url,
+      supportEmail: invoiceBrand().supportEmail,
       toName: input.toName,
       toEmail: input.toEmail,
       planName: input.planName,
@@ -239,6 +243,7 @@ export class PaymentNotificationsService {
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
       purchasedAt: input.purchasedAt,
+      paymentReference: input.paymentReference,
       billingUrl,
       issuer: invoiceIssuer(),
       bank: invoiceBank(),
@@ -249,6 +254,9 @@ export class PaymentNotificationsService {
     const pdf = await generateInvoicePdfBuffer({
       invoiceNumber: input.invoiceNumber,
       brandName: invoiceBrand().name,
+      website: invoiceBrand().url,
+      supportEmail: invoiceBrand().supportEmail,
+      paymentReference: input.paymentReference,
       toName: input.toName,
       toEmail: input.toEmail,
       planName: input.planName,

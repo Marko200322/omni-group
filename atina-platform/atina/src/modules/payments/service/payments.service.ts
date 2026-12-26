@@ -40,6 +40,7 @@ import { resolvePlanDeliverableId } from '../../billing/lib/plan-deliverable-map
 import { type PaymentProviderId } from '../../billing/lib/dynamic-pricing.engine';
 import { PaymentNotificationsService } from './payment-notifications.service';
 import { buyerFromPaymentMetadata, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { documentLegalNotes, resolvePlaceOfIssue, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
 import { RevenueAllocationService } from '../../billing/service/revenue-allocation.service';
 import { DeliverableFulfillmentService } from '../../billing/service/deliverable-fulfillment.service';
 import { getSlackNotifier } from '../../../utils/slack-notifier.service';
@@ -156,10 +157,18 @@ function invoiceIssuerBillingDetails(): Record<string, unknown> {
     companyAddress: manual.companyAddress?.trim() || null,
   };
   const hasVatIdentity = Boolean(issuer.companyLegalName && issuer.companyTaxId);
+  const vatStatusNote = resolveSellerVatStatusNote();
   return {
     documentKind: hasVatIdentity ? 'tax_invoice' : 'payment_receipt',
     ...(Object.values(issuer).some(Boolean) ? { issuer } : {}),
+    placeOfIssue: resolvePlaceOfIssue() ?? null,
+    vatStatusNote: vatStatusNote ?? null,
+    legalNotes: documentLegalNotes(hasVatIdentity ? 'invoice' : 'receipt', vatStatusNote),
   };
+}
+
+function paymentReferenceFromMetadata(metadata: Record<string, unknown>): string | undefined {
+  return typeof metadata.reference === 'string' && metadata.reference.trim() ? metadata.reference.trim() : undefined;
 }
 
 function toMoneyNumber(value: unknown): number {
@@ -1311,6 +1320,8 @@ export class PaymentsService {
           billingDetails: {
             receiptType: 'deliverable_purchase',
             ...invoiceIssuerBillingDetails(),
+            supplyDate: purchasedAt,
+            paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
             deliverableId,
             industryCategory: metadata.industryCategory ?? null,
             billing: deliverable.billing,
@@ -1344,6 +1355,7 @@ export class PaymentsService {
             periodStart: purchasedAt,
             periodEnd: purchasedAt,
             purchasedAt,
+            paymentReference: paymentReferenceFromMetadata(metadata),
             buyer,
           }),
           'deliverable_invoice_email',
@@ -1413,6 +1425,8 @@ export class PaymentsService {
           billingCycle,
           periodStart: subscription.periodStart.toISOString(),
           periodEnd: subscription.periodEnd.toISOString(),
+          supplyDate: subscription.periodStart.toISOString(),
+          paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
           ...invoiceBuyerBillingDetails(buyer),
         },
       }, client);
@@ -1468,6 +1482,7 @@ export class PaymentsService {
           periodStart: subscription.periodStart.toISOString(),
           periodEnd: subscription.periodEnd.toISOString(),
           purchasedAt,
+          paymentReference: paymentReferenceFromMetadata(metadata),
           buyer,
         }),
         'invoice_email'

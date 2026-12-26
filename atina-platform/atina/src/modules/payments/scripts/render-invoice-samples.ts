@@ -1,0 +1,108 @@
+/**
+ * Render sample proforma + invoice PDFs (EU and Serbian buyer) with placeholder company data, for design and
+ * accountant review: `npm run invoice:samples -- <outDir>` (default ./invoice-samples).
+ */
+import fs from 'fs';
+import path from 'path';
+import { DEFAULT_BRAND_NAME } from '../../../config/launch-env';
+import { resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
+import { SELLER_VAT_STATUS_PRESETS } from '../lib/invoice-legal-notes';
+import { buildProformaNumber } from '../service/payment-notifications.service';
+import { generateInvoicePdfBuffer, generateProformaPdfBuffer } from '../service/invoice-pdf.service';
+
+const taxConfig = { reverseChargeEnabled: true, reverseChargeNote: '', foreignB2bNote: '' };
+
+const company = {
+  companyLegalName: 'Omni Group Tech DOO Beograd',
+  companyTaxId: '112233445',
+  companyRegistrationNumber: '21765432',
+  companyAddress: 'Knez Mihailova 1, 11000 Beograd, Srbija',
+};
+const bank = {
+  accountName: 'Omni Group Tech DOO Beograd',
+  iban: 'RS35 0000 0000 0000 0000 00',
+  bankName: 'Sample Bank a.d. Beograd',
+  swift: 'SMPLRSBG',
+};
+const shared = {
+  brandName: DEFAULT_BRAND_NAME,
+  website: 'https://omnigrouptech.com',
+  supportEmail: 'hello@omnigrouptech.com',
+  vatStatusNote: SELLER_VAT_STATUS_PRESETS.not_in_vat_system,
+};
+
+type Sample = { key: string; toName: string; toEmail: string; buyer: InvoiceBuyer };
+
+const samples: Sample[] = [
+  {
+    key: 'eu-buyer',
+    toName: 'Jürgen Müller',
+    toEmail: 'juergen@mueller-soehne.de',
+    buyer: { company: 'Müller & Söhne GmbH', vatId: 'DE123456789', billingAddress: 'Große Straße 5, 80331 München, Germany' },
+  },
+  {
+    key: 'rs-buyer',
+    toName: 'Đorđe Ćirić',
+    toEmail: 'djordje@cacak-digital.rs',
+    buyer: { company: 'Čačak Digital DOO', vatId: '109876543', billingAddress: 'Bulevar oslobođenja 12, 21000 Novi Sad' },
+  },
+];
+
+async function main(): Promise<void> {
+  const outDir = path.resolve(process.argv[2] ?? 'invoice-samples');
+  fs.mkdirSync(outDir, { recursive: true });
+  const issued = new Date('2027-02-05T10:30:00.000Z');
+
+  for (const s of samples) {
+    const taxNote = resolveInvoiceTaxNote(s.buyer, taxConfig)?.note;
+    const reference = 'ATINA-1A2B3C4D-1770287400000';
+    const proforma = await generateProformaPdfBuffer({
+      ...shared,
+      proformaNumber: buildProformaNumber(reference, issued),
+      toName: s.toName,
+      toEmail: s.toEmail,
+      planName: 'Website Pro — business website',
+      billingCycle: 'one_time',
+      amount: 549,
+      currency: 'EUR',
+      reference,
+      instructions: {
+        ...company,
+        ...bank,
+        note: 'Include the payment reference in the transfer description. Your order is activated after we confirm the payment (usually within 24h).',
+      },
+      issueDate: issued.toISOString(),
+      buyer: s.buyer,
+      taxNote,
+    });
+    fs.writeFileSync(path.join(outDir, `proforma-${s.key}.pdf`), proforma);
+
+    const invoice = await generateInvoicePdfBuffer({
+      ...shared,
+      invoiceNumber: 'INV-202702-0001',
+      toName: s.toName,
+      toEmail: s.toEmail,
+      planName: 'Pro',
+      billingCycle: 'monthly',
+      amount: 549,
+      total: 549,
+      currency: 'EUR',
+      lineItems: [
+        { description: 'Website Pro — business website (one-time)', amount: 450, quantity: 1 },
+        { description: 'Pro plan — hosting & support (monthly)', amount: 49.5, quantity: 2 },
+      ],
+      periodStart: '2027-02-07T00:00:00.000Z',
+      periodEnd: '2027-04-07T00:00:00.000Z',
+      purchasedAt: '2027-02-07T09:15:00.000Z',
+      paymentReference: reference,
+      issuer: { ...company, accountName: bank.accountName },
+      bank,
+      buyer: s.buyer,
+      taxNote,
+    });
+    fs.writeFileSync(path.join(outDir, `invoice-${s.key}.pdf`), invoice);
+  }
+  process.stdout.write(`Wrote samples to ${outDir}\n`);
+}
+
+void main();

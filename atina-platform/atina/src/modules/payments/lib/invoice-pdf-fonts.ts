@@ -17,28 +17,29 @@ export function pdfSafeText(value: string): string {
   return value.replace(/[čćČĆđĐ]/g, (ch) => PDF_TRANSLITERATION[ch] ?? ch);
 }
 
-export type InvoicePdfFontFiles = { body: string | null; fallback: string | null };
+export type InvoicePdfFontFiles = { body: string | null; fallback: string | null; bold?: string | null };
+
+function bundledFont(file: string): string | null {
+  try {
+    return require.resolve(`dejavu-fonts-ttf/ttf/${file}`);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Body font: `INVOICE_PDF_FONT_PATH`, else bundled DejaVu Sans (Latin incl. č/ć/đ/ä/ö/ü/ß, Greek, Cyrillic,
  * Armenian, Georgian, Hebrew). `INVOICE_PDF_FALLBACK_FONT_PATH` (e.g. a Noto Sans CJK .ttf/.otf) is used
- * only for characters the body font has no glyph for.
+ * only for characters the body font has no glyph for. Bold is DejaVu Sans Bold with the bundled body font;
+ * a custom body font has no bold companion, so headings then use the body font.
  */
 export function resolveInvoicePdfFontFiles(): InvoicePdfFontFiles {
   const configured = config.invoicePdf.fontPath.trim();
-  let body: string | null = configured || null;
-  if (!body) {
-    try {
-      body = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
-    } catch {
-      body = null;
-    }
-  }
+  const body: string | null = configured || bundledFont('DejaVuSans.ttf');
+  const bold: string | null = configured ? null : bundledFont('DejaVuSans-Bold.ttf');
   const fallback = config.invoicePdf.fallbackFontPath.trim() || null;
-  return {
-    body: body && fs.existsSync(body) ? body : null,
-    fallback: fallback && fs.existsSync(fallback) ? fallback : null,
-  };
+  const readable = (p: string | null) => (p && fs.existsSync(p) ? p : null);
+  return { body: readable(body), fallback: readable(fallback), bold: readable(bold) };
 }
 
 type GlyphCoverage = { hasGlyphForCodePoint(codePoint: number): boolean };
@@ -62,7 +63,20 @@ export function splitFontRuns(text: string, fonts: FontCoverage[]): FontRun[] {
   return runs.length ? runs : [{ font: fonts[0].name, text }];
 }
 
-export type PdfTextWriter = (text: string, options?: PDFKit.Mixins.TextOptions) => void;
+export const PDF_BOLD_FONT = 'InvoiceBold';
+
+export type PdfTextOptions = PDFKit.Mixins.TextOptions & { bold?: boolean };
+
+export type PdfTextWriter = ((text: string, options?: PdfTextOptions) => void) & {
+  /** Select the body (or bold) font on the doc, e.g. before `heightOfString` / `widthOfString`. */
+  useFont(bold?: boolean): void;
+};
+
+function withoutBold(options: PdfTextOptions | undefined): PDFKit.Mixins.TextOptions | undefined {
+  if (!options) return undefined;
+  const { bold: _bold, ...rest } = options;
+  return rest;
+}
 
 function glyphCoverage(doc: PDFKit.PDFDocument, fontName: string): FontCoverage | null {
   doc.font(fontName);
@@ -88,12 +102,21 @@ export function useInvoicePdfFonts(
       logger.warn('Invoice PDF Unicode font not found — falling back to Helvetica (non-Latin text will not render)');
     }
     doc.font('Helvetica');
-    return (text, options) => {
-      doc.text(pdfSafeText(text), options);
+    const helvetica = (text: string, options?: PdfTextOptions) => {
+      doc.font(options?.bold ? 'Helvetica-Bold' : 'Helvetica');
+      doc.text(pdfSafeText(text), withoutBold(options));
+      doc.font('Helvetica');
     };
+    return Object.assign(helvetica, {
+      useFont: (bold?: boolean) => {
+        doc.font(bold ? 'Helvetica-Bold' : 'Helvetica');
+      },
+    });
   }
 
   doc.registerFont(PDF_BODY_FONT, files.body);
+  const boldFont = files.bold ? PDF_BOLD_FONT : PDF_BODY_FONT;
+  if (files.bold) doc.registerFont(PDF_BOLD_FONT, files.bold);
   const fonts: FontCoverage[] = [];
   const body = glyphCoverage(doc, PDF_BODY_FONT);
   if (body) fonts.push(body);
@@ -104,16 +127,27 @@ export function useInvoicePdfFonts(
   }
   doc.font(PDF_BODY_FONT);
 
-  return (text, options) => {
+  const styled = (font: string, bold: boolean | undefined) => (bold && font === PDF_BODY_FONT ? boldFont : font);
+
+  const write = (text: string, options?: PdfTextOptions) => {
+    const bold = options?.bold;
+    const textOptions = withoutBold(options);
     const runs = splitFontRuns(text, fonts);
     if (runs.length <= 1) {
-      doc.font(runs[0]?.font ?? PDF_BODY_FONT).text(text, options);
+      doc.font(styled(runs[0]?.font ?? PDF_BODY_FONT, bold)).text(text, textOptions);
     } else {
       runs.forEach((run, i) => {
         const last = i === runs.length - 1;
-        doc.font(run.font).text(run.text, { ...options, continued: last ? Boolean(options?.continued) : true });
+        doc
+          .font(styled(run.font, bold))
+          .text(run.text, { ...textOptions, continued: last ? Boolean(options?.continued) : true });
       });
     }
     doc.font(PDF_BODY_FONT);
   };
+  return Object.assign(write, {
+    useFont: (bold?: boolean) => {
+      doc.font(bold ? boldFont : PDF_BODY_FONT);
+    },
+  });
 }

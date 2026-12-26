@@ -102,8 +102,9 @@ describe('invoice PDF fonts', () => {
     });
     const lines = text.mock.calls.map((call) => String(call[0]));
     text.mockRestore();
-    expect(lines.filter((l) => l === 'Date: 2027-02-05')).toHaveLength(2);
-    expect(lines).toContain('Period: 2027-02-05 – 2027-03-05');
+    expect(lines.filter((l) => l === 'DATUM IZDAVANJA')).toHaveLength(2);
+    expect(lines.filter((l) => l === '2027-02-05').length).toBeGreaterThanOrEqual(3);
+    expect(lines).toContain('Period usluge / Service period: 2027-02-05 – 2027-03-05');
     expect(lines.join('\n')).not.toMatch(/\d{2}\/\d{2}\/\d{4}/);
   });
 

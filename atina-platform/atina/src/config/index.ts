@@ -358,6 +358,13 @@ export const config = {
     reverseChargeNote: optional('INVOICE_REVERSE_CHARGE_NOTE', ''),
     /** Non-EU foreign business buyer (e.g. CH, GB, NO tax id). Empty → built-in EN + SR default. */
     foreignB2bNote: optional('INVOICE_FOREIGN_B2B_NOTE', ''),
+    /**
+     * Seller VAT status line on every proforma/invoice (accountant decides): `not_in_vat_system`,
+     * `in_vat_system`, or custom text. Empty → no line. See modules/payments/lib/invoice-legal-notes.ts.
+     */
+    vatStatusNote: optional('INVOICE_VAT_STATUS_NOTE', ''),
+    /** Mesto izdavanja (place of issue). Empty → city from COMPANY_ADDRESS. */
+    placeOfIssue: optional('INVOICE_PLACE_OF_ISSUE', ''),
   },
   invoicePdf: {
     /** Unicode body font for invoice/proforma PDFs. Empty → bundled DejaVu Sans. */

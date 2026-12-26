@@ -10,8 +10,8 @@ import {
 import {
   generateInvoicePdfBuffer,
   generateProformaPdfBuffer,
-  issuerLines,
   pdfSafeText,
+  sellerParty,
 } from '../../modules/payments/service/invoice-pdf.service';
 import {
   renderManualCheckoutInvoiceEmail,
@@ -55,6 +55,15 @@ describe('invoice-tax-notes', () => {
     expect(note?.note).toMatch(/12\. stav 4/);
   });
 
+  it('foreign notes say "outside the scope / place of supply abroad" in Serbian and English, never "exempt"', () => {
+    for (const note of [DEFAULT_REVERSE_CHARGE_NOTE, DEFAULT_FOREIGN_B2B_NOTE]) {
+      expect(note).toContain('nije predmet oporezivanja PDV-om u Republici Srbiji');
+      expect(note).toContain('mesto prometa usluge je u inostranstvu (član 12. stav 4. ZPDV)');
+      expect(note).toContain('Not subject to Serbian VAT – place of supply is abroad (Art. 12(4) Serbian VAT Law)');
+      expect(note).not.toMatch(/oslobođen|exempt/i);
+    }
+  });
+
   it('resolveInvoiceTaxNote returns the non-EU default for CH/GB/XI buyers', () => {
     expect(resolveInvoiceTaxNote({ vatId: 'CHE123456789' }, enabled)?.kind).toBe('foreign_b2b');
     expect(resolveInvoiceTaxNote({ vatId: 'XI123456789' }, enabled)?.kind).toBe('foreign_b2b');
@@ -96,10 +105,13 @@ describe('invoice documents with buyer + tax note', () => {
     expect(pdfSafeText('Šabac Žabalj')).toBe('Šabac Žabalj');
   });
 
-  it('issuerLines includes the registration number (MB)', () => {
-    expect(
-      issuerLines({ companyLegalName: 'Omni Group DOO', companyTaxId: '112233445', companyRegistrationNumber: '21765432' }),
-    ).toEqual(['Legal name: Omni Group DOO', 'Tax ID / PIB: 112233445', 'Reg. no. / MB: 21765432']);
+  it('seller block includes PIB and the registration number (MB)', () => {
+    const seller = sellerParty(
+      { companyLegalName: 'Omni Group DOO', companyTaxId: '112233445', companyRegistrationNumber: '21765432' },
+      'Omni Group Tech',
+    );
+    expect(seller.name).toBe('Omni Group DOO');
+    expect(seller.rows.map((r) => `${r.label.sr}: ${r.value}`)).toEqual(['PIB: 112233445', 'Matični broj: 21765432']);
   });
 
   it('PDF generators accept buyer, bank and tax note', async () => {

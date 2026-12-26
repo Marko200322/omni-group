@@ -16,6 +16,7 @@
     "test:ci": "npm run build && npm run lint && jest --runInBand --coverage --forceExit --testPathIgnorePatterns=integration",
     "test:gate": "npm run build && npm run lint && jest --runInBand --forceExit --testPathIgnorePatterns=integration",
     "test:unit": "jest --runInBand src/tests/unit",
+    "invoice:samples": "ts-node --transpile-only src/modules/payments/scripts/render-invoice-samples.ts",
     "test:ultimatrix": "jest --runInBand src/tests/unit/omnitrix-spec.test.ts src/tests/unit/ultimatrix-spec.test.ts src/tests/unit/fulfillment-quality-checklist.test.ts src/tests/unit/deliverable-intro-promo.test.ts src/tests/unit/support-ticket-agent.service.test.ts --forceExit",
     "test:ultimatrix:full": "node ../../scripts/test-ultimatrix.mjs",
     "test:integration": "jest --runInBand src/tests/integration",
