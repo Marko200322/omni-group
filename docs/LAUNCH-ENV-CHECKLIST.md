@@ -194,7 +194,7 @@ boot in production when it is missing.
 | `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` / `NEXT_PUBLIC_GTM_ID` / `NEXT_PUBLIC_GOOGLE_ADS_ID` / `NEXT_PUBLIC_META_PIXEL_ID` | Analytics / ads pixels (cookie consent applies). | optional |
 | `UPLOAD_STORAGE` / `UPLOAD_DIR` / `UPLOAD_MAX_BYTES` | Document uploads via BFF. | optional |
 | `BFF_AUTH_RATE_LIMIT_MAX` / `BFF_CONTACT_RATE_LIMIT_MAX` | BFF limiter tuning. | optional |
-| `BFF_FORWARD_CLIENT_IP` | `true` = server-side BFF calls send the visitor IP (right-most `X-Forwarded-For` from Caddy) to the API. Without it every anonymous BFF call (login, register, reset, OMI public chat, contact) shares the web container IP and one rate-limit bucket (OMI public chat: 6/min for the whole site). It is also the IP stored with B2B terms and contract acceptances (`b2b_terms_acceptances`); without it they record the web container's address. Enable **only** when web is reachable solely via Caddy (`WEB_PORT=127.0.0.1:3010`). | REQUIRED (behind Caddy) |
+| `BFF_FORWARD_CLIENT_IP` | `true` = server-side BFF calls send the visitor IP (right-most `X-Forwarded-For` from Caddy) to the API. Without it every anonymous BFF call (login, register, reset, OMI public chat, contact, and the server-rendered public client sites `/sites/*` and `/solutions/*`) shares the web container IP and one rate-limit bucket (OMI public chat: 6/min for the whole site). It is also the IP stored with B2B terms and contract acceptances (`b2b_terms_acceptances`); without it they record the web container's address. Enable **only** when web is reachable solely via Caddy (`WEB_PORT=127.0.0.1:3010`). | REQUIRED (behind Caddy) |
 | `ALLOW_DEMO_AUTH` | Demo login — must be unset in production. | must be **unset** |
 
 ## 3. Root compose (`.env.docker.prod`)

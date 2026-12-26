@@ -1,6 +1,8 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { resolveAtinaApiBase } from './atina-api-base';
+import { bffForwardHeaders } from './bff-forward-headers';
 import { getGeneratedVerticalsIndex } from './generated-verticals';
 import { getPublicListPriceEur } from './client-offers';
 import { DELIVERABLE_CATALOG } from './deliverable-catalog';
@@ -18,14 +20,19 @@ type AtinaEnvelope<T> = {
   };
 };
 
+/**
+ * Public pages (client sites, solutions) are rendered server-side, so without the visitor IP every
+ * view lands in the web container's single API rate-limit bucket and a 429 renders as a 404.
+ */
 async function fetchPublic<T>(path: string, init?: RequestInit): Promise<T | null> {
   const apiBase = resolveAtinaApiBase();
+  const forward = await bffForwardHeaders();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(`${apiBase}/api/v1/public-site${path}`, {
       cache: 'no-store',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...forward },
       signal: controller.signal,
       ...init,
     });
@@ -109,9 +116,10 @@ export function fetchSolutionsList(query?: { page?: number; limit?: number; q?: 
   return fetchPublic<SolutionListResponse>(`/solutions${qs ? `?${qs}` : ''}`);
 }
 
-export function fetchSolution(slug: string) {
-  return fetchPublic<SolutionDetail>(`/solutions/${encodeURIComponent(slug)}`);
-}
+/** Deduped per request: generateMetadata and the page both read the same record. */
+export const fetchSolution = cache((slug: string) =>
+  fetchPublic<SolutionDetail>(`/solutions/${encodeURIComponent(slug)}`),
+);
 
 export function fallbackSolutionFromIndex(slug: string): SolutionDetail | null {
   const entry = getGeneratedVerticalsIndex().verticals.find((v) => v.slug === slug && v.hasPage);
@@ -152,6 +160,6 @@ export function fallbackSolutionFromIndex(slug: string): SolutionDetail | null {
   };
 }
 
-export function fetchClientSite(slug: string) {
-  return fetchPublic<ClientPublicSite>(`/client-sites/${encodeURIComponent(slug)}`);
-}
+export const fetchClientSite = cache((slug: string) =>
+  fetchPublic<ClientPublicSite>(`/client-sites/${encodeURIComponent(slug)}`),
+);
