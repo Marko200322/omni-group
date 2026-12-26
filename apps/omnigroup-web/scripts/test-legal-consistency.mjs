@@ -89,6 +89,7 @@ assert(processors.includes("id: 'resend'"), 'Inventory must include Resend');
 assert(processors.includes("id: 'openrouter'"), 'Inventory must include the AI provider');
 assert(pages.cookies.includes('og_session'), 'Cookies must name the session cookie');
 assert(pages.cookies.includes('Accept analytics'), 'Cookies must require analytics consent before pixels');
+assert(pages.cookies.includes('<CookieSettingsButton'), 'Cookies must let visitors reopen the banner to withdraw consent');
 assert(read('src/components/marketing/MarketingPixels.tsx').includes('hasAnalyticsConsent'), 'Pixels must wait for analytics consent');
 assert(read('src/components/marketing/CookieBanner.tsx').includes('writeCookieConsent'), 'Banner must persist cookie preference');
 assert(pages.refund.includes('14 days'), 'Refund window must stay documented');

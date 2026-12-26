@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CookieSettingsButton } from '@/components/marketing/CookieSettingsButton';
 import { FadeIn } from '@/components/motion/FadeIn';
 import { getSiteCompany } from '@/lib/site-company';
 import { marketingOpenGraph, marketingTwitter } from '@/lib/site-metadata';
@@ -94,10 +95,13 @@ export default function CookiesPage() {
 
           <Section title="4. Changing or withdrawing your choice">
             <p>
-              You can withdraw consent at any time. Clear this site’s data (cookies and site storage) in your browser
-              settings; the banner then appears again on your next visit and you can choose Essential only. You can also
-              block or delete cookies for all sites in your browser.
+              You can change your choice or withdraw consent at any time with{' '}
+              <CookieSettingsButton className="text-violet-300 underline hover:text-white" /> — the same link is in
+              the site footer and the client portal menu. If you switch from Accept analytics to Essential only, we
+              delete the optional tracking cookies (such as _ga, _gid, _gcl_*, _fbp, and _fbc) that this site can reach
+              and reload the page so the tracking scripts stop. Withdrawal does not affect processing before it.
             </p>
+            <p>You can also block or delete cookies for all sites in your browser settings.</p>
           </Section>
 
           <Section title="5. Contact">

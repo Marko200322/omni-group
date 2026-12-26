@@ -306,7 +306,7 @@ export default function PrivacyPage() {
                 <strong className="text-white">Sale and sharing:</strong> we do not sell personal information. If
                 advertising pixels (Google Ads, Meta Pixel) are configured and you accept analytics cookies, the
                 resulting data may count as “sharing” for cross-context behavioral advertising. You opt out by
-                choosing Essential only, or by withdrawing consent as described in our{' '}
+                choosing Essential only, or later through Cookie settings as described in our{' '}
                 <Link href="/legal/cookies" className="text-violet-300 hover:text-white">
                   Cookie Policy
                 </Link>
