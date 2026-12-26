@@ -28,6 +28,7 @@ describe('PaymentsController', () => {
     ({ user: { userId, role: 'user', email: 'a@b.com' } }) as Request;
 
   const buyerMeta = {
+    client: { ip: undefined, userAgent: undefined },
     buyerBillingAddress: undefined,
     buyerCompany: undefined,
     buyerVatId: undefined,

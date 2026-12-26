@@ -2,6 +2,7 @@ import * as db from '../../database/connection';
 import axios from 'axios';
 import { config } from '../../config';
 import { PaymentError, NotFoundError } from '../../utils/errors';
+import { B2B_TERMS_SHA256, B2B_TERMS_VERSION } from '../../modules/payments/lib/b2b-buyer';
 
 jest.mock('../../database/connection');
 
@@ -211,16 +212,48 @@ describe('PaymentsService', () => {
       (config as { payments: { manual: { accountName: string; iban: string } } }).payments.manual.iban = 'RS35100000000000000000';
     });
 
-    it('accepts a complete business buyer from the checkout body without reading the account', async () => {
-      const out = await service.resolveB2bBuyer(uid, businessBuyer);
+    it('accepts a complete business buyer from the checkout body and records the acceptance', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'acc-1' }], rowCount: 1 } as never);
+      const out = await service.resolveB2bBuyer(uid, {
+        ...businessBuyer,
+        client: { ip: '203.0.113.5', userAgent: 'Mozilla/5.0 (X11)' },
+      });
       expect(out).toEqual({
         buyerCompany: 'Acme GmbH',
         buyerCountry: 'DE',
         buyerVatId: 'DE 123 456 789',
         buyerBillingAddress: undefined,
         acceptB2bTerms: true,
+        b2bTermsAcceptanceId: 'acc-1',
       });
-      expect(mockQuery).not.toHaveBeenCalled();
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+      expect(String(mockQuery.mock.calls[0][0])).toContain('INSERT INTO b2b_terms_acceptances');
+      expect(mockQuery.mock.calls[0][1]).toEqual([
+        uid,
+        B2B_TERMS_VERSION,
+        B2B_TERMS_SHA256,
+        '203.0.113.5',
+        'Mozilla/5.0 (X11)',
+        'checkout',
+        'Acme GmbH',
+        'DE',
+      ]);
+    });
+
+    it('does not accept a stored acceptance of an earlier terms version', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            company: 'Profile Ltd',
+            buyer_country: 'US',
+            buyer_vat_id: null,
+            b2b_terms_accepted_at: new Date('2026-06-01T00:00:00Z'),
+            b2b_terms_version: '2026-06-01',
+          },
+        ],
+        rowCount: 1,
+      } as never);
+      await expect(service.resolveB2bBuyer(uid, {})).rejects.toMatchObject({ code: 'B2B_TERMS_REQUIRED' });
     });
 
     it('falls back to the stored account profile (Omi guided checkout sends no buyer fields)', async () => {
@@ -231,6 +264,7 @@ describe('PaymentsService', () => {
             buyer_country: 'US',
             buyer_vat_id: null,
             b2b_terms_accepted_at: new Date('2027-01-10T00:00:00Z'),
+            b2b_terms_version: B2B_TERMS_VERSION,
           },
         ],
         rowCount: 1,
@@ -248,6 +282,7 @@ describe('PaymentsService', () => {
             buyer_country: 'DE',
             buyer_vat_id: 'DE123456789',
             b2b_terms_accepted_at: new Date(),
+            b2b_terms_version: B2B_TERMS_VERSION,
           },
         ],
         rowCount: 1,
@@ -271,6 +306,7 @@ describe('PaymentsService', () => {
     });
 
     it('allows a buyer from a country without VAT ids to skip the tax id', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 'acc-2' }], rowCount: 1 } as never);
       await expect(
         service.resolveB2bBuyer(uid, { buyerCompany: 'Acme Inc', buyerCountry: 'US', acceptB2bTerms: true }),
       ).resolves.toMatchObject({ buyerCountry: 'US', buyerVatId: undefined });
@@ -345,6 +381,7 @@ describe('PaymentsService', () => {
             buyer_region: null,
             buyer_vat_id: null,
             b2b_terms_accepted_at: new Date(),
+            b2b_terms_version: B2B_TERMS_VERSION,
           },
         ],
         rowCount: 1,
@@ -362,6 +399,7 @@ describe('PaymentsService', () => {
             buyer_region: 'UA-14',
             buyer_vat_id: null,
             b2b_terms_accepted_at: new Date(),
+            b2b_terms_version: B2B_TERMS_VERSION,
           },
         ],
         rowCount: 1,

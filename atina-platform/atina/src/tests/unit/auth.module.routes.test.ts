@@ -152,7 +152,8 @@ describe('AuthModule HTTP routes', () => {
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(authServiceMock.register).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'n@b.com', name: 'Ni', password: 'P@ssw0rd12', country: 'DE' })
+      expect.objectContaining({ email: 'n@b.com', name: 'Ni', password: 'P@ssw0rd12', country: 'DE' }),
+      { client: expect.objectContaining({ ip: expect.any(String) }) },
     );
   });
 
@@ -180,7 +181,10 @@ describe('AuthModule HTTP routes', () => {
       .post('/auth/register')
       .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2bSignup, country: 'ua', vatId: undefined, region: 'ua-43' });
     expect(res.status).toBe(201);
-    expect(authServiceMock.register).toHaveBeenCalledWith(expect.objectContaining({ country: 'UA', region: 'UA-43' }));
+    expect(authServiceMock.register).toHaveBeenCalledWith(
+      expect.objectContaining({ country: 'UA', region: 'UA-43' }),
+      expect.anything(),
+    );
   });
 
   it('POST /auth/register accepts a US business without a tax id', async () => {

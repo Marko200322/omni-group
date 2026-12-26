@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { PaymentsService, type BuyerBillingInput } from '../service/payments.service';
 import { sendSuccess, sendCreated, paginate } from '../../../utils/response';
 import { headerFirst } from '../../../utils/http-headers';
+import { clientRequestMeta } from '../../../utils/client-request-meta';
 import { z } from 'zod';
 import { PaymentHistoryQueryDto, buyerCheckoutShape, seoAuditIntakeShape } from '../dto/payments.dto';
 
@@ -50,8 +51,9 @@ const KriptomanCheckoutDto = CheckoutDto.extend({
   cryptoCurrency: z.string().min(2).max(12).optional(),
 }).strict();
 
-function buyerFromBody(body: z.infer<typeof CheckoutDto>): BuyerBillingInput {
+function buyerFromBody(body: z.infer<typeof CheckoutDto>, req: Request): BuyerBillingInput {
   return {
+    client: clientRequestMeta(req),
     buyerCompany: body.buyerCompany,
     buyerVatId: body.buyerVatId,
     buyerBillingAddress: body.buyerBillingAddress,
@@ -76,7 +78,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      buyerFromBody(body),
+      buyerFromBody(body, req),
       body.currency,
     );
     sendCreated(res, result, 'Checkout session created');
@@ -120,7 +122,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      buyerFromBody(body),
+      buyerFromBody(body, req),
       body.currency,
     );
     sendCreated(res, result);
@@ -139,7 +141,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      buyerFromBody(body),
+      buyerFromBody(body, req),
       body.currency,
     );
     sendCreated(res, result, 'Transfer instructions generated');
@@ -194,7 +196,7 @@ export class PaymentsController {
       body.planSlug,
       body.billingCycle,
       body.industryCategory,
-      buyerFromBody(body),
+      buyerFromBody(body, req),
       body.currency,
     );
     sendCreated(res, result, 'Bank transfer instructions generated');
@@ -202,13 +204,13 @@ export class PaymentsController {
 
   createDeliverableManualCheckout = async (req: Request, res: Response): Promise<void> => {
     const body = DeliverableCheckoutDto.parse(req.body);
-    const result = await this.service.createDeliverableManualCheckout(req.user!.userId, body);
+    const result = await this.service.createDeliverableManualCheckout(req.user!.userId, { ...body, client: clientRequestMeta(req) });
     sendCreated(res, result, 'Deliverable checkout generated');
   };
 
   createDeliverableStripeCheckout = async (req: Request, res: Response): Promise<void> => {
     const body = DeliverableCheckoutDto.parse(req.body);
-    const result = await this.service.createDeliverableStripeCheckout(req.user!.userId, body);
+    const result = await this.service.createDeliverableStripeCheckout(req.user!.userId, { ...body, client: clientRequestMeta(req) });
     sendCreated(res, result, 'Stripe deliverable checkout session created');
   };
 
@@ -236,7 +238,7 @@ export class PaymentsController {
       body.billingCycle,
       body.cryptoCurrency,
       body.industryCategory,
-      buyerFromBody(body),
+      buyerFromBody(body, req),
       body.currency,
     );
     sendCreated(res, result, 'Kriptoman checkout created');

@@ -52,6 +52,8 @@ import {
 } from '../lib/invoice-tax-notes';
 import { documentLegalNotes, resolvePlaceOfIssue, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
 import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode, normalizeRegionCode } from '../lib/b2b-buyer';
+import { recordB2bTermsAcceptance } from '../repository/terms-acceptance.repository';
+import type { ClientRequestMeta } from '../../../utils/client-request-meta';
 import { B2bBuyerError } from '../lib/b2b-buyer-error';
 import { assertBuyerNotSanctioned } from './buyer-sanctions.guard';
 import { RevenueAllocationService } from '../../billing/service/revenue-allocation.service';
@@ -135,6 +137,10 @@ export type BuyerBillingInput = {
   buyerRegion?: string;
   /** Buyer ticked the B2B terms on this checkout. */
   acceptB2bTerms?: boolean;
+  /** Visitor IP / user agent of the checkout request (set by the controller, never read from the body). */
+  client?: ClientRequestMeta;
+  /** `b2b_terms_acceptances` row recorded for this checkout (set by `resolveB2bBuyer`). */
+  b2bTermsAcceptanceId?: string;
 };
 
 function buyerBillingMeta(buyer?: BuyerBillingInput | null): Record<string, string> {
@@ -148,6 +154,7 @@ function buyerBillingMeta(buyer?: BuyerBillingInput | null): Record<string, stri
     out.b2bTermsVersion = B2B_TERMS_VERSION;
   }
   if (buyer.buyerRegion?.trim()) out.buyerRegion = buyer.buyerRegion.trim().toUpperCase();
+  if (buyer.b2bTermsAcceptanceId) out.b2bTermsAcceptanceId = buyer.b2bTermsAcceptanceId;
   return out;
 }
 
@@ -504,7 +511,10 @@ export class PaymentsService {
           country,
           region: fromBody.region ?? (sameCountry ? profile.buyer_region?.trim() || undefined : undefined),
           vatId: fromBody.vatId ?? (sameCountry ? profile.buyer_vat_id?.trim() || undefined : undefined),
-          termsAccepted: fromBody.termsAccepted || Boolean(profile.b2b_terms_accepted_at),
+          // An acceptance of an earlier terms version does not cover this order.
+          termsAccepted:
+            fromBody.termsAccepted ||
+            (Boolean(profile.b2b_terms_accepted_at) && profile.b2b_terms_version === B2B_TERMS_VERSION),
         };
       }
     }
@@ -513,6 +523,9 @@ export class PaymentsService {
     const country = normalizeCountryCode(merged.country) as string;
     const region = normalizeRegionCode(country, merged.region) ?? undefined;
     await assertBuyerNotSanctioned({ country, region, source: 'checkout', userId, checkout });
+    const b2bTermsAcceptanceId = fromBody.termsAccepted
+      ? await recordB2bTermsAcceptance({ userId, source: 'checkout', client: buyer?.client, company: merged.company, country })
+      : undefined;
     return {
       buyerCompany: merged.company,
       buyerVatId: merged.vatId,
@@ -520,6 +533,7 @@ export class PaymentsService {
       buyerCountry: country,
       ...(region ? { buyerRegion: region } : {}),
       acceptB2bTerms: fromBody.termsAccepted,
+      ...(b2bTermsAcceptanceId ? { b2bTermsAcceptanceId } : {}),
     };
   }
 

@@ -341,6 +341,40 @@ describe('AuthService', () => {
       expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("'buyer_country_blocked'"))).toBe(false);
     });
 
+    it('records the B2B terms acceptance with the visitor IP and user agent', async () => {
+      const recordTermsAcceptance = jest.fn().mockResolvedValue('acc-1');
+      service = new AuthService({ postLoginBootstrap: postLoginBootstrapMock, notifications: notificationsMock, recordTermsAcceptance });
+      mockRepo = MockAuthRepository.mock.instances[MockAuthRepository.mock.instances.length - 1] as jest.Mocked<AuthRepository>;
+      mockRepo.findUserByEmail.mockResolvedValue(null);
+      mockRepo.getStarterPlanId.mockResolvedValue('plan-uuid');
+      mockRepo.createUser.mockResolvedValue({
+        id: 'de-user',
+        email: 'buyer@acme.de',
+        password_hash: 'hashed',
+        name: 'Buyer',
+        role: 'user',
+        plan_id: 'plan-uuid',
+        is_active: true,
+        is_email_verified: false,
+        email_verification_token: null,
+        password_reset_token: null,
+        password_reset_expires: null,
+        last_login_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+      mockRepo.saveRefreshToken.mockResolvedValue(undefined);
+      const client = { ip: '203.0.113.5', userAgent: 'Mozilla/5.0 (X11)' };
+      await service.register({ name: 'Buyer', email: 'buyer@acme.de', password: 'Test@1234', ...B2B }, { client });
+      expect(recordTermsAcceptance).toHaveBeenCalledWith({
+        userId: 'de-user',
+        source: 'registration',
+        client,
+        company: 'Acme GmbH',
+        country: 'DE',
+      });
+    });
+
     it('lets operator invites skip the buyer profile (requireB2bBuyer: false)', async () => {
       mockRepo.findUserByEmail.mockResolvedValue(null);
       mockRepo.getStarterPlanId.mockResolvedValue('plan-uuid');
