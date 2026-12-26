@@ -2,10 +2,24 @@ import { DeliverableDocumentGeneratorService } from '../../service/deliverable-d
 import { ClientDeliverableBootstrapService } from '../../service/client-deliverable-bootstrap.service';
 import { ProductFactoryService } from '../../../product-factory/service/product-factory.service';
 import { getDeliverable } from '../deliverable-catalog';
+import path from 'path';
+import { DeliverableArtifactStoreService } from '../../service/deliverable-artifact-store.service';
+import { getIndustryCategory } from '../category-pricing';
+import {
+  getOrRunSeoAuditMeasurement,
+  loadSeoAuditIntake,
+  measurementForDelivery,
+  pagesCsv,
+  type SeoAuditIntake,
+  type SeoAuditMeasurement,
+} from '../seo-audit/seo-audit-measurement';
+import { buildMeasuredSeoAuditDoc, buildSeoAuditIntakeMissingDoc } from '../seo-audit/seo-audit-report';
 import {
   buildDocumentQualityMetadata,
   persistDeliverablePdf,
+  persistJsonArtifact,
   persistMarkdownBundle,
+  persistTextArtifact,
 } from './artifact-helpers';
 import {
   attachServiceAndCommercialCompanion,
@@ -17,6 +31,7 @@ import logger from '../../../../utils/logger';
 const docs = new DeliverableDocumentGeneratorService();
 const bootstrap = new ClientDeliverableBootstrapService();
 const factory = new ProductFactoryService();
+const artifactStore = new DeliverableArtifactStoreService();
 
 async function createRetainerProject(ctx: FulfillmentContext, title: string, description: string) {
   const pipeline = await factory.runAutomatedClientOrder({
@@ -61,11 +76,49 @@ export const marketingRetainerFulfillmentHandler: DeliverableFulfillmentHandler 
   },
 };
 
-async function fulfillSeoAudit(ctx: FulfillmentContext): Promise<FulfillmentResult> {
-  const doc = await docs.generateSeoAuditReport({
+export type SeoAuditHandlerDeps = {
+  loadIntake: (paymentId: string) => Promise<SeoAuditIntake | null>;
+  measure: (intake: SeoAuditIntake, cacheFile: string) => Promise<{ measurement: SeoAuditMeasurement; cached: boolean }>;
+};
+
+const defaultSeoDeps: SeoAuditHandlerDeps = {
+  loadIntake: loadSeoAuditIntake,
+  measure: (intake, cacheFile) => getOrRunSeoAuditMeasurement(intake, cacheFile),
+};
+
+export async function fulfillSeoAudit(
+  ctx: FulfillmentContext,
+  deps: SeoAuditHandlerDeps = defaultSeoDeps,
+): Promise<FulfillmentResult> {
+  const intake = await deps.loadIntake(ctx.paymentId).catch((err: unknown) => {
+    logger.warn('SEO audit intake lookup failed', {
+      paymentId: ctx.paymentId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  });
+
+  if (!intake) {
+    const doc = buildSeoAuditIntakeMissingDoc(ctx.clientName);
+    const pdf = await persistDeliverablePdf({ ctx, doc, artifactType: 'seo_audit', filename: 'seo-audit-report.pdf' });
+    return {
+      artifacts: [pdf.artifact],
+      status: 'partial',
+      metadata: {
+        seoAuditDelivered: false,
+        seoMeasurement: { siteUrl: null, pagesCrawled: 0, performanceStatus: 'not_measured' },
+        reason: 'seo_site_url_missing',
+      },
+    };
+  }
+
+  const cacheFile = path.join(artifactStore.dir(ctx.userId, ctx.paymentId), 'seo-measurement-cache.json');
+  const { measurement, cached } = await deps.measure(intake, cacheFile);
+  const perf = measurement.site.performance;
+  const doc = buildMeasuredSeoAuditDoc({
     clientName: ctx.clientName,
-    industryCategory: ctx.industryCategory,
-    generationHints: ctx.generationHints,
+    industryLabel: getIndustryCategory(ctx.industryCategory ?? '')?.name ?? null,
+    measurement,
   });
   const pdf = await persistDeliverablePdf({
     ctx,
@@ -75,20 +128,57 @@ async function fulfillSeoAudit(ctx: FulfillmentContext): Promise<FulfillmentResu
   });
   const enriched = pdf.doc;
   const md = await persistMarkdownBundle({ ctx, doc: enriched, artifactType: 'seo_audit_md' });
+  const csv = persistTextArtifact({
+    ctx,
+    filename: 'seo-audit-pages.csv',
+    content: pagesCsv(measurement.site.crawl),
+    type: 'seo_audit_pages_csv',
+    downloadLabel: 'SEO audit — crawled pages (CSV)',
+  });
+  const json = persistJsonArtifact({
+    ctx,
+    filename: 'seo-audit-measurements.json',
+    data: measurementForDelivery(measurement),
+    type: 'seo_audit_measurements',
+    downloadLabel: 'SEO audit — raw measurements (JSON)',
+  });
   const meta = buildDocumentQualityMetadata(enriched, ctx, {
     pdfBytes: pdf.pdfBytes,
     pdfPageCount: pdf.pdfPageCount,
   });
   const substanceFailed = meta.documentSubstanceOk === false;
+  const reason = !measurement.site.summary.reachable
+    ? 'seo_site_unreachable'
+    : perf.status !== 'measured'
+      ? 'seo_performance_not_measured'
+      : substanceFailed
+        ? 'document_substance_below_threshold'
+        : null;
   const base: FulfillmentResult = {
-    artifacts: [pdf.artifact, md],
-    status: substanceFailed ? 'partial' : 'completed',
+    artifacts: [pdf.artifact, md, csv, json],
+    status: reason ? 'partial' : 'completed',
     metadata: {
       ...meta,
-      seoAuditDelivered: true,
-      monthlySeoPlan: true,
+      seoAuditDelivered: measurement.complete,
       cmsAccessRequired: true,
-      ...(substanceFailed ? { reason: 'document_substance_below_threshold' } : {}),
+      seoMeasurement: {
+        siteUrl: measurement.intake.siteUrl,
+        competitorUrls: measurement.intake.competitorUrls,
+        measuredAt: measurement.startedAt,
+        pagesCrawled: measurement.site.crawl.pages.length,
+        brokenLinks: measurement.site.crawl.brokenLinks.length,
+        issues: measurement.issues.length,
+        highIssues: measurement.issues.filter((i) => i.severity === 'high').length,
+        performanceStatus: perf.status,
+        performanceSource: perf.status === 'measured' ? perf.source : null,
+        performanceScore: perf.status === 'measured' ? perf.lab.performanceScore : null,
+        lcpMs: perf.status === 'measured' ? (perf.field?.lcpMs ?? perf.lab.lcpMs) : null,
+        fieldData: perf.status === 'measured' ? Boolean(perf.field) : false,
+        performanceReason: perf.status === 'not_measured' ? perf.reason : null,
+        competitorsMeasured: measurement.competitors.filter((c) => c.performance.status === 'measured').length,
+        cached,
+      },
+      ...(reason ? { reason } : {}),
     },
   };
   const companion = await attachServiceAndCommercialCompanion(ctx, base);

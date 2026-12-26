@@ -23,3 +23,12 @@ export const buyerCheckoutShape = {
   buyerRegion: z.string().trim().toUpperCase().min(4).max(6).optional(),
   acceptB2bTerms: z.literal(true).optional(),
 };
+
+/**
+ * SEO audit intake. Optional in the schema because only `seo-audit` (and combos containing it) need it;
+ * `PaymentsService` requires and normalizes it for those packages (public http/https hosts only).
+ */
+export const seoAuditIntakeShape = {
+  seoSiteUrl: z.string().trim().min(4).max(300).optional(),
+  seoCompetitorUrls: z.array(z.string().trim().min(4).max(300)).max(3).optional(),
+};

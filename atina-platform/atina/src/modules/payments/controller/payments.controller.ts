@@ -3,7 +3,7 @@ import { PaymentsService, type BuyerBillingInput } from '../service/payments.ser
 import { sendSuccess, sendCreated, paginate } from '../../../utils/response';
 import { headerFirst } from '../../../utils/http-headers';
 import { z } from 'zod';
-import { PaymentHistoryQueryDto, buyerCheckoutShape } from '../dto/payments.dto';
+import { PaymentHistoryQueryDto, buyerCheckoutShape, seoAuditIntakeShape } from '../dto/payments.dto';
 
 const DeliverableCheckoutDto = z
   .object({
@@ -26,6 +26,7 @@ const DeliverableCheckoutDto = z
       .max(5)
       .optional(),
     ...buyerCheckoutShape,
+    ...seoAuditIntakeShape,
   })
   .strict();
 

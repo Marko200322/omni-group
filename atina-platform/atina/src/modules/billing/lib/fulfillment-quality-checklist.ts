@@ -562,6 +562,24 @@ export function runFulfillmentQualityChecklist(
     });
   }
 
+  if (baseId === 'seo-audit') {
+    const m = result.metadata?.seoMeasurement as
+      | { siteUrl?: string; pagesCrawled?: number; performanceStatus?: string; performanceSource?: string; measuredAt?: string }
+      | undefined;
+    const crawled = Number(m?.pagesCrawled ?? 0) > 0;
+    const measured = m?.performanceStatus === 'measured';
+    items.push({
+      id: 'seo_measured',
+      passed: crawled && measured,
+      message:
+        crawled && measured
+          ? `SEO audit measured ${m?.siteUrl}: ${m?.pagesCrawled} pages crawled, performance via ${m?.performanceSource} at ${m?.measuredAt}`
+          : !m?.siteUrl
+            ? 'SEO audit requires the buyer site URL — nothing was crawled or measured'
+            : `SEO audit must crawl the site and measure performance (pagesCrawled=${m?.pagesCrawled ?? 0}, performance=${m?.performanceStatus ?? 'missing'})`,
+    });
+  }
+
   if (baseId === 'white-label-setup') {
     const hasLive = Boolean(result.publicUrl?.trim());
     items.push({

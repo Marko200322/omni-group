@@ -734,21 +734,23 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'seo-audit',
     description:
-      'SERVICE + DOCS: technical SEO crawl, Core Web Vitals, keyword gap analysis, competitor benchmark, 90-day roadmap PDF (one-time). On-page CMS edits NOT CONNECTED until CMS access granted.',
+      'SERVICE + DOCS: you give your website (and up to 3 competitors) at checkout; we crawl it (status codes, titles/meta, headings, canonicals, sitemap/robots, broken links), measure Core Web Vitals on mobile, benchmark speed and content against your competitors, and deliver a dated PDF with the measured numbers plus a 90-day roadmap (one-time). On-page CMS edits NOT CONNECTED until CMS access granted.',
     descriptionSr:
-      'USLUGA + DOKUMENTI: tehnicki SEO audit, Core Web Vitals, analiza kljucnih reci, benchmark, 90-dnevni plan (jednokratno). CMS izmene NOT CONNECTED dok nema pristupa.',
+      'USLUGA + DOKUMENTI: pri porudžbini unosite adresu sajta (i do 3 konkurenta); mi ga crawl-ujemo (statusi, naslovi/meta, naslovi H1, canonical, sitemap/robots, pokvareni linkovi), merimo Core Web Vitals na mobilnom, poredimo brzinu i sadržaj sa konkurencijom i isporučujemo PDF sa izmerenim brojevima i datumom merenja + 90-dnevni plan (jednokratno). CMS izmene NOT CONNECTED dok nema pristupa.',
     includes: [
-      'Technical SEO crawl + indexing report',
-      'Core Web Vitals assessment (LCP, INP, CLS)',
-      'Keyword gap analysis vs competitors',
-      'Competitor SEO benchmark (top 3)',
-      'On-page optimization recommendations',
+      'Site crawl (up to 30 pages): status codes, redirects, titles/meta, headings, canonicals, robots.txt, XML sitemap, broken links',
+      'Core Web Vitals measured on mobile (PageSpeed Insights or Lighthouse), with source and date',
+      'Keyword and content gap vs your competitors (from their page content)',
+      'Competitor benchmark: same crawl and speed test on up to 3 competitors you name',
+      'Prioritized fix list built from the measured issues',
       '90-day SEO roadmap (client-executable; not auto CMS edits)',
+      'Pages CSV + raw measurements JSON',
       'Kickoff ticket + service companion',
     ],
     excludes: [
       'CMS access / content changes (CONFIGURATION REQUIRED)',
       'Automatic monthly on-page SEO without CMS access',
+      'Ranking positions, search volumes and backlink data (need Search Console or a paid SEO data provider)',
       'Backlink building / outreach',
       'Google Ads / PPC management',
     ],

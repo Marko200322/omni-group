@@ -249,8 +249,8 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Keyword opportunities missed to competitors',
       'No structured data or schema markup',
       'Thin content pages not meeting search intent',
-      'Backlink profile weaker than competitors',
-      'No monthly SEO improvement cadence',
+      'Broken links and error pages nobody has found yet',
+      'Missing or duplicate titles and meta descriptions',
     ],
   },
   'email-marketing': {
