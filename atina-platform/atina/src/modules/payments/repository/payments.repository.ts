@@ -52,10 +52,11 @@ export class PaymentsRepository {
     return query<{
       company: string | null;
       buyer_country: string | null;
+      buyer_region: string | null;
       buyer_vat_id: string | null;
       b2b_terms_accepted_at: Date | null;
     }>(
-      'SELECT company, buyer_country, buyer_vat_id, b2b_terms_accepted_at FROM users WHERE id = $1',
+      'SELECT company, buyer_country, buyer_region, buyer_vat_id, b2b_terms_accepted_at FROM users WHERE id = $1',
       [userId]
     );
   }
@@ -63,7 +64,13 @@ export class PaymentsRepository {
   /** `termsVersion` null keeps the earlier acceptance; a version records a fresh one. */
   saveUserBuyerProfile(
     userId: string,
-    profile: { company: string | null; country: string; vatId: string | null; termsVersion: string | null },
+    profile: {
+      company: string | null;
+      country: string;
+      region: string | null;
+      vatId: string | null;
+      termsVersion: string | null;
+    },
   ) {
     return query(
       `UPDATE users
@@ -72,9 +79,10 @@ export class PaymentsRepository {
            buyer_vat_id = $4,
            b2b_terms_accepted_at = CASE WHEN $5::text IS NULL THEN b2b_terms_accepted_at ELSE NOW() END,
            b2b_terms_version = COALESCE($5::text, b2b_terms_version),
+           buyer_region = $6,
            updated_at = NOW()
        WHERE id = $1`,
-      [userId, profile.company, profile.country, profile.vatId, profile.termsVersion]
+      [userId, profile.company, profile.country, profile.vatId, profile.termsVersion, profile.region]
     );
   }
 

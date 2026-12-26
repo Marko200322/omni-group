@@ -55,6 +55,7 @@ function buyerFromBody(body: z.infer<typeof CheckoutDto>): BuyerBillingInput {
     buyerVatId: body.buyerVatId,
     buyerBillingAddress: body.buyerBillingAddress,
     buyerCountry: body.buyerCountry,
+    buyerRegion: body.buyerRegion,
     acceptB2bTerms: body.acceptB2bTerms,
   };
 }

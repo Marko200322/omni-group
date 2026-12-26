@@ -27,8 +27,9 @@ import {
   matchTotpStep,
   normalizeBackupCode,
 } from '../lib/totp';
-import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode } from '../../payments/lib/b2b-buyer';
+import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode, normalizeRegionCode } from '../../payments/lib/b2b-buyer';
 import { B2bBuyerError } from '../../payments/lib/b2b-buyer-error';
+import { assertBuyerNotSanctioned } from '../../payments/service/buyer-sanctions.guard';
 
 export interface AuthServiceDeps {
   repo?: AuthRepository;
@@ -87,6 +88,7 @@ export class AuthService {
     password: string;
     company?: string;
     country?: string;
+    region?: string;
     vatId?: string;
     acceptB2bTerms?: boolean;
     timezone?: string;
@@ -99,14 +101,19 @@ export class AuthService {
       const buyerProblem = b2bBuyerError({
         company: data.company,
         country: data.country,
+        region: data.region,
         vatId: data.vatId,
         termsAccepted: data.acceptB2bTerms === true,
       });
       if (buyerProblem) throw new B2bBuyerError(buyerProblem);
     }
     const country = normalizeCountryCode(data.country);
+    const region = normalizeRegionCode(country, data.region);
 
     const emailNorm = data.email.toLowerCase().trim();
+    if (requireB2bBuyer) {
+      await assertBuyerNotSanctioned({ country, region, source: 'registration', email: emailNorm });
+    }
     const existing = await this.repo.findUserByEmail(emailNorm);
     if (existing) {
       throw new ConflictError('Email address is already registered');
@@ -126,6 +133,7 @@ export class AuthService {
         ? {
             buyer: {
               country,
+              ...(region ? { region } : {}),
               vatId: data.vatId?.trim() || undefined,
               termsVersion: B2B_TERMS_VERSION,
             },
@@ -133,7 +141,7 @@ export class AuthService {
         : {}),
     });
 
-    logger.info('New user registered', { userId: user.id, email: user.email, buyerCountry: country });
+    logger.info('New user registered', { userId: user.id, email: user.email, buyerCountry: country, buyerRegion: region });
 
     await this.attachWorkspace(user);
     const tokens = this.generateTokens(this.toJwtPayload(user));
@@ -601,6 +609,7 @@ export class AuthService {
       buyerProfile: {
         company: user.company ?? null,
         country: user.buyer_country ?? null,
+        region: user.buyer_region ?? null,
         vatId: user.buyer_vat_id ?? null,
         b2bTermsAccepted: Boolean(user.b2b_terms_accepted_at),
       },

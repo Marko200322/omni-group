@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { B2B_BUYER_ERROR_MESSAGES, isIsoCountryCode, vatIdError } from '../../payments/lib/b2b-buyer';
+import { B2B_BUYER_ERROR_MESSAGES, isIsoCountryCode, regionError, vatIdError } from '../../payments/lib/b2b-buyer';
 
 const bodyToObject = (v: unknown): unknown => (v === undefined || v === null ? {} : v);
 
@@ -21,6 +21,8 @@ export const RegisterDto = z
       .trim()
       .toUpperCase()
       .refine(isIsoCountryCode, 'Unknown ISO 3166-1 country code'),
+    /** ISO 3166-2 region, required for Ukraine (sanctions screening). */
+    region: z.string().trim().toUpperCase().max(6).optional(),
     vatId: z.string().trim().max(64).optional(),
     acceptB2bTerms: z.literal(true, {
       errorMap: () => ({ message: 'B2B terms must be accepted' }),
@@ -29,6 +31,10 @@ export const RegisterDto = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    const region = regionError(value.country, value.region);
+    if (region) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['region'], message: B2B_BUYER_ERROR_MESSAGES[region] });
+    }
     const error = vatIdError(value.country, value.vatId);
     if (error) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['vatId'], message: B2B_BUYER_ERROR_MESSAGES[error] });

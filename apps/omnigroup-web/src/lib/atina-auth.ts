@@ -112,6 +112,7 @@ export async function atinaRegister(input: {
   password: string;
   company: string;
   country: string;
+  region?: string;
   vatId?: string;
   acceptB2bTerms: true;
   timezone?: string;
@@ -124,6 +125,7 @@ export async function atinaRegister(input: {
       password: input.password,
       company: input.company.trim(),
       country: input.country,
+      ...(input.region ? { region: input.region } : {}),
       ...(input.vatId?.trim() ? { vatId: input.vatId.trim() } : {}),
       acceptB2bTerms: input.acceptB2bTerms,
       timezone: input.timezone?.trim() || 'UTC',
