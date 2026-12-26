@@ -22,6 +22,8 @@ import { getIndustryCompetitiveBonusIncludes } from './industry-competitive-incl
 export const MIN_PROBLEMS_COVERED = 5;
 /** Cap so claims stay honest and scannable. */
 export const MAX_PROBLEMS_COVERED = 10;
+/** Keeps the package's own problems in the list when several industry pains match its topic. */
+const MAX_INDUSTRY_PAINS_PER_PACKAGE = 2;
 
 const INTERNAL_GATE_NOISE =
   /research complete|artifacts generated|dynamic pricing|smoke test|owner sign-off|outreach draft reviewed/i;
@@ -377,6 +379,41 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
   },
 };
 
+/**
+ * An industry's generic pains (e.g. "Founder stuck in inbox") are only listed under a package
+ * when they match that package's topic. Packages without a topic list only their own problems.
+ */
+const ONLINE_PRESENCE_TOPIC = /online presence|website|web ?site|landing|bounce/i;
+const SUPPORT_TOPIC =
+  /\bsupport\b|(support|outage) tickets?|slow responses?|response time|escalation|where is my order|\bFAQ\b/i;
+const SALES_TOPIC = /\bsales\b|\bdeals?\b|closing|forecast|\bpitch|quot(e|ing)\b|upsell/i;
+const PROCESS_TOPIC = /hand-?offs?\b|\bSOPs?\b|tribal|undocumented|no documented|ownership/i;
+/** Regulatory outcomes (PHI leaks, HIPAA, GDPR) are never claimed through topic tailoring. */
+const NEVER_TAILOR = /\bPHI\b|HIPAA|GDPR|\bleaks?\b/i;
+
+export const PACKAGE_INDUSTRY_PAIN_TOPICS: Readonly<Record<string, RegExp>> = {
+  'setup-full': /\bCRM\b|pipeline|follow-?ups?\b|spreadsheet/i,
+  audit: /security|exploit|tech(nical)? debt|\bstack\b/i,
+  integration: /\bsync\b|integration|identity mismatch|data handoff|double entry|copied manually/i,
+  'workflow-design': PROCESS_TOPIC,
+  'support-priority': SUPPORT_TOPIC,
+  'support-dedicated': SUPPORT_TOPIC,
+  'ai-support-retainer': SUPPORT_TOPIC,
+  landing: ONLINE_PRESENCE_TOPIC,
+  'website-business': ONLINE_PRESENCE_TOPIC,
+  'website-ecommerce':
+    /online (shop|store|order|sales)|checkout|\bcart\b|^stockouts$|inventory counts|catalog and ops/i,
+  'sales-enablement': SALES_TOPIC,
+  'vertical-package': /\bCRM\b|pipeline|follow-?ups?\b/i,
+  'lead-gen-retainer': /pipeline|\bleads?\b|prospect|outbound/i,
+  'bundle-portal-presence': ONLINE_PRESENCE_TOPIC,
+  'bundle-sales-launch': new RegExp(`${ONLINE_PRESENCE_TOPIC.source}|${SALES_TOPIC.source}`, 'i'),
+  'bundle-ops-clarity': PROCESS_TOPIC,
+  'seo-audit': /\bSEO\b|search (engine|ranking|result|visibility)|organic|\brankings?\b/i,
+  'email-marketing': /\bemails?\b|newsletter|nurtur|follow-?ups?\b|re-?engag|rebook/i,
+  'reputation-management': /(google|online|customer|negative) reviews|destroy reviews|\bratings?\b|reputation/i,
+};
+
 export type PackageIndustryContext = {
   deliverableId: string;
   industryCategory: string;
@@ -394,25 +431,28 @@ export type PackageIndustryContext = {
 };
 
 function applyIndustryLabel(template: string, label: string): string {
-  return template.replace(/\{industry\}/gi, label).replace(/\{niche\}/gi, label);
+  const filled = template.replace(/\{industry\}/gi, label).replace(/\{niche\}/gi, label);
+  // "{industry} sales team" for Sales would read "Sales sales team".
+  const lastWord = label.trim().split(/\s+/).pop() ?? '';
+  if (!/^\w+$/.test(lastWord)) return filled;
+  return filled.replace(new RegExp(`\\b(${lastWord})\\s+${lastWord}\\b`, 'gi'), '$1');
 }
 
 /**
- * Enrich package secondary problems with industry client pains.
- * Keeps package base problems; prepends industry salesPains (+ operational risks).
+ * Package secondary problems, tailored with the industry pains that match the package topic.
  * Never injects research lenses, outreach hooks, or quality-gate strings as "client problems".
  */
 function mergeIndustryProblems(
+  baseDeliverableId: string,
   base: string[],
-  _profile: ReturnType<typeof getCategoryDeliveryProfile>,
-  industryCategory: string,
+  industryPainPoints: string[],
 ): string[] {
-  const substance = resolveIndustryDocumentSubstance(industryCategory);
-  // Client pains only — researchFocus / outreachHooks are GTM internals, not problems-solved claims.
-  const industrySpecific = [
-    ...substance.salesPains.slice(0, 4),
-    ...substance.operationalRisks.slice(0, 2),
-  ].filter((p): p is string => typeof p === 'string' && isClientFacingProblem(p));
+  const topic = PACKAGE_INDUSTRY_PAIN_TOPICS[baseDeliverableId];
+  const industrySpecific = topic
+    ? industryPainPoints
+        .filter((p) => topic.test(p) && !NEVER_TAILOR.test(p))
+        .slice(0, MAX_INDUSTRY_PAINS_PER_PACKAGE)
+    : [];
 
   const out: string[] = [];
   for (const p of [...industrySpecific, ...base]) {
@@ -504,7 +544,11 @@ export function getPackageIndustryContext(
     industryLabel: label,
     billing,
     primaryProblem: applyIndustryLabel(spec.primaryProblemTemplate, label),
-    secondaryProblems: mergeIndustryProblems(spec.secondaryProblems, profile, industry),
+    secondaryProblems: mergeIndustryProblems(
+      baseId,
+      spec.secondaryProblems,
+      [...substance.salesPains, ...substance.operationalRisks].filter(isClientFacingProblem),
+    ),
     businessOutcome: recommended
       ? `${spec.businessOutcome} — built for ${label} workflows`
       : spec.businessOutcome,
