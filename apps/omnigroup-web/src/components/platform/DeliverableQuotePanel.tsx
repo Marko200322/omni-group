@@ -27,6 +27,7 @@ import { transferInstructionRows } from '@/lib/transfer-instructions';
 import { isLeanProdMode } from '@/lib/prod-mode';
 import { formatBillingLabel } from '@/lib/dynamic-pricing';
 import { describeAtinaError } from '@/lib/atina-errors';
+import { b2bClientErrorCode } from '@/lib/b2b-buyer';
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 
 type ManualCheckout = {
@@ -63,7 +64,7 @@ type Props = {
 const PAYMENT_METHOD_LABEL_MANUAL = 'Bank transfer (IBAN)';
 
 function buyerErrorMessage(code: string | undefined): string | null {
-  return code && code.startsWith('b2b_') ? describeAtinaError(code) : null;
+  return b2bClientErrorCode(code) ? describeAtinaError(code) : null;
 }
 const PAYMENT_METHOD_LABEL_STRIPE = 'Card (Stripe)';
 

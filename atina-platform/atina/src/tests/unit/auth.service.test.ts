@@ -272,6 +272,75 @@ describe('AuthService', () => {
       expect(mockRepo.createUser).not.toHaveBeenCalled();
     });
 
+    it.each([
+      [{ ...B2B, country: 'UA', vatId: undefined }, 'B2B_REGION_REQUIRED'],
+      [{ ...B2B, country: 'UA', vatId: undefined, region: 'DE-BY' }, 'B2B_REGION_INVALID'],
+    ])('requires a valid region for Ukrainian buyers (%#)', async (b2b, code) => {
+      await expect(
+        service.register({ name: 'Test', email: 'ua@example.com', password: 'Test@1234', ...b2b }),
+      ).rejects.toMatchObject({ statusCode: 400, code });
+      expect(mockRepo.createUser).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ ...B2B, country: 'ir', vatId: undefined }, { scope: 'country', country: 'IR', region: null }],
+      [{ ...B2B, country: 'CU', vatId: undefined }, { scope: 'country', country: 'CU', region: null }],
+      [
+        { ...B2B, country: 'UA', vatId: undefined, region: 'ua-43' },
+        { scope: 'region', country: 'UA', region: 'UA-43' },
+      ],
+      [
+        { ...B2B, country: 'UA', vatId: undefined, region: 'UA-14' },
+        { scope: 'region', country: 'UA', region: 'UA-14' },
+      ],
+    ])('refuses a sanctioned sign-up with 403 and an audit event (%#)', async (b2b, block) => {
+      await expect(
+        service.register({ name: 'Test', email: 'Blocked@Example.com', password: 'Test@1234', ...b2b }),
+      ).rejects.toMatchObject({ statusCode: 403, code: 'BUYER_COUNTRY_BLOCKED' });
+      expect(mockRepo.findUserByEmail).not.toHaveBeenCalled();
+      expect(mockRepo.createUser).not.toHaveBeenCalled();
+      const audit = mockQuery.mock.calls.find(([sql]) => String(sql).includes("'buyer_country_blocked'"));
+      expect(audit).toBeDefined();
+      const [, params] = audit as unknown as [string, unknown[]];
+      expect(params.slice(0, 3)).toEqual([null, 'registration', 'blocked@example.com']);
+      expect(JSON.parse(params[3] as string)).toEqual({ source: 'registration', email: 'blocked@example.com', ...block });
+    });
+
+    it('registers a Ukrainian business outside the sanctioned regions and stores the region', async () => {
+      mockRepo.findUserByEmail.mockResolvedValue(null);
+      mockRepo.getStarterPlanId.mockResolvedValue('plan-uuid');
+      mockRepo.createUser.mockResolvedValue({
+        id: 'ua-user',
+        email: 'lviv@example.com',
+        password_hash: 'hashed',
+        name: 'Lviv Co',
+        role: 'user',
+        plan_id: 'plan-uuid',
+        is_active: true,
+        is_email_verified: false,
+        email_verification_token: null,
+        password_reset_token: null,
+        password_reset_expires: null,
+        last_login_at: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+      mockRepo.saveRefreshToken.mockResolvedValue(undefined);
+      await service.register({
+        name: 'Lviv Co',
+        email: 'lviv@example.com',
+        password: 'Test@1234',
+        company: 'Lviv IT LLC',
+        country: 'UA',
+        region: 'ua-46',
+        acceptB2bTerms: true,
+      });
+      expect(mockRepo.createUser).toHaveBeenCalledWith(
+        expect.objectContaining({ buyer: expect.objectContaining({ country: 'UA', region: 'UA-46' }) }),
+      );
+      expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("'buyer_country_blocked'"))).toBe(false);
+    });
+
     it('lets operator invites skip the buyer profile (requireB2bBuyer: false)', async () => {
       mockRepo.findUserByEmail.mockResolvedValue(null);
       mockRepo.getStarterPlanId.mockResolvedValue('plan-uuid');

@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   B2B_BUYER_ERROR_MESSAGES,
+  BUYER_REGIONS,
   b2bBuyerError,
   countryOptions,
+  countryRequiresRegion,
   countryRequiresVatId,
   normalizeCountryCode,
+  normalizeRegionCode,
   vatIdExample,
   type B2bBuyerErrorCode,
 } from '@/lib/b2b-buyer';
@@ -18,6 +21,7 @@ import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 export type B2bBuyerState = {
   company: string;
   country: string;
+  region: string;
   vatId: string;
   billingAddress: string;
   acceptTerms: boolean;
@@ -26,12 +30,20 @@ export type B2bBuyerState = {
 export type B2bBuyerPayload = {
   buyerCompany: string;
   buyerCountry: string;
+  buyerRegion?: string;
   buyerVatId?: string;
   buyerBillingAddress?: string;
   acceptB2bTerms: true;
 };
 
-const EMPTY: B2bBuyerState = { company: '', country: '', vatId: '', billingAddress: '', acceptTerms: false };
+const EMPTY: B2bBuyerState = {
+  company: '',
+  country: '',
+  region: '',
+  vatId: '',
+  billingAddress: '',
+  acceptTerms: false,
+};
 
 /** Checkout buyer form state, prefilled from the account's stored B2B profile. */
 export function useB2bBuyerForm() {
@@ -45,7 +57,7 @@ export function useB2bBuyerForm() {
         const res = await csrfFetch('/api/atina/billing/buyer-profile');
         const json = (await res.json()) as {
           ok?: boolean;
-          data?: { company: string | null; country: string | null; vatId: string | null };
+          data?: { company: string | null; country: string | null; region: string | null; vatId: string | null };
         };
         if (cancelled || !json.ok || !json.data) return;
         const profile = json.data;
@@ -53,6 +65,7 @@ export function useB2bBuyerForm() {
           ...prev,
           company: prev.company || profile.company || '',
           country: prev.country || normalizeCountryCode(profile.country) || '',
+          region: prev.region || profile.region || '',
           vatId: prev.vatId || profile.vatId || '',
         }));
       } catch {
@@ -69,6 +82,7 @@ export function useB2bBuyerForm() {
       b2bBuyerError({
         company: buyer.company,
         country: buyer.country,
+        region: buyer.region,
         vatId: buyer.vatId,
         termsAccepted: buyer.acceptTerms,
       }),
@@ -87,9 +101,12 @@ export function useB2bBuyerForm() {
     }
     const vatId = buyer.vatId.trim();
     const address = buyer.billingAddress.trim();
+    const country = normalizeCountryCode(buyer.country) as string;
+    const region = normalizeRegionCode(country, buyer.region);
     return {
       buyerCompany: buyer.company.trim(),
-      buyerCountry: normalizeCountryCode(buyer.country) as string,
+      buyerCountry: country,
+      ...(region ? { buyerRegion: region } : {}),
       ...(vatId ? { buyerVatId: vatId } : {}),
       ...(address ? { buyerBillingAddress: address } : {}),
       acceptB2bTerms: true,
@@ -110,6 +127,7 @@ export function B2bBuyerFields({ form, disabled, hint }: Props) {
   const { buyer, update, problem, showErrors } = form;
   const options = useMemo(() => countryOptions(), []);
   const vatRequired = countryRequiresVatId(buyer.country);
+  const regions = countryRequiresRegion(buyer.country) ? BUYER_REGIONS[buyer.country.toUpperCase()] : null;
   const example = vatIdExample(buyer.country);
   const error = showErrors && problem ? B2B_BUYER_ERROR_MESSAGES[problem] : null;
 
@@ -151,6 +169,26 @@ export function B2bBuyerFields({ form, disabled, hint }: Props) {
           ))}
         </select>
       </label>
+      {regions ? (
+        <label className="block text-sm">
+          <span className="text-slate-400">Region *</span>
+          <select
+            className={CHECKOUT_SELECT_CLASS}
+            value={buyer.region}
+            onChange={(e) => update('region', e.target.value)}
+            disabled={disabled}
+            required
+            aria-invalid={showErrors && (problem === 'b2b_region_required' || problem === 'b2b_region_invalid')}
+          >
+            <option value="">Select region…</option>
+            {regions.map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="block text-sm">
         <span className="text-slate-400">
           {vatRequired ? 'VAT ID *' : 'VAT / tax ID (optional)'}

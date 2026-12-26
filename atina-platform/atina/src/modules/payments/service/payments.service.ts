@@ -42,8 +42,9 @@ import { type PaymentProviderId } from '../../billing/lib/dynamic-pricing.engine
 import { PaymentNotificationsService } from './payment-notifications.service';
 import { buyerFromPaymentMetadata, resolveInvoiceTaxNote, type InvoiceBuyer } from '../lib/invoice-tax-notes';
 import { documentLegalNotes, resolvePlaceOfIssue, resolveSellerVatStatusNote } from '../lib/invoice-legal-notes';
-import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode } from '../lib/b2b-buyer';
+import { B2B_TERMS_VERSION, b2bBuyerError, normalizeCountryCode, normalizeRegionCode } from '../lib/b2b-buyer';
 import { B2bBuyerError } from '../lib/b2b-buyer-error';
+import { assertBuyerNotSanctioned } from './buyer-sanctions.guard';
 import { RevenueAllocationService } from '../../billing/service/revenue-allocation.service';
 import { DeliverableFulfillmentService } from '../../billing/service/deliverable-fulfillment.service';
 import { getSlackNotifier } from '../../../utils/slack-notifier.service';
@@ -122,6 +123,8 @@ export type BuyerBillingInput = {
   buyerBillingAddress?: string;
   /** ISO 3166-1 alpha-2 of the buyer's company. */
   buyerCountry?: string;
+  /** ISO 3166-2 region (required for Ukraine, sanctions screening). */
+  buyerRegion?: string;
   /** Buyer ticked the B2B terms on this checkout. */
   acceptB2bTerms?: boolean;
 };
@@ -136,13 +139,18 @@ function buyerBillingMeta(buyer?: BuyerBillingInput | null): Record<string, stri
     out.buyerCountry = buyer.buyerCountry.trim().toUpperCase();
     out.b2bTermsVersion = B2B_TERMS_VERSION;
   }
+  if (buyer.buyerRegion?.trim()) out.buyerRegion = buyer.buyerRegion.trim().toUpperCase();
   return out;
 }
 
 function hasBuyerProfileInput(buyer?: BuyerBillingInput | null): boolean {
   return Boolean(
     buyer &&
-      (buyer.buyerCompany?.trim() || buyer.buyerCountry?.trim() || buyer.buyerVatId?.trim() || buyer.acceptB2bTerms),
+      (buyer.buyerCompany?.trim() ||
+        buyer.buyerCountry?.trim() ||
+        buyer.buyerRegion?.trim() ||
+        buyer.buyerVatId?.trim() ||
+        buyer.acceptB2bTerms),
   );
 }
 
@@ -406,12 +414,18 @@ export class PaymentsService {
   /**
    * Omni sells to businesses only. Checkout fields win over the account's stored profile (from
    * registration or an earlier checkout); the merged buyer must have a company, an ISO country,
-   * a VAT id where that country has one, and accepted B2B terms.
+   * a region where required (Ukraine), a VAT id where that country has one, and accepted B2B terms.
+   * Sanctioned countries/regions are refused with an audit event (`buyer_country_blocked`).
    */
-  async resolveB2bBuyer(userId: string, buyer?: BuyerBillingInput | null): Promise<BuyerBillingInput> {
+  async resolveB2bBuyer(
+    userId: string,
+    buyer?: BuyerBillingInput | null,
+    checkout?: string,
+  ): Promise<BuyerBillingInput> {
     const fromBody = {
       company: buyer?.buyerCompany?.trim() || undefined,
       country: buyer?.buyerCountry?.trim() || undefined,
+      region: buyer?.buyerRegion?.trim() || undefined,
       vatId: buyer?.buyerVatId?.trim() || undefined,
       termsAccepted: buyer?.acceptB2bTerms === true,
     };
@@ -425,6 +439,7 @@ export class PaymentsService {
         merged = {
           company: fromBody.company ?? (profile.company?.trim() || undefined),
           country,
+          region: fromBody.region ?? (sameCountry ? profile.buyer_region?.trim() || undefined : undefined),
           vatId: fromBody.vatId ?? (sameCountry ? profile.buyer_vat_id?.trim() || undefined : undefined),
           termsAccepted: fromBody.termsAccepted || Boolean(profile.b2b_terms_accepted_at),
         };
@@ -432,11 +447,15 @@ export class PaymentsService {
     }
     const problem = b2bBuyerError(merged);
     if (problem) throw new B2bBuyerError(problem);
+    const country = normalizeCountryCode(merged.country) as string;
+    const region = normalizeRegionCode(country, merged.region) ?? undefined;
+    await assertBuyerNotSanctioned({ country, region, source: 'checkout', userId, checkout });
     return {
       buyerCompany: merged.company,
       buyerVatId: merged.vatId,
       buyerBillingAddress: buyer?.buyerBillingAddress?.trim() || undefined,
-      buyerCountry: normalizeCountryCode(merged.country) as string,
+      buyerCountry: country,
+      ...(region ? { buyerRegion: region } : {}),
       acceptB2bTerms: fromBody.termsAccepted,
     };
   }
@@ -462,6 +481,7 @@ export class PaymentsService {
         await this.db.saveUserBuyerProfile(userId, {
           company: buyer.buyerCompany ?? null,
           country: buyer.buyerCountry as string,
+          region: buyer.buyerRegion ?? null,
           vatId: buyer.buyerVatId ?? null,
           termsVersion: buyer.acceptB2bTerms ? B2B_TERMS_VERSION : null,
         });
@@ -568,7 +588,7 @@ export class PaymentsService {
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     // Fixed Stripe price IDs are the unadjusted SaaS book. Checkout charges the
     // industry-page amount from getPlanPriceForCategory, so the session uses price_data.
-    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'stripe_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
     const foundingSettings = this.foundingSettings();
     const foundingInventory = foundingSettings.enabled ? await this.foundingCouponInventory() : null;
@@ -1108,7 +1128,7 @@ export class PaymentsService {
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
-    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'paypal_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const finance = getFinanceClient();
@@ -1286,7 +1306,7 @@ export class PaymentsService {
     const currency = normalizeBillingCurrency(requestedCurrency);
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     const reference = buildTransferReference(userId);
-    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'wise_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const finance = getFinanceClient();
@@ -1736,7 +1756,7 @@ export class PaymentsService {
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     const reference = buildTransferReference(userId);
     const categoryLabel = categoryCheckoutLabel(industryCategory);
-    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'manual_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const { rows } = await this.db.insertManualPendingPayment({
@@ -1816,7 +1836,7 @@ export class PaymentsService {
     if (!manualCfg.configured) {
       throw new PaymentError('Manual bank transfer is not enabled.');
     }
-    const b2bBuyer = await this.resolveB2bBuyer(userId, input);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, input, 'manual_deliverable');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const deliverable = getDeliverable(input.deliverableId);
@@ -1960,7 +1980,7 @@ export class PaymentsService {
     if (!config.stripe.secretKey) {
       throw new PaymentError('Stripe is not configured. Add STRIPE_SECRET_KEY (sk_test_… or sk_live_…).');
     }
-    const b2bBuyer = await this.resolveB2bBuyer(userId, input);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, input, 'stripe_deliverable');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const deliverable = getDeliverable(input.deliverableId);
@@ -2310,7 +2330,7 @@ export class PaymentsService {
     const amount = resolveCheckoutAmount(plan, billingCycle, currency, industryCategory);
     const asset = (cryptoCurrency ?? config.kriptoman.defaultCrypto).toUpperCase();
     const categoryLabel = categoryCheckoutLabel(industryCategory);
-    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer);
+    const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'kriptoman_plan');
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const { rows } = await this.db.insertKriptomanPendingPayment({

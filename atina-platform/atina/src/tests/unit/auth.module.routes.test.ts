@@ -163,6 +163,8 @@ describe('AuthModule HTTP routes', () => {
     [{ ...b2bSignup, vatId: undefined }, 'vatId'],
     [{ ...b2bSignup, vatId: 'DE12' }, 'vatId'],
     [{ ...b2bSignup, acceptB2bTerms: false }, 'acceptB2bTerms'],
+    [{ ...b2bSignup, country: 'UA', vatId: undefined }, 'region'],
+    [{ ...b2bSignup, country: 'UA', vatId: undefined, region: 'UA-99' }, 'region'],
   ])('POST /auth/register rejects a non-business sign-up (%#)', async (b2b, field) => {
     const res = await request(server)
       .post('/auth/register')
@@ -171,6 +173,14 @@ describe('AuthModule HTTP routes', () => {
     expect(res.body.error?.code).toBe('VALIDATION_ERROR');
     expect(JSON.stringify(res.body.error?.details)).toContain(field);
     expect(authServiceMock.register).not.toHaveBeenCalled();
+  });
+
+  it('POST /auth/register passes the Ukrainian region to the service (sanctions are checked there)', async () => {
+    const res = await request(server)
+      .post('/auth/register')
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2bSignup, country: 'ua', vatId: undefined, region: 'ua-43' });
+    expect(res.status).toBe(201);
+    expect(authServiceMock.register).toHaveBeenCalledWith(expect.objectContaining({ country: 'UA', region: 'UA-43' }));
   });
 
   it('POST /auth/register accepts a US business without a tax id', async () => {

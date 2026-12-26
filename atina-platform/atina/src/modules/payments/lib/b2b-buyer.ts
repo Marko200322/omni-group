@@ -75,6 +75,8 @@ export type B2bBuyerErrorCode =
   | 'b2b_company_required'
   | 'b2b_country_required'
   | 'b2b_country_invalid'
+  | 'b2b_region_required'
+  | 'b2b_region_invalid'
   | 'b2b_vat_id_required'
   | 'b2b_vat_id_invalid'
   | 'b2b_terms_required';
@@ -83,10 +85,51 @@ export const B2B_BUYER_ERROR_MESSAGES: Readonly<Record<B2bBuyerErrorCode, string
   b2b_company_required: 'Omni sells to businesses only. Enter your company name.',
   b2b_country_required: 'Select the country where your company is registered.',
   b2b_country_invalid: 'Select a valid country (ISO 3166-1 code).',
+  b2b_region_required: 'Select the region where your company is registered.',
+  b2b_region_invalid: 'Select a valid region for the selected country.',
   b2b_vat_id_required: 'Businesses registered in this country must enter their VAT ID.',
   b2b_vat_id_invalid: 'This VAT / tax ID does not look valid for the selected country.',
   b2b_terms_required: 'Accept the B2B terms to continue.',
 };
+
+/**
+ * Countries whose buyers must also name their region (ISO 3166-2), so that sanctioned regions can
+ * be refused. Ukraine: Crimea, Sevastopol and the occupied Donetsk, Luhansk, Zaporizhzhia and
+ * Kherson oblasts are under EU sanctions while the rest of the country is not.
+ */
+export const BUYER_REGIONS: Readonly<Record<string, ReadonlyArray<readonly [string, string]>>> = {
+  UA: [
+    ['UA-71', 'Cherkasy Oblast'], ['UA-74', 'Chernihiv Oblast'], ['UA-77', 'Chernivtsi Oblast'],
+    ['UA-43', 'Crimea (Autonomous Republic)'], ['UA-12', 'Dnipropetrovsk Oblast'], ['UA-14', 'Donetsk Oblast'],
+    ['UA-26', 'Ivano-Frankivsk Oblast'], ['UA-63', 'Kharkiv Oblast'], ['UA-65', 'Kherson Oblast'],
+    ['UA-68', 'Khmelnytskyi Oblast'], ['UA-35', 'Kirovohrad Oblast'], ['UA-30', 'Kyiv (city)'],
+    ['UA-32', 'Kyiv Oblast'], ['UA-09', 'Luhansk Oblast'], ['UA-46', 'Lviv Oblast'], ['UA-48', 'Mykolaiv Oblast'],
+    ['UA-51', 'Odesa Oblast'], ['UA-53', 'Poltava Oblast'], ['UA-56', 'Rivne Oblast'],
+    ['UA-40', 'Sevastopol (city)'], ['UA-59', 'Sumy Oblast'], ['UA-61', 'Ternopil Oblast'],
+    ['UA-05', 'Vinnytsia Oblast'], ['UA-07', 'Volyn Oblast'], ['UA-21', 'Zakarpattia Oblast'],
+    ['UA-23', 'Zaporizhzhia Oblast'], ['UA-18', 'Zhytomyr Oblast'],
+  ],
+};
+
+export function countryRequiresRegion(country: string | null | undefined): boolean {
+  return Boolean(country && BUYER_REGIONS[country.toUpperCase()]);
+}
+
+/** Upper-cased region code when it belongs to the country's list, else null. */
+export function normalizeRegionCode(country: string | null | undefined, region: unknown): string | null {
+  if (!country || typeof region !== 'string') return null;
+  const code = region.trim().toUpperCase();
+  return BUYER_REGIONS[country.toUpperCase()]?.some(([c]) => c === code) ? code : null;
+}
+
+export function regionError(
+  country: string,
+  region: string | null | undefined,
+): Extract<B2bBuyerErrorCode, 'b2b_region_required' | 'b2b_region_invalid'> | null {
+  if (!countryRequiresRegion(country)) return null;
+  if (!region || !String(region).trim()) return 'b2b_region_required';
+  return normalizeRegionCode(country, region) ? null : 'b2b_region_invalid';
+}
 
 export function normalizeCountryCode(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -134,6 +177,8 @@ export function vatIdError(
 export type B2bBuyerFields = {
   company?: string | null;
   country?: string | null;
+  /** ISO 3166-2 region; required only where `countryRequiresRegion` (Ukraine). */
+  region?: string | null;
   vatId?: string | null;
   termsAccepted?: boolean;
 };
@@ -145,6 +190,8 @@ export function b2bBuyerError(buyer: B2bBuyerFields): B2bBuyerErrorCode | null {
   if (!buyer.country || !String(buyer.country).trim()) return 'b2b_country_required';
   const country = normalizeCountryCode(buyer.country);
   if (!country) return 'b2b_country_invalid';
+  const region = regionError(country, buyer.region);
+  if (region) return region;
   const vat = vatIdError(country, buyer.vatId);
   if (vat) return vat;
   if (buyer.termsAccepted !== true) return 'b2b_terms_required';

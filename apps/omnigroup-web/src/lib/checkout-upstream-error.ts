@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { clientSafeBffError } from './atina-bff-route-handlers';
 import { b2bClientErrorCode } from './b2b-buyer';
 
-/** Checkout BFF error: B2B buyer problems keep their code so the form can say what to fix. */
+/** Checkout BFF error: B2B buyer problems and sanctions refusals keep their code so the form can explain them. */
 export function checkoutUpstreamError(
   fallbackCode: string,
   upstream: { status: number; message?: string; code?: string },

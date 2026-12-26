@@ -92,6 +92,7 @@ import { FollowUpAutomationModule } from '../modules/follow-up-automation/follow
 import { CursorAgentModule } from '../modules/cursor-agent/cursor-agent.module';
 import { createPhaseActivationGuard } from '../modules/phase-launch/middleware/phase-activation.middleware';
 import { metricsAccessAllowed } from '../utils/metrics-access';
+import { buyerSanctionsPolicy, invalidSanctionsCodes } from '../modules/payments/lib/buyer-sanctions';
 
 const BODY_PARSER_ERRORS: Record<number, { code: string; message: string }> = {
   400: { code: 'INVALID_REQUEST_BODY', message: 'Malformed request body' },
@@ -229,6 +230,15 @@ export class CoreEngine {
     logger.info(`trust proxy: ${JSON.stringify(config.app.trustProxy)}`);
     if (config.app.trustProxy === true) {
       logger.warn('TRUST_PROXY=true trusts X-Forwarded-For from any peer; only safe when the API is reachable solely through the reverse proxy.');
+    }
+    const sanctions = buyerSanctionsPolicy();
+    logger.info(
+      `blocked buyer countries: ${[...sanctions.blockedCountries].join(',') || 'none'}; ` +
+        `regions: ${[...sanctions.blockedRegions].join(',') || 'none'}`,
+    );
+    const ignoredSanctionsCodes = invalidSanctionsCodes();
+    if (ignoredSanctionsCodes.length) {
+      logger.warn(`BLOCKED_BUYER_COUNTRIES / BLOCKED_BUYER_REGIONS: ignoring unknown codes ${ignoredSanctionsCodes.join(',')}`);
     }
 
     // Security
