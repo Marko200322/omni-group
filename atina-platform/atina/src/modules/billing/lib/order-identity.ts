@@ -45,15 +45,12 @@ export function bindDocToOrder(
   const blob = docBodyBlob(doc);
   if (blob.includes(identity.shortRef)) return doc;
   const scopeBody = [
-    `This deliverable is scoped to order **${identity.shortRef}** for **${clientName}**.`,
+    `This document was prepared for **${clientName}** under order reference **${identity.shortRef}**. Quote this reference in support tickets and payment questions.`,
     '',
-    `- Payment id: \`${identity.paymentId}\``,
-    `- Fulfillment job: \`${identity.jobId}\``,
-    '',
-    'Kickoff questions unique to this order (owner + evidence):',
-    `1. What changed in ${clientName}'s stack since the last engagement (order ${identity.shortRef})?`,
-    `2. Which KPI must move first within 30 days for order ${identity.shortRef}?`,
-    `3. Who approves go-live for payment ${identity.paymentId.slice(0, 8)}…?`,
+    'Kickoff questions for this order:',
+    `1. Who at ${clientName} owns this work and signs off on it?`,
+    '2. Which KPI should move first in the next 30 days?',
+    '3. Which systems, accounts or documents should we review before kickoff?',
   ].join('\n');
   return {
     ...doc,
