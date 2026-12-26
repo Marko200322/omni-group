@@ -38,6 +38,11 @@ function normalizePageKind(kind: string): 'home' | 'about' | 'services' | 'prici
   }
 }
 
+/** Vertical value props describe our delivery and its disclaimers, so the client's site never prints them. */
+export function clientSiteTagline(input: { brandTitle: string; nicheLabel: string }): string {
+  return `${input.brandTitle} — ${input.nicheLabel.toLowerCase()} with clear offers and a real contact path.`;
+}
+
 function mapRow(row: NonNullable<Awaited<ReturnType<ProductFactoryRepository['getById']>>>) {
   return {
     id: row.id,
@@ -366,11 +371,7 @@ export class ProductFactoryService {
       verticalPack: opts.verticalPack,
       industryCategory,
     });
-    const rawProp = opts.verticalPack?.valueProp?.trim() ?? '';
-    const tagline =
-      rawProp && !/platform resale|CRM, automations/i.test(rawProp)
-        ? rawProp.slice(0, 180)
-        : `${brandTitle} — ${nicheLabel.toLowerCase()} with clear offers and a real contact path.`;
+    const tagline = clientSiteTagline({ brandTitle, nicheLabel });
     let catalog = opts.ecommerceCatalog ?? [];
     if (deliverableId === 'website-ecommerce' && catalog.length < 4) {
       catalog = this.contentGenerator.generateEcommerceCatalog({
@@ -406,7 +407,7 @@ export class ProductFactoryService {
         : { checkout: { currency: 'EUR', provider: 'manual_bank_transfer' } }),
       seo: {
         title: brandTitle,
-        description: opts.verticalPack?.valueProp ?? row.description ?? brandTitle,
+        description: tagline,
         keywords: opts.verticalPack?.keywords ?? [],
       },
       theme: {

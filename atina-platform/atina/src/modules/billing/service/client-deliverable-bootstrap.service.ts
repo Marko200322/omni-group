@@ -887,23 +887,22 @@ Mode: ${
 ## Channel connection status (honest)
 ${channelLines}
 
-## Analysis → hunt (not blind dump)
-- Phase A analysis: **present** (rules ${stats.analysis.rulesVersion})
-- Hunt ready (analysis): ${stats.analysis.huntReady ? 'YES' : 'NO'}
-- Phase B gate: ${hunt.gate.shouldHunt ? 'HUNT' : 'NO HUNT'} — ${hunt.gate.reason}
-- Raw enrichment rows: ${hunt.rawFetched}
-- Hot after Phase C filter: ${hunt.hotCount} (rejected ${hunt.rejectedCount})
-- Search keywords used: \`${stats.analysis.searchKeywords}\`
+## Analysis → lead search
+- Ideal-customer analysis: **done**
+- Ready for a live lead search: ${stats.analysis.huntReady ? 'YES' : 'NO'}
+- Live lead search at kickoff: ${hunt.gate.shouldHunt ? 'RAN' : 'NOT RUN'}
+- Contacts found: ${hunt.rawFetched}
+- Qualified (hot) after filtering: ${hunt.hotCount} (filtered out ${hunt.rejectedCount})
+- Search keywords used: ${stats.analysis.searchKeywords}
 
 ## Kickoff results
-- Live HOT leads generated: ${stats.leadsGenerated} (never invented; never raw dump count)
+- Live HOT leads generated: ${stats.leadsGenerated} (never invented; only qualified contacts count)
 - Sample CRM leads seeded (demo, not live harvest): ${samples}
 - Estimated pipeline value (live only): €${stats.estimatedRevenue}
 - Workspace: ${stats.workspaceId ?? 'created'}
-- Titanis planning run: ${stats.runId ?? 'n/a'} (planning only — not a harvest success metric)
 
 ## What you received now
-- ICP analysis pack (Phase A — always)
+- Ideal-customer (ICP) analysis pack
 - Pipeline workspace (CRM stages, sequence templates, weekly plan, channel board)
 - Outreach workspace in portal + actionable week-1 tasks
 - CRM pipeline seed for ${pack.displayName}
@@ -916,12 +915,12 @@ ${pack.workflowSteps.map((s, i) => `${i + 1}. ${s.step} (${s.moduleSlug})`).join
 ## Outreach hooks (planning — not auto-sent to LinkedIn/Ads)
 ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
 
-## Connecting live channels (deterministic — analysis then hot hunt)
-1. Google Ads spend sync: GOOGLE_ADS_DEVELOPER_TOKEN, GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET, GOOGLE_ADS_REFRESH_TOKEN, GOOGLE_ADS_CUSTOMER_ID + MARKETING_ADS_LIVE_SYNC=true
-2. LinkedIn Ads: LINKEDIN_ADS_ACCESS_TOKEN + LINKEDIN_ADS_ACCOUNT_ID + MARKETING_ADS_LIVE_SYNC=true
-3. Meta Ads: META_ADS_ACCESS_TOKEN + META_ADS_AD_ACCOUNT_ID + MARKETING_ADS_LIVE_SYNC=true
-4. Apollo / Hunter hot hunt on kickoff: APOLLO_API_KEY (or HUNTER_API_KEY), LEAD_DATABASE_ENABLED=true, LEAD_DATABASE_ROLLOUT_PHASE=F4 (or F3+), LEAD_LIVE_HARVEST_ON_KICKOFF=true
-5. Without those flags, mode stays kickoff_pack_only / channels_ready and leads_generated=0 — analysis pack still ships
+## Connecting live channels
+1. Google Ads: grant our team access to your Google Ads account so spend and conversions sync into your portal
+2. LinkedIn Ads: grant access to your LinkedIn Campaign Manager account
+3. Meta Ads: grant access to your Meta ad account
+4. Live lead search: runs once our lead-database connection is switched on for your workspace — ask on your kickoff ticket
+5. Until then, live leads stay at 0 and are never invented — the analysis pack, pipeline workspace and templates above still ship
 `;
     return this.artifacts.saveText({
       userId: input.userId,

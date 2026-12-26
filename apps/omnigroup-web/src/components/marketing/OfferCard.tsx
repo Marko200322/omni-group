@@ -132,14 +132,24 @@ export function OfferCard({ offer, id, compact }: Props) {
         </p>
       ) : null}
 
-      <p className="mt-4">
-        <span className="text-3xl font-bold text-gradient">{formatEur(offer.priceEur)}</span>
-        <span className="text-sm text-slate-500">{priceSuffix}</span>
-        <span className="mt-1 block text-xs text-slate-500">
-          Regular list price. First 50 package clients get -18% at package checkout while slots last — then this full
-          price (separate from SaaS founding promo).
-        </span>
-      </p>
+      {offer.priceEur > 0 ? (
+        <p className="mt-4">
+          <span className="text-3xl font-bold text-gradient">{formatEur(offer.priceEur)}</span>
+          <span className="text-sm text-slate-500">{priceSuffix}</span>
+          <span className="mt-1 block text-xs text-slate-500">
+            Regular list price. First 50 package clients get -18% at package checkout while slots last — then this full
+            price (separate from SaaS founding promo).
+          </span>
+        </p>
+      ) : (
+        <p className="mt-4">
+          <span className="text-xl font-bold text-gradient">Sum of the packages you pick</span>
+          <span className="mt-1 block text-xs text-slate-500">
+            Each part at its list price for your industry, shown before you pay. First 50 package clients get -18% on
+            the total while slots last.
+          </span>
+        </p>
+      )}
 
       <div className="mt-4 flex flex-col gap-2">
         {ready ? (

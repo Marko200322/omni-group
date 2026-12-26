@@ -9,6 +9,7 @@ import { AnimatedBackground } from '@/components/platform/AnimatedBackground';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
 import { staggerContainer, fadeUp, tapScale } from '@/lib/animations';
 import { safeInternalPath } from '@/lib/safe-internal-path';
+import { planCheckoutPath, postRegisterDestination } from '@/lib/register-destination';
 import { isPublicRegistrationOpen } from '@/lib/registration-public';
 import { trackConversion } from '@/components/marketing/UtmCapture';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
@@ -56,7 +57,7 @@ function friendlyRegisterError(code: string | undefined): string {
 
 function RegisterBackLink() {
   const searchParams = useSearchParams();
-  const nextPath = safeInternalPath(searchParams.get('next'));
+  const nextPath = safeInternalPath(searchParams.get('next')) ?? planCheckoutPath(searchParams);
   const loginHref = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login';
   return (
     <Link href={loginHref} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white">
@@ -70,15 +71,10 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = safeInternalPath(searchParams.get('next'));
-  const plan = ['starter', 'pro', 'enterprise'].includes(searchParams.get('plan') ?? '')
-    ? searchParams.get('plan')
-    : null;
-  const cycle = searchParams.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
-  const currency = searchParams.get('currency')?.toUpperCase() === 'EUR' ? 'EUR' : 'USD';
-  const billingNext = plan
-    ? `/dashboard/billing?plan=${plan}&cycle=${cycle}&currency=${currency}`
-    : '/dashboard/billing';
-  const loginHref = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login';
+  const planPath = planCheckoutPath(searchParams);
+  const billingNext = planPath ?? '/dashboard/billing';
+  const signInNext = nextPath ?? planPath;
+  const loginHref = signInNext ? `/login?next=${encodeURIComponent(signInNext)}` : '/login';
   const [status, setStatus] = useState<'idle' | 'loading' | 'err'>('idle');
   const [errMsg, setErrMsg] = useState('');
   const [country, setCountry] = useState('');
@@ -124,7 +120,7 @@ function RegisterForm() {
             return;
           }
           trackConversion('sign_up');
-          const dest = nextPath ?? data.redirectTo ?? billingNext;
+          const dest = postRegisterDestination({ nextPath, planPath, redirectTo: data.redirectTo });
           router.push(dest);
           router.refresh();
         } catch {
