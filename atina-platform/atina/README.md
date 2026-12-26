@@ -288,7 +288,9 @@ Base URL: `http://localhost:3000/api/v1`
 | POST | `/stripe/cancel` | ✅ | Cancel at period end |
 | GET | `/stripe/portal` | ✅ | Billing portal URL |
 | POST | `/paypal/order` | ✅ | Create PayPal order |
-| POST | `/paypal/capture/:orderId` | ✅ | Capture payment |
+| POST | `/paypal/deliverable-order` | ✅ | Create PayPal order for a package |
+| POST | `/paypal/capture/:orderId` | ✅ | Capture payment (idempotent) |
+| POST | `/paypal/webhook` | — | PayPal webhook (raw body, signature verified) |
 | POST | `/wise/transfer` | ✅ | Manual transfer instructions |
 | POST | `/wise/confirm/:paymentId` | Admin | Confirm Wise payment |
 | GET | `/history` | ✅ | Payment history |

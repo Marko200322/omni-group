@@ -263,6 +263,30 @@ function bankBox(bank: InvoiceBank | undefined, paymentReference?: string): stri
   return rows.length ? paymentBox('Bank details', rows) : '';
 }
 
+/** Bank IBAN/SWIFT details belong on invoices paid by transfer (or with no method recorded, e.g. older invoices). */
+export function isBankTransferMethod(method: string | undefined | null): boolean {
+  const m = (method ?? '').trim().toLowerCase();
+  return !m || m.includes('bank') || m.includes('transfer') || m.includes('wise');
+}
+
+function paidPaymentBox(input: {
+  bank?: InvoiceBank;
+  paymentReference?: string;
+  paymentMethod?: string;
+  paymentTransactionId?: string;
+  paidAt?: string;
+}): string {
+  const rows: Array<[string, string]> = [];
+  if (input.paymentMethod?.trim()) rows.push(['Payment method', escapeHtml(input.paymentMethod.trim())]);
+  if (input.paidAt) rows.push(['Date of payment', escapeHtml(formatDateSr(input.paidAt))]);
+  if (input.paymentTransactionId?.trim()) rows.push(['Transaction ID', escapeHtml(input.paymentTransactionId.trim())]);
+  if (isBankTransferMethod(input.paymentMethod)) {
+    return `${rows.length ? paymentBox('Payment', rows) : ''}${bankBox(input.bank, input.paymentReference)}`;
+  }
+  if (input.paymentReference?.trim()) rows.push(['Payment reference', escapeHtml(input.paymentReference.trim())]);
+  return paymentBox('Payment', rows);
+}
+
 export type ManualInvoiceEmailInput = {
   brand: InvoiceBrand;
   toName: string;
@@ -399,6 +423,9 @@ export type PaidInvoiceEmailInput = {
   buyer?: InvoiceBuyer;
   taxNote?: string;
   paymentReference?: string;
+  paymentMethod?: string;
+  paymentTransactionId?: string;
+  paidAt?: string;
   /** Seller VAT status line. Default: `INVOICE_VAT_STATUS_NOTE`. */
   vatStatusNote?: string;
   /** Buyer-dependent legal lines (SEF, RSD conversion) from `invoiceTaxSummary`. */
@@ -447,7 +474,7 @@ export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
         </td>
       </tr>
     </table>
-    ${bankBox(input.bank, input.paymentReference)}
+    ${paidPaymentBox(input)}
     ${legalNotesBlock(legalNotes)}
     <p style="margin:16px 0 0;text-align:center">
       <a href="${escapeHtml(input.billingUrl)}" style="display:inline-block;padding:12px 22px;background:linear-gradient(135deg,#5b21b6,#7c3aed);color:#fff;text-decoration:none;border-radius:10px;font-weight:600;font-size:14px">View invoice in dashboard</a>
@@ -478,6 +505,9 @@ export function renderPaidInvoiceEmail(input: PaidInvoiceEmailInput): {
     `Period: ${formatDateSr(input.periodStart)} - ${formatDateSr(input.periodEnd)}`,
     ...items.map((item) => `- ${item.description}: ${formatMoney(item.amount, input.currency)}`),
     ...buyerDetailLines(input.buyer),
+    ...(input.paymentMethod?.trim() ? [`Payment method: ${input.paymentMethod.trim()}`] : []),
+    ...(input.paidAt ? [`Date of payment: ${formatDateSr(input.paidAt)}`] : []),
+    ...(input.paymentTransactionId?.trim() ? [`Transaction ID: ${input.paymentTransactionId.trim()}`] : []),
     ...(input.paymentReference?.trim() ? [`Payment reference: ${input.paymentReference.trim()}`] : []),
     ...(input.taxNote ? [`VAT note: ${input.taxNote}`] : []),
     ...legalNotes,

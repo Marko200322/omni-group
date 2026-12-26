@@ -1,5 +1,5 @@
 import { config } from '../../../config';
-import { formatBillingCycleSr, formatDateSr, type InvoiceLineItem } from '../templates/invoice-email.template';
+import { formatBillingCycleSr, formatDateSr, isBankTransferMethod, type InvoiceLineItem } from '../templates/invoice-email.template';
 import {
   countryNameSrEn,
   invoiceTaxSummary,
@@ -74,6 +74,12 @@ export type InvoicePdfInput = DocumentContext & {
   supplyDate?: string;
   /** Bank-transfer reference the buyer paid with. Default: the invoice number. */
   paymentReference?: string;
+  /** How the buyer paid (`Bank transfer`, `PayPal`, …). Bank rows are printed only for bank payments. */
+  paymentMethod?: string;
+  /** Provider transaction id, e.g. the PayPal capture id. */
+  paymentTransactionId?: string;
+  /** ISO time the payment completed. */
+  paidAt?: string;
   issuer?: IssuerFields;
   /** Supplier bank details (IBAN/SWIFT) so foreign clients can pay or reconcile from the invoice. */
   bank?: BankFields;
@@ -120,6 +126,9 @@ export const LABELS = {
   iban: L('IBAN', 'IBAN'),
   swift: L('SWIFT/BIC', 'SWIFT/BIC'),
   period: L('Period usluge', 'Service period'),
+  paymentMethod: L('Način plaćanja', 'Payment method'),
+  paidAt: L('Datum plaćanja', 'Date of payment'),
+  transactionId: L('ID transakcije', 'Transaction ID'),
 };
 
 export function clean(value: string | undefined | null): string {
@@ -282,11 +291,18 @@ export function buildInvoiceDocument(input: InvoicePdfInput): InvoiceDocumentMod
       heading: L('Plaćanje', 'Payment'),
       rows: rows([
         [LABELS.status, `Plaćeno / Paid · ${formatInvoiceAmount(input.total)} ${currency}`, true],
+        [LABELS.paymentMethod, clean(input.paymentMethod) || undefined],
+        [LABELS.paidAt, input.paidAt ? formatDateSr(input.paidAt) : undefined],
+        [LABELS.transactionId, clean(input.paymentTransactionId) || undefined],
         [LABELS.reference, clean(input.paymentReference) || input.invoiceNumber, true],
-        [LABELS.beneficiary, bank.accountName || issuer.accountName],
-        [LABELS.iban, bank.iban],
-        [LABELS.bank, bank.bankName],
-        [LABELS.swift, bank.swift],
+        ...(isBankTransferMethod(input.paymentMethod)
+          ? ([
+              [LABELS.beneficiary, bank.accountName || issuer.accountName],
+              [LABELS.iban, bank.iban],
+              [LABELS.bank, bank.bankName],
+              [LABELS.swift, bank.swift],
+            ] as Array<[BiLabel, string | undefined, boolean?]>)
+          : []),
       ]),
     },
     footerLines: footerLines(issuer, bank, input.brandName, input),

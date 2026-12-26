@@ -22,7 +22,7 @@ function assert(cond, message) {
 
 const middleware = read('src/middleware.ts');
 const stripeCheckout = read('src/app/api/atina/payments/stripe/checkout/route.ts');
-const deliverableCheckout = read('src/app/api/atina/payments/stripe/deliverable-checkout/route.ts');
+const deliverableCheckout = read('src/lib/deliverable-checkout-bff.ts');
 const payments = readRepo('atina-platform/atina/src/modules/payments/service/payments.service.ts');
 
 assert(middleware.includes("'/dashboard'"), 'Dashboard must be a protected prefix');

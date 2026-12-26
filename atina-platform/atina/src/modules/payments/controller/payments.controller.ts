@@ -128,9 +128,42 @@ export class PaymentsController {
     sendCreated(res, result);
   };
 
+  createDeliverablePayPalOrder = async (req: Request, res: Response): Promise<void> => {
+    const body = DeliverableCheckoutDto.parse(req.body);
+    const result = await this.service.createDeliverablePayPalOrder(req.user!.userId, { ...body, client: clientRequestMeta(req) });
+    sendCreated(res, result, 'PayPal order created');
+  };
+
   capturePayPalOrder = async (req: Request, res: Response): Promise<void> => {
-    await this.service.capturePayPalOrder(req.params.orderId, req.user!.userId);
-    sendSuccess(res, null, 'Payment captured successfully');
+    const result = await this.service.capturePayPalOrder(req.params.orderId, req.user!.userId);
+    const message =
+      result.status === 'completed'
+        ? 'Payment captured successfully'
+        : result.status === 'pending'
+          ? 'PayPal is reviewing this payment'
+          : result.status === 'not_approved'
+            ? 'The PayPal payment was not approved'
+            : 'The PayPal payment failed';
+    sendSuccess(res, result, message);
+  };
+
+  paypalWebhook = async (req: Request, res: Response): Promise<void> => {
+    const raw = Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}));
+    await this.service.handlePayPalWebhook(raw, {
+      authAlgo: headerFirst(req.headers['paypal-auth-algo']),
+      certUrl: headerFirst(req.headers['paypal-cert-url']),
+      transmissionId: headerFirst(req.headers['paypal-transmission-id']),
+      transmissionSig: headerFirst(req.headers['paypal-transmission-sig']),
+      transmissionTime: headerFirst(req.headers['paypal-transmission-time']),
+    });
+    res.status(200).json({
+      success: true,
+      message: 'Webhook received',
+      data: { received: true },
+      received: true,
+    });
   };
 
   // Wise

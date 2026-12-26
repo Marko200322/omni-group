@@ -109,11 +109,14 @@ assert(
   payments.includes('applyDeliverableIntroPrice') && payments.includes('priced.chargeEur'),
   'Atina checkout charges intro (−18% first 50) or full list via priced.chargeEur',
 );
-const stripeBff = read('src/app/api/atina/payments/stripe/deliverable-checkout/route.ts');
-const manualBff = read('src/app/api/atina/payments/manual/deliverable-checkout/route.ts');
-assert(!stripeBff.includes('marketIntensity'), 'Stripe BFF must not forward quote intensity');
-assert(!manualBff.includes('marketIntensity'), 'Manual BFF must not forward quote intensity');
-assert(!stripeBff.includes('amount'), 'Stripe BFF must not accept a client amount');
+const checkoutBff = read('src/lib/deliverable-checkout-bff.ts');
+for (const route of ['stripe/deliverable-checkout', 'manual/deliverable-checkout', 'paypal/deliverable-order']) {
+  const src = read(`src/app/api/atina/payments/${route}/route.ts`);
+  assert(src.includes('proxyDeliverableCheckout'), `${route} BFF must use the shared package-checkout body`);
+  assert(!src.includes('marketIntensity') && !src.includes('amount'), `${route} BFF must not forward a client price`);
+}
+assert(!checkoutBff.includes('marketIntensity'), 'Package checkout BFF must not forward quote intensity');
+assert(!checkoutBff.includes('amount'), 'Package checkout BFF must not accept a client amount');
 assert(
   !/createDeliverable(?:Manual|Stripe)Checkout[\s\S]{0,1800}const amount = quote\.clientPriceEur/.test(payments),
   'Atina checkout must not charge the quote calculator',

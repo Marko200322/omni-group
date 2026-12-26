@@ -311,7 +311,14 @@ export const config = {
   paypal: {
     clientId: optional('PAYPAL_CLIENT_ID', ''),
     clientSecret: optional('PAYPAL_CLIENT_SECRET', ''),
-    mode: optional('PAYPAL_MODE', 'sandbox') as 'sandbox' | 'live',
+    mode: (optional('PAYPAL_MODE', 'sandbox').trim().toLowerCase() === 'live' ? 'live' : 'sandbox') as
+      | 'sandbox'
+      | 'live',
+    /** Webhook id from the PayPal app (Developer Dashboard → app → Webhooks); required to verify webhook signatures. */
+    webhookId: optional('PAYPAL_WEBHOOK_ID', ''),
+    /** Mock PayPal API host for local end-to-end tests; ignored when NODE_ENV=production. */
+    apiBaseUrl:
+      optional('NODE_ENV', 'development') === 'production' ? '' : optional('PAYPAL_API_BASE_URL', ''),
   },
   wise: {
     apiKey: optional('WISE_API_KEY', ''),

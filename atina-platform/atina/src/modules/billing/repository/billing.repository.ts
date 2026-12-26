@@ -142,12 +142,14 @@ export class BillingRepository {
     lineItemsJson: string;
     billingDetailsJson: string;
     stripeInvoiceId: string | null;
+    /** Provider's payment time (e.g. PayPal capture); default now. */
+    paidAt?: Date | null;
   }) {
     return client.query(
       `INSERT INTO invoices
          (invoice_number, user_id, subscription_id, payment_id, amount,
           tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id, paid_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11, NOW())
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11, COALESCE($12::timestamptz, NOW()))
        RETURNING *`,
       [
         params.invoiceNumber,
@@ -161,6 +163,7 @@ export class BillingRepository {
         params.lineItemsJson,
         params.billingDetailsJson,
         params.stripeInvoiceId,
+        params.paidAt ?? null,
       ]
     );
   }

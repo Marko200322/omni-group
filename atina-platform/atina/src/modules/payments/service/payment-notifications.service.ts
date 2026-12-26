@@ -93,6 +93,12 @@ export type InvoicePaidEmailInput = {
   purchasedAt: string;
   /** Bank-transfer reference the buyer paid with (manual payments); printed on the invoice. */
   paymentReference?: string;
+  /** How the buyer paid, e.g. `Bank transfer`, `PayPal`; printed on the invoice. */
+  paymentMethod?: string;
+  /** Provider transaction id (PayPal capture id). */
+  paymentTransactionId?: string;
+  /** ISO time the provider reported the payment as completed. */
+  paidAt?: string;
   buyer?: InvoiceBuyer;
   /** Buyer account: with it the order contract is attached again (accepted/signed copy when available). */
   userId?: string;
@@ -323,6 +329,9 @@ export class PaymentNotificationsService {
       periodEnd: input.periodEnd,
       purchasedAt: input.purchasedAt,
       paymentReference: input.paymentReference,
+      paymentMethod: input.paymentMethod,
+      paymentTransactionId: input.paymentTransactionId,
+      paidAt: input.paidAt,
       billingUrl,
       issuer,
       bank: invoiceBank(),
@@ -337,6 +346,9 @@ export class PaymentNotificationsService {
       website: invoiceBrand().url,
       supportEmail: invoiceBrand().supportEmail,
       paymentReference: input.paymentReference,
+      paymentMethod: input.paymentMethod,
+      paymentTransactionId: input.paymentTransactionId,
+      paidAt: input.paidAt,
       toName: input.toName,
       toEmail: input.toEmail,
       planName: input.planName,

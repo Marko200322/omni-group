@@ -26,7 +26,7 @@ const paymentsController = readRepo(
   'atina-platform/atina/src/modules/payments/controller/payments.controller.ts',
 );
 const shop = readRepo('atina-platform/atina/src/modules/public-site/service/public-site.service.ts');
-const deliverableCheckout = read('src/app/api/atina/payments/stripe/deliverable-checkout/route.ts');
+const deliverableCheckout = read('src/lib/deliverable-checkout-bff.ts');
 
 assert(fulfillmentRead.includes('row.user_id !== userId'), 'Fulfillment jobs must be scoped to the owner');
 assert(fulfillmentRead.includes('AuthorizationError'), 'Cross-account fulfillment must 403');

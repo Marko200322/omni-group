@@ -20,6 +20,12 @@ export function describeAtinaError(code: string | undefined): string {
     email_already_registered: 'This email is already registered.',
     plan_required: 'This feature requires a higher plan.',
     invalid_billing_details: 'Check your company billing details and try again.',
+    paypal_buyer_country_not_allowed:
+      'PayPal is for companies outside Serbia. Companies registered in Serbia pay by bank transfer.',
+    paypal_instrument_declined:
+      'PayPal declined this card or funding source. Start the PayPal checkout again and choose another one.',
+    paypal_unavailable: 'PayPal is not responding right now. Please try again in a moment or pay by bank transfer.',
+    paypal_order_failed: 'PayPal checkout is unavailable right now. Try again or pay by bank transfer.',
     ...BUYER_CLIENT_ERROR_MESSAGES,
   };
   if (map[code]) return map[code];

@@ -38,6 +38,15 @@ import { b2bClientErrorCode, normalizeCountryCode } from '@/lib/b2b-buyer';
 import { applyCountryPriceIndex, getCountryPriceGroup } from '@/lib/country-pricing';
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 import { buildSeoAuditPayload, needsSeoAuditIntake, SEO_MAX_COMPETITORS } from '@/lib/seo-audit-intake';
+import {
+  NO_CHECKOUT_METHODS,
+  PAYPAL_COUNTRY_NOTE,
+  checkoutMethodsFrom,
+  selectableCheckoutMethods,
+  type CheckoutMethodId,
+  type CheckoutMethods,
+  type PaymentMethodInfo,
+} from '@/lib/payment-methods';
 
 type ManualCheckout = {
   paymentId: string;
@@ -70,15 +79,31 @@ type Props = {
   disabled?: boolean;
 };
 
-const PAYMENT_METHOD_LABEL_MANUAL = 'Bank transfer (IBAN)';
+const PAYMENT_METHOD_LABELS: Record<CheckoutMethodId, string> = {
+  manual: 'Bank transfer (IBAN)',
+  stripe: 'Card (Stripe)',
+  paypal: 'PayPal',
+};
+
+const PAYMENT_METHOD_HINTS: Record<CheckoutMethodId, string> = {
+  manual: 'Pay by bank transfer — activation after admin confirms your payment.',
+  stripe: 'Pay by card — fulfillment starts automatically after Stripe confirms payment.',
+  paypal: 'Pay with PayPal (account or card) — fulfillment starts automatically after PayPal confirms payment.',
+};
+
+const CHECKOUT_ENDPOINTS: Record<CheckoutMethodId, string> = {
+  manual: '/api/atina/payments/manual/deliverable-checkout',
+  stripe: '/api/atina/payments/stripe/deliverable-checkout',
+  paypal: '/api/atina/payments/paypal/deliverable-order',
+};
 
 function buyerErrorMessage(code: string | undefined): string | null {
   if (code === 'industry_required' || code === 'industry_unknown') {
     return 'Choose your industry first — the delivered content is written for it.';
   }
+  if (code?.startsWith('paypal_')) return describeAtinaError(code);
   return b2bClientErrorCode(code) ? describeAtinaError(code) : null;
 }
-const PAYMENT_METHOD_LABEL_STRIPE = 'Card (Stripe)';
 
 export function DeliverableQuotePanel({ disabled }: Props) {
   const searchParams = useSearchParams();
@@ -97,11 +122,16 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const [stripePreferred, setStripePreferred] = useState(false);
+  const [methods, setMethods] = useState<CheckoutMethods>(NO_CHECKOUT_METHODS);
+  const [chosenMethod, setChosenMethod] = useState<CheckoutMethodId | null>(null);
   const [packageContext, setPackageContext] = useState<PackageIndustryContext | null>(null);
   const [maintenanceTierId, setMaintenanceTierId] = useState<string>('');
   const b2bBuyer = useB2bBuyerForm();
   const { payload: buyerPayload } = b2bBuyer;
+  const selectableMethods = selectableCheckoutMethods(methods, b2bBuyer.buyer.country);
+  const method: CheckoutMethodId =
+    chosenMethod && selectableMethods.includes(chosenMethod) ? chosenMethod : selectableMethods[0];
+  const paypalBlockedByCountry = methods.paypal && !selectableMethods.includes('paypal');
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
   const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
   const [comboParts, setComboParts] = useState<string[]>([]);
@@ -115,11 +145,10 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         const res = await fetch('/api/atina/payments/methods');
         const json = (await res.json()) as {
           ok?: boolean;
-          data?: { mode?: string; methods?: Array<{ id: string; available: boolean }> };
+          data?: { mode?: string; methods?: PaymentMethodInfo[] };
         };
         if (!cancelled && json.ok && json.data?.methods) {
-          const stripeOn = json.data.methods.some((m) => m.id === 'stripe' && m.available);
-          setStripePreferred(stripeOn);
+          setMethods(checkoutMethodsFrom(json.data.methods));
         }
       } catch {
         /* keep manual default */
@@ -274,49 +303,40 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     setLoading(true);
     setError(null);
     try {
-      if (stripePreferred) {
-        const res = await csrfFetch('/api/atina/payments/stripe/deliverable-checkout', { method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            deliverableId,
-            industryCategory: industryCategory || undefined,
-            ...comboBody,
-            ...(maintenanceTierId ? { maintenanceTierId } : {}),
-            ...buyer,
-            ...seoAudit,
-          }),
-        });
-        const json = (await res.json()) as { ok?: boolean; data?: { url?: string | null }; error?: string; detail?: string };
-        if (!res.ok || !json.ok || !json.data?.url) {
-          const human = json.detail && /\s/.test(json.detail) ? json.detail : null;
-          throw new Error(
-            buyerErrorMessage(json.error) ?? human ?? 'Card checkout is unavailable right now. Try again or contact us.',
-          );
-        }
-        window.location.href = json.data.url;
-        return;
-      }
-
-      const res = await csrfFetch('/api/atina/payments/manual/deliverable-checkout', { method: 'POST',
+      const res = await csrfFetch(CHECKOUT_ENDPOINTS[method], { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            deliverableId,
-            industryCategory: industryCategory || undefined,
-            ...comboBody,
-            paymentProvider: 'manual',
-            ...(maintenanceTierId ? { maintenanceTierId } : {}),
-            ...buyer,
-            ...seoAudit,
-          }),
+        body: JSON.stringify({
+          deliverableId,
+          industryCategory: industryCategory || undefined,
+          ...comboBody,
+          ...(method === 'manual' ? { paymentProvider: 'manual' } : {}),
+          ...(maintenanceTierId ? { maintenanceTierId } : {}),
+          ...buyer,
+          ...seoAudit,
+        }),
       });
       const json = (await res.json()) as {
         ok?: boolean;
-        data?: ManualCheckout;
+        data?: ManualCheckout & { url?: string | null; approveUrl?: string | null };
         error?: string;
         detail?: string;
       };
+      const human = json.detail && /\s/.test(json.detail) ? json.detail : null;
+      if (method !== 'manual') {
+        const redirect = method === 'stripe' ? json.data?.url : json.data?.approveUrl;
+        if (!res.ok || !json.ok || !redirect) {
+          throw new Error(
+            buyerErrorMessage(json.error) ??
+              human ??
+              (method === 'stripe'
+                ? 'Card checkout is unavailable right now. Try again or contact us.'
+                : 'PayPal checkout is unavailable right now. Try again or pay by bank transfer.'),
+          );
+        }
+        window.location.href = redirect;
+        return;
+      }
       if (!res.ok || !json.ok || !json.data) {
-        const human = json.detail && /\s/.test(json.detail) ? json.detail : null;
         throw new Error(
           buyerErrorMessage(json.error) ??
             human ??
@@ -340,7 +360,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     checkoutAllowed,
     isCombo,
     comboPricing,
-    stripePreferred,
+    method,
     maintenanceTierId,
     buyerPayload,
     seoIntakeNeeded,
@@ -569,16 +589,44 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         hint="Printed on your proforma and invoice."
       />
 
-      <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-100">
+      <div
+        className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-100"
+        data-testid="package-payment-method"
+      >
         <span className="text-slate-400">Payment method: </span>
-        <span className="font-medium text-white">
-          {stripePreferred ? PAYMENT_METHOD_LABEL_STRIPE : PAYMENT_METHOD_LABEL_MANUAL}
-        </span>
+        {selectableMethods.length > 1 ? (
+          <span className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Payment method">
+            {selectableMethods.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={method === id}
+                data-testid={`payment-method-${id}`}
+                className={`rounded-md border px-3 py-1 text-sm transition ${
+                  method === id
+                    ? 'border-emerald-400 bg-emerald-500/20 font-medium text-white'
+                    : 'border-slate-600 text-slate-300 hover:border-slate-400'
+                }`}
+                onClick={() => setChosenMethod(id)}
+                disabled={disabled || loading}
+              >
+                {PAYMENT_METHOD_LABELS[id]}
+              </button>
+            ))}
+          </span>
+        ) : (
+          <span className="font-medium text-white">{PAYMENT_METHOD_LABELS[method]}</span>
+        )}
         <span className="mt-1 block text-xs text-emerald-200/80">
-          {stripePreferred
-            ? 'Pay by card — fulfillment starts automatically after Stripe confirms payment.'
-            : 'Pay by bank transfer — activation after admin confirms your payment.'}
+          {PAYMENT_METHOD_HINTS[method]}
+          {method === 'paypal' && methods.paypalMode === 'sandbox' ? ' PayPal SANDBOX — test accounts only.' : ''}
         </span>
+        {paypalBlockedByCountry && (
+          <span className="mt-1 block text-xs text-slate-400" data-testid="paypal-country-note">
+            {PAYPAL_COUNTRY_NOTE}
+          </span>
+        )}
       </div>
 
       <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-3 text-sm">
@@ -626,7 +674,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             + Care plan{' '}
             {formatEur(careTiers.find((t) => t.id === maintenanceTierId)?.monthlyEur ?? 0)}
             /mo —{' '}
-            {stripePreferred
+            {method === 'stripe'
               ? 'Stripe subscription line item at checkout (starts after delivery payment)'
               : 'recorded with your order; invoiced monthly after delivery'}
           </span>
@@ -641,13 +689,15 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           disabled={disabled || loading || !checkoutAllowed || industryMissing || comboIncomplete}
         >
           {loading
-            ? stripePreferred
-              ? 'Redirecting…'
-              : 'Generating…'
+            ? method === 'manual'
+              ? 'Generating…'
+              : 'Redirecting…'
             : checkoutAllowed
-              ? stripePreferred
+              ? method === 'stripe'
                 ? 'Pay with card'
-                : 'Generate payment instructions'
+                : method === 'paypal'
+                  ? 'Pay with PayPal'
+                  : 'Generate payment instructions'
               : 'Available on request'}
         </button>
         <Link

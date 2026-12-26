@@ -75,11 +75,17 @@ test('BFF parser passes valid shapes through and rejects wrong types', () => {
   assert.throws(() => intake.parseSeoAuditBffInput({ seoCompetitorUrls: 'a.com' }), /seo_competitor_urls_invalid/);
 });
 
-test('both deliverable checkout BFF routes forward the SEO intake to Atina', () => {
-  for (const kind of ['manual', 'stripe']) {
-    const src = read(`src/app/api/atina/payments/${kind}/deliverable-checkout/route.ts`);
-    assert.match(src, /parseSeoAuditBffInput\(body\)/, kind);
-    assert.match(src, /\.\.\.seoAudit,/, kind);
+test('every deliverable checkout BFF route forwards the SEO intake to Atina', () => {
+  const shared = read('src/lib/deliverable-checkout-bff.ts');
+  assert.match(shared, /parseSeoAuditBffInput\(body\)/);
+  assert.match(shared, /\.\.\.seoAudit,/);
+  for (const path of [
+    'manual/deliverable-checkout',
+    'stripe/deliverable-checkout',
+    'paypal/deliverable-order',
+  ]) {
+    const src = read(`src/app/api/atina/payments/${path}/route.ts`);
+    assert.match(src, /proxyDeliverableCheckout\(req,/, path);
   }
 });
 
@@ -89,7 +95,8 @@ test('checkout panel asks for the site and competitors only when the order inclu
   assert.match(panel, /\{seoIntakeNeeded && \(/);
   assert.match(panel, /data-testid="seo-site-url"/);
   assert.match(panel, /data-testid="seo-competitor-urls"/);
-  assert.equal((panel.match(/\.\.\.seoAudit,/g) ?? []).length, 2, 'stripe + manual bodies');
+  assert.equal((panel.match(/\.\.\.seoAudit,/g) ?? []).length, 1, 'one body for IBAN, card and PayPal');
+  assert.match(panel, /csrfFetch\(CHECKOUT_ENDPOINTS\[method\]/);
 });
 
 test('web package card for seo-audit matches the API spec (includes and excludes)', () => {
