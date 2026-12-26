@@ -251,6 +251,13 @@ ADMIN_TELEGRAM_NOTIFY=true
 AI_URL=https://openrouter.ai/api/v1
 AI_KEY=<ključ>
 
+# PayPal Business (opciono, vidi §6.4). Bilo koji od prva tri prazan = dugme „Pay with PayPal“ se ne prikazuje, IBAN radi normalno.
+PAYPAL_CLIENT_ID=<Live Client ID>
+PAYPAL_CLIENT_SECRET=<Live Secret>
+PAYPAL_WEBHOOK_ID=<Webhook ID iz PayPal aplikacije>
+PAYPAL_MODE=live
+# PAYPAL_API_BASE_URL ne postavljati (samo lokalni mock; u produkciji se ignoriše)
+
 # Ostaje ISKLJUČENO na lansiranju (vidi §14)
 OUTREACH_SEND_ENABLED=false
 LEAD_LIVE_HARVEST_ON_KICKOFF=false
@@ -289,6 +296,31 @@ TELEGRAM_CHAT_ID=<chat id>
 
 `NEXT_PUBLIC_*` vrednosti se „peku“ u web image pri build-u — posle izmene uradi rebuild weba (§8).
 `ALLOW_DEMO_AUTH` mora ostati prazno.
+
+### 6.4 PayPal Business (opciono)
+
+PayPal je drugi način plaćanja pored IBAN-a: paketi (uključujući bundle, custom kombinaciju i SEO audit) i SaaS
+planovi. Cena, OMNI- referenca, B2B podaci kupca (firma, država, PIB/VAT, verzija uslova, sankcije), predračun,
+ugovor, faktura i QA gate su isti kao za IBAN; faktura dodatno prikazuje „Način plaćanja: PayPal“, datum plaćanja i
+PayPal capture ID. Kupci iz Srbije ne vide PayPal (devizni propisi NBS) i plaćaju preko IBAN-a.
+
+1. **Nalog:** PayPal **Business** nalog na firmu (DOO), verifikovan, sa povezanim bankovnim računom za povlačenje.
+2. **Aplikacija:** [developer.paypal.com](https://developer.paypal.com) → Apps & Credentials → **Live** → Create App
+   (tip „Merchant“). Client ID → `PAYPAL_CLIENT_ID`, Secret → `PAYPAL_CLIENT_SECRET`.
+3. **Webhook** u istoj aplikaciji (Live → Webhooks → Add Webhook):
+   - URL: `https://api.omnigrouptech.com/api/v1/payments/paypal/webhook`
+   - Događaji: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`,
+     `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`
+   - Webhook ID → `PAYPAL_WEBHOOK_ID`. PayPal se nudi tek kad su postavljena **sva tri** (`PAYPAL_CLIENT_ID`,
+     `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`): webhook potvrđuje uplatu i kad kupac zatvori tab posle plaćanja.
+4. `PAYPAL_MODE=live`. Za probu prvo isto u **Sandbox** sekciji (sandbox ključevi, `PAYPAL_MODE=sandbox`, sandbox
+   webhook) — na sajtu tada piše „PayPal SANDBOX — test accounts only“.
+5. Restartuj `atina-api` (§12) i proveri `curl -fsS https://api.omnigrouptech.com/api/v1/payments/methods` —
+   `paypal` mora imati `"available": true` i `"mode": "live"`.
+
+Direktni `PAYPAL_*` ključevi imaju prednost nad FINANCE agregatorom. Valuta: EUR za pakete i EUR planove, USD samo za
+planove u USD. Founding promo kupon važi samo za Stripe, pa PayPal naplaćuje listnu cenu plana. Povraćaj novca radiš
+u PayPal-u; webhook `PAYMENT.CAPTURE.REFUNDED` označi uplatu kao vraćenu, a isporuku ostavi tebi da odlučiš.
 
 ---
 
@@ -343,21 +375,21 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `059`) i admin nalog
+## 9. Migracije (kroz `060`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`059_order_documents`**, ukupno 61 fajl
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`060_paypal_webhook_events`**, ukupno 62 fajla
 (neki brojevi imaju po dve migracije). Poslednje tri:
 
-- `057_invoices_paid_at_backfill`: popunjava `invoices.paid_at` za već plaćene fakture;
 - `058_b2b_terms_acceptances`: dokaz svakog prihvatanja B2B uslova (verzija, SHA-256 teksta, IP, user agent, izvor);
 - `059_order_documents`: proforme i ugovori uz porudžbine (order form, ugovor o uslugama, partnerski ugovor) i
-  njihov dnevnik prihvatanja / e-potpisa (vreme, IP, user agent, verzija šablona, SHA-256 PDF-a).
+  njihov dnevnik prihvatanja / e-potpisa (vreme, IP, user agent, verzija šablona, SHA-256 PDF-a);
+- `060_paypal_webhook_events`: dnevnik primljenih PayPal webhook-ova (svaki događaj se obradi tačno jednom).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 059_order_documents, count = 61
+# Očekivano: max = 060_paypal_webhook_events, count = 62
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed
@@ -399,6 +431,9 @@ curl -sSI http://NOVI_IP:3000/health --max-time 5           # mora PASTI (port n
       preuzme fajlove u portalu → stigne email isporuke.
 - [ ] Cene na sajtu = iznos na predračunu (`FACTORY_PHASE=M6` na oba mesta, intro −18%).
 - [ ] Faktura prikazuje podatke firme (a za stranog B2B kupca i reverse-charge napomenu).
+- [ ] Ako je PayPal uključen (§6.4): probna kupovina iz stranog test naloga → „Pay with PayPal“ → plaćanje →
+      povratak na `/dashboard/billing/paypal/success` („Payment received“) → faktura „Način plaćanja: PayPal“ i datum
+      plaćanja; u PayPal-u (Webhooks → Event history) događaji imaju status 200. Vrati novac kroz PayPal posle probe.
 - [ ] Posle toga: Ultimatrix (`node scripts/test-ultimatrix.mjs`) i mystery shopper (OMNI-FACTORY F-04/F-05).
 
 Test kupovina pravi pravi zapis u bazi — označi je u adminu kao test ili koristi sopstveni nalog.
