@@ -1,6 +1,5 @@
 import { getAiClient } from '../../../integrations';
 import { getDeliverable } from '../lib/deliverable-catalog';
-import { getPackageAnchorEur } from '../lib/package-delivery-spec';
 import { resolveVerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import { getIndustryCategory } from '../lib/category-pricing';
 import {
@@ -24,22 +23,6 @@ import {
   resolveIndustryDocumentSubstance,
   type IndustryDocumentSubstance,
 } from '../lib/industry-document-substance';
-
-const BILLING_LABELS: Record<string, string> = {
-  one_time: 'one-time',
-  monthly: 'per month',
-  yearly: 'per year',
-};
-
-/**
- * Client documents quote the checkout list price — the amount the client is actually invoiced —
- * not the internal market quote (calculateDeliverableQuote), which checkout never charges.
- */
-function offerPriceLabel(deliverableId: string, billing: string): string {
-  const price = getPackageAnchorEur(deliverableId);
-  const cadence = BILLING_LABELS[billing] ?? billing.replace(/_/g, '-');
-  return price > 0 ? `€${price} ${cadence}` : cadence;
-}
 
 export type StructuredDeliverableDoc = {
   title: string;
