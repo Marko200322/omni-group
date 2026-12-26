@@ -64,6 +64,9 @@ hostnamectl set-hostname omni-prod
 fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
+# Redis (u Docker-u) traži overcommit, inače loguje upozorenje i snimanje na disk može da padne
+echo 'vm.overcommit_memory = 1' > /etc/sysctl.d/99-redis.conf && sysctl --system >/dev/null
+
 # Automatske bezbednosne zakrpe
 dpkg-reconfigure -plow unattended-upgrades
 ```
@@ -227,6 +230,9 @@ COMPANY_LEGAL_NAME=<pun naziv firme>
 COMPANY_TAX_ID=<PIB>
 COMPANY_REGISTRATION_NUMBER=<MB>
 COMPANY_ADDRESS=<registrovana adresa>
+# Štampa se u zaglavlju i podnožju SVAKE fakture i predračuna i prima mejlove „payment pending“.
+# Prazno = ADMIN_EMAIL (tvoj admin login bi bio na fakturama) — stavi javnu adresu, npr. billing@omnigrouptech.com.
+PAYMENT_NOTIFY_EMAIL=<javna billing adresa>
 # INVOICE_REVERSE_CHARGE_NOTE / INVOICE_UK_REVERSE_CHARGE_NOTE / INVOICE_FOREIGN_B2B_NOTE: prazno = ugrađeni EN+SR tekst; knjigovođa mora da potvrdi
 INVOICE_VAT_STATUS=<not_in_vat_system ili in_vat_system — odluka knjigovođe; vidi docs/INVOICE-TAX-TREATMENT.md>
 # INVOICE_VAT_STATUS_NOTE: prazno = tekst za INVOICE_VAT_STATUS; INVOICE_DOMESTIC_VAT_RATE (20) / INVOICE_SEF_NOTE važe samo za kupce iz Srbije
@@ -234,7 +240,7 @@ INVOICE_VAT_STATUS=<not_in_vat_system ili in_vat_system — odluka knjigovođe; 
 
 REGISTRATION_ENABLED=true
 FACTORY_PHASE=M6
-DELIVERABLE_INTRO_START_ISO=<datum lansiranja, npr. 2027-01-15T00:00:00Z>
+DELIVERABLE_INTRO_START_ISO=<datum lansiranja: 2027-02-05T00:00:00Z>
 DELIVERABLE_FULFILLMENT_REQUIRE_QA=true
 
 RESEND_API_KEY=<ključ>
@@ -337,16 +343,22 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `056`) i admin nalog
+## 9. Migracije (kroz `057`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`056_users_buyer_region`** (B2B kupac na nalogu:
-`users.buyer_country`, `buyer_vat_id`, `b2b_terms_accepted_at`, `b2b_terms_version` iz `055`, i `buyer_region` iz `056`).
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`057_invoices_paid_at_backfill`**, ukupno 59 fajlova
+(neki brojevi imaju po dve migracije). Poslednje tri:
+
+- `055_users_b2b_buyer_profile`: B2B kupac na nalogu (`users.buyer_country`, `buyer_vat_id`, `b2b_terms_accepted_at`,
+  `b2b_terms_version`);
+- `056_users_buyer_region`: `users.buyer_region` (region za Ukrajinu, zbog sankcija);
+- `057_invoices_paid_at_backfill`: popunjava `invoices.paid_at` za već plaćene fakture.
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 056_users_buyer_region, count = 58
+# Očekivano: max = 057_invoices_paid_at_backfill, count = 59
+# Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed
 ```
