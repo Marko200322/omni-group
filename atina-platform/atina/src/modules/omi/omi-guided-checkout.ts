@@ -238,6 +238,7 @@ function resolveLineDeliverableId(baseId: string, industrySlug: string): string 
 function lineFromDeliverable(
   deliverableId: string,
   commerce: OmiCommerceFacts | null | undefined,
+  contextIndustry?: string,
 ): OmiGuidedReviewLine | null {
   const d = getDeliverable(deliverableId);
   if (!d) return null;
@@ -252,7 +253,7 @@ function lineFromDeliverable(
   return {
     deliverableId,
     name: d.name,
-    industrySlug: parsed,
+    industrySlug: parsed ?? contextIndustry,
     listPriceEur: list,
     chargeEur: charge,
     includes,
@@ -275,14 +276,15 @@ export function buildGuidedReviewCard(input: {
     ),
   ];
 
+  const soleIndustry = industries.length === 1 ? industries[0] : undefined;
   const lines: OmiGuidedReviewLine[] = [];
   const seenIds = new Set<string>();
   const fromProducts = input.recommend.products;
   const requestedCount = extractRequestedPackageCount(input.userMessage);
 
-  const pushLine = (deliverableId: string) => {
+  const pushLine = (deliverableId: string, industry = soleIndustry) => {
     if (seenIds.has(deliverableId)) return;
-    const row = lineFromDeliverable(deliverableId, input.commerce);
+    const row = lineFromDeliverable(deliverableId, input.commerce, industry);
     if (!row) return;
     seenIds.add(deliverableId);
     lines.push(row);
@@ -293,13 +295,13 @@ export function buildGuidedReviewCard(input: {
     const perIndustry = Math.max(1, Math.ceil(targetTotal / industries.length));
     for (const slug of industries) {
       for (const baseId of clusterOneTimeBasesForIndustry(slug, perIndustry)) {
-        pushLine(resolveLineDeliverableId(baseId, slug));
+        pushLine(resolveLineDeliverableId(baseId, slug), slug);
       }
     }
     for (const p of fromProducts) {
       const base = resolveBaseDeliverableId(p.id);
       for (const slug of industries) {
-        pushLine(resolveLineDeliverableId(base, slug));
+        pushLine(resolveLineDeliverableId(base, slug), slug);
       }
       if (lines.length >= targetTotal) break;
     }
@@ -311,7 +313,7 @@ export function buildGuidedReviewCard(input: {
     }
   } else if (fromProducts.length === 1) {
     const primary = fromProducts[0]!;
-    const row = lineFromDeliverable(primary.id, input.commerce);
+    const row = lineFromDeliverable(primary.id, input.commerce, soleIndustry);
     if (row) lines.push(row);
   }
 
@@ -447,6 +449,18 @@ function paypalMethodAvailable(commerce?: OmiCommerceFacts | null): boolean {
   return Boolean(commerce?.payments?.methods.some((m) => m.id === 'paypal' && m.available));
 }
 
+/** Checkout rejects orders without an industry, so ask instead of sending one that will fail. */
+function reviewMissingIndustry(card: NonNullable<OmiGuidedCheckoutMeta['reviewCard']>): boolean {
+  if (card.usesComboSku && card.comboIndustrySlug) return false;
+  return card.lines.some((l) => !l.industrySlug);
+}
+
+const INDUSTRY_QUESTION_TURN: GuidedTurnResult = {
+  meta: { phase: 'idle' },
+  overrideReply:
+    'Before checkout: which industry is your business in (for example retail, healthcare or legal services)? The delivered content is written for that industry, so we do not pick a generic one for you. Tell me and I will rebuild the review.',
+};
+
 export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<GuidedTurnResult> {
   const intent = detectOmiUserIntent(input.message);
   const state: OmiConversationState | undefined = input.recommend.conversation;
@@ -483,6 +497,7 @@ export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<
   }
 
   if (prior?.phase === 'review' && wantsStart && prior.reviewCard) {
+    if (reviewMissingIndustry(prior.reviewCard)) return INDUSTRY_QUESTION_TURN;
     if (!input.userId) {
       return {
         meta: { ...prior, phase: 'await_login' },
@@ -523,6 +538,7 @@ export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<
     if (!input.userId) {
       return { meta: { ...prior, phase: 'await_login' }, overrideReply: 'Please sign in first — checkout requires your account.' };
     }
+    if (reviewMissingIndustry(prior.reviewCard)) return INDUSTRY_QUESTION_TURN;
     const handoff = await startGuidedInvoiceHandoff({
       userId: input.userId,
       review: prior.reviewCard,
@@ -538,6 +554,7 @@ export async function runOmiGuidedCheckoutTurn(input: GuidedTurnInput): Promise<
 
   if (prior?.phase === 'await_payment_setup' && prior.reviewCard && input.userId && wantsStart) {
     const totalEur = await quoteReviewTotalEur(prior.reviewCard, input.payments);
+    if (reviewMissingIndustry(prior.reviewCard)) return INDUSTRY_QUESTION_TURN;
     const handoff = await startGuidedInvoiceHandoff({
       userId: input.userId,
       review: prior.reviewCard,
@@ -634,7 +651,10 @@ async function startGuidedInvoiceHandoff(input: {
 
   const first = review.lines[0]!;
   if (preferStripe && stripeMethodAvailable(input.commerce) && review.lines.length === 1) {
-    const r = await payments.createDeliverableStripeCheckout(userId, { deliverableId: first.deliverableId });
+    const r = await payments.createDeliverableStripeCheckout(userId, {
+      deliverableId: first.deliverableId,
+      industryCategory: first.industrySlug,
+    });
     return {
       provider: 'stripe',
       paymentId: r.paymentId,
@@ -645,7 +665,10 @@ async function startGuidedInvoiceHandoff(input: {
   }
 
   if (review.lines.length === 1) {
-    const r = await payments.createDeliverableManualCheckout(userId, { deliverableId: first.deliverableId });
+    const r = await payments.createDeliverableManualCheckout(userId, {
+      deliverableId: first.deliverableId,
+      industryCategory: first.industrySlug,
+    });
     return {
       provider: 'manual',
       paymentId: r.paymentId,
@@ -660,7 +683,10 @@ async function startGuidedInvoiceHandoff(input: {
   let amountSum = 0;
   for (const line of review.lines) {
     if (!canCheckoutPackage(line.deliverableId)) continue;
-    const r = await payments.createDeliverableManualCheckout(userId, { deliverableId: line.deliverableId });
+    const r = await payments.createDeliverableManualCheckout(userId, {
+      deliverableId: line.deliverableId,
+      industryCategory: line.industrySlug,
+    });
     amountSum += r.amount;
     results.push(`${line.name}${line.industrySlug ? ` (${line.industrySlug})` : ''}: ref ${r.reference}, €${r.amount.toFixed(2)}`);
     if (!primary) {

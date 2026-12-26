@@ -20,6 +20,8 @@ const STATUS_META: Record<
 
 type Props = { disabled?: boolean };
 
+type AlertCounts = { failed: number; stuck: number; pendingReview: number; needsAttention: number };
+
 export function AdminFulfillmentPanel({ disabled }: Props) {
   const [jobs, setJobs] = useState<AtinaFulfillmentJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,12 +29,17 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [alerts, setAlerts] = useState<AlertCounts | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const qs = statusFilter ? `?status=${statusFilter}&limit=50` : '?limit=50';
+      void fetch('/api/atina/billing/fulfillment/jobs/admin/alerts')
+        .then((r) => r.json() as Promise<{ ok?: boolean; data?: AlertCounts }>)
+        .then((j) => setAlerts(j.ok && j.data ? j.data : null))
+        .catch(() => setAlerts(null));
       const res = await fetch(`/api/atina/billing/fulfillment/jobs/admin${qs}`);
       const body = (await res.json()) as {
         ok?: boolean;
@@ -125,6 +132,30 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
         </div>
       </div>
 
+      {!disabled && alerts && alerts.needsAttention > 0 && (
+        <div
+          role="alert"
+          data-testid="fulfillment-alert-banner"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-100"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
+            {[
+              alerts.failed ? `${alerts.failed} failed` : null,
+              alerts.stuck ? `${alerts.stuck} stuck for 15+ min` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}{' '}
+            — paid clients are waiting. Fix the cause, then use Retry delivery.
+          </span>
+          {alerts.failed > 0 && statusFilter !== 'failed' && (
+            <button type="button" className="btn-ghost text-xs text-rose-200" onClick={() => setStatusFilter('failed')}>
+              Show failed
+            </button>
+          )}
+        </div>
+      )}
+
       {disabled && (
         <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
           Sign in with an admin account to view fulfillment jobs.
@@ -164,14 +195,16 @@ export function AdminFulfillmentPanel({ disabled }: Props) {
             const label = job.deliverableId
               ? (getDeliverable(job.deliverableId)?.name ?? job.deliverableId)
               : job.planSlug ?? job.purchaseType ?? 'Deliverable';
-            const canApprove = job.reviewStatus === 'pending_review';
+            const canApprove = job.status === 'completed' && job.reviewStatus === 'pending_review';
             const canRetry = job.status === 'failed' || job.status === 'running' || job.status === 'pending';
             const artifactCount = job.artifacts?.length ?? 0;
             const paymentRef = job.paymentId ? `${job.paymentId.slice(0, 8)}…` : '—';
             return (
               <li
                 key={job.id ?? job.paymentId ?? idx}
-                className="rounded-xl border border-violet-500/15 bg-violet-500/5 px-3 py-2 text-sm"
+                className={`rounded-xl border px-3 py-2 text-sm ${
+                  job.status === 'failed' ? 'border-rose-500/40 bg-rose-500/10' : 'border-violet-500/15 bg-violet-500/5'
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-white">{label}</span>

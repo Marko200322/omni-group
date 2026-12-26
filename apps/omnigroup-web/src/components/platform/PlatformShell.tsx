@@ -39,6 +39,20 @@ type Props = {
   children: React.ReactNode;
 };
 
+function NavBadge({ item }: { item: PlatformNavItem }) {
+  if (!item.badgeCount || item.badgeCount <= 0) return null;
+  return (
+    <span
+      className="relative z-10 ml-auto min-w-[1.25rem] rounded-full bg-rose-500 px-1.5 py-0.5 text-center text-[10px] font-semibold leading-none text-white"
+      title={item.badgeTitle}
+      aria-label={item.badgeTitle}
+      data-testid="nav-alert-badge"
+    >
+      {item.badgeCount > 99 ? '99+' : item.badgeCount}
+    </span>
+  );
+}
+
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'OG';
@@ -136,6 +150,7 @@ export function PlatformShell({
                       className={`relative z-10 h-4 w-4 ${active ? 'text-violet-300' : 'group-hover:scale-110 transition-transform'}`}
                     />
                     <span className="relative z-10">{item.label}</span>
+                    <NavBadge item={item} />
                     {active && (
                       <ChevronRight className="relative z-10 ml-auto h-3 w-3 opacity-50" />
                     )}
@@ -219,6 +234,7 @@ export function PlatformShell({
                   >
                     <item.icon className="h-4 w-4" />
                     {item.label}
+                    <NavBadge item={item} />
                   </Link>
                   );
                 })}

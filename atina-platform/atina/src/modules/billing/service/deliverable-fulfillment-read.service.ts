@@ -290,6 +290,16 @@ export class DeliverableFulfillmentReadService {
     return rows.map(toFulfillmentJobView);
   }
 
+  async alertsForAdmin(staleMinutes: number): Promise<{
+    failed: number;
+    stuck: number;
+    pendingReview: number;
+    needsAttention: number;
+  }> {
+    const counts = await this.repo.countAdminAlerts(staleMinutes);
+    return { ...counts, needsAttention: counts.failed + counts.stuck };
+  }
+
   async getJob(paymentId: string, userId: string, role: string): Promise<FulfillmentJobView> {
     const row = await this.repo.getByPaymentId(paymentId);
     if (!row) throw new NotFoundError('Fulfillment job');

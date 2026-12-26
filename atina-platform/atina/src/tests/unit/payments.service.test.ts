@@ -2045,13 +2045,51 @@ describe('PaymentsService', () => {
       );
     });
 
+    it('createDeliverableManualCheckout refuses an order without an industry instead of defaulting one', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ id: 'pay-x', email: 'buyer@test.com', name: 'Buyer', n: '50' }], rowCount: 1 } as never);
+      await expect(service.createDeliverableManualCheckout('u1', { deliverableId: 'setup-quick' })).rejects.toMatchObject({
+        statusCode: 400,
+        code: 'INDUSTRY_REQUIRED',
+      });
+      await expect(
+        service.createDeliverableManualCheckout('u1', { deliverableId: 'setup-quick', industryCategory: 'not-an-industry' }),
+      ).rejects.toMatchObject({ statusCode: 400, code: 'INDUSTRY_UNKNOWN' });
+      expect(mockQuery.mock.calls.some((c) => String(c[0]).includes('INSERT INTO payments'))).toBe(false);
+    });
+
+    it('createDeliverableStripeCheckout refuses an order without an industry', async () => {
+      const stripeCfg = config.stripe as { secretKey: string };
+      const saved = stripeCfg.secretKey;
+      stripeCfg.secretKey = 'sk_test_industry';
+      mockQuery.mockResolvedValue({ rows: [{ id: 'u1', email: 'buyer@test.com', name: 'Buyer' }], rowCount: 1 } as never);
+      try {
+        await expect(service.createDeliverableStripeCheckout('u1', { deliverableId: 'setup-quick' })).rejects.toMatchObject({
+          statusCode: 400,
+          code: 'INDUSTRY_REQUIRED',
+        });
+      } finally {
+        stripeCfg.secretKey = saved;
+      }
+    });
+
+    it('createDeliverableManualCheckout stores the industry locked by an industry SKU', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ id: 'pay-l', email: 'buyer@test.com', name: 'Buyer', n: '50' }], rowCount: 1 } as never);
+      await service.createDeliverableManualCheckout('u1', { deliverableId: 'landing__healthcare' });
+      const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+      const meta = JSON.parse(String((insertCall?.[1] as unknown[]).at(-1))) as { industryCategory?: string };
+      expect(meta.industryCategory).toBe('healthcare');
+    });
+
     it('createDeliverableManualCheckout labels the EUR package price as EUR whatever MANUAL_PAYMENT_CURRENCY says', async () => {
       const manual = (config as { payments: { manual: { currency: string } } }).payments.manual;
       const saved = manual.currency;
       manual.currency = 'RSD';
       try {
         mockQuery.mockResolvedValue({ rows: [{ id: 'pay-eur', email: 'buyer@test.com', name: 'Buyer', n: '50' }], rowCount: 1 } as never);
-        const out = await service.createDeliverableManualCheckout('u1', { deliverableId: 'setup-quick' });
+        const out = await service.createDeliverableManualCheckout('u1', {
+          deliverableId: 'setup-quick',
+          industryCategory: 'retail',
+        });
         const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
         expect(insertCall?.[1]).toEqual(expect.arrayContaining(['EUR']));
         expect(insertCall?.[1]).not.toEqual(expect.arrayContaining(['RSD']));

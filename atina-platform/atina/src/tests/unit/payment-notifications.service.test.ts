@@ -1,4 +1,5 @@
 import { config } from '../../config';
+import { adminOpsNotifier } from '../../modules/admin/service/admin-ops-notifier.service';
 import {
   buildProformaNumber,
   PaymentNotificationsService,
@@ -34,6 +35,41 @@ describe('PaymentNotificationsService', () => {
     (config as { admin: { email: string } }).admin.email = 'owner@test.com';
     (config as { app: { name: string; url: string } }).app.name = 'ATINA';
     (config as { app: { name: string; url: string } }).app.url = 'https://omnigroup.io';
+  });
+
+  it('sendDeliverableFailedToAdmin sends Telegram and an escaped admin email', async () => {
+    await service.sendDeliverableFailedToAdmin({
+      toEmail: 'owner@test.com',
+      clientName: 'Acme',
+      deliverableName: 'Landing page',
+      paymentId: 'pay-9',
+      error: 'Site not live <script>x</script>',
+    });
+
+    expect(adminOpsNotifier.notify).toHaveBeenCalledWith(
+      'fulfillment_failed',
+      expect.arrayContaining(['Payment: pay-9', 'Paket: Landing page']),
+    );
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    const [to, subject, html, text] = sendEmail.mock.calls[0];
+    expect(to).toBe('owner@test.com');
+    expect(subject).toBe('Delivery failed: Landing page');
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+    expect(text).toContain('Retry delivery');
+    expect(text).toContain('/admin/billing');
+  });
+
+  it('sendDeliverableFailedToAdmin still sends Telegram when no admin email is configured', async () => {
+    await service.sendDeliverableFailedToAdmin({
+      toEmail: null,
+      clientName: 'Acme',
+      deliverableName: 'Landing page',
+      paymentId: 'pay-10',
+      error: 'boom',
+    });
+    expect(adminOpsNotifier.notify).toHaveBeenCalledWith('fulfillment_failed', expect.any(Array));
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it('sendManualCheckoutInstructions emails client with IBAN details', async () => {
