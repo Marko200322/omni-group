@@ -1,12 +1,21 @@
 import { getDeliverable } from '../billing/lib/deliverable-catalog';
 import { omiCheckoutListPriceEur } from './omi-commerce-facts';
 import type { OmiGuidedCheckoutMeta } from './omi-guided-checkout';
+import {
+  detectOmiVisitorLanguage,
+  omiOutsideLocaleHintFor,
+  omiReplyLanguageFor,
+  omiVisitorLanguageName,
+  type OmiOutsideLocaleHint,
+  type OmiReplyLanguage,
+  type OmiVisitorLanguage,
+} from './omi-language';
 import type { OmiRecommendResult } from './omi-recommend';
 
 /** Prompt / persona contract version (bump when PUBLIC_SITE_* rules change). */
 export const OMI_PROMPT_VERSION = 'omi-prompt-2026-12-10';
 /** Deterministic recommend + consult mapping version. */
-export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-12-25';
+export const OMI_RECOMMEND_ENGINE_VERSION = 'omi-recommend-2026-12-26';
 /** Cheap A/B scaffolding only — not a full experiment platform. */
 export const OMI_AB_VERSION = 'omi-ab-control';
 
@@ -25,7 +34,7 @@ export type OmiRecommendReason = {
 /** Languages with full deterministic (no-LLM) visitor reply templates. */
 export const OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES = ['en', 'sr', 'de'] as const;
 
-export type OmiOutsideLocaleHint = 'fr' | 'es' | 'it' | 'pt' | 'other';
+export type { OmiOutsideLocaleHint, OmiReplyLanguage, OmiVisitorLanguage } from './omi-language';
 
 export type OmiResponseMeta = {
   promptVersion: string;
@@ -40,6 +49,8 @@ export type OmiResponseMeta = {
   /** Visitor message does not map to en/sr/de (model path can still match their language). */
   visitorOutsideDeterministicLocales?: boolean;
   outsideLocaleHint?: OmiOutsideLocaleHint;
+  /** Detected visitor language when it is outside en/sr/de (e.g. ru, ar, zh). */
+  visitorLanguage?: OmiVisitorLanguage;
   /** Visitor wrote Serbian in Cyrillic script. */
   replyScript?: 'cyrillic';
   consultStage?: OmiRecommendResult['consultStage'];
@@ -58,135 +69,15 @@ const SECRET_LEAK =
 const OTHER_TENANT =
   /\b(another customer|other client|client-[a-z0-9-]+ invoice|customer\s+[0-9a-f]{8}-[0-9a-f]{4})/i;
 
-export type OmiReplyLanguage = 'en' | 'sr' | 'de';
-
-const SR_WORDS = new Set(
-  (
-    'sta šta kako treba trebam trebaju hvala molim cena cene cijena usluge usluga kontakt projekat racun račun ' +
-    'narudzba narudžba koliko kosta košta kostaju imam imamo nam mi mali malu male mala sajt sajta sajtu ' +
-    'preporucujete preporučujete preporucujes preporučuješ preporuka zdravo pozdrav dobar dan da li je su ' +
-    'za na sa od ili ali kao koji koja koje kakav kada kad gde gdje zasto zašto mogu moze može mozete možete ' +
-    'placanje plaćanje platiti platim karticom kartica uplata uplatom isporuka isporuke traje firma firmu ' +
-    'faktura fakturu pdv povrat novca novac vas vam nas ja mene restoran online rezervacije rezervacija ' +
-    'klinika ordinacija stomatolog zubar paketi paketa radimo nemamo hocu hoću zelim želim'
-  ).split(' '),
-);
-const DE_WORDS = new Set(
-  (
-    'und der die das den dem des wir sie ich ist sind nicht mit für fur welche welches welchen was wie ' +
-    'kostet kosten guten tag hallo bitte danke können konnen kann möchten mochten möchte mochte unser unsere ' +
-    'unseren mitarbeiter mitarbeitern unternehmen betrieb handwerksbetrieb über uber empfehlen empfehlung preis ' +
-    'preise viel lange dauert dauer zahlen bezahlen karte kreditkarte überweisung uberweisung rechnung ' +
-    'mehrwertsteuer ust auf ein eine einen einem bei haben hat mehr anfragen gibt es oder auch noch ihr ihre ' +
-    'ihnen lieferung leistung leistungen paketen webseite praxis zahnarzt rückerstattung ruckerstattung geld'
-  ).split(' '),
-);
-const EN_WORDS = new Set(
-  (
-    'the and is are what which how much can i we my our you your do does package packages price prices cost ' +
-    'costs buy pay card bank transfer delivery take long hi hello need want run small have has it this that ' +
-    'for with of to in on a an should would could please thanks thank invoice vat refund website shop clinic ' +
-    'restaurant business company team people'
-  ).split(' '),
-);
-const FR_WORDS = new Set(
-  (
-    'bonjour bonsoir merci salut combien coûte coute prix pour une des les votre votre site web quel quelle ' +
-    'recommandez recommander recommande paiement carte virement facture entreprise livraison remboursement ' +
-    'contactez parler humain bonne journee journee'
-  ).split(' '),
-);
-const ES_WORDS = new Set(
-  (
-    'hola gracias cuanto cuesta precio para una los las su sitio web cual recomienda recomendar pago tarjeta ' +
-    'transferencia factura empresa entrega reembolso contacto hablar persona buenos dias'
-  ).split(' '),
-);
-const IT_WORDS = new Set(
-  (
-    'ciao grazie quanto costa prezzo per una gli le suo sito web quale consiglia consigli pagamento carta ' +
-    'bonifico fattura azienda consegna rimborso contatto parlare buongiorno'
-  ).split(' '),
-);
-const PT_WORDS = new Set(
-  (
-    'ola obrigado quanto custa preco para uma os as seu site web qual recomenda pagamento cartao transferencia ' +
-    'fatura empresa entrega reembolso contato falar bom dia'
-  ).split(' '),
-);
-
-function scoreWords(tokens: string[], words: Set<string>): number {
-  return tokens.reduce((n, t) => n + (words.has(t) ? 1 : 0), 0);
-}
-
-function tokenizeOmiLanguage(message: string): string[] {
-  return message
-    .toLowerCase()
-    .split(/[^a-zàâäçéèêëïîôùûüÿœæßčćžšđ]+/i)
-    .filter(Boolean);
-}
-
 /**
- * Visitor is likely writing outside en/sr/de (used for model-path instructions and honest fallback limits).
+ * Visitor is writing outside en/sr/de (used for model-path instructions and honest fallback limits).
+ * A decisive current turn wins; short turns ("OK") inherit the most recent decisive prior turn.
  */
 export function detectOmiOutsideLocaleHint(
   message: string,
   priorUserMessages: string[] = [],
 ): OmiOutsideLocaleHint | null {
-  const scoreOutside = (text: string): OmiOutsideLocaleHint | null => {
-    const trimmed = text.trim();
-    if (!trimmed) return null;
-    const catalogLang = scoreOmiLanguage(trimmed);
-    if (catalogLang === 'sr' || catalogLang === 'de') return null;
-    if (
-      /\b(bonjour|bonsoir|salut)\b/i.test(trimmed) &&
-      /\b(combien|co[uû]te|coute|prix|merci|votre|proposez)\b/i.test(trimmed)
-    ) {
-      return 'fr';
-    }
-    if (
-      /\b(hola|buenos)\b/i.test(trimmed) &&
-      /\b(cu[aá]nto|cuanto|cuesta|precio|gracias)\b/i.test(trimmed)
-    ) {
-      return 'es';
-    }
-    if (catalogLang === 'en') return null;
-    if (
-      /\b(ciao|buongiorno)\b/i.test(trimmed) &&
-      /\b(quanto|costa|prezzo|grazie|consiglia)\b/i.test(trimmed)
-    ) {
-      return 'it';
-    }
-    if (
-      /\b(ol[aá]|bom dia)\b/i.test(trimmed) &&
-      /\b(quanto|custa|preco|obrigado|recomenda)\b/i.test(trimmed)
-    ) {
-      return 'pt';
-    }
-    const tokens = tokenizeOmiLanguage(trimmed);
-    const fr = scoreWords(tokens, FR_WORDS) + (/\b(bonjour|combien|coût|coute)\b/i.test(trimmed) ? 2 : 0);
-    const es = scoreWords(tokens, ES_WORDS) + (/\b(hola|cuánto|cuanto)\b/i.test(trimmed) ? 2 : 0);
-    const it = scoreWords(tokens, IT_WORDS) + (/\b(ciao|buongiorno|quanto)\b/i.test(trimmed) ? 2 : 0);
-    const pt = scoreWords(tokens, PT_WORDS) + (/\b(olá|ola|obrigado)\b/i.test(trimmed) ? 2 : 0);
-    const best = Math.max(fr, es, it, pt);
-    if (best >= 2) {
-      if (fr === best) return 'fr';
-      if (es === best) return 'es';
-      if (it === best) return 'it';
-      if (pt === best) return 'pt';
-    }
-    if (trimmed.length >= 24 && tokens.length >= 4 && best === 0 && !/[čćžšđäöüß]/i.test(trimmed)) {
-      return 'other';
-    }
-    return null;
-  };
-  const own = scoreOutside(message);
-  if (own) return own;
-  for (let i = priorUserMessages.length - 1; i >= 0; i--) {
-    const prev = scoreOutside(priorUserMessages[i] ?? '');
-    if (prev) return prev;
-  }
-  return null;
+  return omiOutsideLocaleHintFor(detectOmiVisitorLanguage(message, priorUserMessages));
 }
 
 export function describeOmiReplyLanguageLimit(modelPathConfigured: boolean): string {
@@ -212,41 +103,12 @@ export function omiOutsideDeterministicLocaleReply(hint: OmiOutsideLocaleHint): 
 }
 
 /**
- * Reply language for the current visitor turn (Serbian Latin/Cyrillic, German, English).
- * Falls back to the most recent decisive prior user turn when the current one is too short to tell.
+ * Reply language for the current visitor turn: Serbian (Latin/Cyrillic), German, or English for
+ * every other language. Falls back to the most recent decisive prior user turn when the current one
+ * is too short to tell.
  */
 export function detectOmiReplyLanguage(message: string, priorUserMessages: string[] = []): OmiReplyLanguage {
-  const own = scoreOmiLanguage(message);
-  if (own) return own;
-  for (let i = priorUserMessages.length - 1; i >= 0; i--) {
-    const prev = scoreOmiLanguage(priorUserMessages[i] ?? '');
-    if (prev) return prev;
-  }
-  return 'en';
-}
-
-function scoreOmiLanguage(message: string): OmiReplyLanguage | null {
-  const text = message.trim();
-  if (!text) return null;
-  if (/[\u0400-\u04FF]/.test(text)) return 'sr';
-  const tokens = text
-    .toLowerCase()
-    .split(/[^a-zčćžšđäöüß]+/i)
-    .filter(Boolean);
-  let sr = scoreWords(tokens, SR_WORDS) + (/[čćžšđ]/i.test(text) ? 3 : 0);
-  let de = scoreWords(tokens, DE_WORDS) + (/[äöüß]/i.test(text) ? 3 : 0);
-  const en = scoreWords(tokens, EN_WORDS);
-  if (/\b(da li|koliko ko[sš]ta)\b/i.test(text)) sr += 2;
-  if (/\b(guten tag|wie viel|wie lange|gibt es)\b/i.test(text)) de += 2;
-  const best = Math.max(sr, de, en);
-  if (best === 0) return null;
-  if (sr === best && sr > en && sr > de) return 'sr';
-  if (de === best && de > en && de > sr) return 'de';
-  if (en === best && en > sr && en > de) return 'en';
-  // Ties: diacritics are the strongest signal, otherwise English.
-  if (/[čćžšđ]/i.test(text)) return 'sr';
-  if (/[äöüß]/i.test(text)) return 'de';
-  return 'en';
+  return omiReplyLanguageFor(detectOmiVisitorLanguage(message, priorUserMessages));
 }
 
 export function isOmiCyrillic(message: string): boolean {
@@ -321,8 +183,9 @@ export function buildOmiResponseMeta(
   priorUserMessages: string[] = [],
 ): OmiResponseMeta {
   const catalogValidated = validateOmiCatalogSourceOfTruth(result);
-  const replyLanguage = detectOmiReplyLanguage(message, priorUserMessages);
-  const outsideLocaleHint = detectOmiOutsideLocaleHint(message, priorUserMessages);
+  const visitorLanguage = detectOmiVisitorLanguage(message, priorUserMessages);
+  const replyLanguage = omiReplyLanguageFor(visitorLanguage);
+  const outsideLocaleHint = omiOutsideLocaleHintFor(visitorLanguage);
   return {
     promptVersion: OMI_PROMPT_VERSION,
     recommendEngineVersion: OMI_RECOMMEND_ENGINE_VERSION,
@@ -332,8 +195,8 @@ export function buildOmiResponseMeta(
     offerHandoff: shouldOfferOmiHumanHandoff(message, result, historyLen),
     replyLanguage,
     replyLanguageLimit: OMI_DETERMINISTIC_REPLY_LANGUAGE_CODES,
-    ...(outsideLocaleHint
-      ? { visitorOutsideDeterministicLocales: true, outsideLocaleHint: outsideLocaleHint }
+    ...(outsideLocaleHint && visitorLanguage
+      ? { visitorOutsideDeterministicLocales: true, outsideLocaleHint, visitorLanguage }
       : {}),
     ...(replyLanguage === 'sr' && isOmiCyrillic(message) ? { replyScript: 'cyrillic' as const } : {}),
     consultStage: result.consultStage,
@@ -391,10 +254,13 @@ export function omiLanguageInstructionForTurn(
   message: string,
   priorUserMessages: string[] = [],
 ): string {
-  const outside = detectOmiOutsideLocaleHint(message, priorUserMessages);
-  if (outside) {
+  const visitor = detectOmiVisitorLanguage(message, priorUserMessages);
+  if (omiOutsideLocaleHintFor(visitor)) {
+    const name = visitor ? omiVisitorLanguageName(visitor) : null;
     return (
-      'Reply in the same language as the visitor\'s latest message. ' +
+      (name
+        ? `Reply in ${name}, the same language as the visitor (even if their latest message is a short "OK"). `
+        : 'Reply in the same language as the visitor\'s latest message. ') +
       'Keep package names, SKU ids, EUR prices, exclusions, and URLs exactly as in the VERIFIED catalog block (Latin script). ' +
       'German: formal "Sie". Serbian: match Latin or Cyrillic script. ' +
       'Deterministic fallback without the model covers English, Serbian, and German only.'
