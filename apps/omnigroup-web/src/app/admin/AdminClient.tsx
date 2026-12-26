@@ -53,6 +53,7 @@ import { isLeanProdMode } from '@/lib/prod-mode';
 import { getMonthlyBudgetEur, getBudgetAllocationHint, isBudgetLaunchMode } from '@/lib/prod-budget';
 import { getSellablePackageHint } from '@/lib/sellable-packages';
 import { ADMIN_SECTION_META, type AdminWorkspaceSection } from '@/lib/workspace-routes';
+import type { FulfillmentAlertCounts } from '@/lib/admin-page-data';
 
 type Props = {
   snapshot: AtinaPublicSnapshot;
@@ -62,6 +63,7 @@ type Props = {
   overviewError?: string;
   pendingPayments?: AtinaAdminPayment[];
   marketKpi?: LiveMarketKpi | null;
+  fulfillmentAlerts?: FulfillmentAlertCounts | null;
   section?: AdminWorkspaceSection;
 };
 
@@ -88,6 +90,7 @@ export default function AdminClient({
   overviewError,
   pendingPayments = [],
   marketKpi = null,
+  fulfillmentAlerts = null,
   section = 'overview',
 }: Props) {
   const router = useRouter();
@@ -106,7 +109,12 @@ export default function AdminClient({
   const hunterAllowed = isFactoryModuleAllowed('hunter', factoryPhase);
   const autonomyAllowed = isFactoryModuleAllowed('autonomy', factoryPhase);
   const factoryOverview = (overview as { factory?: Record<string, unknown> } | null)?.factory ?? null;
-  const adminNavItems = buildAdminNavItems({ leanProd, hunterAllowed, autonomyAllowed });
+  const adminNavItems = buildAdminNavItems({
+    leanProd,
+    hunterAllowed,
+    autonomyAllowed,
+    fulfillmentAlerts: fulfillmentAlerts?.needsAttention ?? 0,
+  });
   const meta = ADMIN_SECTION_META[section];
   const operatorLocked = isDemo || !sessionUser || !isAdminRole(sessionUser.role);
 

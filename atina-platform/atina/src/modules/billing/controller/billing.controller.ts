@@ -4,7 +4,7 @@ import path from 'path';
 import { BillingService } from '../service/billing.service';
 import { RevenueAllocationService } from '../service/revenue-allocation.service';
 import { DeliverableFulfillmentReadService } from '../service/deliverable-fulfillment-read.service';
-import { DeliverableFulfillmentService } from '../service/deliverable-fulfillment.service';
+import { DeliverableFulfillmentService, STALE_JOB_MINUTES } from '../service/deliverable-fulfillment.service';
 import { sendSuccess, paginate } from '../../../utils/response';
 import { NotFoundError } from '../../../utils/errors';
 import type { StrictPaginationQuery } from '../../../api/dto/pagination-query.dto';
@@ -151,6 +151,10 @@ export class BillingController {
     const q = req.query as { limit?: number; status?: 'pending' | 'running' | 'completed' | 'failed' };
     const jobs = await this.fulfillmentRead.listForAdmin({ limit: q.limit, status: q.status });
     sendSuccess(res, { jobs });
+  };
+
+  getFulfillmentAlertsAdmin = async (_req: Request, res: Response): Promise<void> => {
+    sendSuccess(res, await this.fulfillmentRead.alertsForAdmin(STALE_JOB_MINUTES));
   };
 
   getFulfillmentJob = async (req: Request, res: Response): Promise<void> => {

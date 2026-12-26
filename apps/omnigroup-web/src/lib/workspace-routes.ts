@@ -22,7 +22,14 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
-export type WorkspaceNavItem = { href: string; label: string; icon: LucideIcon };
+export type WorkspaceNavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Red count pill (e.g. failed fulfillment jobs); hidden when 0 or missing. */
+  badgeCount?: number;
+  badgeTitle?: string;
+};
 
 export const CLIENT_WORKSPACE_SECTIONS = [
   'overview',

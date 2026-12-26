@@ -74,6 +74,7 @@ describe('Billing module route security', () => {
     ['GET', '/billing/fulfillment/jobs'],
     ['GET', '/billing/fulfillment/jobs/123e4567-e89b-12d3-a456-426614174000'],
     ['GET', '/billing/fulfillment/jobs/admin'],
+    ['GET', '/billing/fulfillment/jobs/admin/alerts'],
   ] as const)('returns 401 for unauthenticated %s %s', async (method, path) => {
     authEnabled = false;
     const app = await buildApp();
@@ -109,6 +110,13 @@ describe('Billing module route security', () => {
       expect(res.body.error.code).toBe('AUTHORIZATION_ERROR');
     },
   );
+
+  it('GET /billing/fulfillment/jobs/admin/alerts is admin-only (403 for a client)', async () => {
+    const app = await buildApp();
+    const res = await request(app).get('/billing/fulfillment/jobs/admin/alerts');
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('AUTHORIZATION_ERROR');
+  });
 
   it('allows unauthenticated GET /billing/package-context', async () => {
     authEnabled = false;

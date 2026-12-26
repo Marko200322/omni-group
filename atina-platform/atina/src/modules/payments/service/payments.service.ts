@@ -5,7 +5,7 @@ import { config } from '../../../config';
 import { DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { query } from '../../../database/connection';
 import { PaymentsRepository } from '../repository/payments.repository';
-import { AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
+import { AppError, AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { getFinanceClient, getKriptomanClient } from '../../../integrations';
 import { BillingService } from '../../billing/service/billing.service';
 import { getIndustryCategory, type PlanSlug } from '../../billing/lib/category-pricing';
@@ -16,10 +16,10 @@ import {
   type BillingCurrency,
 } from '../../billing/lib/saas-price-book';
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
-import { industrySlugFromDeliverableId } from '../../billing/lib/industry-package-id';
 import { resolveSeoAuditCheckoutIntake } from '../../billing/lib/seo-audit/seo-audit-intake';
 import type { SeoAuditIntake } from '../../billing/lib/seo-audit/seo-audit-measurement';
 import { SeoUrlError } from '../../billing/lib/seo-audit/seo-url-guard';
+import { resolveCheckoutIndustry } from '../../billing/lib/checkout-industry';
 import {
   isCustomComboDeliverable,
   resolveCustomComboPricing,
@@ -242,6 +242,15 @@ function toMoneyNumber(value: unknown): number {
     throw new PaymentError('Invalid plan price');
   }
   return n;
+}
+
+function requireCheckoutIndustry(
+  deliverableIds: string[],
+  requested?: string | null,
+): { industryCategory: string; lockedIndustry: boolean } {
+  const resolved = resolveCheckoutIndustry({ deliverableIds, requested });
+  if (!resolved.ok) throw new AppError(resolved.message, 400, resolved.code.toUpperCase());
+  return { industryCategory: resolved.industryCategory, lockedIndustry: resolved.locked };
 }
 
 function webAppUrl(path: string): string {
@@ -1931,11 +1940,10 @@ export class PaymentsService {
     const currency = 'EUR';
     const reference = buildTransferReference(userId);
     // Industry SKUs (`base__industry`) lock industry into the id — prefer that over body.
-    const lockedIndustry =
-      industrySlugFromDeliverableId(deliverable.id) ??
-      industrySlugFromDeliverableId(input.deliverableId);
-    const industryCategory =
-      lockedIndustry ?? priceMeta.industryCategory ?? input.industryCategory ?? null;
+    const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
+      [deliverable.id, input.deliverableId],
+      priceMeta.industryCategory ?? input.industryCategory,
+    );
     // Name already includes industry for industry packages — avoid "Healthcare (Healthcare)".
     const categoryLabel = lockedIndustry ? '' : categoryCheckoutLabel(industryCategory);
 
@@ -2077,11 +2085,10 @@ export class PaymentsService {
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     const amount = priced.chargeEur;
     const currency = 'EUR';
-    const lockedIndustry =
-      industrySlugFromDeliverableId(deliverable.id) ??
-      industrySlugFromDeliverableId(input.deliverableId);
-    const industryCategory =
-      lockedIndustry ?? priceMeta.industryCategory ?? input.industryCategory ?? null;
+    const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
+      [deliverable.id, input.deliverableId],
+      priceMeta.industryCategory ?? input.industryCategory,
+    );
     const categoryLabel = lockedIndustry ? '' : categoryCheckoutLabel(industryCategory);
 
     const { rows } = await this.db.insertStripePendingPayment({

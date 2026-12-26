@@ -36,7 +36,7 @@ async function fetchPublishedSiteSlugs(): Promise<
     const base = resolveAtinaApiBase().replace(/\/$/, '');
     const res = await fetch(`${base}/api/v1/public-site/client-sites?limit=200`, {
       headers: { Accept: 'application/json' },
-      next: { revalidate: 3600 },
+      next: { revalidate: 300 },
     });
     if (!res.ok) return [];
     const body = (await res.json()) as { success?: boolean; data?: PublishedSiteIndex };

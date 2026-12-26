@@ -426,6 +426,41 @@ export class PaymentNotificationsService {
     ]);
   }
 
+  /** Telegram goes out even when the email transport is missing or fails. */
+  async sendDeliverableFailedToAdmin(input: {
+    toEmail: string | null;
+    clientName: string;
+    deliverableName: string;
+    paymentId: string;
+    error: string;
+  }): Promise<void> {
+    const adminUrl = webAppUrl('/admin/billing');
+    const reason = input.error.slice(0, 600);
+    void adminOpsNotifier.notify('fulfillment_failed', [
+      `Klijent: ${input.clientName}`,
+      `Paket: ${input.deliverableName}`,
+      `Payment: ${input.paymentId}`,
+      reason,
+    ]);
+    if (!input.toEmail) return;
+    const body = [
+      'A paid delivery failed and is not visible to the client',
+      '',
+      `Client: ${input.clientName}`,
+      `Deliverable: ${input.deliverableName}`,
+      `Payment: ${input.paymentId}`,
+      `Error: ${reason}`,
+      '',
+      `Open the fulfillment queue and use "Retry delivery": ${adminUrl}`,
+    ].join('\n');
+    await this.notifications.sendEmail(
+      input.toEmail,
+      `Delivery failed: ${input.deliverableName}`,
+      escapeHtml(body).replace(/\n/g, '<br/>'),
+      body,
+    );
+  }
+
   async sendDeliverableReadyToClient(input: {
     toEmail: string;
     toName: string;

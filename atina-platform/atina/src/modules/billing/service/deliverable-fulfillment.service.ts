@@ -19,6 +19,7 @@ import {
 import { BillingRepository } from '../repository/billing.repository';
 import { PaymentNotificationsService } from '../../payments/service/payment-notifications.service';
 import { adminOpsNotifier } from '../../admin/service/admin-ops-notifier.service';
+import { PublicSiteRepository } from '../../public-site/repository/public-site.repository';
 import { TasksService } from '../../tasks/service/tasks.service';
 import { FulfillmentMemoryService } from './fulfillment-memory.service';
 import { resolvePlanDeliverableId } from '../lib/plan-deliverable-map';
@@ -33,6 +34,8 @@ type FulfillmentRunOutcome = {
   result: FulfillmentResult;
   checklist: FulfillmentChecklistResult | null;
   attemptNumber: number;
+  /** When the handler run that produced `result` began. */
+  startedAt: Date;
 };
 
 /** Empty / whitespace industry from Stripe metadata must not become a silent blank. */
@@ -57,6 +60,7 @@ export class DeliverableFulfillmentService {
   private readonly repo = new DeliverableFulfillmentRepository();
   private readonly billingRepo = new BillingRepository();
   private readonly notifications = new PaymentNotificationsService();
+  private readonly publicSites = new PublicSiteRepository();
   private readonly tasks = new TasksService();
   private readonly fulfillmentMemory = new FulfillmentMemoryService();
 
@@ -237,6 +241,7 @@ export class DeliverableFulfillmentService {
     let lastChecklist: FulfillmentChecklistResult | null = null;
     let currentAttempt = attemptNumber;
     let notes = retryNotes ?? null;
+    let startedAt = new Date();
 
     for (let checklistTry = 0; checklistTry <= maxChecklistRetries; checklistTry += 1) {
       const hints = await this.attachMemoryHints(
@@ -254,15 +259,16 @@ export class DeliverableFulfillmentService {
       );
 
       const runCtx: FulfillmentContext = { ...ctx, generationHints: hints };
+      startedAt = new Date();
       lastResult = await this.attachCommercialInvoice(ctx, await handler.fulfill(runCtx));
 
       if (!config.deliverableFulfillment.autoChecklistEnabled) {
-        return { result: lastResult, checklist: null, attemptNumber: currentAttempt };
+        return { result: lastResult, checklist: null, attemptNumber: currentAttempt, startedAt };
       }
 
       lastChecklist = runFulfillmentQualityChecklist(ctx.deliverableId, lastResult);
       if (lastChecklist.passed) {
-        return { result: lastResult, checklist: lastChecklist, attemptNumber: currentAttempt };
+        return { result: lastResult, checklist: lastChecklist, attemptNumber: currentAttempt, startedAt };
       }
 
       if (checklistTry >= maxChecklistRetries) {
@@ -287,6 +293,7 @@ export class DeliverableFulfillmentService {
       result: lastResult!,
       checklist: lastChecklist,
       attemptNumber: currentAttempt,
+      startedAt,
     };
   }
 
@@ -324,6 +331,7 @@ export class DeliverableFulfillmentService {
 
     await this.repo.markRunning(job.id);
 
+    let failureRecorded = false;
     try {
       const clientName = (input.clientName ?? 'Client').trim();
       const attemptNumber = this.resolveAttemptNumber(job, opts?.attemptNumber);
@@ -383,14 +391,12 @@ export class DeliverableFulfillmentService {
           deliverableId,
           fulfillmentMeta: { attemptNumber, checklist: outcome.checklist },
         });
-        void adminOpsNotifier.notify('fulfillment_failed', [
-          `Payment: ${input.paymentId}`,
-          `Deliverable: ${deliverableId}`,
-          failMsg,
-        ]);
+        failureRecorded = true;
+        await this.alertAdminFailed(input, deliverableId, failMsg);
         throw new Error(failMsg);
       }
 
+      const supersededSiteSlugs = await this.archiveSupersededSites(input.paymentId, outcome.startedAt);
       await this.createAuditTask(ctx, outcome.result);
 
       const requireQa = config.deliverableFulfillment.requireQaBeforeRelease;
@@ -415,6 +421,7 @@ export class DeliverableFulfillmentService {
         metadata: {
           ...(outcome.result.metadata ?? {}),
           industryCategory,
+          ...(supersededSiteSlugs.length ? { supersededSiteSlugs } : {}),
         },
         fulfillmentMeta: {
           attemptNumber: outcome.attemptNumber,
@@ -441,14 +448,52 @@ export class DeliverableFulfillmentService {
 
       return payload;
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      await this.repo.markFailed(job.id, message);
-      void adminOpsNotifier.notify('fulfillment_failed', [
-        `Payment: ${input.paymentId}`,
-        `Deliverable: ${deliverableId}`,
-        message,
-      ]);
+      if (!failureRecorded) {
+        const message = err instanceof Error ? err.message : String(err);
+        await this.repo.markFailed(job.id, message);
+        await this.alertAdminFailed(input, deliverableId, message);
+      }
       throw err;
+    }
+  }
+
+  /** Sites published by earlier runs of this payment (admin or automated retries) go offline. */
+  private async archiveSupersededSites(paymentId: string, createdBefore: Date): Promise<string[]> {
+    try {
+      const slugs = await this.publicSites.archiveSupersededPaymentSites(paymentId, createdBefore);
+      if (slugs.length) {
+        logger.info('Archived superseded client sites after re-delivery', { paymentId, slugs });
+      }
+      return slugs;
+    } catch (err) {
+      logger.warn('Could not archive superseded client sites', {
+        paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return [];
+    }
+  }
+
+  /** One alert per final failure: admin email when an address is set, Telegram when configured. */
+  private async alertAdminFailed(
+    input: FulfillmentEnqueueInput,
+    deliverableId: string,
+    error: string,
+  ): Promise<void> {
+    const notifyEmail = config.paymentNotifyEmail.trim() || config.admin.email.trim() || null;
+    try {
+      await this.notifications.sendDeliverableFailedToAdmin({
+        toEmail: notifyEmail,
+        clientName: (input.clientName ?? 'Client').trim() || 'Client',
+        deliverableName: getDeliverable(deliverableId)?.name ?? deliverableId,
+        paymentId: input.paymentId,
+        error,
+      });
+    } catch (err) {
+      logger.warn('Fulfillment failure admin email skipped', {
+        paymentId: input.paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

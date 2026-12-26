@@ -102,6 +102,7 @@ jobs:
       - run: npm run test:cookie-consent
       - run: npm run test:legal
       - run: npm run test:b2b-buyer
+      - run: npm run test:order-intake-alerts
       - run: npm run test:seo-audit-intake
       - run: npm run build
 
