@@ -1862,7 +1862,7 @@ ${
                 'Font loading strategy: FOUT vs FOIT, preload critical fonts',
               ]),
               '',
-              `Each metric includes current value, target, and specific fix action for ${input.clientName}.`,
+              `This pack sets the targets and fix actions; record the current value for each metric from PageSpeed Insights or Search Console for ${input.clientName}'s site.`,
               'Checklist: ☐ LCP measured ☐ INP measured ☐ CLS measured ☐ image audit done ☐ JS bundle reviewed',
             ].join('\n'),
           },

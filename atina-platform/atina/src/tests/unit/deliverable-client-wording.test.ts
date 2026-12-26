@@ -73,6 +73,13 @@ describe('client-facing wording in delivered packs', () => {
     }
   });
 
+  it('SEO pack does not claim measured Core Web Vitals values it does not contain', async () => {
+    const doc = await docs.generateSeoAuditReport({ clientName: 'Buyer GmbH', industryCategory: 'hospitality' });
+    const text = docText(doc);
+    expect(text).not.toMatch(/includes current value/i);
+    expect(text).toMatch(/record the current value/i);
+  });
+
   it('site handoff, white-label pack and order scope carry no internal QA or operator notes', async () => {
     const site = await docs.generateSiteDeliveryPack({
       deliverableId: 'landing',
