@@ -104,8 +104,47 @@ describe('omi-guided-checkout', () => {
     expect(confirmed.meta.phase).toBe('invoice_pending');
     expect(payments.createDeliverableManualCheckout).toHaveBeenCalledWith('user-1', {
       deliverableId: 'landing__automotive',
+      industryCategory: 'automotive',
     });
     expect(confirmed.overrideReply).toMatch(/bank transfer|IBAN|invoice/i);
     expect(confirmed.overrideReply).not.toMatch(/card was charged/i);
+  });
+
+  it('asks for the industry instead of creating a checkout that has none', async () => {
+    const reviewCard = {
+      lines: [
+        {
+          deliverableId: 'setup-quick',
+          name: 'Quick setup',
+          listPriceEur: 549,
+          chargeEur: 549,
+          includes: ['Setup'],
+          notIncluded: [],
+        },
+      ],
+      totalListEur: 549,
+      totalChargeEur: 549,
+      currency: 'EUR' as const,
+      usesComboSku: false,
+    };
+    const payments = {
+      getDeliverablePriceQuote: jest.fn().mockResolvedValue({ chargeEur: 549 }),
+      createDeliverableStripeCheckout: jest.fn(),
+      createDeliverableManualCheckout: jest.fn(),
+    } as unknown as PaymentsService;
+
+    const turn = await runOmiGuidedCheckoutTurn({
+      message: 'yes',
+      recommend: recommendOmiProducts({ message: 'yes' }),
+      priorGuided: { phase: 'await_confirm', reviewCard },
+      userId: 'user-1',
+      stripeCustomerConnected: false,
+      payments,
+    });
+
+    expect(turn.meta.phase).toBe('idle');
+    expect(turn.overrideReply).toMatch(/which industry/i);
+    expect(payments.createDeliverableManualCheckout).not.toHaveBeenCalled();
+    expect(payments.createDeliverableStripeCheckout).not.toHaveBeenCalled();
   });
 });

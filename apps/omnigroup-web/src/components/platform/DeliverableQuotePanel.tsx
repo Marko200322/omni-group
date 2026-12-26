@@ -71,6 +71,9 @@ type Props = {
 const PAYMENT_METHOD_LABEL_MANUAL = 'Bank transfer (IBAN)';
 
 function buyerErrorMessage(code: string | undefined): string | null {
+  if (code === 'industry_required' || code === 'industry_unknown') {
+    return 'Choose your industry first — the delivered content is written for it.';
+  }
   return b2bClientErrorCode(code) ? describeAtinaError(code) : null;
 }
 const PAYMENT_METHOD_LABEL_STRIPE = 'Card (Stripe)';
@@ -137,6 +140,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const deliverable = getDeliverable(deliverableId);
   const clientOffer = getClientOffer(deliverableId);
   const checkoutAllowed = canCheckoutPackage(deliverableId);
+  // Delivered content is written for one industry: an industry SKU locks it, otherwise the buyer picks.
+  const industryMissing = !parseIndustryPackageId(deliverableId)?.industrySlug && !industryCategory;
   const checkoutIds = listCheckoutPackages();
   const catalogOrdered = [
     ...BASE_DELIVERABLE_CATALOG.filter((d) => checkoutIds.includes(d.id)),
@@ -224,6 +229,10 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       setError('This package is currently available by request — use “Ask before buying” or Contact and our team will set it up for you.');
       return;
     }
+    if (industryMissing) {
+      setError('Choose your industry first — the delivered content is written for it.');
+      return;
+    }
     if (isCombo && !comboPricing) {
       setError(`Pick ${COMBO_MIN_PARTS}–${COMBO_MAX_PARTS} packages and your industry to price the combo.`);
       return;
@@ -296,6 +305,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   }, [
     deliverableId,
     industryCategory,
+    industryMissing,
     checkoutAllowed,
     isCombo,
     comboPricing,
@@ -385,8 +395,14 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         value={industryCategory}
         onChange={setIndustryCategory}
         className="rounded-xl border border-white/5 bg-white/[0.02] p-3"
-        emptyLabel={isCombo ? 'Choose your industry' : undefined}
+        label="Your industry (required)"
+        emptyLabel="Choose your industry…"
       />
+      {industryMissing && (
+        <p className="text-xs text-amber-200/90" data-testid="industry-required-hint">
+          Choose your industry to continue — the package content is written for it.
+        </p>
+      )}
 
       {isCombo && (
         <fieldset className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm">
@@ -549,7 +565,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           type="button"
           className="btn-primary text-sm disabled:opacity-50"
           onClick={startCheckout}
-          disabled={disabled || loading || !checkoutAllowed || comboIncomplete}
+          disabled={disabled || loading || !checkoutAllowed || industryMissing || comboIncomplete}
         >
           {loading
             ? stripePreferred

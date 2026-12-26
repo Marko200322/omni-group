@@ -180,6 +180,14 @@ export class BillingModule implements IModule {
       this.controller.listFulfillmentJobsAdmin
     );
     this.router.get(
+      '/fulfillment/jobs/admin/alerts',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getFulfillmentAlertsAdmin
+    );
+    this.router.get(
       '/fulfillment/jobs',
       authenticate,
       requirePermission('billing.read'),

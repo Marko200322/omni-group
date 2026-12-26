@@ -94,6 +94,26 @@ export class DeliverableFulfillmentRepository {
     return rows;
   }
 
+  /** Jobs that need an operator: failed, stuck past `staleMinutes`, or waiting for QA release. */
+  async countAdminAlerts(staleMinutes: number): Promise<{ failed: number; stuck: number; pendingReview: number }> {
+    const { rows } = await query<{ failed: string; stuck: string; pending_review: string }>(
+      `SELECT
+         COUNT(*) FILTER (WHERE status = 'failed') AS failed,
+         COUNT(*) FILTER (
+           WHERE status IN ('pending', 'running') AND updated_at < NOW() - make_interval(mins => $1::int)
+         ) AS stuck,
+         COUNT(*) FILTER (WHERE status = 'completed' AND review_status = 'pending_review') AS pending_review
+       FROM deliverable_fulfillment_jobs`,
+      [staleMinutes]
+    );
+    const row = rows[0];
+    return {
+      failed: Number(row?.failed ?? 0),
+      stuck: Number(row?.stuck ?? 0),
+      pendingReview: Number(row?.pending_review ?? 0),
+    };
+  }
+
   async markRunning(id: string): Promise<void> {
     await query(
       `UPDATE deliverable_fulfillment_jobs

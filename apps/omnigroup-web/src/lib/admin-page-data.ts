@@ -14,6 +14,14 @@ export type AdminPageData = {
   overviewError?: string;
   pendingPayments: AtinaAdminPayment[];
   marketKpi: LiveMarketKpi;
+  fulfillmentAlerts: FulfillmentAlertCounts | null;
+};
+
+export type FulfillmentAlertCounts = {
+  failed: number;
+  stuck: number;
+  pendingReview: number;
+  needsAttention: number;
 };
 
 export async function loadAdminPageData(): Promise<AdminPageData> {
@@ -25,9 +33,10 @@ export async function loadAdminPageData(): Promise<AdminPageData> {
   let overviewError: string | undefined;
   let pendingPayments: AtinaAdminPayment[] = [];
   let marketKpi = buildLiveMarketKpi(null, null, false);
+  let fulfillmentAlerts: FulfillmentAlertCounts | null = null;
 
   if (isAdmin && session) {
-    const [overviewRes, paymentsRes, allocationRes] = await Promise.all([
+    const [overviewRes, paymentsRes, allocationRes, alertsRes] = await Promise.all([
       fetchAtinaForBff<AtinaAdminOverview>('/api/v1/admin/overview', session, { method: 'GET' }),
       fetchAtinaForBff<AtinaAdminPayment[]>(
         '/api/v1/admin/payments?status=processing&limit=50',
@@ -35,11 +44,15 @@ export async function loadAdminPageData(): Promise<AdminPageData> {
         { method: 'GET' },
       ),
       fetchAtinaForBff<RevenueAllocationSummary>('/api/v1/billing/revenue-allocation/summary', session),
+      fetchAtinaForBff<FulfillmentAlertCounts>('/api/v1/billing/fulfillment/jobs/admin/alerts', session, {
+        method: 'GET',
+      }),
     ]);
 
     overview = overviewRes.ok ? (overviewRes.data ?? null) : null;
     if (!overview) overviewError = overviewRes.message ?? `http_${overviewRes.status}`;
     if (paymentsRes.ok && Array.isArray(paymentsRes.data)) pendingPayments = paymentsRes.data;
+    if (alertsRes.ok && alertsRes.data) fulfillmentAlerts = alertsRes.data;
     marketKpi = buildLiveMarketKpi(
       overview,
       allocationRes.ok ? (allocationRes.data ?? null) : null,
@@ -55,5 +68,6 @@ export async function loadAdminPageData(): Promise<AdminPageData> {
     overviewError,
     pendingPayments,
     marketKpi,
+    fulfillmentAlerts,
   };
 }
