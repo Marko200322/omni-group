@@ -2,6 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
+import { config } from '../../../../config';
+import { DEFAULT_BRAND_NAME } from '../../../../config/launch-env';
 import { getDeliverable } from '../deliverable-catalog';
 import { getIndustryCategory } from '../category-pricing';
 import { resolveBaseDeliverableId } from '../industry-package-id';
@@ -432,7 +434,7 @@ export async function persistDeliverablePdf(input: {
     doc = bindDocToOrder(doc, identity, input.ctx.clientName || 'Client');
   }
   const rendered = await generateDeliverablePdf({
-    brandName: 'Omni Group',
+    brandName: config.app.brandName.trim() || DEFAULT_BRAND_NAME,
     title: doc.title,
     subtitle: doc.subtitle,
     clientName: input.ctx.clientName,

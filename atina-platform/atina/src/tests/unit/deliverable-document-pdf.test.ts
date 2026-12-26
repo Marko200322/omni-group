@@ -1,4 +1,5 @@
 import {
+  deliverablePdfDate,
   generateDeliverablePdf,
   toDeliverablePdfText,
 } from '../../modules/billing/service/deliverable-document-pdf.service';
@@ -45,6 +46,11 @@ describe('deliverable PDF renderer', () => {
     expect(toDeliverablePdfText('Café — “quoted” • €10 … Šž')).toBe('Café — “quoted” • €10 … Šž');
     expect(toDeliverablePdfText('Čačak, Niš, Đorđe')).toBe('Cacak, Niš, Djordje');
     expect(toDeliverablePdfText('日本')).toBe('??');
+  });
+
+  it('prints the document date as YYYY-MM-DD like invoices', () => {
+    expect(deliverablePdfDate(new Date('2027-02-05T23:30:00Z'))).toBe('2027-02-05');
+    expect(deliverablePdfDate()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('drops markdown emphasis and code markers', () => {
