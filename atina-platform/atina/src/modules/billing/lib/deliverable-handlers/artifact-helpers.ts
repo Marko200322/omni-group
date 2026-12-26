@@ -104,7 +104,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 5000,
     minSectionChars: 180,
     minChecklistHits: 2,
-    minPdfBytes: 12000,
+    minPdfBytes: 7000,
     minPdfPages: 3,
   },
   'workflow-design': {
@@ -112,7 +112,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 140,
     minChecklistHits: 1,
-    minPdfBytes: 8000,
+    minPdfBytes: 5000,
     minPdfPages: 2,
   },
   integration: {
@@ -120,7 +120,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 140,
     minChecklistHits: 1,
-    minPdfBytes: 8000,
+    minPdfBytes: 5000,
     minPdfPages: 2,
   },
   'setup-quick': {
@@ -128,7 +128,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 3500,
     minSectionChars: 120,
     minChecklistHits: 2,
-    minPdfBytes: 9000,
+    minPdfBytes: 5500,
     minPdfPages: 2,
   },
   'setup-full': {
@@ -136,7 +136,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 120,
     minChecklistHits: 1,
-    minPdfBytes: 8000,
+    minPdfBytes: 5000,
     minPdfPages: 2,
   },
   'setup-custom': {
@@ -144,7 +144,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 120,
     minChecklistHits: 1,
-    minPdfBytes: 8000,
+    minPdfBytes: 5000,
     minPdfPages: 2,
   },
   'sales-enablement': {
@@ -152,7 +152,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2500,
     minSectionChars: 140,
     minChecklistHits: 1,
-    minPdfBytes: 7000,
+    minPdfBytes: 4000,
     minPdfPages: 2,
   },
   'custom-software': {
@@ -160,7 +160,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 120,
     minChecklistHits: 1,
-    minPdfBytes: 7000,
+    minPdfBytes: 4000,
     minPdfPages: 2,
   },
   'bundle-ops-clarity': {
@@ -168,7 +168,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 140,
     minChecklistHits: 1,
-    minPdfBytes: 8000,
+    minPdfBytes: 5000,
     minPdfPages: 2,
   },
   'white-label-setup': {
@@ -176,7 +176,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2500,
     minSectionChars: 120,
     minChecklistHits: 1,
-    minPdfBytes: 7000,
+    minPdfBytes: 4000,
     minPdfPages: 2,
   },
   'vertical-package': {
@@ -184,7 +184,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2000,
     minSectionChars: 120,
     minChecklistHits: 1,
-    minPdfBytes: 6000,
+    minPdfBytes: 3500,
     minPdfPages: 2,
   },
   'seo-audit': {
@@ -192,7 +192,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 4000,
     minSectionChars: 160,
     minChecklistHits: 2,
-    minPdfBytes: 9000,
+    minPdfBytes: 5500,
     minPdfPages: 2,
   },
   'email-marketing': {
@@ -200,7 +200,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 3000,
     minSectionChars: 140,
     minChecklistHits: 1,
-    minPdfBytes: 7000,
+    minPdfBytes: 4000,
     minPdfPages: 2,
   },
   'reputation-management': {
@@ -208,7 +208,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 2800,
     minSectionChars: 140,
     minChecklistHits: 1,
-    minPdfBytes: 7000,
+    minPdfBytes: 4000,
     minPdfPages: 2,
   },
   landing: {
@@ -216,7 +216,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 3600,
     minSectionChars: 140,
     minChecklistHits: 2,
-    minPdfBytes: 10000,
+    minPdfBytes: 6000,
     minPdfPages: 2,
   },
   'website-business': {
@@ -224,7 +224,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 3800,
     minSectionChars: 140,
     minChecklistHits: 2,
-    minPdfBytes: 10000,
+    minPdfBytes: 6000,
     minPdfPages: 2,
   },
   'website-ecommerce': {
@@ -232,7 +232,7 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minTotalChars: 4000,
     minSectionChars: 140,
     minChecklistHits: 2,
-    minPdfBytes: 11000,
+    minPdfBytes: 6500,
     minPdfPages: 2,
   },
 };
