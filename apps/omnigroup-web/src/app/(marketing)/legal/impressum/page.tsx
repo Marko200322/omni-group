@@ -4,7 +4,7 @@ import { FadeIn } from '@/components/motion/FadeIn';
 import { getSiteCompany } from '@/lib/site-company';
 import { marketingOpenGraph, marketingTwitter } from '@/lib/site-metadata';
 
-const LAST_UPDATED = 'August 2026';
+const LAST_UPDATED = 'December 2026';
 
 export const metadata: Metadata = {
   title: 'Impressum / Company details',
@@ -77,10 +77,9 @@ export default function ImpressumPage() {
           <section>
             <h2 className="text-xl font-semibold text-white">Payment</h2>
             <p>
-              Default checkout is card (Stripe). Access and fulfillment begin after Stripe confirms payment — the
-              webhook, not the success redirect, is the source of truth. A bank-transfer option appears only when it
-              is enabled for the signed-in account; those payments start after we verify funds. We do not publish a
-              public IBAN on this page.
+              We sell to businesses only. Payment is by manual bank transfer against the proforma invoice issued for
+              each order; fulfillment starts after the funds are credited and matched to the order. Our bank details
+              appear on the proforma invoice — we do not publish a public IBAN on this page.
             </p>
           </section>
 

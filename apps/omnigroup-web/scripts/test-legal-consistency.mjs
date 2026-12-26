@@ -38,16 +38,52 @@ for (const [name, src] of Object.entries(pages)) {
 }
 
 assert(pages.terms.includes('after formal incorporation'), 'Terms must stay transparent if the firm is not registered');
+assert(pages.privacy.includes('after formal incorporation'), 'Privacy must stay transparent if the firm is not registered');
 assert(pages.impressum.includes('hasLegal'), 'Impressum must branch on real registration fields');
-assert(pages.impressum.includes('Stripe'), 'Impressum payment must name Stripe as the default checkout');
-assert(
-  pages.impressum.includes('enabled for the signed-in account'),
-  'Impressum must not imply bank transfer is always on',
-);
-assert(pages.impressum.includes('webhook'), 'Impressum must say the Stripe webhook is the source of truth');
 assert(!pages.impressum.includes('IBAN RS') && !/IBAN\s+[A-Z]{2}\d{2}/.test(pages.impressum), 'Impressum must not invent an IBAN');
+
+const cardDefault = /Default checkout is card|Card checkout\s+via Stripe|Stripe confirms|chargeback/i;
+for (const name of ['terms', 'refund', 'impressum', 'cookies', 'privacy']) {
+  assert(!cardDefault.test(pages[name]), `${name} must not describe Stripe card checkout as the payment path`);
+}
+for (const name of ['terms', 'refund', 'impressum']) {
+  assert(/manual bank transfer|bank transfer/i.test(pages[name]), `${name} must describe manual bank transfer`);
+  assert(pages[name].includes('businesses only'), `${name} must state that we sell to businesses only`);
+}
+assert(company.includes('NEXT_PUBLIC_GDPR_UK_REPRESENTATIVE'), 'UK representative must come from env');
+
 assert(pages.privacy.includes('DATA_PROCESSORS'), 'Privacy must render the data-processor inventory');
 assert(pages.privacy.includes('DATA_CATEGORIES'), 'Privacy must list actual data categories');
+for (const field of ['legalName', 'address', 'registrationNumber', 'taxId', 'representative']) {
+  assert(pages.privacy.includes(`company.${field}`), `Privacy controller block must render company.${field} from env`);
+}
+for (const marker of [
+  'Art. 6(1)(b)',
+  'Art. 6(1)(c)',
+  'Art. 6(1)(f)',
+  'Art. 6(1)(a)',
+  'International data transfers',
+  'Standard Contractual Clauses',
+  'Retention',
+  'UK GDPR',
+  'CCPA',
+  'do not sell personal information',
+  'Information Commissioner',
+  'Commissioner for Information of Public Importance and Personal Data Protection',
+  'company.euRepresentative',
+  'company.ukRepresentative',
+  'Art. 27 GDPR',
+  'Art. 27 UK GDPR',
+]) {
+  assert(pages.privacy.includes(marker), `Privacy must cover: ${marker}`);
+}
+
+const legalPolicy = read('src/lib/legal-policy.ts');
+assert(pages.terms.includes('SANCTIONED_REGIONS'), 'Terms must render the sanctioned regions list');
+for (const region of ['Iran', 'North Korea', 'Syria', 'Cuba', 'Crimea', 'occupied regions of Ukraine']) {
+  assert(legalPolicy.includes(region), `Sanctioned regions must include ${region}`);
+}
+assert(pages.refund.includes('right of withdrawal'), 'Refund must state that the consumer withdrawal right does not apply');
 assert(processors.includes("id: 'stripe'"), 'Inventory must include Stripe');
 assert(processors.includes("id: 'resend'"), 'Inventory must include Resend');
 assert(processors.includes("id: 'openrouter'"), 'Inventory must include the AI provider');
@@ -57,8 +93,5 @@ assert(read('src/components/marketing/MarketingPixels.tsx').includes('hasAnalyti
 assert(read('src/components/marketing/CookieBanner.tsx').includes('writeCookieConsent'), 'Banner must persist cookie preference');
 assert(pages.refund.includes('14 days'), 'Refund window must stay documented');
 assert(pages.refund.includes('supportEmail'), 'Refund contact must use the shared company email');
-assert(pages.refund.includes('Stripe'), 'Refund must name Stripe as the card processor');
-assert(pages.refund.includes('enabled for the signed-in account'), 'Refund must not imply bank transfer is always on');
-assert(pages.terms.includes('webhook'), 'Terms must say the Stripe webhook is the source of truth');
 
 console.log('test-legal-consistency: ok');

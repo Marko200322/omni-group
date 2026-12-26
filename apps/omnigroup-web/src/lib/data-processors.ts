@@ -30,7 +30,7 @@ export const DATA_PROCESSORS: readonly DataProcessor[] = [
     name: 'Stripe',
     purpose: 'Card checkout, payment confirmation, and subscription billing',
     data: 'Email, name, payment references, Stripe customer / session IDs',
-    when: 'When the buyer starts card checkout',
+    when: 'Not used while payment is by manual bank transfer; only if card checkout is enabled later',
   },
   {
     id: 'resend',
@@ -79,7 +79,7 @@ export const DATA_PROCESSORS: readonly DataProcessor[] = [
 export const DATA_CATEGORIES = [
   'Contact form fields (name, email, company, industry, budget, timeline, message, consent)',
   'Account registration (name, email, password hash, organization membership)',
-  'Billing references (product ID, price snapshot, currency, Stripe session / payment status)',
+  'Billing records (company name, VAT / tax ID if provided, product ID, price snapshot, currency, invoice number, bank-transfer reference and payment status)',
   'Workspace records the signed-in user creates (orders, projects, documents metadata, support threads)',
   'Technical logs (request path, status, IP used for rate limits, user-agent)',
   'Cookie and session identifiers (og_session, og_csrf, cookie preference)',
