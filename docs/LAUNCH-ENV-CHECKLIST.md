@@ -52,6 +52,7 @@ For launch, manual IBAN transfer is the primary path; PayPal and Wise are the re
 | `INVOICE_REVERSE_CHARGE_ENABLED` | Adds a VAT note to proforma + invoice when the buyer's VAT ID has a non-RS country prefix (e.g. `DE…`, `ATU…`, `CHE…`). No VAT ID or a Serbian PIB → no note. | optional (`true`) |
 | `INVOICE_REVERSE_CHARGE_NOTE` | Note for **EU** business buyers. Empty → built-in EN + SR text (Art. 196 Directive 2006/112/EC + čl. 12 st. 4 ZPDV). **TODO (accountant): confirm wording before the first foreign invoice.** | optional (default text) |
 | `INVOICE_FOREIGN_B2B_NOTE` | Note for **non-EU** business buyers (CH, GB, NO, XI, …). Empty → built-in EN + SR text (čl. 12 st. 4 ZPDV, no EU Directive reference). **TODO (accountant): confirm wording.** | optional (default text) |
+| `INVOICE_PDF_FONT_PATH` / `INVOICE_PDF_FALLBACK_FONT_PATH` | Proforma/invoice PDF font. Empty → bundled DejaVu Sans (Latin incl. č/ć/đ/ä/ö/ü/ß, Greek, Cyrillic, Hebrew). The fallback font is used only for characters the body font lacks — point it at a Noto Sans CJK file if you invoice Chinese/Japanese/Korean buyers. Dates on PDFs and invoice emails are ISO `YYYY-MM-DD`. | optional |
 | `PAYMENT_NOTIFY_EMAIL` | Where "payment pending review" mails go (falls back to `ADMIN_EMAIL`). | optional |
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` / `PAYPAL_MODE` | PayPal checkout (`PAYPAL_MODE=live` for real money). | REQUIRED\* (PayPal) |
 | `WISE_API_KEY` / `WISE_PROFILE_ID` | Wise payment instructions / reconciliation. | REQUIRED\* (Wise) |
@@ -65,7 +66,9 @@ For launch, manual IBAN transfer is the primary path; PayPal and Wise are the re
 | Variable | Purpose | Status |
 | --- | --- | --- |
 | `RESEND_API_KEY` | Transactional email: password reset, proforma/receipt, delivery email with PDF attachments. Without it (and without SMTP) clients get **no** reset links or delivery emails; deliveries still complete and are downloadable in the portal. | REQUIRED |
-| `CONTACT_EMAIL_FROM` / `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender address/name; the domain must be verified in Resend. | REQUIRED |
+| `CONTACT_EMAIL_FROM` / `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender address/name for all client mail (Resend, SMTP and the comms relay); the domain must be verified in Resend. Unset → `"Omni Group Tech" <noreply@omnigrouptech.com>`. `EMAIL_FROM` wins over `CONTACT_EMAIL_FROM`. | REQUIRED |
+| `BRAND_NAME` | Customer-facing company name on invoices, proformas and as the default sender name. `APP_NAME` stays the internal platform name. | optional (`Omni Group Tech`) |
+| (boot warnings) | With `NODE_ENV=production` the API logs `[config]` warnings (it still boots) when neither `RESEND_API_KEY` nor `SMTP_USER` is set, when `EMAIL_FROM`/`CONTACT_EMAIL_FROM` are empty, or when any of `COMPANY_LEGAL_NAME`, `COMPANY_TAX_ID`, `COMPANY_ADDRESS`, `COMPANY_REGISTRATION_NUMBER` is empty. The admin readiness payload exposes the same as `transactionalEmailConfigured` / `missingCompanyLegalFields`. | — |
 | `RESEND_WEBHOOK_SECRET` | Verifies Resend delivery/bounce webhooks. | optional |
 | `SMTP_ENABLED` / `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASSWORD` | SMTP fallback when Resend fails. | optional (recommended fallback) |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Owner alerts: payment pending (confirm in admin), fulfillment failed, delivery email failed, QA. Without them the owner may miss bank transfers waiting for confirmation. | REQUIRED (operationally) |
@@ -197,7 +200,8 @@ boot in production when it is missing.
 
 Step-by-step fresh-server procedure (Serbian): [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md).
 
-1. API boots with `NODE_ENV=production` (boot guards cover JWT, DB, and admin secrets and the manual-payment flag).
+1. API boots with `NODE_ENV=production` (boot guards cover JWT, DB, and admin secrets and the manual-payment flag) and
+   logs no `[config]` warning about the email provider, `EMAIL_FROM` or `COMPANY_*`.
 2. `GET /api/v1/payments/methods` lists `manual` as available (IBAN + account name set).
 3. Register → login → manual checkout → admin confirm → delivery completes → client downloads artifacts
    (`python3 scripts/e2e-fulfillment-all-packages.py --web-base https://<domain> --ids setup-quick`, run with a

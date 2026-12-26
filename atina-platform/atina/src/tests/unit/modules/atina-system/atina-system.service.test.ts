@@ -131,6 +131,10 @@ describe('AtinaSystemService', () => {
       process.env.SMTP_ENABLED = 'true';
       process.env.SMTP_USER = 'smtp-user';
       process.env.SMTP_PASSWORD = 'smtp-pass';
+      process.env.COMPANY_LEGAL_NAME = 'Omni Group Tech DOO';
+      process.env.COMPANY_TAX_ID = '123456789';
+      process.env.COMPANY_ADDRESS = 'Beograd';
+      delete process.env.COMPANY_REGISTRATION_NUMBER;
 
       const s = await service.status(true);
       expect(s.providers).toEqual(['core', 'cloud', 'partner']);
@@ -147,6 +151,8 @@ describe('AtinaSystemService', () => {
         adminPasswordUsesDocumentedPlaceholder: false,
         smtpEnabled: true,
         smtpHasCredentials: true,
+        transactionalEmailConfigured: true,
+        missingCompanyLegalFields: ['COMPANY_REGISTRATION_NUMBER'],
       });
     });
 

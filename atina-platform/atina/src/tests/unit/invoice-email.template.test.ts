@@ -24,7 +24,8 @@ describe('invoice-email.template helpers', () => {
   });
 
   it('formatDateSr formats valid ISO dates', () => {
-    expect(formatDateSr('2026-06-15T00:00:00.000Z')).toMatch(/2026/);
+    expect(formatDateSr('2026-06-15T00:00:00.000Z')).toBe('2026-06-15');
+    expect(formatDateSr('2027-02-05T23:30:00.000Z')).toBe('2027-02-05');
   });
 
   it('formatBillingCycleSr maps billing cycles', () => {
