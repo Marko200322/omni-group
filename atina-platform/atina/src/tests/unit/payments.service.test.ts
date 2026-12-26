@@ -1998,11 +1998,11 @@ describe('PaymentsService', () => {
       mockQuery.mockResolvedValue({ rows: [{ id: 'pay-x', email: 'buyer@test.com', name: 'Buyer', n: '50' }], rowCount: 1 } as never);
       await expect(service.createDeliverableManualCheckout('u1', { deliverableId: 'setup-quick' })).rejects.toMatchObject({
         statusCode: 400,
-        details: { code: 'industry_required' },
+        code: 'INDUSTRY_REQUIRED',
       });
       await expect(
         service.createDeliverableManualCheckout('u1', { deliverableId: 'setup-quick', industryCategory: 'not-an-industry' }),
-      ).rejects.toMatchObject({ statusCode: 400, details: { code: 'industry_unknown' } });
+      ).rejects.toMatchObject({ statusCode: 400, code: 'INDUSTRY_UNKNOWN' });
       expect(mockQuery.mock.calls.some((c) => String(c[0]).includes('INSERT INTO payments'))).toBe(false);
     });
 
@@ -2014,7 +2014,7 @@ describe('PaymentsService', () => {
       try {
         await expect(service.createDeliverableStripeCheckout('u1', { deliverableId: 'setup-quick' })).rejects.toMatchObject({
           statusCode: 400,
-          details: { code: 'industry_required' },
+          code: 'INDUSTRY_REQUIRED',
         });
       } finally {
         stripeCfg.secretKey = saved;

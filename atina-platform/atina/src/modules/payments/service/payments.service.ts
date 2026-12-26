@@ -5,7 +5,7 @@ import { config } from '../../../config';
 import { DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { query } from '../../../database/connection';
 import { PaymentsRepository } from '../repository/payments.repository';
-import { AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
+import { AppError, AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { getFinanceClient, getKriptomanClient } from '../../../integrations';
 import { BillingService } from '../../billing/service/billing.service';
 import { getIndustryCategory, type PlanSlug } from '../../billing/lib/category-pricing';
@@ -246,7 +246,7 @@ function requireCheckoutIndustry(
   requested?: string | null,
 ): { industryCategory: string; lockedIndustry: boolean } {
   const resolved = resolveCheckoutIndustry({ deliverableIds, requested });
-  if (!resolved.ok) throw new ValidationError(resolved.message, { code: resolved.code });
+  if (!resolved.ok) throw new AppError(resolved.message, 400, resolved.code.toUpperCase());
   return { industryCategory: resolved.industryCategory, lockedIndustry: resolved.locked };
 }
 

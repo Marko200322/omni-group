@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { clientSafeBffError } from './atina-bff-route-handlers';
 import { b2bClientErrorCode } from './b2b-buyer';
 
-/** Checkout BFF error: B2B buyer problems and sanctions refusals keep their code so the form can explain them. */
+const INDUSTRY_ERROR_CODES = new Set(['INDUSTRY_REQUIRED', 'INDUSTRY_UNKNOWN']);
+
+/** Checkout BFF error: B2B buyer problems, sanctions refusals and missing industry keep their code so the form can explain them. */
 export function checkoutUpstreamError(
   fallbackCode: string,
   upstream: { status: number; message?: string; code?: string },
@@ -10,6 +12,12 @@ export function checkoutUpstreamError(
   const b2b = b2bClientErrorCode(upstream.code);
   if (b2b) {
     return NextResponse.json({ ok: false, error: b2b }, { status: upstream.status || 400 });
+  }
+  if (upstream.code && INDUSTRY_ERROR_CODES.has(upstream.code)) {
+    return NextResponse.json(
+      { ok: false, error: upstream.code.toLowerCase(), detail: upstream.message },
+      { status: upstream.status || 400 },
+    );
   }
   return clientSafeBffError(fallbackCode, upstream.message, upstream.status || 502);
 }

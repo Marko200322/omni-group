@@ -28,6 +28,9 @@ assert.match(
 );
 assert.match(quote, /emptyLabel="Choose your industry…"/, 'empty option must not read like a valid default');
 assert.doesNotMatch(quote, /Standard \(typical SMB\)/);
+assert.match(quote, /code === 'industry_required' \|\| code === 'industry_unknown'/, 'API industry refusal is explained');
+const upstream = read('src/lib/checkout-upstream-error.ts');
+assert.match(upstream, /new Set\(\['INDUSTRY_REQUIRED', 'INDUSTRY_UNKNOWN'\]\)/, 'BFF keeps the industry error code');
 
 const panel = read('src/components/platform/AdminFulfillmentPanel.tsx');
 assert.match(

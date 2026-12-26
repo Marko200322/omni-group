@@ -64,6 +64,9 @@ type Props = {
 const PAYMENT_METHOD_LABEL_MANUAL = 'Bank transfer (IBAN)';
 
 function buyerErrorMessage(code: string | undefined): string | null {
+  if (code === 'industry_required' || code === 'industry_unknown') {
+    return 'Choose your industry first — the delivered content is written for it.';
+  }
   return b2bClientErrorCode(code) ? describeAtinaError(code) : null;
 }
 const PAYMENT_METHOD_LABEL_STRIPE = 'Card (Stripe)';
