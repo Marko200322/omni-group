@@ -88,8 +88,8 @@ async function main(): Promise<void> {
       total: 549,
       currency: 'EUR',
       lineItems: [
-        { description: 'Website Pro — business website (one-time)', amount: 450, quantity: 1 },
         { description: 'Pro plan — hosting & support (monthly)', amount: 49.5, quantity: 2 },
+        { description: 'Website Pro — business website (one-time)', amount: 450, quantity: 1 },
       ],
       periodStart: '2027-02-07T00:00:00.000Z',
       periodEnd: '2027-04-07T00:00:00.000Z',

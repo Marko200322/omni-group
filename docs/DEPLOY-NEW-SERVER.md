@@ -228,6 +228,8 @@ COMPANY_TAX_ID=<PIB>
 COMPANY_REGISTRATION_NUMBER=<MB>
 COMPANY_ADDRESS=<registrovana adresa>
 # INVOICE_REVERSE_CHARGE_NOTE / INVOICE_FOREIGN_B2B_NOTE: prazno = ugrađeni EN+SR tekst; knjigovođa mora da potvrdi
+INVOICE_VAT_STATUS_NOTE=<not_in_vat_system ili in_vat_system — odluka knjigovođe>
+# INVOICE_PLACE_OF_ISSUE: prazno = grad iz COMPANY_ADDRESS
 
 REGISTRATION_ENABLED=true
 FACTORY_PHASE=M6

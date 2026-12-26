@@ -55,19 +55,32 @@ test('tax invoice shows issuer identity, buyer company / VAT ID / address and th
         buyerVatId: 'DE123456789',
         buyerBillingAddress: 'Hauptstr. 1, Berlin',
         taxNote: 'Reverse charge – VAT to be accounted for by the recipient.',
+        placeOfIssue: 'Beograd',
+        supplyDate: '2026-12-09T00:00:00.000Z',
+        paymentReference: 'ATINA-REF-1',
+        legalNotes: ['Obveznik nije u sistemu PDV-a.', 'Faktura je punovažna bez pečata i potpisa.'],
       },
     },
     'viewer@example.com',
   );
   assert.match(html, /<title>Invoice INV-202612-0001/);
+  assert.match(html, /<h1>Faktura<\/h1>/);
   for (const needle of [
-    'Legal name: Omni Group d.o.o.',
-    'Tax ID / PIB: 100000001',
-    'Reg. no. / MB: 20000001',
-    'Company: Acme GmbH',
-    'VAT ID: DE123456789',
-    'Address: Hauptstr. 1, Berlin',
+    '<h2>Omni Group d.o.o.</h2>',
+    'PIB / Tax ID:</span> 100000001',
+    'Matični broj / Reg. no.:</span> 20000001',
+    '<h2>Acme GmbH</h2>',
+    'Kontakt / Contact:</span> Anna',
+    'PIB / PDV broj / VAT ID:</span> DE123456789',
+    'Adresa / Address:</span> Hauptstr. 1, Berlin',
     'Reverse charge – VAT to be accounted for by the recipient.',
+    'Mesto izdavanja<small>Place of issue</small></div><strong>Beograd</strong>',
+    'Datum prometa<small>Date of supply</small></div><strong>2026-12-09</strong>',
+    'Poziv na broj / Payment reference:</span> ATINA-REF-1',
+    '<li>Obveznik nije u sistemu PDV-a.</li>',
+    '<li>Faktura je punovažna bez pečata i potpisa.</li>',
+    'PIB 100000001 · MB 20000001',
+    'aria-label="Omni Group Tech"',
   ]) {
     assert.ok(html.includes(needle), `missing ${needle}`);
   }
@@ -80,8 +93,11 @@ test('receipt without buyer details renders no empty detail lines or tax note', 
   );
   assert.match(html, /<title>Payment receipt INV-202612-0001/);
   assert.ok(!html.includes('VAT ID:'));
-  assert.ok(!html.includes('Tax note:'));
-  assert.ok(!html.includes('Legal name:'));
+  assert.ok(!html.includes('PDV / VAT'));
+  assert.ok(!html.includes('PIB / Tax ID:'));
+  assert.ok(!html.includes('Mesto izdavanja'));
+  assert.ok(html.includes('Potvrda o uplati – nije poreska faktura'), 'old receipts keep the not-a-tax-invoice note');
+  assert.ok(html.includes('Datum prometa<small>Date of supply</small></div><strong>2026-12-10</strong>'));
 });
 
 test('buyer-supplied values are HTML-escaped', () => {
