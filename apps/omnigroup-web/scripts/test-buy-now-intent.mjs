@@ -35,7 +35,7 @@ assert(
 );
 assert(register.includes('cycle') && register.includes('currency'), 'Register must forward cycle and currency');
 assert(billing.includes("searchParams.get('cycle') === 'yearly'"), 'Billing must read yearly from the query');
-assert(billing.includes('getCheckoutPlanPrice(slug, billingCycle, currency, industryCategory)'), 'Billing must re-price from the industry category book');
+assert(billing.includes('getCheckoutPlanPrice(slug, billingCycle, currency)'), 'Checkout must charge the card price');
 assert(quote.includes('getPublicListPriceEur(deliverableId)'), 'Order page must display the canonical list price');
 assert(landing.includes('cycle=monthly'), 'Industry SaaS cards must not drop billing cycle');
 

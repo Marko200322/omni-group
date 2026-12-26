@@ -17,7 +17,7 @@ type Props = {
 
 export function RegulatedFoundingPartnerPanel({ industryCategory }: Props) {
   const category = getIndustryCategory(industryCategory);
-  const quotes = getFoundingPartnerQuotes(industryCategory);
+  const quotes = getFoundingPartnerQuotes();
   const proQuote = quotes.find((q) => q.planSlug === 'pro');
   const proBundle = getRegulatedReadyItemsForPlan('pro');
 

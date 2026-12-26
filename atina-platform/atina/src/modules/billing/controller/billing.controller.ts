@@ -36,17 +36,13 @@ export class BillingController {
     this.fulfillmentWrite = new DeliverableFulfillmentService();
   }
 
-  getPlans = async (req: Request, res: Response): Promise<void> => {
-    const industryCategory =
-      typeof req.query?.industryCategory === 'string' ? req.query.industryCategory : undefined;
-    const plans = await this.service.getPlans(industryCategory);
+  getPlans = async (_req: Request, res: Response): Promise<void> => {
+    const plans = await this.service.getPlans();
     sendSuccess(res, plans);
   };
 
   getPlan = async (req: Request, res: Response): Promise<void> => {
-    const industryCategory =
-      typeof req.query?.industryCategory === 'string' ? req.query.industryCategory : undefined;
-    const plan = await this.service.getPlanBySlug(req.params.slug, industryCategory);
+    const plan = await this.service.getPlanBySlug(req.params.slug);
     sendSuccess(res, plan);
   };
 

@@ -1,26 +1,30 @@
 import {
-  getPlanPriceForCategory,
+  getCategoryPricingMatrix,
+  getPlanListPrice,
   resolvePricingTier,
 } from '../../../../modules/billing/lib/category-pricing';
 
 describe('category-pricing', () => {
-  it('uses standard base prices without category', () => {
-    expect(getPlanPriceForCategory('starter', 'monthly', null)).toBe(76);
-    expect(getPlanPriceForCategory('pro', 'monthly', null)).toBe(239);
-    expect(getPlanPriceForCategory('enterprise', 'monthly', null)).toBe(412);
+  it('uses the card price for each plan', () => {
+    expect(getPlanListPrice('starter', 'monthly')).toBe(79);
+    expect(getPlanListPrice('pro', 'monthly')).toBe(249);
+    expect(getPlanListPrice('enterprise', 'monthly')).toBe(429);
+    expect(getPlanListPrice('pro', 'yearly')).toBe(2490);
   });
 
-  it('applies budget tier for retail', () => {
+  it('still resolves industry tiers for expert packages', () => {
     expect(resolvePricingTier('retail')).toBe('budget');
-    expect(getPlanPriceForCategory('pro', 'monthly', 'retail')).toBe(188);
-  });
-
-  it('applies regulated tier for healthcare', () => {
     expect(resolvePricingTier('healthcare')).toBe('regulated');
-    expect(getPlanPriceForCategory('pro', 'monthly', 'healthcare')).toBe(397);
+    expect(resolvePricingTier(null)).toBe('standard');
   });
 
-  it('applies nonprofit discount', () => {
-    expect(getPlanPriceForCategory('starter', 'monthly', 'nonprofit')).toBe(41);
+  it('shows the same plan prices in every industry', () => {
+    for (const cat of getCategoryPricingMatrix()) {
+      expect(cat.plans.map((p) => [p.slug, p.monthly, p.yearly])).toEqual([
+        ['starter', 79, 790],
+        ['pro', 249, 2490],
+        ['enterprise', 429, 4290],
+      ]);
+    }
   });
 });

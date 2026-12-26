@@ -66,8 +66,9 @@ export function PricingClarityFaq() {
         <>
           Package cards show the <strong className="font-medium text-white">regular list</strong> price. While package
           intro slots remain, checkout charges <strong className="font-medium text-white">-18%</strong> for those
-          packages only; after that everyone pays the full list shown. SaaS plan cards use the separate founding promo
-          above when active.
+          packages only; after that everyone pays the full list shown. SaaS plan cards show exactly what checkout
+          charges in your currency (€79 on the card is €79 at checkout), in every industry. The separate founding
+          promo above, when active, is applied at checkout as a visible discount on that card price.
         </>
       ),
     },
