@@ -99,6 +99,7 @@ jobs:
       - run: npm run test:session-refresh
       - run: npm run test:de-market
       - run: npm run test:cookie-consent
+      - run: npm run test:legal
       - run: npm run build
 
   atina-system:

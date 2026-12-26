@@ -27,6 +27,8 @@ export function getSiteCompany() {
     hostingProvider: process.env.NEXT_PUBLIC_HOSTING_PROVIDER?.trim() || '',
     /** GDPR Art. 27 EU representative, if one is designated. */
     euRepresentative: process.env.NEXT_PUBLIC_GDPR_EU_REPRESENTATIVE?.trim() || '',
+    /** UK GDPR Art. 27 UK representative, if one is designated. */
+    ukRepresentative: process.env.NEXT_PUBLIC_GDPR_UK_REPRESENTATIVE?.trim() || '',
     supportEmail,
     siteUrl,
     impressumLine(): string {
