@@ -10,8 +10,9 @@
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
-		# CSP is intentionally minimal here — marketing pages need inline scripts/styles from Next.
-		Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+		# No default-src/script-src/style-src: Next.js streams inline <script> and style
+		# attributes without nonces, so restricting them renders every page blank.
+		Content-Security-Policy "base-uri 'self'; frame-ancestors 'self'; form-action 'self'; object-src 'none'"
 	}
 }
 
