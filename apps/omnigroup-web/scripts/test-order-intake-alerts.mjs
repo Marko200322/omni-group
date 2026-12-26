@@ -23,7 +23,7 @@ assert.match(
 assert.match(quote, /if \(industryMissing\) \{\s*setError\(/, 'startCheckout must stop without an industry');
 assert.match(
   quote,
-  /disabled=\{disabled \|\| loading \|\| !checkoutAllowed \|\| industryMissing\}/,
+  /onClick=\{startCheckout\}\s*disabled=\{[^}]*\bindustryMissing\b[^}]*\}/,
   'checkout button must be disabled without an industry',
 );
 assert.match(quote, /emptyLabel="Choose your industry…"/, 'empty option must not read like a valid default');
