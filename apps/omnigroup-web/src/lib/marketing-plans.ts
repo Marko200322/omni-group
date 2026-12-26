@@ -68,7 +68,7 @@ const MARKETING_PLAN_META: Omit<MarketingPlan, 'priceMonthly' | 'priceYearly'>[]
       'All platform modules',
       'White-label and priority support',
       'Unlimited tasks',
-      'SLA and custom integrations by agreement',
+      'Custom integrations by agreement; SLA with the services agreement for orders above €5,000',
       'Onboarding with our team',
     ],
     cta: 'Book a demo',

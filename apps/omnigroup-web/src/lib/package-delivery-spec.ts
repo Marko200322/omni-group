@@ -315,7 +315,7 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     description:
       'Monthly retainer: welcome PDF, SLA/onboarding pack, support queue with a 24h response target, kickoff ticket, portal modules — human replies by our team.',
     descriptionSr:
-      'Mesecni retainer: welcome PDF, SLA/onboarding paket, support queue SLA 24h, kickoff tiket, moduli na portalu — odgovori našeg tima.',
+      'Mesecni retainer: welcome PDF, SLA/onboarding paket, support queue sa ciljem odziva 24h, kickoff tiket, moduli na portalu — odgovori našeg tima.',
     includes: [
       'Welcome PDF',
       'SLA & onboarding pack (downloadable)',
@@ -368,7 +368,7 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     description:
       'Dedicated retainer: 8h response target, SLA pack, kickoff ticket, video-meetings module, monthly health-check task, Slack notify when configured.',
     descriptionSr:
-      'Dedicated retainer: SLA 8h, SLA paket, kickoff tiket, video-meetings modul, mesecni health-check, Slack obaveštenje.',
+      'Dedicated retainer: cilj odziva 8h, SLA paket, kickoff tiket, video-meetings modul, mesecni health-check, Slack obaveštenje.',
     includes: [
       'Welcome PDF',
       'SLA & onboarding pack (downloadable)',

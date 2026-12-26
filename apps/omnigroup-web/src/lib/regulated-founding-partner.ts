@@ -47,9 +47,10 @@ export type RegulatedReadyBundleItem = {
 /** Compliance value-adds bundled to justify regulated tier vs point solutions. */
 export const REGULATED_READY_BUNDLE: RegulatedReadyBundleItem[] = [
   {
-    id: 'eu-residency-dpa',
-    title: 'EU data residency + signed DPA',
-    summary: 'Personal data processed in EU/EEA with a standard Data Processing Agreement.',
+    id: 'dpa-annex',
+    title: 'Standard DPA (GDPR Art. 28) in every contract',
+    summary:
+      'Our data processing agreement is Annex 1 of every order form and services agreement, with EU Standard Contractual Clauses for processing in Serbia.',
     includedFromPlan: 'starter',
   },
   {
@@ -77,12 +78,6 @@ export const REGULATED_READY_BUNDLE: RegulatedReadyBundleItem[] = [
     includedFromPlan: 'pro',
   },
   {
-    id: 'hipaa-policy-pack',
-    title: 'HIPAA-oriented policy pack + BAA template',
-    summary: 'Healthcare and health-adjacent teams get starter policies and BAA wording.',
-    includedFromPlan: 'pro',
-  },
-  {
     id: 'rbac-session-log',
     title: 'Role-based access + session logging',
     summary: 'Least-privilege roles with sign-in and session activity retained.',
@@ -95,9 +90,10 @@ export const REGULATED_READY_BUNDLE: RegulatedReadyBundleItem[] = [
     includedFromPlan: 'pro',
   },
   {
-    id: 'sla-999',
-    title: '99.9% uptime SLA',
-    summary: 'Named SLA on Partner; Growth includes standard regulated support targets.',
+    id: 'sla-services-agreement',
+    title: 'SLA in the services agreement',
+    summary:
+      'Orders above €5,000 come with a services agreement that includes an SLA (99.5% availability target, 4-hour critical response, service credits). Order forms have response targets, not an SLA.',
     includedFromPlan: 'enterprise',
   },
   {

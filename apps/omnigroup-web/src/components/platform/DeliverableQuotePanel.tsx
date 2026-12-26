@@ -494,7 +494,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
                 <option value="">No maintenance add-on</option>
                 {packageContext.optionalMaintenanceTiers.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.label} — {formatEur(t.monthlyEur)}/mo (SLA {t.slaHours}h)
+                    {t.label} — {formatEur(t.monthlyEur)}/mo (response target {t.slaHours}h)
                   </option>
                 ))}
               </select>

@@ -112,4 +112,13 @@ assert(archived.find(([, version]) => version === termsVersion)?.[3] === termsSh
 assert(read('src/app/(marketing)/legal/terms/page.tsx').includes('currentTerms()'), 'Terms page must render the current archived version');
 assert(read('src/legal/terms/TermsDocument.tsx').includes('Version {terms.version} · Last updated: {terms.updated}'), 'Terms page must show the version as last updated');
 
+const regulatedBundle = read('src/lib/regulated-founding-partner.ts');
+const plans = read('src/lib/marketing-plans.ts');
+for (const [label, src] of [['regulated bundle', regulatedBundle], ['marketing plans', plans]]) {
+  assert(!/data residency|\bBAA\b|HIPAA|signed DPA|99\.9%/i.test(src), `${label}: no EU residency, BAA/HIPAA or 99.9% claims (no document backs them)`);
+}
+assert(regulatedBundle.includes('Standard DPA (GDPR Art. 28) in every contract'), 'Pricing must describe the DPA as the contract annex');
+assert(/SLA.*services agreement.*€5,000/s.test(regulatedBundle), 'Pricing must tie the SLA to the services agreement above €5,000');
+assert(plans.includes('SLA with the services agreement for orders above €5,000'), 'Partner plan must not promise an SLA outside the services agreement');
+
 console.log('test-legal-consistency: ok');
