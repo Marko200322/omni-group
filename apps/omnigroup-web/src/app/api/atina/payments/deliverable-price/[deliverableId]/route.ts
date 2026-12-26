@@ -5,14 +5,27 @@ import type { DeliverablePriceQuote } from '@/lib/deliverable-intro-promo-public
 
 type Params = { params: Promise<{ deliverableId: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+const COMBO_PARTS_RE = /^[a-z0-9_-]+(,[a-z0-9_-]+){1,4}$/;
+const SLUG_RE = /^[a-z0-9_-]{2,64}$/;
+
+export async function GET(req: Request, { params }: Params) {
   const { deliverableId } = await params;
   const id = deliverableId?.trim() ?? '';
-  if (!/^[a-z0-9_-]{2,64}$/.test(id)) {
+  if (!SLUG_RE.test(id)) {
     return clientSafeBffError('invalid_deliverable', undefined, 400);
   }
+  const search = new URL(req.url).searchParams;
+  const comboParts = search.get('comboParts')?.trim() ?? '';
+  const industryCategory = search.get('industryCategory')?.trim() ?? '';
+  if ((comboParts && !COMBO_PARTS_RE.test(comboParts)) || (industryCategory && !SLUG_RE.test(industryCategory))) {
+    return clientSafeBffError('invalid_deliverable', undefined, 400);
+  }
+  const qs = new URLSearchParams();
+  if (comboParts) qs.set('comboParts', comboParts);
+  if (industryCategory) qs.set('industryCategory', industryCategory);
+  const query = qs.toString();
   const r = await fetchAtinaPublicJson<DeliverablePriceQuote>(
-    `/api/v1/payments/deliverable-price/${encodeURIComponent(id)}`,
+    `/api/v1/payments/deliverable-price/${encodeURIComponent(id)}${query ? `?${query}` : ''}`,
     { method: 'GET' },
   );
   if (!r.ok || !r.data) {

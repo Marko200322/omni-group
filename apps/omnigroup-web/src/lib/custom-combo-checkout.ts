@@ -32,6 +32,13 @@ const COMBINABLE_ONE_TIME = new Set(
   listBaseDeliverables().filter((d) => d.billing === 'one_time').map((d) => d.id),
 );
 
+/** One-time base packages a buyer may pick into a custom combo (checkout order). */
+export function listComboPartOptions(): Array<{ id: string; name: string }> {
+  return listBaseDeliverables()
+    .filter((d) => COMBINABLE_ONE_TIME.has(d.id) && !FORBIDDEN_COMBO_BASES.has(d.id))
+    .map((d) => ({ id: d.id, name: d.name }));
+}
+
 export function isCustomComboDeliverable(deliverableId: string): boolean {
   return resolveBaseDeliverableId(deliverableId.trim()) === CUSTOM_COMBO_BASE_ID;
 }
