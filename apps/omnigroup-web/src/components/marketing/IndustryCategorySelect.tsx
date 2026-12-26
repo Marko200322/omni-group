@@ -13,6 +13,7 @@ type Props = {
   value: string;
   onChange: (slug: string) => void;
   className?: string;
+  /** Package prices vary by tier; SaaS plan prices do not, so plan checkout hides tiers. */
   showTierHint?: boolean;
   /** Label for the empty / unselected option */
   emptyLabel?: string;
@@ -42,7 +43,8 @@ export function IndustryCategorySelect({
           <option value="">{emptyLabel}</option>
           {INDUSTRY_CATEGORIES.map((cat) => (
             <option key={cat.slug} value={cat.slug}>
-              {categoryLabel(cat)} — {tierLabel(PRICING_TIER_META[cat.tier])}
+              {categoryLabel(cat)}
+              {showTierHint ? ` — ${tierLabel(PRICING_TIER_META[cat.tier])}` : ''}
             </option>
           ))}
         </select>

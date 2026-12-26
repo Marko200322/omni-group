@@ -4,12 +4,9 @@ import { NotFoundError, ValidationError } from '../../../utils/errors';
 import { BillingRepository, type PlanRow } from '../repository/billing.repository';
 import {
   getCategoryPricingMatrix,
-  getIndustryCategory,
-  getPlanPriceForCategory,
   INDUSTRY_CATEGORIES,
   listPricingTiers,
   PRICING_TIER_META,
-  type PlanSlug,
 } from '../lib/category-pricing';
 import { getIndustryCatalog, getIndustryCatalogStats } from '../../../shared/industry/industry-catalog';
 import { listDeliverables } from '../lib/deliverable-catalog';
@@ -22,13 +19,6 @@ import {
 
 export type Plan = PlanRow;
 
-/** English category note. The client portal is English; do not append Serbian price copy. */
-export function categoryPriceDescription(description: string | null | undefined, categoryName: string): string {
-  const note = `Price for this category: ${categoryName}.`;
-  const base = description?.trim();
-  return base ? `${base} · ${note}` : note;
-}
-
 function normalizePlan(row: PlanRow): Plan {
   return {
     ...row,
@@ -40,23 +30,16 @@ function normalizePlan(row: PlanRow): Plan {
 export class BillingService {
   private readonly repo = new BillingRepository();
 
-  async getPlans(industryCategory?: string | null): Promise<Plan[]> {
+  /** SaaS plans cost the same in every industry: the card price is the charge. */
+  async getPlans(): Promise<Plan[]> {
     const { rows } = await this.repo.listActivePlans();
-    const plans = rows.map(normalizePlan);
-    if (!industryCategory?.trim()) return plans;
-    const cat = getIndustryCategory(industryCategory);
-    if (!cat) return plans;
-    return plans.map((plan) => this.applyCategoryPricing(plan, cat.slug));
+    return rows.map(normalizePlan);
   }
 
-  async getPlanBySlug(slug: string, industryCategory?: string | null): Promise<Plan> {
+  async getPlanBySlug(slug: string): Promise<Plan> {
     const { rows } = await this.repo.getPlanBySlug(slug);
     if (!rows[0]) throw new NotFoundError('Plan');
-    const plan = normalizePlan(rows[0]);
-    if (!industryCategory?.trim()) return plan;
-    const cat = getIndustryCategory(industryCategory);
-    if (!cat) return plan;
-    return this.applyCategoryPricing(plan, cat.slug);
+    return normalizePlan(rows[0]);
   }
 
   getCategoryPricingCatalog() {
@@ -103,20 +86,6 @@ export class BillingService {
       competitionScore: input.competitionScore,
       marketIntensity: input.marketIntensity,
     });
-  }
-
-  private applyCategoryPricing(plan: Plan, industryCategory: string): Plan {
-    const slug = plan.slug as PlanSlug;
-    if (!['starter', 'pro', 'enterprise'].includes(slug)) return plan;
-    const category = getIndustryCategory(industryCategory);
-    return {
-      ...plan,
-      price_monthly: getPlanPriceForCategory(slug, 'monthly', industryCategory),
-      price_yearly: getPlanPriceForCategory(slug, 'yearly', industryCategory),
-      description: category
-        ? categoryPriceDescription(plan.description, category.name)
-        : plan.description,
-    };
   }
 
   async getPlanById(id: string): Promise<Plan> {

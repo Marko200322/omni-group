@@ -1,7 +1,6 @@
 /** Industry-category pricing — base plans × tier multiplier (aligned with omnigroup-web). */
 
 import { FREELANCE_PLATFORM_CATEGORY_META } from '../../autonomy-loop/data/freelance-platform-taxonomy';
-import { getCategoryMarketIndex } from './market-pricing';
 
 export type PlanSlug = 'starter' | 'pro' | 'enterprise';
 export type BillingCycle = 'monthly' | 'yearly';
@@ -124,18 +123,9 @@ export function resolvePricingTier(industryCategory?: string | null): PricingTie
   return getIndustryCategory(industryCategory)?.tier ?? 'standard';
 }
 
-export function getPlanPriceForCategory(
-  planSlug: PlanSlug,
-  billingCycle: BillingCycle,
-  industryCategory?: string | null,
-): number {
-  const base = BASE_PLAN_PRICES[planSlug];
-  const tier = resolvePricingTier(industryCategory);
-  const multiplier = PRICING_TIER_META[tier].multiplier;
-  const marketIndex = getCategoryMarketIndex(industryCategory);
-  const raw =
-    (billingCycle === 'yearly' ? base.yearly * multiplier : base.monthly * multiplier) * marketIndex;
-  return roundCategoryPrice(raw);
+/** SaaS plans cost the same in every industry; tier multipliers apply to expert packages only. */
+export function getPlanListPrice(planSlug: PlanSlug, billingCycle: BillingCycle): number {
+  return BASE_PLAN_PRICES[planSlug][billingCycle];
 }
 
 export function getCategoryPricingMatrix() {
@@ -144,8 +134,8 @@ export function getCategoryPricingMatrix() {
     tierLabel: PRICING_TIER_META[cat.tier].label,
     plans: (['starter', 'pro', 'enterprise'] as PlanSlug[]).map((slug) => ({
       slug,
-      monthly: getPlanPriceForCategory(slug, 'monthly', cat.slug),
-      yearly: getPlanPriceForCategory(slug, 'yearly', cat.slug),
+      monthly: getPlanListPrice(slug, 'monthly'),
+      yearly: getPlanListPrice(slug, 'yearly'),
     })),
   }));
 }
@@ -156,14 +146,10 @@ export function listPricingTiers() {
     ...PRICING_TIER_META[tier],
     plans: (['starter', 'pro', 'enterprise'] as PlanSlug[]).map((slug) => ({
       slug,
-      monthly: getPlanPriceForCategory(slug, 'monthly', tier === 'standard' ? null : findFirstCategoryForTier(tier)),
-      yearly: getPlanPriceForCategory(slug, 'yearly', tier === 'standard' ? null : findFirstCategoryForTier(tier)),
+      monthly: getPlanListPrice(slug, 'monthly'),
+      yearly: getPlanListPrice(slug, 'yearly'),
     })),
   }));
-}
-
-function findFirstCategoryForTier(tier: PricingTier): string {
-  return INDUSTRY_CATEGORIES.find((c) => c.tier === tier)?.slug ?? 'professional';
 }
 
 /** Minimum plan monthly price for a product catalog group (module bundle). */
@@ -175,16 +161,12 @@ export const PRODUCT_CATALOG_MIN_PLAN: Record<string, PlanSlug> = {
   enterprise: 'enterprise',
 };
 
-export function getModulePriceLabel(
-  catalogCategoryId: string,
-  industryCategory?: string | null,
-  includedIn?: PlanSlug[],
-): string {
+export function getModulePriceLabel(catalogCategoryId: string, includedIn?: PlanSlug[]): string {
   if (includedIn?.length === 3) {
-    const min = getPlanPriceForCategory('starter', 'monthly', industryCategory);
+    const min = getPlanListPrice('starter', 'monthly');
     return `in bundle from €${min}/mo`;
   }
   const minPlan = PRODUCT_CATALOG_MIN_PLAN[catalogCategoryId] ?? includedIn?.[0] ?? 'pro';
-  const price = getPlanPriceForCategory(minPlan, 'monthly', industryCategory);
+  const price = getPlanListPrice(minPlan, 'monthly');
   return `from €${price}/mo`;
 }

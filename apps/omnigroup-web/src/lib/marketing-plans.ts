@@ -2,7 +2,6 @@
 import {
   BASE_PLAN_PRICES,
   formatEur,
-  getPlanPriceForCategory,
   type PlanSlug,
 } from './category-pricing';
 import { getPublicListPriceEur } from './client-offers';
@@ -77,21 +76,12 @@ const MARKETING_PLAN_META: Omit<MarketingPlan, 'priceMonthly' | 'priceYearly'>[]
   },
 ];
 
-/** Base marketing plans (standard tier / no category). */
+/** Marketing plans at the SaaS card price (same in every industry). */
 export const MARKETING_PLANS: MarketingPlan[] = MARKETING_PLAN_META.map((meta) => ({
   ...meta,
   priceMonthly: BASE_PLAN_PRICES[meta.slug].monthly,
   priceYearly: BASE_PLAN_PRICES[meta.slug].yearly,
 }));
-
-/** Plans adjusted for an industry category (healthcare, retail, …). */
-export function getMarketingPlansForCategory(industryCategory?: string | null): MarketingPlan[] {
-  return MARKETING_PLAN_META.map((meta) => ({
-    ...meta,
-    priceMonthly: getPlanPriceForCategory(meta.slug, 'monthly', industryCategory),
-    priceYearly: getPlanPriceForCategory(meta.slug, 'yearly', industryCategory),
-  }));
-}
 
 export const IMPLEMENTATION_ADDONS = [
   {

@@ -93,7 +93,7 @@ export function VerticalLanding({ solution }: Props) {
             >
               <p className="font-medium text-white">{plan.name}</p>
               <p className="mt-1 text-sm text-slate-400">
-                {formatPlanMoney(getCheckoutPlanPrice(plan.slug, 'monthly', 'EUR', solution.category), 'EUR')} / {formatPlanMoney(getCheckoutPlanPrice(plan.slug, 'monthly', 'USD', solution.category), 'USD')}
+                {formatPlanMoney(getCheckoutPlanPrice(plan.slug, 'monthly', 'EUR'), 'EUR')} / {formatPlanMoney(getCheckoutPlanPrice(plan.slug, 'monthly', 'USD'), 'USD')}
               </p>
               <p className="mt-2 text-xs text-slate-500">{copy.saasLine}</p>
             </Link>

@@ -146,8 +146,8 @@ export class BillingRepository {
     return client.query(
       `INSERT INTO invoices
          (invoice_number, user_id, subscription_id, payment_id, amount,
-          tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11)
+          tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id, paid_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11, NOW())
        RETURNING *`,
       [
         params.invoiceNumber,

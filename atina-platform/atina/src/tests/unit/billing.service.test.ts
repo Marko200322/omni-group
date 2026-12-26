@@ -29,26 +29,27 @@ describe('BillingService', () => {
       expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('is_active = true'));
     });
 
-    it('describes a category price in English', async () => {
+    it('returns the stored card price with no industry adjustment', async () => {
       mockQuery.mockResolvedValue({
         rows: [
           {
             id: '1',
-            name: 'Starter',
+            name: 'Launch',
             slug: 'starter',
             description: 'For small teams',
-            price_monthly: 10,
-            price_yearly: 100,
+            price_monthly: '79.00',
+            price_yearly: '790.00',
             is_active: true,
           },
         ],
         rowCount: 1,
       } as any);
 
-      const plans = await service.getPlans('healthcare');
+      const plans = await service.getPlans();
 
-      expect(plans[0].description).toBe('For small teams · Price for this category: Healthcare.');
-      expect(plans[0].description).not.toMatch(/Cena za kategoriju|Zdravstvo/);
+      expect(plans[0].price_monthly).toBe(79);
+      expect(plans[0].price_yearly).toBe(790);
+      expect(plans[0].description).toBe('For small teams');
     });
   });
 
@@ -246,6 +247,8 @@ describe('BillingService', () => {
       expect(mockTransaction).toHaveBeenCalledTimes(1);
       expect(tx.query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
       expect(tx.query.mock.calls[2][0]).toContain('INSERT INTO invoices');
+      expect(tx.query.mock.calls[2][0]).toMatch(/'paid', \$9, \$10, \$11, NOW\(\)\)/);
+      expect(tx.query.mock.calls[2][0]).toMatch(/stripe_invoice_id, paid_at\)/);
       expect(tx.query.mock.calls[2][1][0]).toMatch(/^INV-\d{6}-0001$/);
       expect(mockQuery).not.toHaveBeenCalled();
     });

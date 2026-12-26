@@ -80,7 +80,7 @@ describe('invoice-pdf.service', () => {
       amount: 549,
       total: 549,
       currency: 'EUR',
-      lineItems: [{ description: 'Quick setup (one_time)', amount: 549, quantity: 1 }],
+      lineItems: [{ description: 'Quick setup', amount: 549, quantity: 1 }],
       purchasedAt: '2026-10-06T12:00:00.000Z',
       issuer,
     });
@@ -106,7 +106,7 @@ describe('invoice-pdf.service', () => {
       amount: 549,
       total: 549,
       currency: 'EUR',
-      lineItems: [{ description: 'Quick setup (one_time)', amount: 549, quantity: 1 }],
+      lineItems: [{ description: 'Quick setup', amount: 549, quantity: 1 }],
       purchasedAt: '2026-10-06T12:00:00.000Z',
       issuer,
     });

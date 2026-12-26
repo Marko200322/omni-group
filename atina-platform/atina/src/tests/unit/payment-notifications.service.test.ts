@@ -226,7 +226,7 @@ describe('PaymentNotificationsService', () => {
         total: 299,
         currency: 'EUR',
         paymentId: 'pay-de',
-        lineItems: [{ description: 'Setup Quick (one_time)', amount: 299, quantity: 1 }],
+        lineItems: [{ description: 'Quick setup', amount: 299, quantity: 1 }],
         periodStart: '2026-12-10T00:00:00.000Z',
         periodEnd: '2026-12-10T00:00:00.000Z',
         purchasedAt: '2026-12-10T12:00:00.000Z',
