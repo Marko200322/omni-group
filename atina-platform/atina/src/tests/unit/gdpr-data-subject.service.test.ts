@@ -57,6 +57,7 @@ function defaultHandler(overrides: { user?: Record<string, unknown> | null; bloc
         ),
       };
     }
+    if (text.startsWith('SELECT to_regclass')) return { rows: [{ t: 'x', c: true }] };
     if (text.includes('information_schema.columns')) {
       return {
         rows: [
@@ -71,7 +72,6 @@ function defaultHandler(overrides: { user?: Record<string, unknown> | null; bloc
     if (text.startsWith('SELECT * FROM "crm_contacts"')) {
       return { rows: Array.from({ length: EXPORT_ROW_LIMIT + 1 }, (_, i) => ({ id: `c${i}` })) };
     }
-    if (text.startsWith('SELECT to_regclass')) return { rows: [{ t: 'x' }] };
     if (text.startsWith('DELETE FROM "crm_contacts"')) return { rows: [], rowCount: 3 };
     return { rows: [], rowCount: 0 };
   };

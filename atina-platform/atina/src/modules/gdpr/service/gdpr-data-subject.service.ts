@@ -26,6 +26,7 @@ const IDENTIFIER = /^[a-z_][a-z0-9_]*$/;
  * Kept on erasure. Invoices and payments: Serbian accounting and tax law (up to 10 years after the financial year).
  * Contracts, terms acceptances and delivery records: evidence for legal claims. The DSR log itself: accountability.
  * Invoices and contracts carry their own buyer snapshot (billing_details / render_input), so they stay unchanged.
+ * reinvestment_audit_logs is append-only at the database level (044) and records admin actions only.
  */
 export const RETAINED_TABLES = [
   'invoices',
@@ -37,6 +38,7 @@ export const RETAINED_TABLES = [
   'b2b_terms_acceptances',
   'deliverable_fulfillment_jobs',
   'gdpr_requests',
+  'reinvestment_audit_logs',
 ] as const;
 
 /** Deleted on erasure: account and workspace data without a retention duty. */
@@ -61,6 +63,9 @@ export const ERASED_ROWS: ReadonlyArray<readonly [table: string, column: string]
   ['workflow_chains', 'user_id'],
   ['tasks', 'user_id'],
   ['ecosystem_systems', 'user_id'],
+  ['leads', 'user_id'],
+  ['resource_procurement_orders', 'user_id'],
+  ['client_site_orders', 'owner_user_id'],
   ['client_public_sites', 'owner_user_id'],
   ['product_factory_projects', 'owner_user_id'],
   ['analytics_events', 'user_id'],
@@ -73,6 +78,21 @@ export const UNLINKED_ROWS: ReadonlyArray<readonly [table: string, column: strin
   ['audit_events', 'actor_user_id'],
   ['outbound_messages', 'user_id'],
   ['compliance_records', 'user_id'],
+  ['organization_memberships', 'invited_by'],
+  ['autonomy_cycles', 'user_id'],
+  ['autonomy_rollout_jobs', 'user_id'],
+  ['cursor_agent_runs', 'user_id'],
+  ['backup_snapshots', 'created_by'],
+  ['updater_jobs', 'requested_by'],
+  ['marketing_audit_logs', 'actor_user_id'],
+  ['monitoring_audit_logs', 'actor_user_id'],
+  ['monitoring_incident_events', 'actor_user_id'],
+  ['monitoring_incidents', 'assigned_user_id'],
+  ['reinvestment_approvals', 'decided_by'],
+  ['reinvestment_investments', 'created_by'],
+  ['reinvestment_policies', 'created_by'],
+  ['reinvestment_transactions', 'approved_by'],
+  ['reinvestment_transactions', 'created_by'],
 ];
 
 export interface DataSubjectExport {
@@ -101,9 +121,15 @@ function redact(row: Record<string, unknown>): Record<string, unknown> {
   );
 }
 
-async function tableExists(client: PoolClient, table: string): Promise<boolean> {
-  const { rows } = await client.query('SELECT to_regclass($1) AS t', [`public.${table}`]);
-  return rows[0]?.t !== null;
+/** Older or partial schemas may lack a table or column; erasure skips it instead of failing. */
+async function columnExists(client: PoolClient, table: string, column: string): Promise<boolean> {
+  const { rows } = await client.query(
+    `SELECT to_regclass($1) AS t,
+            EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3) AS c`,
+    [`public.${table}`, table, column]
+  );
+  return rows[0]?.t !== null && rows[0]?.c !== false;
 }
 
 export class GdprDataSubjectService {
@@ -193,19 +219,19 @@ export class GdprDataSubjectService {
     return transaction(async (client) => {
       const deleted: Record<string, number> = {};
       for (const [table, column] of ERASED_ROWS) {
-        if (!(await tableExists(client, table))) continue;
+        if (!(await columnExists(client, table, column))) continue;
         const res = await client.query(`DELETE FROM ${quoteIdent(table)} WHERE ${quoteIdent(column)} = $1`, [userId]);
-        if (res.rowCount) deleted[table] = res.rowCount;
+        if (res.rowCount) deleted[table] = (deleted[table] ?? 0) + res.rowCount;
       }
 
       const unlinked: Record<string, number> = {};
       for (const [table, column] of UNLINKED_ROWS) {
-        if (!(await tableExists(client, table))) continue;
+        if (!(await columnExists(client, table, column))) continue;
         const res = await client.query(
           `UPDATE ${quoteIdent(table)} SET ${quoteIdent(column)} = NULL WHERE ${quoteIdent(column)} = $1`,
           [userId]
         );
-        if (res.rowCount) unlinked[table] = res.rowCount;
+        if (res.rowCount) unlinked[table] = (unlinked[table] ?? 0) + res.rowCount;
       }
 
       await client.query(

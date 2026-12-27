@@ -3,7 +3,13 @@
  * Invoices, payments and contracts must survive erasure unchanged; account data must not.
  */
 import { closePool, query } from '../../database/connection';
-import { GdprDataSubjectService } from '../../modules/gdpr/service/gdpr-data-subject.service';
+import {
+  ERASED_ROWS,
+  GdprDataSubjectService,
+  RETAINED_TABLES,
+  SUBJECT_COLUMNS,
+  UNLINKED_ROWS,
+} from '../../modules/gdpr/service/gdpr-data-subject.service';
 
 const USER_ID = '7a1d0e3c-5b2f-4c8e-9d41-2f6b8c0e9a11';
 const ADMIN_ID = '7a1d0e3c-5b2f-4c8e-9d41-2f6b8c0e9a12';
@@ -93,6 +99,31 @@ describe('GDPR erasure (real Postgres)', () => {
     });
     expect((await query(`SELECT 1 FROM audit_events WHERE actor_user_id = $1`, [USER_ID])).rows).toHaveLength(0);
     expect((await query(`SELECT 1 FROM audit_events WHERE event_type = 'gdpr_erasure' AND entity_id = $1`, [USER_ID])).rows).toHaveLength(1);
+  });
+
+  it('classifies every column that points at a user (new tables must pick erase, unlink or retain)', async () => {
+    const { rows } = await query<{ ref: string }>(
+      `SELECT DISTINCT c.table_name || '.' || c.column_name AS ref
+         FROM information_schema.columns c
+         JOIN information_schema.tables t USING (table_schema, table_name)
+        WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE' AND c.data_type = 'uuid'
+          AND c.column_name = ANY($1) AND c.table_name <> 'users'
+       UNION
+       SELECT DISTINCT kcu.table_name || '.' || kcu.column_name
+         FROM information_schema.referential_constraints rc
+         JOIN information_schema.key_column_usage kcu ON kcu.constraint_name = rc.constraint_name
+         JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = rc.constraint_name
+        WHERE ccu.table_name = 'users' AND kcu.table_schema = 'public'`,
+      [[...SUBJECT_COLUMNS]]
+    );
+    const classified = new Set([
+      ...ERASED_ROWS.map(([t, c]) => `${t}.${c}`),
+      ...UNLINKED_ROWS.map(([t, c]) => `${t}.${c}`),
+      'organizations.owner_user_id',
+    ]);
+    const retained = new Set<string>(RETAINED_TABLES);
+    const unclassified = rows.map((r) => r.ref).filter((ref) => !classified.has(ref) && !retained.has(ref.split('.')[0]));
+    expect(unclassified).toEqual([]);
   });
 
   it('refuses a second erasure because the confirmation email no longer matches', async () => {
