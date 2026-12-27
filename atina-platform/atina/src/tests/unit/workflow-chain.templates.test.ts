@@ -1,4 +1,5 @@
 import { WorkflowChainService } from '../../modules/workflow-chain/service/workflow-chain.service';
+import { workflowModuleMinPhases } from '../../modules/workflow-chain/workflow-chain-phase';
 
 jest.mock('../../database/connection', () => ({
   query: jest.fn().mockResolvedValue({ rows: [{ config: { current_phase: 'v6' } }], rowCount: 1 }),
@@ -13,34 +14,7 @@ const phaseOrder: Record<string, number> = {
   v6: 6,
 };
 
-const moduleMinPhase: Record<string, string> = {
-  'titan-master': 'v1',
-  dominus360: 'v1',
-  craftor: 'v1',
-  omnitube: 'v2',
-  omnigame: 'v2',
-  titanis: 'v3',
-  'atina-system': 'v3',
-  'sistem-naplate': 'v3',
-  forge: 'v3',
-  'integration-hub': 'v3',
-  'api-gateway': 'v4',
-  'self-healing': 'v4',
-  'backup-recovery': 'v4',
-  'load-balancer': 'v5',
-  'system-updater': 'v5',
-  'ai-memory': 'v6',
-  recommendation: 'v6',
-  'client-hunter': 'v2',
-  'lead-scoring': 'v2',
-  'titan-score': 'v3',
-  outreach: 'v2',
-  'deal-offer': 'v2',
-  'follow-up': 'v2',
-  'follow-up-automation': 'v2',
-  'template-engine': 'v2',
-  validator: 'v2',
-};
+const moduleMinPhase: Record<string, string> = workflowModuleMinPhases();
 
 describe('WorkflowChain templates', () => {
   it('lists templates without duplicated keys or names', () => {
