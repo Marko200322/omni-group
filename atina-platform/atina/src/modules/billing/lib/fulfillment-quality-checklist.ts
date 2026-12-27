@@ -15,6 +15,7 @@ import {
 import { resolveBaseDeliverableId } from './industry-package-id';
 import { MIN_PROBLEMS_COVERED } from './package-industry-problems';
 import { isPlaceholderBrand } from '../service/deliverable-content-generator.service';
+import { scanArtifactsForClientHygiene } from './client-text-hygiene';
 import type { FulfillmentResult } from './deliverable-handlers/types';
 
 export type ChecklistItemResult = {
@@ -1043,6 +1044,22 @@ export function runFulfillmentQualityChecklist(
           : 'Vertical package requires a persisted kickoff ticket in the portal queue',
       });
     }
+  }
+
+  const hygiene = scanArtifactsForClientHygiene(result.artifacts);
+  if (hygiene.scannedFiles > 0) {
+    const shown = hygiene.findings
+      .slice(0, 3)
+      .map((f) => `${f.file} [${f.rule}] "${f.sample}"`)
+      .join('; ');
+    items.push({
+      id: 'client_text_hygiene',
+      passed: hygiene.findings.length === 0,
+      message:
+        hygiene.findings.length === 0
+          ? `Client text clean in ${hygiene.scannedFiles} file(s): no placeholders, internal notes, env flags, mojibake, brand or language slips`
+          : `${hygiene.findings.length} client text issue(s): ${shown}`,
+    });
   }
 
   if (deliverable) {
