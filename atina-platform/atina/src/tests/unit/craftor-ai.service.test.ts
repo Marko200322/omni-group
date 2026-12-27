@@ -92,6 +92,7 @@ describe('CraftorService AI proposal/humanization', () => {
     const output = craftorRepo.insertRun.mock.calls.at(-1)![3] as {
       result: { humanization_note: string | null };
     };
-    expect(output.result.humanization_note).toContain('humanization');
+    expect(output.result.humanization_note).toContain('AI rewrite');
+    expect(output.result).not.toHaveProperty('anti_detection');
   });
 });
