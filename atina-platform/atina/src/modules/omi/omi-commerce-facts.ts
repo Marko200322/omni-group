@@ -1,4 +1,5 @@
 import { config } from '../../config';
+import { isFlatPricePackage } from '../billing/lib/category-pricing';
 import { getDeliverable } from '../billing/lib/deliverable-catalog';
 import { canCheckoutPackage, getPackageAnchorEur, getPackageDeliverySpec } from '../billing/lib/package-delivery-spec';
 import {
@@ -117,7 +118,7 @@ export function quoteOmiPackage(deliverableId: string, facts?: OmiCommerceFacts 
   const list = omiCheckoutListPriceEur(d.id);
   if (list <= 0) return null;
   let priced: DeliverableCheckoutPrice;
-  if (facts && facts.introRedeemed != null) {
+  if (facts && facts.introRedeemed != null && !isFlatPricePackage(d.id)) {
     priced = applyDeliverableIntroPrice(list, facts.intro, facts.introRedeemed);
   } else {
     priced = applyDeliverableIntroPrice(list, { ...readDeliverableIntroPromoSettings(), enabled: false }, 0);

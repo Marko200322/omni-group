@@ -3,6 +3,7 @@ import { ClientDeliverableBootstrapService } from '../../service/client-delivera
 import { AutonomyOrchestratorService } from '../../../autonomy-loop/service/autonomy-orchestrator.service';
 import { ProductFactoryService } from '../../../product-factory/service/product-factory.service';
 import { getDeliverable } from '../deliverable-catalog';
+import { carePlanScope } from '../package-maintenance-tiers';
 import {
   buildDocumentQualityMetadata,
   persistDeliverablePdf,
@@ -297,6 +298,7 @@ export const retainerFulfillmentHandler: DeliverableFulfillmentHandler = {
         lastMonthlyLeadGenAt:
           ctx.deliverableId === 'lead-gen-retainer' ? new Date().toISOString() : undefined,
         supportAutomation,
+        carePlan: ctx.deliverableId === 'support-priority' ? carePlanScope() : undefined,
         aiSupportSetup: aiSupportSetup ?? undefined,
         kickoffTicketId: resolvedTicketId ?? null,
         clientName: ctx.clientName,

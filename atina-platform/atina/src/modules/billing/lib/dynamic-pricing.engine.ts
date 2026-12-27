@@ -5,7 +5,7 @@
 
 import { config } from '../../../config';
 import { resolveIndustryContext } from '../../../shared/industry/industry-catalog';
-import { capIndustryPriceMultiplier, type PricingTier } from './category-pricing';
+import { capIndustryPriceMultiplier, isFlatPricePackage, type PricingTier } from './category-pricing';
 import { getDeliverable, listDeliverables, type DeliverableBilling, type DeliverableDefinition } from './deliverable-catalog';
 import { usesFixedPhasePricing } from './factory-phase';
 import { computeCompetitiveClientSubtotal } from './competitive-catalog-pricing';
@@ -175,7 +175,10 @@ export function calculateDeliverableQuote(input: QuoteInput): QuoteBreakdown {
     industryCategory: input.industryCategory,
     pricingTier,
   });
-  const subtotalEur = usesFixedPhasePricing()
+  const flatPrice = isFlatPricePackage(deliverable.id);
+  const subtotalEur = flatPrice
+    ? roundPriceEur(effectiveAnchor)
+    : usesFixedPhasePricing()
     ? input.industryCategory?.trim()
       ? competitive.subtotalEur
       : roundPriceEur(effectiveAnchor)
@@ -219,7 +222,7 @@ export function calculateDeliverableQuote(input: QuoteInput): QuoteBreakdown {
       competitionScore: input.competitionScore,
       marketIntensity: input.marketIntensity,
     });
-    const yearlySubtotal = usesFixedPhasePricing()
+    const yearlySubtotal = flatPrice || usesFixedPhasePricing()
       ? roundPriceEur(effectiveAnchor * 10)
       : roundPriceEur(
           Math.max(

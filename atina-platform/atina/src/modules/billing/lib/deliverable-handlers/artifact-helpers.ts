@@ -529,6 +529,21 @@ export function buildSupportHealthCheckDoc(input: {
           'Video avatar stays CONFIGURATION REQUIRED until HeyGen or D-ID keys exist.',
         ].join(' '),
       },
+      ...(input.deliverableId === 'support-priority'
+        ? [
+            {
+              heading: 'Care plan this period',
+              body: [
+                '1. Changes: up to 5 hours this month (text, images, prices, small layout edits). Send each request as a ticket; unused hours do not carry over.',
+                '2. Uptime: the hosting that serves your delivered site or portal is checked every 5 minutes; outages are handled by our team.',
+                '3. Backups: daily, kept 14 days. Ask on a ticket if you need a restore.',
+                '4. Security and platform updates are applied by our team; bugs in what we delivered are fixed inside the plan.',
+                '5. SEO + AI visibility: checked every quarter; results and fixes are posted on a ticket. Citations in AI assistants are not measured.',
+                '6. Review call: 30 minutes every quarter, booked from the kickoff ticket.',
+              ].join('\n'),
+            },
+          ]
+        : []),
       {
         heading: 'Next 30 days',
         body: [

@@ -341,7 +341,7 @@ const SERVICE_CATEGORIES_SOURCE: CatalogCategory[] = [
       {
         id: 'support-priority',
         name: 'Care plan',
-        description: 'From €29/month — monitoring, updates, fixes; 24h response target on Care Plus and Care Pro.',
+        description: 'From €250/month, same in every country — uptime monitoring, daily backups, updates, 2–10 hours of changes a month; 48h, 24h or 8-business-hour response target.',
         priceLabel: '',
         href: serviceCatalogHref('support-priority'),
       },

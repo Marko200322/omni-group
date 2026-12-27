@@ -85,7 +85,7 @@ Ostalih 902 vertical stranica: ostaju u katalogu, ali **ne** nose paid/outbound 
 
 ### Prodaj SADA (M0 budget-launch — 6 paketa)
 
-> **Istorijske M0 cene.** Važeći cenovnik (lansiranje 5. feb 2027) je u kodu: `package-delivery-spec.ts` (paketi), `saas-price-book.ts` (Launch €39 / Growth €149 / Scale €429), `package-maintenance-tiers.ts` (Care plan €29/59/99 mesečno) i `country-pricing.ts` (indeks po zemlji kupca, Srbija 0,45×). Industrijski faktor je ograničen na 0,8–1,2× osnovne cene.
+> **Istorijske M0 cene.** Važeći cenovnik (lansiranje 5. feb 2027) je u kodu: `package-delivery-spec.ts` (paketi), `saas-price-book.ts` (Launch €39 / Growth €149 / Scale €429), `package-maintenance-tiers.ts` (Care plan €250/450/750 mesečno, ista cena u svakoj zemlji i industriji) i `country-pricing.ts` (indeks po zemlji kupca za pakete, Srbija 0,45×; ne važi za Care plan i SaaS). Industrijski faktor je ograničen na 0,8–1,2× osnovne cene.
 
 | ID | Ime | Billing | Anchor € | Promise (skraćeno) |
 |----|-----|---------|----------|-------------------|
@@ -94,7 +94,7 @@ Ostalih 902 vertical stranica: ostaju u katalogu, ali **ne** nose paid/outbound 
 | `workflow-design` | Workflow design | one-time | 449 | Procesi → plan · 2–3 dana |
 | `landing` | Landing + copy | one-time | 549 | Live landing · 2–4 dana |
 | `website-business` | Business website | one-time | 990 | Multi-page site · 5–7 dana |
-| `support-priority` | Care plan (bilo: Priority support) | monthly | 59 (danas) | Care Plus · 24h target |
+| `support-priority` | Care plan (bilo: Priority support) | monthly | 450 (danas) | Care Plus · 24h target · 5h izmena |
 
 Ostalih 11 paketa: badge **Currently under construction** / „Notify me when ready“ — iskreno, ne sakrivati.
 

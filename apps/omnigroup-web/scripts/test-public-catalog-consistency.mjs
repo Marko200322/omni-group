@@ -256,7 +256,11 @@ for (const id of ['lead-gen-retainer', 'ai-support-retainer', 'support-priority'
   }
 }
 assert(/povežete|mesečn/.test(specBlock(webSpec, 'lead-gen-retainer')), 'Serbian lead-gen card text must keep diacritics');
-assert(catalogLine(webCatalog, 'support-priority').includes('€29') && catalogLine(webCatalog, 'support-priority').includes('€99'), 'Care plan description must list all tiers');
+assert(
+  ['€250', '€450', '€750'].every((p) => catalogLine(webCatalog, 'support-priority').includes(p)),
+  'Care plan description must list all tiers',
+);
+assert(!/€(?:29|59|99)\b/.test(catalogLine(webCatalog, 'support-priority')), 'Care plan description must not keep the old €29/59/99 tiers');
 for (const id of ['lead-gen-retainer', 'ai-support-retainer']) {
   const offer = offers.slice(offers.indexOf(`'${id}': {`), offers.indexOf('},', offers.indexOf(`'${id}': {`)));
   assert(offer && !INTERNAL_COPY.test(offer), `${id} offer card must not expose internal flags or tool names`);

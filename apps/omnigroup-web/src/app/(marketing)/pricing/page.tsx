@@ -130,8 +130,8 @@ export default function PricingPage() {
             </label>
             <p id="country-pricing-note" className="text-xs text-slate-500">
               {countryGroup
-                ? `${countryGroup.label}: package and Care plan prices below are ${Math.round(countryGroup.index * 100)}% of the list price. Checkout and your invoice use the same amount, based on your company country.`
-                : `Package prices adjust to your company country: ${COUNTRY_PRICE_GROUPS.map((g) => `${g.label} ${Math.round(g.index * 100)}%`).join(', ')} of list price.`}
+                ? `${countryGroup.label}: package prices below are ${Math.round(countryGroup.index * 100)}% of the list price. Checkout and your invoice use the same amount, based on your company country. The Care plan and SaaS plans cost the same in every country.`
+                : `Package prices adjust to your company country: ${COUNTRY_PRICE_GROUPS.map((g) => `${g.label} ${Math.round(g.index * 100)}%`).join(', ')} of list price. The Care plan and SaaS plans cost the same in every country.`}
             </p>
             {categoryMeta && (
               <p className="text-sm text-slate-400">

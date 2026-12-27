@@ -16,6 +16,7 @@ import { resolveBaseDeliverableId } from './industry-package-id';
 import { MIN_PROBLEMS_COVERED } from './package-industry-problems';
 import { isPlaceholderBrand } from '../service/deliverable-content-generator.service';
 import { scanArtifactsForClientHygiene } from './client-text-hygiene';
+import { CARE_PLAN_MIN_MONTHLY_EUR, type CarePlanScope } from './package-maintenance-tiers';
 import type { FulfillmentResult } from './deliverable-handlers/types';
 import {
   CONTENT_PACK_ARTICLES,
@@ -918,6 +919,20 @@ export function runFulfillmentQualityChecklist(
         ? 'Health-check PDF delivered (kickoff snapshot; Care plan scheduler refreshes monthly)'
         : 'Care plan / support package requires a downloadable health-check PDF — a task title is not the check',
     });
+    if (baseId === 'support-priority') {
+      const care = result.metadata?.carePlan as CarePlanScope | undefined;
+      const careOk =
+        Boolean(care?.changeHoursPerMonth && care.changeHoursPerMonth > 0) &&
+        (care?.monthlyEur ?? 0) >= CARE_PLAN_MIN_MONTHLY_EUR &&
+        care?.slaHours === support?.slaHours;
+      items.push({
+        id: 'care_plan_scope',
+        passed: careOk,
+        message: careOk
+          ? `Care plan scope recorded (${care!.label}: ${care!.slaHours}h target, ${care!.changeHoursPerMonth}h of changes a month)`
+          : 'Care plan requires its tier scope (change hours, response target matching the queue, price at or above the Care floor)',
+      });
+    }
     const ticketOk = kickoffTicketOk(result);
     items.push({
       id: 'kickoff_ticket',

@@ -141,6 +141,13 @@ export function getIndustryPriceMultiplier(industryCategory?: string | null): nu
 /** Packages sold at one price in every industry (Care plan, Local Growth plans). */
 export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'local-growth', 'local-growth-plus']);
 
+/** True for a flat-price base package or one of its industry SKUs (`support-priority__legal`). */
+export function isFlatPricePackage(deliverableId: string): boolean {
+  const id = deliverableId.trim();
+  const sep = id.indexOf('__');
+  return FLAT_PRICE_BASE_IDS.has(sep > 0 ? id.slice(0, sep) : id);
+}
+
 export function getPackageIndustryMultiplier(baseDeliverableId: string, industryCategory?: string | null): number {
   if (FLAT_PRICE_BASE_IDS.has(baseDeliverableId)) return 1;
   return getIndustryPriceMultiplier(industryCategory);
