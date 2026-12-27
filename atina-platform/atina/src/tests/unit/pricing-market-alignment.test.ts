@@ -237,6 +237,16 @@ describe('Care plan add-on tiers', () => {
   });
 });
 
+describe('Local Growth keeps its own pricing', () => {
+  it('is one price per industry but still follows the country index and has no support floor', () => {
+    expect(getPackageAnchorEur('local-growth')).toBe(149);
+    expect(getPackageAnchorEur('local-growth-plus')).toBe(299);
+    expect(getPackageAnchorEur('local-growth__nonprofit')).toBe(149);
+    expect(packagePriceFloorEur('local-growth')).toBe(0);
+    expect(applyPackagePriceFloor('local-growth', applyCountryPriceIndex(149, 'RS'))).toBe(67);
+  });
+});
+
 describe('AI support retainer €250 floor', () => {
   const skus = () => listFullPackageCatalog().filter((d) => (d.baseDeliverableId ?? d.id) === 'ai-support-retainer');
 

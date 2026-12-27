@@ -5,7 +5,7 @@
 
 import { config } from '../../../config';
 import { resolveIndustryContext } from '../../../shared/industry/industry-catalog';
-import { applyPackagePriceFloor, capIndustryPriceMultiplier, isFlatPricePackage, type PricingTier } from './category-pricing';
+import { applyPackagePriceFloor, capIndustryPriceMultiplier, isGlobalPricePackage, type PricingTier } from './category-pricing';
 import { getDeliverable, listDeliverables, type DeliverableBilling, type DeliverableDefinition } from './deliverable-catalog';
 import { usesFixedPhasePricing } from './factory-phase';
 import { computeCompetitiveClientSubtotal } from './competitive-catalog-pricing';
@@ -175,7 +175,7 @@ export function calculateDeliverableQuote(input: QuoteInput): QuoteBreakdown {
     industryCategory: input.industryCategory,
     pricingTier,
   });
-  const flatPrice = isFlatPricePackage(deliverable.id);
+  const flatPrice = isGlobalPricePackage(deliverable.id);
   const subtotalEur = applyPackagePriceFloor(
     deliverable.id,
     flatPrice

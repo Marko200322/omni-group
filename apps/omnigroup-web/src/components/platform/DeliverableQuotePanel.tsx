@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { IndustryCategorySelect } from '@/components/marketing/IndustryCategorySelect';
 import { deliverableLabel } from '@/lib/display-text';
-import { applyPackagePriceFloor, formatEur, isFlatPricePackage, packagePriceFloorEur } from '@/lib/category-pricing';
+import { applyPackagePriceFloor, formatEur, isGlobalPricePackage, packagePriceFloorEur } from '@/lib/category-pricing';
 import { BASE_DELIVERABLE_CATALOG, getDeliverable } from '@/lib/deliverable-catalog';
 import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
 import {
@@ -211,7 +211,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
 
   // Expert packages are priced for the buyer's company country (same rule as checkout); the Care plan is flat.
   const buyerCountry = normalizeCountryCode(b2bBuyer.buyer.country);
-  const flatPrice = isFlatPricePackage(deliverableId);
+  const flatPrice = isGlobalPricePackage(deliverableId);
   const countryGroup = getCountryPriceGroup(buyerCountry);
   // A base package bought for a chosen industry costs the same as that industry SKU (same rule as checkout).
   const industrySku =

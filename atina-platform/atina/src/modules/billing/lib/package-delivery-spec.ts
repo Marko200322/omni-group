@@ -6,7 +6,7 @@
  */
 import { config } from '../../../config';
 import { applyAnchorDiscount } from './anchor-pricing';
-import { applyPackagePriceFloor, getPackageIndustryMultiplier, isFlatPricePackage, roundCategoryPrice } from './category-pricing';
+import { applyPackagePriceFloor, getPackageIndustryMultiplier, isGlobalPricePackage, roundCategoryPrice } from './category-pricing';
 import {
   FACTORY_PHASE_ORDER,
   getFactoryPhase,
@@ -962,7 +962,7 @@ export function getPackageDeliverySpec(deliverableId: string): PackageDeliverySp
 export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase = getFactoryPhase()): number {
   const spec = getPackageDeliverySpec(deliverableId);
   if (!spec?.anchorByPhase) return 0;
-  const anchor = isFlatPricePackage(deliverableId) ? (v: number) => v : applyAnchorDiscount;
+  const anchor = isGlobalPricePackage(deliverableId) ? (v: number) => v : applyAnchorDiscount;
   const idx = FACTORY_PHASE_ORDER.indexOf(phase);
   let base = 0;
   for (let i = idx; i >= 0; i--) {

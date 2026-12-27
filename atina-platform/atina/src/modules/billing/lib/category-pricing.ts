@@ -147,9 +147,15 @@ function packageBaseId(deliverableId: string): string {
   return sep > 0 ? id.slice(0, sep) : id;
 }
 
-/** True for a flat-price base package or one of its industry SKUs (`support-priority__legal`). */
-export function isFlatPricePackage(deliverableId: string): boolean {
-  return FLAT_PRICE_BASE_IDS.has(packageBaseId(deliverableId));
+/**
+ * Packages sold at one price in every buyer country as well (Care plan): besides the industry factor,
+ * they skip the country index, the launch anchor multiplier and the intro promo, like the SaaS plans.
+ */
+export const GLOBAL_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority']);
+
+/** True for a global-price base package or one of its industry SKUs (`support-priority__legal`). */
+export function isGlobalPricePackage(deliverableId: string): boolean {
+  return GLOBAL_PRICE_BASE_IDS.has(packageBaseId(deliverableId));
 }
 
 /** Owner floor for monthly support plans, in every buyer country and industry and under any promo. */

@@ -20,7 +20,7 @@ import {
   getDeliverable,
   type DeliverableDefinition,
 } from './deliverable-catalog';
-import { applyPackagePriceFloor, formatEur, INDUSTRY_CATEGORIES, isFlatPricePackage } from './category-pricing';
+import { applyPackagePriceFloor, formatEur, INDUSTRY_CATEGORIES, isGlobalPricePackage } from './category-pricing';
 import { formatBillingLabel } from './dynamic-pricing';
 import { buildLoginNextForQuote, buildPricingHref } from './checkout-navigation';
 import { getIndustryCompetitiveBonusIncludes } from './industry-competitive-includes';
@@ -519,7 +519,7 @@ export function getClientOffer(
       ? row.businessOutcome.split('—')[0]?.trim() || copy.promise
       : copy.promise;
   const listEur = d.anchorEur > 0 ? d.anchorEur : getPublicListPriceEur(baseId);
-  const priceEur = isFlatPricePackage(d.id) ? listEur : applyPackagePriceFloor(d.id, applyCountryPriceIndex(listEur, opts?.country));
+  const priceEur = isGlobalPricePackage(d.id) ? listEur : applyPackagePriceFloor(d.id, applyCountryPriceIndex(listEur, opts?.country));
   const availability = getPackageAvailability(baseId);
   const saleStatus = saleStatusFromAvailability(availability);
   const category = opts?.category ?? d.industrySlug;

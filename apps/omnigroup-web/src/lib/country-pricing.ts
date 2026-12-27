@@ -1,6 +1,6 @@
 /**
  * Per-country price index for expert packages, keyed by the buyer's company country (ISO 3166-1 alpha-2).
- * List prices are DE/UK/US level; SaaS plans and the Care plan (FLAT_PRICE_BASE_IDS) keep one global price.
+ * List prices are DE/UK/US level; SaaS plans and the Care plan (GLOBAL_PRICE_BASE_IDS) keep one global price.
  * Mirror of atina billing/lib/country-pricing.ts — keep both in sync.
  */
 

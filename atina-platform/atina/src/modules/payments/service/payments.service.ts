@@ -22,7 +22,7 @@ import { BillingService } from '../../billing/service/billing.service';
 import {
   applyPackagePriceFloor,
   getIndustryCategory,
-  isFlatPricePackage,
+  isGlobalPricePackage,
   packagePriceFloorEur,
   type PlanSlug,
 } from '../../billing/lib/category-pricing';
@@ -516,7 +516,7 @@ function resolveDeliverableListPriceEur(
   }
   const anchorEur = getPackageAnchorEur(resolvePricedPackageId(deliverableId, input.industryCategory));
   if (anchorEur <= 0) throw new PaymentError('Unknown deliverable price');
-  if (isFlatPricePackage(deliverableId)) return { listPriceEur: anchorEur, countryPriceIndex: 1 };
+  if (isGlobalPricePackage(deliverableId)) return { listPriceEur: anchorEur, countryPriceIndex: 1 };
   return {
     listPriceEur: applyPackagePriceFloor(deliverableId, applyCountryPriceIndex(anchorEur, input.buyerCountry)),
     countryPriceIndex,
@@ -808,7 +808,7 @@ export class PaymentsService {
    * Floored support plans get it only while the discounted charge stays at or above the floor.
    */
   async resolveDeliverableCheckoutPrice(listPriceEur: number, deliverableId?: string) {
-    if (deliverableId && isFlatPricePackage(deliverableId)) {
+    if (deliverableId && isGlobalPricePackage(deliverableId)) {
       return applyDeliverableIntroPrice(listPriceEur, { ...readDeliverableIntroPromoSettings(), enabled: false }, 0);
     }
     const settings = readDeliverableIntroPromoSettings();
