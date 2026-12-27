@@ -108,6 +108,8 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Small fixes wait weeks because there is no one to ask',
       'Issues are not sorted by type, so urgent ones wait',
       'No useful first answer while a person looks into the issue',
+      'Nobody notices when the site goes down or a backup is missing',
+      'Search and AI-search visibility slips after launch because nobody re-checks the site',
     ],
   },
   'support-dedicated': {

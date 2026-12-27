@@ -463,6 +463,8 @@ const INDUSTRY_AUDIENCE: Record<string, string> = {
 };
 
 const UPKEEP = ['support-priority', 'support-dedicated'] as const;
+/** Monitoring, backups and search checks are in the Care plan only, not in Dedicated support. */
+const CARE = ['support-priority'] as const;
 const CONNECTED_TOOLS = ['integration', 'custom-scoped'] as const;
 const CUSTOM_BUILD = ['custom-software', 'custom-scoped'] as const;
 const SELF_HOSTING = ['setup-custom'] as const;
@@ -478,6 +480,7 @@ export function industryPlatformPains(industryCategory?: string | null): Industr
   return [
     pain(`When your website breaks, there is no one to call and ${audience} keep seeing errors`, UPKEEP),
     pain(`Small website fixes for ${audience} wait weeks because nobody owns them`, UPKEEP),
+    pain(`Nobody checks that the site ${audience} use still loads, is backed up and shows up in search`, CARE),
     pain(`Details from ${audience} are retyped in every tool, so replies are slow and mistakes creep in`, CONNECTED_TOOLS),
     pain(`Ready-made software does not fit how you serve ${audience}, and a full build costs too much`, CUSTOM_BUILD),
     pain(`Self-hosting puts data about ${audience} at risk because backups and monitoring are not planned`, SELF_HOSTING),

@@ -17,7 +17,7 @@ import type { ProdMode } from './prod-mode';
 import { getProdMode } from './prod-mode';
 import { saleStatusFromFlags, type OfferSaleStatus } from './sale-status';
 import { parseIndustryPackageId } from './thousand-package-catalog';
-import { getPackageIndustryMultiplier, roundCategoryPrice } from './category-pricing';
+import { applyPackagePriceFloor, getPackageIndustryMultiplier, isGlobalPricePackage, roundCategoryPrice } from './category-pricing';
 
 export type { OfferSaleStatus } from './sale-status';
 
@@ -312,26 +312,32 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'support-priority',
     description:
-      'Care plan (€59/month, same price in every industry): welcome PDF, SLA/onboarding pack, support queue with a 24h response target, kickoff ticket, monthly health-check, portal modules — human replies by our team. Care Basic €29 and Care Pro €99 are add-ons with one-time packages.',
+      'Care plan — Care Plus (€450/month, same price in every country and industry): welcome PDF, SLA/onboarding pack, support queue with a 24h response target, kickoff ticket, up to 5 hours of changes a month, uptime monitoring, daily backups, quarterly SEO + AI visibility check, monthly health-check and quarterly review call — human replies by our team. Care Basic €250 and Care Pro €750 are add-ons with one-time packages.',
     descriptionSr:
-      'Care plan (€59/mesečno, ista cena u svakoj industriji): welcome PDF, SLA/onboarding paket, support queue sa ciljem odziva 24h, kickoff tiket, mesečni health-check, moduli na portalu — odgovori našeg tima. Care Basic €29 i Care Pro €99 su dodaci uz jednokratne pakete.',
+      'Care plan — Care Plus (€450/mesečno, ista cena u svakoj zemlji i industriji): welcome PDF, SLA/onboarding paket, support queue sa ciljem odziva 24h, kickoff tiket, do 5 sati izmena mesečno, uptime monitoring, dnevni backup, kvartalna SEO + AI visibility provera, mesečni health-check i kvartalni review poziv — odgovori našeg tima. Care Basic €250 i Care Pro €750 su dodaci uz jednokratne pakete.',
     includes: [
       'Welcome PDF',
       'SLA & onboarding pack (downloadable)',
       'FAQ seed (industry Q&A)',
       'Support queue with 24h response target + persisted kickoff ticket',
       'Health-check PDF at kickoff (retainer scheduler refreshes it monthly)',
+      'Up to 5 hours of changes per month (text, images, prices, small layout edits), requested as tickets',
+      'Uptime monitoring of the delivered site or portal and daily backups kept 14 days',
+      'Security and platform updates, fixes for bugs in what we delivered',
+      'Quarterly SEO + AI visibility check of the delivered site with a list of fixes',
+      'Quarterly 30-minute review call',
       'Workspace project visible in portal',
       'Notifications, AI support assistant, and ticket inbox',
       'Maintenance & support included in monthly subscription price',
     ],
     excludes: [
-      'Unlimited dev hours',
+      'Unlimited dev hours (unused change hours do not carry over; larger work is quoted first)',
       'Emergency weekend SLA',
       'Separate maintenance invoice (Care is the maintenance)',
+      'Measuring citations in ChatGPT, Perplexity, Gemini or Claude',
       'Live LinkedIn/Google Ads campaign management',
     ],
-    anchorByPhase: { M6: 59 },
+    anchorByPhase: { M6: 450 },
     phaseUnlocks: [
       {
         fromPhase: 'M0',
@@ -968,13 +974,14 @@ export function getPackageDeliverySpec(deliverableId: string): PackageDeliverySp
 export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase = getFactoryPhase()): number {
   const spec = getPackageDeliverySpec(deliverableId);
   if (!spec?.anchorByPhase) return 0;
+  const anchor = isGlobalPricePackage(deliverableId) ? (v: number) => v : applyAnchorDiscount;
   const idx = FACTORY_PHASE_ORDER.indexOf(phase);
   let base = 0;
   for (let i = idx; i >= 0; i--) {
     const key = FACTORY_PHASE_ORDER[i];
     const v = spec.anchorByPhase[key];
     if (v != null) {
-      base = applyAnchorDiscount(v);
+      base = anchor(v);
       break;
     }
   }
@@ -982,15 +989,18 @@ export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase =
     for (const key of FACTORY_PHASE_ORDER) {
       const v = spec.anchorByPhase[key];
       if (v != null) {
-        base = applyAnchorDiscount(v);
+        base = anchor(v);
         break;
       }
     }
   }
   if (base <= 0) return 0;
   const parsed = parseIndustryPackageId(deliverableId);
-  if (!parsed) return base;
-  return roundCategoryPrice(base * getPackageIndustryMultiplier(parsed.baseId, parsed.industrySlug));
+  if (!parsed) return applyPackagePriceFloor(deliverableId, base);
+  return applyPackagePriceFloor(
+    deliverableId,
+    roundCategoryPrice(base * getPackageIndustryMultiplier(parsed.baseId, parsed.industrySlug)),
+  );
 }
 
 export type ResolvedPackageOffer = {

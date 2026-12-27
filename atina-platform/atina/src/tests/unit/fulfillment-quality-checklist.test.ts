@@ -1,6 +1,7 @@
 import { listAcceptanceContracts, allDeliverableIdsInContract } from '../../modules/billing/lib/deliverable-acceptance-contract';
 import { DELIVERABLE_CATALOG } from '../../modules/billing/lib/deliverable-catalog';
 import { runFulfillmentQualityChecklist } from '../../modules/billing/lib/fulfillment-quality-checklist';
+import { carePlanScope } from '../../modules/billing/lib/package-maintenance-tiers';
 import { DOC_SUBSTANCE_THRESHOLDS } from '../../modules/billing/lib/deliverable-handlers/artifact-helpers';
 import { expectedBundleStepIds } from '../../modules/billing/lib/deliverable-handlers/bundle-steps';
 import type { FulfillmentResult } from '../../modules/billing/lib/deliverable-handlers/types';
@@ -424,6 +425,7 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
       metadata: {
         ...passingDocQuality(deliverableId),
         supportAutomation: { slaHours: deliverableId === 'support-dedicated' ? 8 : 24 },
+        carePlan: deliverableId === 'support-priority' ? carePlanScope() : undefined,
         modulesActivated: ['notifications', 'support-avatar'],
         kickoffTicketId: 'ticket-support-1',
       },

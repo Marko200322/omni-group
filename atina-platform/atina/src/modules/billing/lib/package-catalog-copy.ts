@@ -92,9 +92,9 @@ export const BASE_PUBLIC_COPY: Record<string, BasePublicCopy> = {
 };
 
 const MAINTENANCE_FOLLOWON_EN =
-  'After delivery, an optional Care plan can be added at checkout: Care Basic €29, Care Plus €59 or Care Pro €99 per month (monitoring, updates, support and small edits — not unlimited build hours).';
+  'After delivery, an optional Care plan can be added at checkout: Care Basic €250, Care Plus €450 or Care Pro €750 per month, the same in every country (monitoring, daily backups, updates, support and 2, 5 or 10 hours of changes a month — not unlimited build hours).';
 const MAINTENANCE_FOLLOWON_SR =
-  'Posle isporuke, na checkout-u možete dodati Care plan: Care Basic €29, Care Plus €59 ili Care Pro €99 mesečno (monitoring, ažuriranja, podrška i sitne izmene — nije neograničen razvoj).';
+  'Posle isporuke, na checkout-u možete dodati Care plan: Care Basic €250, Care Plus €450 ili Care Pro €750 mesečno, ista cena u svakoj zemlji (monitoring, dnevni backup, ažuriranja, podrška i 2, 5 ili 10 sati izmena mesečno — nije neograničen razvoj).';
 
 const REGULATED_DISCLAIMER_EN =
   'Documents and portal setup only — not legal, medical, or financial advice; no compliance certification or pentest.';

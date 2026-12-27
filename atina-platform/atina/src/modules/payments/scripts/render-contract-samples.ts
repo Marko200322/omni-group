@@ -88,8 +88,8 @@ const samples: Array<{ file: string; input: ContractPdfInput }> = [
       currency: 'EUR',
       items: [
         { description: 'Growth plan — platform (Pro)', billingCycle: 'monthly', quantity: 1, unitPrice: 149 },
-        // Expert packages and Care for an RS company use the 0.45 country index (country-pricing.ts); SaaS does not.
-        { description: 'Care plan (Care Plus)', billingCycle: 'monthly', quantity: 1, unitPrice: 27 },
+        // Expert packages for an RS company use the 0.45 country index (country-pricing.ts); SaaS and the Care plan do not.
+        { description: 'Care plan (Care Plus)', billingCycle: 'monthly', quantity: 1, unitPrice: 450 },
         { description: 'Full onboarding — CRM migration, automations, training', billingCycle: 'one_time', quantity: 1, unitPrice: 716 },
       ],
       orderReference: 'OMNI-5E6F7A8B-1770287400000',

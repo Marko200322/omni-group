@@ -19,7 +19,13 @@ import {
 import { AppError, AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { getFinanceClient, getKriptomanClient } from '../../../integrations';
 import { BillingService } from '../../billing/service/billing.service';
-import { getIndustryCategory, type PlanSlug } from '../../billing/lib/category-pricing';
+import {
+  applyPackagePriceFloor,
+  getIndustryCategory,
+  isGlobalPricePackage,
+  packagePriceFloorEur,
+  type PlanSlug,
+} from '../../billing/lib/category-pricing';
 import {
   getCheckoutPlanPrice,
   getSaaSPrice,
@@ -510,7 +516,11 @@ function resolveDeliverableListPriceEur(
   }
   const anchorEur = getPackageAnchorEur(resolvePricedPackageId(deliverableId, input.industryCategory));
   if (anchorEur <= 0) throw new PaymentError('Unknown deliverable price');
-  return { listPriceEur: applyCountryPriceIndex(anchorEur, input.buyerCountry), countryPriceIndex };
+  if (isGlobalPricePackage(deliverableId)) return { listPriceEur: anchorEur, countryPriceIndex: 1 };
+  return {
+    listPriceEur: applyPackagePriceFloor(deliverableId, applyCountryPriceIndex(anchorEur, input.buyerCountry)),
+    countryPriceIndex,
+  };
 }
 
 function dispatchAutoFulfillment(input: {
@@ -793,11 +803,18 @@ export class PaymentsService {
     return buildDeliverableIntroPromoStatus(settings, redeemed);
   }
 
-  async resolveDeliverableCheckoutPrice(listPriceEur: number) {
+  /**
+   * Flat-price packages (Care plan) skip the intro promo: they cost the same for every buyer.
+   * Floored support plans get it only while the discounted charge stays at or above the floor.
+   */
+  async resolveDeliverableCheckoutPrice(listPriceEur: number, deliverableId?: string) {
+    if (deliverableId && isGlobalPricePackage(deliverableId)) {
+      return applyDeliverableIntroPrice(listPriceEur, { ...readDeliverableIntroPromoSettings(), enabled: false }, 0);
+    }
     const settings = readDeliverableIntroPromoSettings();
     const { rows } = await this.db.countCompletedDeliverableCustomers(settings.startIso);
     const redeemed = parseInt(rows[0]?.n ?? '0', 10) || 0;
-    return applyDeliverableIntroPrice(listPriceEur, settings, redeemed);
+    return applyDeliverableIntroPrice(listPriceEur, settings, redeemed, deliverableId ? packagePriceFloorEur(deliverableId) : 0);
   }
 
   /** Same list/charge math as deliverable checkout, so the quote panel shows what will be charged. */
@@ -817,7 +834,7 @@ export class PaymentsService {
     } catch (err) {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable quote');
     }
-    const priced = await this.resolveDeliverableCheckoutPrice(comboMeta.listPriceEur);
+    const priced = await this.resolveDeliverableCheckoutPrice(comboMeta.listPriceEur, deliverable.id);
     return {
       deliverableId: deliverable.id,
       billing: deliverable.billing,
@@ -2464,7 +2481,7 @@ export class PaymentsService {
     const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const accessibilityAudit = accessibilityIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const localGrowth = await localGrowthIntakeOrThrow(userId, deliverable.id, input);
-    const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
+    const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur, deliverable.id);
     // Industry SKUs (`base__industry`) lock industry into the id — prefer that over body.
     const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
       [deliverable.id, input.deliverableId],

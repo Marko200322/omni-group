@@ -25,6 +25,13 @@ describe('deliverable intro promo — first 50 then full price', () => {
     expect(priced.remainingSlots).toBe(50);
   });
 
+  it('skips the intro when it would take the charge below a price floor', () => {
+    const promo = { enabled: true, discountPct: 18, maxSlots: 50, startIso: null };
+    expect(applyDeliverableIntroPrice(349, promo, 0, 250)).toMatchObject({ chargeEur: 286, introApplied: true, discountPct: 18 });
+    expect(applyDeliverableIntroPrice(279, promo, 0, 250)).toMatchObject({ chargeEur: 279, introApplied: false, discountPct: 0 });
+    expect(applyDeliverableIntroPrice(250, promo, 0, 250)).toMatchObject({ chargeEur: 250, introApplied: false, promoLabel: null });
+  });
+
   it('returns full list price after 50 completed deliverable payments', () => {
     const priced = applyDeliverableIntroPrice(
       1000,

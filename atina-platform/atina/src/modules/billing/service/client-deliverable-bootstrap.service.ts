@@ -50,6 +50,7 @@ import { listResolvedPackageIndustryProblems } from '../lib/package-industry-pro
 import { clientModuleLabel, clientPackFor } from '../lib/client-document-pack';
 import { resolveIndustryDocumentSubstance } from '../lib/industry-document-substance';
 import { getDeliverable } from '../lib/deliverable-catalog';
+import { CARE_PLAN_TIERS, STANDALONE_CARE_TIER_ID } from '../lib/package-maintenance-tiers';
 
 export type { ChannelConnectionStatus, LeadGenMode, OutreachChannelStatus };
 
@@ -197,6 +198,19 @@ function renderSlaNotes(extras?: Record<string, unknown>): string {
   const note = typeof extras.note === 'string' ? extras.note.trim() : '';
   if (note && !/\b[A-Z][A-Z0-9]+_[A-Z0-9_]+\b/.test(note)) lines.push(`- ${note}`);
   return lines.length ? `\n## Notes\n${lines.join('\n')}\n` : '';
+}
+
+/** The Care plan package delivers the standalone Care tier; the pack lists exactly what that tier covers. */
+function renderCarePlanScope(deliverableId: string): string {
+  if (deliverableId !== 'support-priority') return '';
+  const tier = CARE_PLAN_TIERS[STANDALONE_CARE_TIER_ID];
+  return [
+    `## Care plan scope (${tier.label})`,
+    ...tier.includes.map((line) => `- ${line}`),
+    '- Send each change request as a ticket; unused change hours do not carry over, and larger work is quoted first',
+    '',
+    '',
+  ].join('\n');
 }
 
 function resolvePack(industryCategory?: string | null): VerticalDeliveryPack {
@@ -1314,7 +1328,7 @@ ${Array.from(new Set(input.modulesActivated.map(clientModuleLabel).filter(Boolea
 ## Channel status (ads / lead sources)
 ${channels.map((c) => `- ${c.channel}: **${c.status}** — ${clientChannelDetail(c)}`).join('\n')}
 
-## What is NOT included
+${renderCarePlanScope(input.deliverableId)}## What is NOT included
 - Unlimited engineering hours
 - Live LinkedIn/Google Ads campaign spend without connected APIs
 - Emergency weekend SLA (unless separately contracted)

@@ -5,7 +5,7 @@
 
 import { config } from '../../../config';
 import { resolveIndustryContext } from '../../../shared/industry/industry-catalog';
-import { capIndustryPriceMultiplier, type PricingTier } from './category-pricing';
+import { applyPackagePriceFloor, capIndustryPriceMultiplier, isGlobalPricePackage, type PricingTier } from './category-pricing';
 import { getDeliverable, listDeliverables, type DeliverableBilling, type DeliverableDefinition } from './deliverable-catalog';
 import { usesFixedPhasePricing } from './factory-phase';
 import { computeCompetitiveClientSubtotal } from './competitive-catalog-pricing';
@@ -175,14 +175,20 @@ export function calculateDeliverableQuote(input: QuoteInput): QuoteBreakdown {
     industryCategory: input.industryCategory,
     pricingTier,
   });
-  const subtotalEur = usesFixedPhasePricing()
-    ? input.industryCategory?.trim()
-      ? competitive.subtotalEur
-      : roundPriceEur(effectiveAnchor)
-    : roundPriceEur(
-        Math.max(marketEur, costFloor, effectiveAnchor * factors.tierMultiplier * 0.65) *
-          subtypeIntensityBoost,
-      );
+  const flatPrice = isGlobalPricePackage(deliverable.id);
+  const subtotalEur = applyPackagePriceFloor(
+    deliverable.id,
+    flatPrice
+      ? roundPriceEur(effectiveAnchor)
+      : usesFixedPhasePricing()
+      ? input.industryCategory?.trim()
+        ? competitive.subtotalEur
+        : roundPriceEur(effectiveAnchor)
+      : roundPriceEur(
+          Math.max(marketEur, costFloor, effectiveAnchor * factors.tierMultiplier * 0.65) *
+            subtypeIntensityBoost,
+        ),
+  );
   const marginEur = roundPriceEur(Math.max(0, subtotalEur - resourceCostEur));
 
   const { feeEur, clientEur } = applyPaymentFees(subtotalEur, provider);
@@ -219,7 +225,7 @@ export function calculateDeliverableQuote(input: QuoteInput): QuoteBreakdown {
       competitionScore: input.competitionScore,
       marketIntensity: input.marketIntensity,
     });
-    const yearlySubtotal = usesFixedPhasePricing()
+    const yearlySubtotal = flatPrice || usesFixedPhasePricing()
       ? roundPriceEur(effectiveAnchor * 10)
       : roundPriceEur(
           Math.max(

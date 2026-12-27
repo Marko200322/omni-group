@@ -1879,7 +1879,7 @@ describe('PaymentsService', () => {
       }
     });
 
-    it('createDeliverableManualCheckout charges an RS company the country-indexed price and Care tier', async () => {
+    it('createDeliverableManualCheckout charges an RS company the country-indexed package price and the flat Care tier', async () => {
       mockQuery.mockResolvedValue({ rows: [{ id: 'pay-rs', email: 'ana@cacak.rs', name: 'Ana', n: '50' }], rowCount: 1 } as never);
       const listEur = getPackageAnchorEur('landing__retail');
       const out = await service.createDeliverableManualCheckout('u1', {
@@ -1901,9 +1901,64 @@ describe('PaymentsService', () => {
         countryPriceIndex: 0.45,
         buyerCountry: 'RS',
         maintenanceTierId: 'professional',
-        maintenanceMonthlyEur: 27,
+        maintenanceMonthlyEur: 450,
         maintenanceLabel: 'Care Plus',
       });
+    });
+
+    it('charges the Care plan package €450 in every country, with no intro discount', async () => {
+      for (const buyerCountry of ['DE', 'ES', 'RS', 'BA']) {
+        mockQuery.mockReset();
+        mockQuery.mockResolvedValue({ rows: [{ id: `pay-care-${buyerCountry}`, email: 'a@b.test', name: 'A', n: '0' }], rowCount: 1 } as never);
+        const out = await service.createDeliverableManualCheckout('u1', {
+          deliverableId: 'support-priority__nonprofit',
+          buyerCompany: 'Care Buyer Ltd',
+          buyerCountry,
+          acceptB2bTerms: true,
+        });
+        const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+        const meta = JSON.parse(String((insertCall?.[1] as unknown[]).at(-1))) as Record<string, unknown>;
+        expect(out).toMatchObject({ amount: 450, currency: 'EUR' });
+        expect(meta).toMatchObject({ listPriceEur: 450, chargeEur: 450, countryPriceIndex: 1, introPromo: '0' });
+      }
+      mockQuery.mockResolvedValue({ rows: [{ n: '0' }], rowCount: 1 } as never);
+      const quote = await service.getDeliverablePriceQuote('support-priority', { buyerCountry: 'RS' });
+      expect(quote).toMatchObject({ listPriceEur: 450, chargeEur: 450, countryPriceIndex: 1, introApplied: false });
+      const pkg = await service.getDeliverablePriceQuote('landing', { buyerCountry: 'DE' });
+      expect(pkg.introApplied).toBe(true);
+    });
+
+    it('never charges the AI support retainer below €250, whatever the country, industry or intro', async () => {
+      const legal = getPackageAnchorEur('ai-support-retainer__legal');
+      const nonprofit = getPackageAnchorEur('ai-support-retainer__nonprofit');
+      expect(Math.round(legal * 0.82)).toBeGreaterThanOrEqual(250);
+      expect(Math.round(nonprofit * 0.82)).toBeLessThan(250);
+      const cases: Array<[string, string, number, boolean]> = [
+        ['ai-support-retainer__legal', 'DE', Math.round(legal * 0.82), true],
+        ['ai-support-retainer__legal', 'RS', 250, false],
+        ['ai-support-retainer__legal', 'ES', Math.round(legal * 0.7) >= 250 ? Math.round(legal * 0.7) : 250, false],
+        ['ai-support-retainer__nonprofit', 'DE', nonprofit, false],
+        ['ai-support-retainer__nonprofit', 'BA', 250, false],
+      ];
+      for (const [deliverableId, buyerCountry, charge, introApplied] of cases) {
+        mockQuery.mockReset();
+        mockQuery.mockResolvedValue({ rows: [{ id: `pay-ai-${buyerCountry}`, email: 'a@b.test', name: 'A', n: '0' }], rowCount: 1 } as never);
+        const out = await service.createDeliverableManualCheckout('u1', {
+          deliverableId,
+          buyerCompany: 'Support Buyer Ltd',
+          buyerCountry,
+          acceptB2bTerms: true,
+        });
+        const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+        const meta = JSON.parse(String((insertCall?.[1] as unknown[]).at(-1))) as Record<string, unknown>;
+        expect([deliverableId, buyerCountry, out.amount]).toEqual([deliverableId, buyerCountry, charge]);
+        expect(meta.chargeEur).toBe(charge);
+        expect(meta.introPromo).toBe(introApplied ? '1' : '0');
+        expect(Number(meta.listPriceEur)).toBeGreaterThanOrEqual(250);
+      }
+      mockQuery.mockResolvedValue({ rows: [{ n: '0' }], rowCount: 1 } as never);
+      const rs = await service.getDeliverablePriceQuote('ai-support-retainer', { buyerCountry: 'RS', industryCategory: 'legal' });
+      expect(rs).toMatchObject({ listPriceEur: 250, chargeEur: 250, countryPriceIndex: 0.45, introApplied: false });
     });
 
     it('createDeliverableManualCheckout charges DE/UK/US companies the list price', async () => {

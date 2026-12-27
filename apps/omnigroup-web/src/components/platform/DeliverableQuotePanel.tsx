@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { IndustryCategorySelect } from '@/components/marketing/IndustryCategorySelect';
 import { deliverableLabel } from '@/lib/display-text';
-import { formatEur } from '@/lib/category-pricing';
+import { applyPackagePriceFloor, formatEur, isGlobalPricePackage, packagePriceFloorEur } from '@/lib/category-pricing';
 import { BASE_DELIVERABLE_CATALOG, getDeliverable } from '@/lib/deliverable-catalog';
 import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
 import {
@@ -64,6 +64,7 @@ type MaintenanceTier = {
   monthlyEur: number;
   includes: string[];
   slaHours: number;
+  changeHoursPerMonth?: number;
 };
 
 type PackageIndustryContext = {
@@ -208,8 +209,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   }, [isCombo, deliverableId, industryCategory, comboParts]);
   const comboQuoteKey = comboPricing ? `${comboPricing.industrySlug}|${comboPricing.partBaseIds.join(',')}` : '';
 
-  // Expert packages and Care are priced for the buyer's company country (same rule as checkout).
+  // Expert packages are priced for the buyer's company country (same rule as checkout); the Care plan is flat.
   const buyerCountry = normalizeCountryCode(b2bBuyer.buyer.country);
+  const flatPrice = isGlobalPricePackage(deliverableId);
   const countryGroup = getCountryPriceGroup(buyerCountry);
   // A base package bought for a chosen industry costs the same as that industry SKU (same rule as checkout).
   const industrySku =
@@ -219,23 +221,22 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const pricedDeliverable = industrySku?.anchorEur && industrySku.anchorEur > 0 ? industrySku : deliverable;
   const localListPriceEur = isCombo
     ? (comboPricing?.lineItems.reduce((sum, l) => sum + applyCountryPriceIndex(l.listPriceEur, buyerCountry), 0) ?? 0)
-    : applyCountryPriceIndex(
-        pricedDeliverable?.anchorEur && pricedDeliverable.anchorEur > 0
-          ? pricedDeliverable.anchorEur
-          : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId),
-        buyerCountry,
+    : applyPackagePriceFloor(
+        deliverableId,
+        applyCountryPriceIndex(
+          pricedDeliverable?.anchorEur && pricedDeliverable.anchorEur > 0
+            ? pricedDeliverable.anchorEur
+            : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId),
+          flatPrice ? null : buyerCountry,
+        ),
       );
-  const careTiers = useMemo(
-    () =>
-      packageContext?.optionalMaintenanceTiers?.map((t) => ({
-        ...t,
-        monthlyEur: applyCountryPriceIndex(t.monthlyEur, buyerCountry),
-      })) ?? null,
-    [packageContext, buyerCountry],
-  );
+  // Care tiers are flat: the same monthly price in every country, as the API returns them.
+  const careTiers = packageContext?.optionalMaintenanceTiers ?? null;
   // The web phase/anchor env can drift from the API's; the server quote is what checkout will charge.
   const listPriceEur = serverPrice?.listPriceEur ?? localListPriceEur;
-  const chargePriceEur = serverPrice?.chargeEur ?? introDisplayPriceEur(localListPriceEur, introPromo);
+  const chargePriceEur =
+    serverPrice?.chargeEur ??
+    (flatPrice ? localListPriceEur : introDisplayPriceEur(localListPriceEur, introPromo, packagePriceFloorEur(deliverableId)));
   const comboIncomplete = isCombo && !comboPricing;
 
   useEffect(() => {
@@ -575,7 +576,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
                 <option value="">No Care plan</option>
                 {careTiers.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.label} — {formatEur(t.monthlyEur)}/mo (response target {t.slaHours}h)
+                    {`${t.label} — ${formatEur(t.monthlyEur)}/mo (response target ${t.slaHours}h${
+                      t.changeHoursPerMonth ? `, ${t.changeHoursPerMonth}h of changes a month` : ''
+                    })`}
                   </option>
                 ))}
               </select>

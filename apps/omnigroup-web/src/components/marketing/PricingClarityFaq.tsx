@@ -90,9 +90,10 @@ export function PricingClarityFaq() {
             </span>
           ))}
           . It uses the company country you enter at checkout, and the same amount appears on your proforma and invoice
-          (Serbian invoices also show the dinar equivalent at the National Bank rate). It covers expert packages and the
-          Care plan; SaaS plans have one price per currency. Within one country, the same package differs by at most
-          ±20% between industries.
+          (Serbian invoices also show the dinar equivalent at the National Bank rate). It covers expert packages only;
+          the Care plan and SaaS plans have one price in every country, and the AI support retainer never goes below
+          €250 a month. Within one country, the same package differs by
+          at most ±20% between industries.
         </>
       ),
     },
@@ -101,10 +102,12 @@ export function PricingClarityFaq() {
       a: (
         <>
           The <strong className="font-medium text-white">Care plan</strong> replaces separate maintenance and priority
-          support: Care Basic €29/month (monitoring, updates, critical fixes; 72h response target), Care Plus €59/month
-          (24h, up to 1 hour of small edits a month, monthly health-check) and Care Pro €99/month (24h, up to 3 hours
-          of small edits, quarterly review call). Same price in every industry, adjusted for your country, cancel any
-          month. Email, reputation and outbound packages are one-time setups — no monthly fee for templates.
+          support: Care Basic €250/month (uptime monitoring, daily backups, security updates, bug fixes, up to 2 hours of
+          changes a month, monthly health-check; 48h response target), Care Plus €450/month (up to 5 hours of changes,
+          quarterly SEO + AI visibility check, monthly report, quarterly review call; 24h) and Care Pro €750/month (up to
+          10 hours of changes, monthly SEO + AI visibility and integration checks, monthly review call; 8 business
+          hours). Unused hours do not carry over. Same price in every country and industry, cancel any month. Email,
+          reputation and outbound packages are one-time setups — no monthly fee for templates.
         </>
       ),
     },

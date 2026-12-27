@@ -50,7 +50,7 @@ type VerticalPack = ReturnType<typeof verticalPackForIndustry>;
 
 const RETAINER_SCOPE: Record<string, string> = {
   'support-priority':
-    'Care plan: a ticket queue answered within 24 hours, AI triage that resolves routine tickets from your knowledge base, a kickoff ticket, an FAQ and a monthly health check.',
+    'Care plan (Care Plus): a ticket queue answered within 24 hours, AI triage that resolves routine tickets from your knowledge base, up to 5 hours of changes a month, uptime monitoring and daily backups of what we delivered, security and platform updates, a quarterly SEO + AI visibility check, a monthly health check and a quarterly review call.',
   'support-dedicated':
     'Dedicated support: an 8-hour response queue, AI triage with human escalation, a kickoff session, monthly health checks and video meetings. Slack alerts are added once you connect a Slack webhook.',
   'lead-gen-retainer':
@@ -71,14 +71,18 @@ const SUPPORT_PLANS: Record<string, SupportPlan> = {
     recurring: [
       'Health-check PDF at kickoff, refreshed every month',
       'Ticket summary: volume, response times against the 24-hour target, open items',
+      'Up to 5 hours of changes (text, images, prices, small layout edits); unused hours do not carry over',
+      'Uptime monitoring, daily backups kept 14 days, security and platform updates',
+      'SEO + AI visibility check every quarter: titles, descriptions, broken pages, structured data, AI crawler access and llms.txt, with a list of fixes',
       'FAQ updates drawn from recurring tickets',
-      'Recommended fixes for the next month',
+      'Recommended fixes for the next month and a 30-minute review call every quarter',
     ],
     firstSteps: (sub) => [
       'Open the kickoff ticket in Tasks and confirm who on your team receives support updates',
       `Send the 10 questions your customers ask most (for ${sub.labelEn}: ${sub.distinctiveTokens.slice(0, 2).join(', ')}) so the FAQ uses your wording`,
       'Submit a test ticket and check the first response arrives within 24 hours',
       'Review the AI first responses on your first real tickets and correct any answer',
+      'Send your first change request as a ticket; each one is logged against the 5 hours of changes for the month',
       'Read the kickoff health-check PDF and agree the first fixes',
     ],
     checks: [

@@ -20,7 +20,7 @@ import {
   getDeliverable,
   type DeliverableDefinition,
 } from './deliverable-catalog';
-import { formatEur, INDUSTRY_CATEGORIES } from './category-pricing';
+import { applyPackagePriceFloor, formatEur, INDUSTRY_CATEGORIES, isGlobalPricePackage } from './category-pricing';
 import { formatBillingLabel } from './dynamic-pricing';
 import { buildLoginNextForQuote, buildPricingHref } from './checkout-navigation';
 import { getIndustryCompetitiveBonusIncludes } from './industry-competitive-includes';
@@ -93,13 +93,13 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     notIncluded: ['Building automations in your tools', 'Live connected product'],
   },
   'support-priority': {
-    promise: 'Care plan: help and upkeep every month, one price in every industry.',
+    promise: 'Care plan: upkeep, changes and support every month, one price in every country and industry.',
     summary:
-      'Care Plus — €59/month: support with a 24h response target, portal access for tickets, a monthly health-check, and a welcome pack so you know how to ask for help.',
+      'Care Plus — €450/month: up to 5 hours of changes a month, uptime monitoring, daily backups, security updates, support with a 24h response target, a quarterly SEO + AI visibility check and a monthly health-check.',
     readMore:
-      'Includes welcome PDF, support queue with a 24h response target, monthly health-check PDF, and portal modules for notifications. Care Basic (€29/month, 72h target) and Care Pro (€99/month) can be added at checkout to any one-time package. Unlimited development hours and weekend emergency coverage are not included. The target is not an automated SLA clock. Cancel any month.',
+      'Includes welcome PDF, support queue with a 24h response target, up to 5 hours of changes a month (unused hours do not carry over), uptime monitoring of the delivered site or portal, daily backups kept 14 days, security and platform updates, bug fixes in what we delivered, a quarterly SEO + AI visibility check with a list of fixes, a monthly health-check PDF and a quarterly 30-minute review call. Care Basic (€250/month: 2 hours of changes, 48h target) and Care Pro (€750/month: 10 hours of changes, 8-business-hour target, monthly SEO + AI visibility and integration checks, monthly review call) can be added at checkout to any one-time package. The price is the same in every country. Weekend emergency coverage and citations in AI assistants are not included. The target is not an automated SLA clock. Cancel any month.',
     when: 'Starts after first payment · renews monthly',
-    youGet: ['24h response-target queue', 'Kickoff ticket in portal', 'Health-check PDF', 'Welcome guide PDF'],
+    youGet: ['Up to 5 hours of changes a month', '24h response-target queue', 'Uptime monitoring + daily backups', 'Quarterly SEO + AI visibility check', 'Health-check PDF every month'],
     notIncluded: ['Unlimited build hours', 'Weekend emergency coverage', 'Automated SLA clock'],
   },
   landing: {
@@ -518,7 +518,8 @@ export function getClientOffer(
     row?.recommendedForIndustry && row.businessOutcome
       ? row.businessOutcome.split('—')[0]?.trim() || copy.promise
       : copy.promise;
-  const priceEur = applyCountryPriceIndex(d.anchorEur > 0 ? d.anchorEur : getPublicListPriceEur(baseId), opts?.country);
+  const listEur = d.anchorEur > 0 ? d.anchorEur : getPublicListPriceEur(baseId);
+  const priceEur = isGlobalPricePackage(d.id) ? listEur : applyPackagePriceFloor(d.id, applyCountryPriceIndex(listEur, opts?.country));
   const availability = getPackageAvailability(baseId);
   const saleStatus = saleStatusFromAvailability(availability);
   const category = opts?.category ?? d.industrySlug;

@@ -141,6 +141,40 @@ export function getIndustryPriceMultiplier(industryCategory?: string | null): nu
 /** Packages sold at one price in every industry (Care plan, Local Growth plans). */
 export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'local-growth', 'local-growth-plus']);
 
+function packageBaseId(deliverableId: string): string {
+  const id = deliverableId.trim();
+  const sep = id.indexOf('__');
+  return sep > 0 ? id.slice(0, sep) : id;
+}
+
+/**
+ * Packages sold at one price in every buyer country as well (Care plan): besides the industry factor,
+ * they skip the country index, the launch anchor multiplier and the intro promo, like the SaaS plans.
+ */
+export const GLOBAL_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority']);
+
+/** True for a global-price base package or one of its industry SKUs (`support-priority__legal`). */
+export function isGlobalPricePackage(deliverableId: string): boolean {
+  return GLOBAL_PRICE_BASE_IDS.has(packageBaseId(deliverableId));
+}
+
+/** Owner floor for monthly support plans, in every buyer country and industry and under any promo. */
+export const SUPPORT_PLAN_MIN_MONTHLY_EUR = 250;
+
+/**
+ * Monthly support plans that keep their industry range and country index but never go below
+ * SUPPORT_PLAN_MIN_MONTHLY_EUR. The Care plan is flat and already above it; listing it guards the floor.
+ */
+export const PRICE_FLOOR_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'ai-support-retainer']);
+
+export function packagePriceFloorEur(deliverableId: string): number {
+  return PRICE_FLOOR_BASE_IDS.has(packageBaseId(deliverableId)) ? SUPPORT_PLAN_MIN_MONTHLY_EUR : 0;
+}
+
+export function applyPackagePriceFloor(deliverableId: string, eur: number): number {
+  return eur > 0 ? Math.max(eur, packagePriceFloorEur(deliverableId)) : eur;
+}
+
 export function getPackageIndustryMultiplier(baseDeliverableId: string, industryCategory?: string | null): number {
   if (FLAT_PRICE_BASE_IDS.has(baseDeliverableId)) return 1;
   return getIndustryPriceMultiplier(industryCategory);

@@ -162,8 +162,11 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
       'Small fixes wait weeks because there is no one to ask',
       'Issues are not sorted by type, so urgent ones wait',
       'No useful first answer while a person looks into the issue',
+      'Nobody notices when the site goes down or a backup is missing',
+      'Search and AI-search visibility slips after launch because nobody re-checks the site',
     ],
-    businessOutcome: '24h SLA support queue with portal modules and monthly health visibility',
+    businessOutcome:
+      'Monthly upkeep: 24h support queue, up to 5 hours of changes, uptime monitoring, daily backups, a quarterly SEO + AI visibility check and a monthly health check',
   },
   'support-dedicated': {
     primaryProblemTemplate: '{industry} needs faster, dedicated support without hiring in-house',

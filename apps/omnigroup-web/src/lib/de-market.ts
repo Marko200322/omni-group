@@ -66,7 +66,7 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
   'support-priority': {
     title: 'Care-Plan',
     description:
-      'Monatlicher Care-Plan, monatlich kündbar: Willkommens-PDF, SLA- und Onboarding-Paket, Support-Queue mit Antwortziel von 24 Stunden, Kickoff-Ticket, monatlicher Health-Check und Portalmodule. Antworten erfolgen durch unser Team.',
+      'Monatlicher Care-Plan (Care Plus, Preis in jedem Land gleich), monatlich kündbar: bis zu 5 Stunden Änderungen pro Monat, Uptime-Monitoring, tägliche Backups, Sicherheitsupdates, Support-Queue mit Antwortziel von 24 Stunden, vierteljährlicher SEO- und KI-Sichtbarkeits-Check, monatlicher Health-Check und vierteljährliches Review-Gespräch. Care Basic und Care Pro gibt es als Zusatz zu einmaligen Paketen. Antworten erfolgen durch unser Team.',
   },
   'support-dedicated': {
     title: 'Dedizierter Support',

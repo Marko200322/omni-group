@@ -54,7 +54,8 @@ export async function fetchDeliverablePriceQuote(
 }
 
 /** Display helper — intro charge from list when promo active (server is source of truth at checkout). */
-export function introDisplayPriceEur(listEur: number, promo: DeliverableIntroPromoPublic | null): number {
+export function introDisplayPriceEur(listEur: number, promo: DeliverableIntroPromoPublic | null, floorEur = 0): number {
   if (!promo?.active || !promo.discountPct) return listEur;
-  return Math.max(9, Math.round(listEur * (1 - promo.discountPct / 100)));
+  const intro = Math.max(9, Math.round(listEur * (1 - promo.discountPct / 100)));
+  return intro >= floorEur ? intro : listEur;
 }

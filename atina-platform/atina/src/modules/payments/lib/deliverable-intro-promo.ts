@@ -65,14 +65,15 @@ export function applyDeliverableIntroPrice(
   listPriceEur: number,
   settings: DeliverableIntroPromoSettings,
   redeemedCompletedDeliverablePayments: number,
+  /** The intro is skipped when it would take the charge below this floor. */
+  floorEur = 0,
 ): DeliverableCheckoutPrice {
   const list = Math.max(9, Math.round(listPriceEur));
   const redeemed = Math.max(0, Math.floor(redeemedCompletedDeliverablePayments));
   const remaining = settings.enabled ? Math.max(0, settings.maxSlots - redeemed) : 0;
-  const introApplied = settings.enabled && remaining > 0;
-  const chargeEur = introApplied
-    ? Math.max(9, Math.round(list * (1 - settings.discountPct / 100)))
-    : list;
+  const introCharge = Math.max(9, Math.round(list * (1 - settings.discountPct / 100)));
+  const introApplied = settings.enabled && remaining > 0 && introCharge >= floorEur;
+  const chargeEur = introApplied ? introCharge : list;
   return {
     listPriceEur: list,
     chargeEur,
