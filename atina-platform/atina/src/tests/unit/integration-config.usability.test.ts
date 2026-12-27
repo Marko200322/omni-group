@@ -111,6 +111,18 @@ describe('integration config usability', () => {
     expect((config.sampleEvents as unknown[]).length).toBeGreaterThanOrEqual(3);
   });
 
+  it('lists modules by client label, never internal module slugs', () => {
+    const config = bootstrap.buildIntegrationConfig({
+      userId: 'user-1',
+      clientName: 'Acme Dental',
+      paymentId: 'pay-abc',
+      pack: { ...stubPack, coreModules: ['titanis', 'client-hunter', 'crm', 'outreach'] },
+    });
+    const modules = config.modules as string[];
+    expect(modules).toContain('CRM');
+    expect(modules.join(' ')).not.toMatch(/titanis|client-hunter/i);
+  });
+
   it('saveIntegrationOnboardingChecklist writes markdown artifact', () => {
     const config = bootstrap.buildIntegrationConfig({
       userId: 'user-1',

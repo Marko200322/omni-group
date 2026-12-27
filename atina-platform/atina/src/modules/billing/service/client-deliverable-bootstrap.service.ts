@@ -785,7 +785,7 @@ export class ClientDeliverableBootstrapService {
       envMap,
       retryPolicy,
       onboardingChecklist,
-      modules: pack.coreModules,
+      modules: clientPackFor(pack).coreModules,
       webhookSecret: secret,
       sampleEvents: [
         {
