@@ -1,7 +1,9 @@
 import {
   DeliverableContentGeneratorService,
+  englishNicheLabel,
   resolveClientBrandName,
 } from '../modules/billing/service/deliverable-content-generator.service';
+import { clientSiteTagline } from '../modules/product-factory/service/product-factory.service';
 import { resolveVerticalDeliveryPack } from '../modules/autonomy-loop/lib/vertical-delivery-resolver';
 import { resolveVerticalSlug } from '../shared/industry/industry-catalog';
 import { PublicSiteRepository } from '../modules/public-site/repository/public-site.repository';
@@ -100,13 +102,11 @@ async function main() {
           })
         : [];
 
-    const rawProp = pack.valueProp?.trim() ?? '';
-    const tagline =
-      rawProp && !/platform resale|CRM, automations/i.test(rawProp)
-        ? rawProp.slice(0, 180)
-        : deliverableId === 'website-ecommerce'
-          ? `${brandTitle} — ${pack.displayName.toLowerCase()} storefront with catalog and online orders.`
-          : `${brandTitle} helps with ${pack.displayName.toLowerCase()} — clear offers, transparent pricing, and a real contact path.`;
+    // pack.valueProp is Omni's pitch for the vertical, not copy for the buyer's site.
+    const tagline = clientSiteTagline({
+      brandTitle,
+      nicheLabel: englishNicheLabel({ verticalPack: pack, industryCategory: industry }),
+    });
 
     const branding = {
       ...(site.branding ?? {}),
@@ -117,7 +117,7 @@ async function main() {
       checkout: { currency: 'EUR', provider: 'manual_bank_transfer' },
       seo: {
         title: brandTitle,
-        description: pack.valueProp ?? tagline,
+        description: tagline,
         keywords: pack.keywords ?? [],
       },
       theme: {

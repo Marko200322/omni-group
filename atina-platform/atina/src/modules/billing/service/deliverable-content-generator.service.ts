@@ -15,18 +15,40 @@ export type GeneratedSitePage = {
   body: string;
 };
 
-function stampPagesWithOrder(
+const ORDER_REF_RE = /\bORD-[A-Z0-9]+-[A-Z0-9]+\b/i;
+const DELIVERY_SCOPE_HEADING_RE = /^#{1,6}\s*(order\s+)?delivery scope\b/i;
+
+/**
+ * Public site pages speak for the buyer's business to its own customers, so internal order
+ * binding (order ref, payment/job ids) must never be visible. The binding lives in the
+ * handoff PDF instead (see buildDocumentQualityMetadata → order_bound_content).
+ */
+function scrubOrderDataFromPages(
   pages: GeneratedSitePage[],
   identity: OrderIdentity | undefined,
-  brandName: string,
 ): GeneratedSitePage[] {
-  if (!identity) return pages;
+  const tokens = identity
+    ? [identity.shortRef, identity.paymentId, identity.jobId].filter((t) => t && t.length >= 6)
+    : [];
+  const leaks = (line: string) => ORDER_REF_RE.test(line) || tokens.some((t) => line.includes(t));
+  const stripTitle = (title: string) =>
+    tokens
+      .reduce((t, tok) => t.split(tok).join(''), title.replace(new RegExp(ORDER_REF_RE.source, 'gi'), ''))
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s·—-]+|[\s·—-]+$/g, '')
+      .trim();
   return pages.map((p) => {
-    if (p.kind !== 'home' && p.slug !== 'home') return p;
-    if (p.body.includes(identity.shortRef)) return p;
+    const kept: string[] = [];
+    let inDeliveryScope = false;
+    for (const line of p.body.split('\n')) {
+      if (/^#{1,6}\s/.test(line)) inDeliveryScope = DELIVERY_SCOPE_HEADING_RE.test(line);
+      if (inDeliveryScope || leaks(line)) continue;
+      kept.push(line);
+    }
     return {
       ...p,
-      body: `${p.body.trim()}\n\n## Delivery scope\nOrder **${identity.shortRef}** for **${brandName}** — this site build is tied to this payment, not a reusable demo clone.\n`,
+      title: leaks(p.title) ? stripTitle(p.title) || p.slug : p.title,
+      body: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
     };
   });
 }
@@ -38,7 +60,7 @@ const BUSINESS_PAGE_BLUEPRINT: Array<{ slug: string; title: string; kind: string
   { slug: 'pricing', title: 'Pricing', kind: 'pricing' },
   { slug: 'portfolio', title: 'Work', kind: 'portfolio' },
   { slug: 'faq', title: 'FAQ', kind: 'faq' },
-  { slug: 'testimonials', title: 'Testimonials', kind: 'testimonials' },
+  { slug: 'testimonials', title: 'Client feedback', kind: 'testimonials' },
   { slug: 'blog', title: 'Insights', kind: 'blog' },
   { slug: 'team', title: 'Team', kind: 'team' },
   { slug: 'contact', title: 'Contact', kind: 'contact' },
@@ -216,8 +238,8 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
         'Nutrition guidance and habit tracking',
         'Corporate wellness workshops',
       ],
-      outcomes: ['higher retention', 'clearer onboarding', 'booked intro sessions'],
-      audience: 'athletes, busy professionals, and studios that need a credible digital front door',
+      outcomes: ['visible progress', 'consistent training habits', 'coaching that fits your schedule'],
+      audience: 'beginners, athletes, and busy professionals who want to train consistently',
       proof: 'Members see progress in the first 30 days — or we adjust the plan together.',
       products: [
         { name: 'Intro assessment', description: '60-minute movement screen + goal plan.', priceEur: 49 },
@@ -255,7 +277,7 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
       services: [
         'Commercial contracts and negotiation support',
         'Compliance documentation for regulated work',
-        'Client intake and matter intake workflows',
+        'Fast matter intake with a written engagement letter',
         'Plain-language legal summaries for decision makers',
       ],
       outcomes: ['faster intake', 'cleaner documentation', 'lower review risk'],
@@ -274,14 +296,14 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     ecommerce: {
       services: [
-        'Product catalog setup with clear pricing',
-        'Checkout and order handoff (bank transfer / card when enabled)',
-        'Listing copy and category structure',
-        'Post-purchase follow-up and support routing',
+        'Curated catalog with clear EUR pricing',
+        'Simple ordering with email confirmation',
+        'Gift sets and wholesale orders on request',
+        'Order support and returns help by email',
       ],
-      outcomes: ['faster checkout', 'fewer abandoned carts', 'cleaner catalog'],
-      audience: 'brands and stores that need a trustworthy shop front',
-      proof: 'Catalog, cart, and order reference flow are live on day one.',
+      outcomes: ['quick ordering', 'clear prices', 'reliable delivery'],
+      audience: 'shoppers and trade buyers who want quality goods without the hassle',
+      proof: 'Every order is confirmed by email with a reference you can quote if you need help.',
       products: [
         { name: 'Everyday essentials set', description: 'Curated daily-use goods ready to ship.', priceEur: 42 },
         { name: 'Signature product', description: 'Flagship SKU with care card included.', priceEur: 68 },
@@ -295,14 +317,14 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     hospitality: {
       services: [
-        'Booking-ready landing pages and menus',
+        'Seasonal menus and easy table reservations',
         'Event and private dining packages',
-        'Guest FAQ and house rules',
-        'Seasonal offer campaigns',
+        'Group bookings with clear house rules',
+        'Seasonal offers and special occasions',
       ],
-      outcomes: ['more direct bookings', 'clearer guest expectations', 'faster inquiries'],
-      audience: 'hotels, restaurants, and venues that want guests to book with confidence',
-      proof: 'Guests can understand offers, pricing, and how to reserve in under a minute.',
+      outcomes: ['easy reservations', 'clear menus and pricing', 'memorable occasions'],
+      audience: 'guests, families, and teams looking for a place to eat, stay, or celebrate',
+      proof: 'Offers, prices, and how to reserve are always stated upfront — no surprises on the bill.',
       products: [
         { name: 'Table for two', description: 'Standard dining reservation deposit.', priceEur: 40 },
         { name: 'Chef tasting', description: 'Five-course tasting menu for two.', priceEur: 129 },
@@ -316,13 +338,13 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     healthcare: {
       services: [
-        'Patient-facing service pages with clear intake',
-        'Appointment request flow and response SLA',
-        'Clinic credentials and care philosophy',
-        'Aftercare and FAQ education',
+        'Initial consultations with a clear care plan',
+        'Appointment requests answered within one business day',
+        'Follow-up visits and telehealth sessions',
+        'Aftercare guidance and answers to common questions',
       ],
-      outcomes: ['fewer no-shows', 'clearer intake', 'trustworthy first visit'],
-      audience: 'clinics and practices that need a professional, calm online presence',
+      outcomes: ['clear care plans', 'short waiting times', 'follow-up you can rely on'],
+      audience: 'patients and families who want calm, professional care',
       proof: 'Patients know what to expect before they book.',
       products: [
         { name: 'Initial consult', description: 'First visit assessment and care plan.', priceEur: 79 },
@@ -421,14 +443,14 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     education: {
       services: [
-        'Program pages with clear outcomes and schedules',
-        'Enrollment and inquiry intake flows',
-        'Parent/student FAQ and policy pages',
-        'Course catalog structure with pricing',
+        'Programs with clear learning outcomes and schedules',
+        'Simple enrollment and course inquiries',
+        'Guidance for parents and students on policies and logistics',
+        'Course catalog with transparent pricing',
       ],
-      outcomes: ['higher enrollment clarity', 'fewer repeat questions', 'smoother onboarding'],
-      audience: 'schools, tutors, and training providers who need a credible enrollment path',
-      proof: 'Prospects understand outcomes, pricing, and next steps before they inquire.',
+      outcomes: ['clear learning outcomes', 'no surprises on schedules or fees', 'smooth enrollment'],
+      audience: 'students, parents, and professionals who want structured, high-quality learning',
+      proof: 'Outcomes, schedules, and fees are explained before you enroll.',
       products: [
         { name: 'Program consult', description: 'Outcome mapping for one course track.', priceEur: 120 },
         { name: 'Enrollment pack', description: 'Forms, FAQ, and confirmation emails.', priceEur: 390 },
@@ -442,14 +464,14 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     automotive: {
       services: [
-        'Service menu pages with transparent pricing bands',
-        'Booking and estimate request flows',
-        'Fleet and warranty documentation packs',
-        'Parts and accessory catalog setup',
+        'Servicing and repairs with transparent pricing bands',
+        'Easy booking and written estimates',
+        'Fleet maintenance and warranty support',
+        'Parts and accessories for common models',
       ],
-      outcomes: ['more booked bays', 'clearer estimates', 'fewer no-shows'],
-      audience: 'workshops, dealers, and fleet operators that need trust before the visit',
-      proof: 'Customers see services, pricing bands, and how to book in under a minute.',
+      outcomes: ['clear estimates before work starts', 'on-time handovers', 'honest repair advice'],
+      audience: 'drivers, families, and fleet operators who want their vehicles in safe hands',
+      proof: 'You get a written estimate and our approval call before any extra work is done.',
       products: [
         { name: 'Diagnostic check', description: 'Standard inspection with written findings.', priceEur: 79 },
         { name: 'Oil + filter', description: 'Maintenance service with checklist.', priceEur: 89 },
@@ -463,13 +485,13 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     beauty: {
       services: [
-        'Service menus with duration and pricing',
-        'Booking-ready offer pages and packages',
-        'Aftercare guides and FAQ',
-        'Retail product catalog for in-chair upsell',
+        'Treatments with clear duration and pricing',
+        'Packages for regular visits and special occasions',
+        'Aftercare advice for every treatment',
+        'Professional take-home products',
       ],
-      outcomes: ['more booked appointments', 'clearer packages', 'higher retail attach'],
-      audience: 'salons, spas, and beauty studios that want a polished booking front door',
+      outcomes: ['easy booking', 'clear package pricing', 'results that last'],
+      audience: 'clients who want to look and feel their best with expert care',
       proof: 'Clients know what to book, what it costs, and how to prepare.',
       products: [
         { name: 'Signature cut', description: 'Cut and finish with consultation.', priceEur: 55 },
@@ -484,13 +506,13 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
     },
     agriculture: {
       services: [
-        'Seasonal offer and produce catalog pages',
-        'B2B ordering and delivery windows',
-        'Farm story and certification proof',
-        'Wholesale inquiry and sample request flows',
+        'Seasonal produce for households and trade buyers',
+        'B2B ordering with fixed delivery windows',
+        'Certified growing practices you can verify',
+        'Wholesale inquiries and buyer samples',
       ],
-      outcomes: ['clearer wholesale intake', 'seasonal demand visibility', 'trusted provenance'],
-      audience: 'farms, co-ops, and agrifood sellers that need a credible storefront',
+      outcomes: ['fresh seasonal produce', 'reliable delivery windows', 'traceable provenance'],
+      audience: 'households, restaurants, and retailers who care where their food comes from',
       proof: 'Buyers see what is in season, how to order, and delivery expectations upfront.',
       products: [
         { name: 'Seasonal box', description: 'Weekly produce box for households.', priceEur: 42 },
@@ -508,9 +530,9 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
         'Job intake with photos and priority triage',
         'Fixed-scope packages for common repairs',
         'Recurring maintenance plans',
-        'Before/after proof and review requests',
+        'Before/after photos and a completion sign-off',
       ],
-      outcomes: ['faster quoting', 'fewer callback disputes', 'repeat bookings'],
+      outcomes: ['fast quotes', 'work done right the first time', 'clear arrival windows'],
       audience: 'homeowners and property managers who want reliable local service',
       proof: 'Every job has a written scope, arrival window, and completion checklist.',
       products: [
@@ -536,14 +558,14 @@ function nicheCopyPack(niche: string, category?: string | null): NicheCopy {
   const nicheLower = niche.toLowerCase();
   return {
     services: [
-      `${niche} consulting and delivery scoped to your goals`,
-      'Clear onboarding with a written plan in the first week',
-      'Process automation and CRM follow-up where it saves time',
-      'Ongoing support with response targets you can count on',
+      `${niche} services scoped to your goals`,
+      'A written plan agreed in the first week',
+      'Regular check-ins with a single point of contact',
+      'Ongoing support with response times agreed upfront',
     ],
-    outcomes: ['faster decisions', 'cleaner handoffs', 'measurable delivery'],
-    audience: `organizations that need credible ${nicheLower} delivery`,
-    proof: 'We start with a scoped brief, milestones, and a single accountable owner.',
+    outcomes: ['faster decisions', 'fewer loose ends', 'work you can rely on'],
+    audience: 'teams and organizations that want dependable help without the overhead',
+    proof: 'Every engagement starts with a written brief, agreed milestones, and one accountable contact.',
     products: [
       { name: `${niche} consult`, description: `60-minute intake focused on ${nicheLower} priorities.`, priceEur: 79 },
       { name: `${niche} audit`, description: `Written review of current process and quick wins.`, priceEur: 190 },
@@ -561,7 +583,7 @@ function shopPageBody(brand: string, niche: string, copy: NicheCopy): string {
   return [
     `# Shop — ${brand}`,
     '',
-    `Browse ${niche.toLowerCase()} offers from ${brand}. Prices are in EUR. Add items to cart and place an order — checkout uses bank transfer with a payment reference (card checkout when enabled for this store).`,
+    `Browse ${niche.toLowerCase()} offers from ${brand}. Prices are in EUR. Add items to your cart and place an order — you pay by bank transfer using the payment reference shown with your order.`,
     '',
     '## Featured offers',
     ...copy.products.slice(0, 4).map((p) => `- **${p.name}** (EUR ${p.priceEur}) — ${p.description}`),
@@ -571,7 +593,7 @@ function shopPageBody(brand: string, niche: string, copy: NicheCopy): string {
     '2. Enter your name and email',
     '3. Place the order and complete payment with the reference you receive',
     '',
-    'Working storefront path: catalog, cart, and orders. Client Stripe Connect / LIVE merchant account: CONFIGURATION REQUIRED (external).',
+    `Questions about an order? Contact ${brand} and quote your payment reference — we reply within one business day.`,
   ].join('\n');
 }
 
@@ -592,19 +614,19 @@ function landingHomeBody(
     '## Services',
     ...copy.services.map((s) => `- ${s}`),
     '',
-    '## Outcomes clients care about',
+    '## What clients can expect',
     ...copy.outcomes.map((o) => `- ${o.charAt(0).toUpperCase() + o.slice(1)}`),
     '',
     '## How we work',
-    `- Scope in writing before kickoff`,
-    `- Live landing URL you can share immediately`,
-    `- EUR invoice trail tied to this delivery — not a demo clone`,
+    '- A short conversation to understand what you need',
+    '- A written quote and timeline before any paid work',
+    '- One point of contact from the first call to the finished work',
     '',
-    '## Proof, not slogans',
-    `"${brand} made the process boring in the best way — clear scope, on-time delivery." — Operations lead`,
+    '## Our commitment',
+    `Clear communication, honest timelines, and no surprise charges. Ask us for references from clients with similar ${niche.toLowerCase()} needs.`,
     '',
     '## Next step',
-    `Send a short brief or book an intro call with ${brand}. We reply within one business day with a written scope and EUR pricing.`,
+    `Get in touch with ${brand} to book an intro call or ask a question. We reply within one business day.`,
   ].join('\n');
 }
 
@@ -614,16 +636,15 @@ function fallbackPages(
   pageCount: number,
   niche: string,
   category?: string | null,
-  valueProp?: string | null,
   opts?: { includeShop?: boolean },
 ): GeneratedSitePage[] {
   const copy = nicheCopyPack(niche, category);
   const brand = brandName.trim() || clientName;
-  const rawProp = valueProp?.trim() ?? '';
-  const prop =
-    rawProp && !/platform resale|CRM, automations/i.test(rawProp)
-      ? rawProp
-      : `${brand} helps ${copy.audience} achieve ${copy.outcomes.slice(0, 2).join(' and ')}.`;
+  const nicheLower = niche.toLowerCase();
+  // verticalPack.valueProp is our own sales pitch for the niche, never the buyer's voice.
+  const prop = `${brand} — ${nicheLower} you can rely on. Expect ${copy.outcomes.slice(0, 2).join(' and ')}.`;
+  const teamName = /^the\s/i.test(brand) ? brand : `The ${brand}`;
+  const outcomesTitle = copy.outcomes.map((o) => o.charAt(0).toUpperCase() + o.slice(1));
 
   const bodies: Record<string, string> = {
     home:
@@ -634,39 +655,56 @@ function fallbackPages(
             '',
             prop,
             '',
-            `We specialize in ${niche.toLowerCase()} for ${copy.audience}. Practical delivery, transparent EUR pricing, and a live site you can share the same day. ${copy.proof}`,
+            `We specialize in ${nicheLower} for ${copy.audience}. Clear advice, transparent EUR pricing, and one point of contact from the first conversation. ${copy.proof}`,
             '',
-            '## What you get',
-            `- Written scope and acceptance criteria before work starts`,
-            `- Outcomes that matter: ${copy.outcomes.map((o) => o.charAt(0).toUpperCase() + o.slice(1)).join(', ')}`,
-            `- Named owner from kickoff to handoff — not a ticket black hole`,
-            `- Industry-fit copy (not a recycled “agency template” site)`,
-            '',
-            '## How engagement works',
-            `1. Brief — goals for the next 30–60 days in ${niche.toLowerCase()}`,
-            '2. Proposal — scope, timeline, and EUR price in writing',
-            '3. Delivery — live URL + downloadable handoff pack + invoice trail',
-            '',
-            '## Next step',
-            `Book an intro call or send a short brief to ${brand} — we respond within one business day.`,
+            '## What you can expect',
+            ...(opts?.includeShop
+              ? [
+                  '- Clear EUR prices on every product',
+                  `- Outcomes that matter: ${outcomesTitle.join(', ')}`,
+                  '- An email confirmation for every order',
+                  `- A range chosen for ${nicheLower} buyers, not a one-size-fits-all catalog`,
+                  '',
+                  '## How it works',
+                  '1. Browse the shop and choose what you need',
+                  '2. Place your order — we confirm it by email',
+                  '3. We prepare and dispatch your order and keep you updated',
+                  '',
+                  '## Next step',
+                  `Visit the shop or send a question to ${brand} — we respond within one business day.`,
+                ]
+              : [
+                  '- A clear plan and price agreed before work starts',
+                  `- Outcomes that matter: ${outcomesTitle.join(', ')}`,
+                  '- One named contact who knows your situation',
+                  `- Service tailored to your ${nicheLower} needs, not a one-size-fits-all package`,
+                  '',
+                  '## How it works',
+                  `1. Get in touch — tell us what you need in ${nicheLower}`,
+                  '2. Plan — we agree scope, timeline, and price in writing',
+                  '3. Delivery — we do the work and keep you updated at every step',
+                  '',
+                  '## Next step',
+                  `Book an intro call or send a short message to ${brand} — we respond within one business day.`,
+                ]),
           ].join('\n'),
     services: [
-      `# Services for ${niche}`,
+      `# Our ${niche} services`,
       '',
-      `${brand} delivers finished work — not tool licenses. Typical engagements include:`,
+      `${brand} offers practical ${nicheLower} services for ${copy.audience}. What we typically help with:`,
       '',
       ...copy.services.map((s) => `- ${s}`),
       '',
-      'Every service comes with written acceptance criteria and a delivery timeline you can share with your team.',
+      'Not sure which service fits? Get in touch and we will recommend a sensible starting point — no obligation.',
     ].join('\n'),
     about: [
       `# About ${brand}`,
       '',
-      `${clientName} built ${brand} to serve ${copy.audience} in ${niche.toLowerCase()}.`,
+      `At ${brand}, we focus on ${nicheLower} for ${copy.audience}.`,
       '',
-      `Our approach is simple: understand the problem, propose a scoped plan, deliver in visible increments, and leave you with documentation you can operate without us.`,
+      'Our approach is simple: listen first, agree a clear plan, keep you updated, and follow through on what we promise.',
       '',
-      `We refuse one-size-fits-all sites. Every page names ${brand}, speaks to ${niche.toLowerCase()}, and closes with a clear next step.`,
+      'We avoid one-size-fits-all answers — every client gets advice and service matched to their situation, with a clear next step at every stage.',
       '',
       copy.proof,
     ].join('\n'),
@@ -675,75 +713,87 @@ function fallbackPages(
       '',
       'Transparent packages — customize as needed:',
       '',
-      `- **Starter** — focused delivery for a single priority (from EUR ${copy.products[0]?.priceEur ?? 99})`,
-      `- **Growth** — multi-week program with check-ins (from EUR ${copy.products[2]?.priceEur ?? 249})`,
-      `- **Partner** — ongoing retainer with priority response (from EUR ${copy.products[5]?.priceEur ?? 299})`,
+      `- **Starter** — a focused first step for a single priority (from EUR ${copy.products[0]?.priceEur ?? 99})`,
+      `- **Growth** — a multi-week program with regular check-ins (from EUR ${copy.products[2]?.priceEur ?? 249})`,
+      `- **Partner** — ongoing support with priority response (from EUR ${copy.products[5]?.priceEur ?? 299})`,
       '',
-      'Final quotes are written before work begins. No surprise change orders without your approval.',
+      'Final prices are confirmed in writing before we start. No surprise charges without your approval.',
     ].join('\n'),
     portfolio: [
-      `# Selected work`,
+      `# Our work`,
       '',
-      `${brand} ships practical ${niche.toLowerCase()} outcomes. Recent engagement patterns:`,
+      `${brand} focuses on practical ${nicheLower} results for ${copy.audience}.`,
       '',
-      `- Discovery → scoped proposal → delivered milestone in under two weeks`,
-      `- Catalog / service pages rewritten for clarity and conversion`,
-      `- Handoff pack: credentials map, runbook, and training call`,
+      '## How a typical engagement runs',
+      '- A short discovery conversation about your goals',
+      '- A written plan with timeline and price',
+      '- Regular updates until the work is done, then a review together',
       '',
-      'Ask for anonymized case notes relevant to your industry.',
+      '## Results clients look for',
+      ...outcomesTitle.map((o) => `- ${o}`),
+      '',
+      'Ask us for examples relevant to your situation — we share anonymized case notes on request.',
     ].join('\n'),
     faq: [
       `# FAQ`,
       '',
-      '**How fast can we start?** Usually within 3–5 business days after scope sign-off.',
+      '**How fast can we start?** Usually within a few business days once we have agreed the plan.',
       '',
-      '**What do you need from us?** Goals, brand assets (logo/colors if any), and one decision-maker.',
+      '**What do you need from us?** A short description of what you need, your timeline, and the best way to reach you.',
       '',
-      '**Is this a template?** No — pages, offers, and catalog are written for your niche and brand name.',
+      `**What do you specialize in?** ${brand} focuses on ${nicheLower}. If your request is outside that, we will tell you upfront and suggest who can help.`,
       '',
-      '**How do payments work?** Invoices in EUR with a clear payment reference. Shop orders use bank transfer (card checkout when enabled).',
+      opts?.includeShop
+        ? '**How do I pay for a shop order?** By bank transfer, using the payment reference shown when you place your order. Prices are in EUR.'
+        : '**How is pricing agreed?** You receive a written quote in EUR before any paid work starts — no hidden fees.',
     ].join('\n'),
     testimonials: [
-      `# What clients say`,
+      `# Client feedback`,
       '',
-      `"${brand} made the process boring in the best way — clear scope, on-time delivery, no chase." — Operations lead`,
+      `${brand} works with ${copy.audience}. We would rather earn feedback than publish slogans, so this page explains what working with us looks like and how to hear from clients directly.`,
       '',
-      `"We finally have a site that explains what we do without sounding generic." — Founder`,
+      '## What clients can expect',
+      '- A clear plan and timeline before work starts',
+      '- One named contact who answers your questions',
+      '- Regular, honest progress updates',
       '',
-      `"Shop orders and follow-up actually work. The team knows what happens after checkout." — Studio manager`,
+      '## Ask for a reference',
+      `Would you like to speak with a client who had a similar ${nicheLower} need? Ask us when you get in touch and we will arrange an introduction, with their permission.`,
+      '',
+      '## Share your feedback',
+      'Already working with us? Tell us what went well and what we could do better — we read every message.',
     ].join('\n'),
     blog: [
       `# Insights`,
       '',
-      `## How ${niche.toLowerCase()} teams waste budget on vague websites`,
-      'If visitors cannot tell what you sell in ten seconds, you are paying for decoration.',
+      `## Choosing the right ${nicheLower} partner: five questions to ask`,
+      'Ask about scope, timelines, who your day-to-day contact will be, how pricing works, and what happens if plans change.',
       '',
-      `## A simple delivery checklist for ${niche.toLowerCase()}`,
-      'Scope, proof, pricing, contact path, and one CTA — everything else is optional.',
+      `## Getting started with ${nicheLower}: a simple checklist`,
+      'Clear goals, a realistic timeline, an agreed budget, and one decision-maker — everything else can be worked out together.',
       '',
-      '## Why we publish live URLs before calling a package done',
-      'Documents alone are not a website. Clients deserve a working link and an invoice trail.',
+      '## How we keep work on track',
+      'Short check-ins, written updates, and a clear owner for every task mean fewer surprises for you.',
     ].join('\n'),
     team: [
       `# Team`,
       '',
-      `${brand} is led by ${clientName} with specialist partners for design, delivery, and support in ${niche.toLowerCase()}.`,
+      `${teamName} team brings together ${nicheLower} specialists for planning, day-to-day work, and ongoing support.`,
       '',
-      'You always have one accountable owner. Specialists join when the work needs them — not as a committee.',
+      'You always have one accountable contact. Specialists join when the work needs them — not as a committee.',
       '',
-      'Ask for the named delivery owner on your kickoff call so you know who is accountable day to day.',
+      'Ask who your named contact will be on your first call so you know who is looking after you day to day.',
     ].join('\n'),
     contact: [
       `# Contact ${brand}`,
       '',
-      `Tell ${brand} what you need and the ${niche.toLowerCase()} outcome you want in the next 30–60 days.`,
+      `Tell ${brand} what you need and the ${nicheLower} outcome you want in the next 30–60 days.`,
       '',
       '- Response within one business day',
-      '- Written proposal before any paid work',
-      '- EUR pricing with a clear invoice / payment reference',
-      '- Live preview URL included when a site package is in scope',
+      '- A written quote before any paid work',
+      '- A friendly, no-obligation first conversation',
       '',
-      'Prefer email or a short call — whichever is faster for you. Bring goals, brand assets if you have them, and one decision-maker.',
+      'Prefer email or a short call — whichever is faster for you. Share your goals, your timeline, and the best way to reach you.',
     ].join('\n'),
     shop: shopPageBody(brand, niche, copy),
   };
@@ -821,7 +871,6 @@ export class DeliverableContentGeneratorService {
       industryCategory: input.industryCategory,
       verticalPack: input.verticalPack,
     });
-    const hooks = input.verticalPack?.outreachHooks ?? [];
     const keywords = input.verticalPack?.keywords ?? [];
     const category = input.verticalPack?.category ?? input.industryCategory ?? null;
 
@@ -849,13 +898,13 @@ export class DeliverableContentGeneratorService {
           pageCount,
           niche,
           category,
-          input.verticalPack?.valueProp,
           { includeShop: input.deliverableId === 'website-ecommerce' },
         ),
       );
+    const orderIdentity = input.generationHints?.orderIdentity;
 
     if (!ai.isConfigured()) {
-      return stampPagesWithOrder(fallback(), input.generationHints?.orderIdentity, brandName);
+      return scrubOrderDataFromPages(fallback(), orderIdentity);
     }
 
     const blueprint =
@@ -868,10 +917,29 @@ export class DeliverableContentGeneratorService {
             ]
           : BUSINESS_PAGE_BLUEPRINT.slice(0, pageCount);
 
+    const userPayload = mergeHintsIntoPayload(
+      {
+        businessName: brandName,
+        clientName: input.clientName,
+        industry: niche,
+        package: deliverable?.name ?? input.deliverableId,
+        requiredPages: blueprint,
+        qualityGates: input.verticalPack?.qualityGates ?? [],
+      },
+      input.generationHints,
+    );
+    // Generic hints ask for the order ref in every section — wrong for a public site.
+    delete userPayload.orderIdentity;
+    if (userPayload.orderMustBeUnique) {
+      userPayload.instruction =
+        `Write copy unique to ${brandName} — offers, examples, and CTAs must not be interchangeable with another ${niche} business. ` +
+        'Never print order numbers, payment ids, invoices, or delivery details: this is a public website for its customers.';
+    }
+
     try {
       const chat = await ai.chatCompletions({
         maxTokens: 6000,
-        temperature: input.generationHints?.orderIdentity ? 0.7 : 0.45,
+        temperature: orderIdentity ? 0.7 : 0.45,
         messages: [
           {
             role: 'system',
@@ -884,27 +952,14 @@ Rules:
 - Include niche-specific services, social proof tone, clear CTAs, SEO-friendly phrasing.
 - Keywords (use naturally): ${keywords.slice(0, 8).join(', ') || niche}.
 - No lorem ipsum. No "Digital presence —". No Omni Group marketing speak on client pages.
+- VOICE: write as ${brandName} speaking to its own customers about its own ${niche} services. Never mention website delivery, live URLs, handoff packs, templates, invoices or payments for the site build, order numbers, or the agency that built the site.
+- HONESTY: do not invent testimonials, reviews, quotes, client names, awards, or statistics. A testimonials page should invite visitors to ask for references instead.
 - Match EUR ${deliverable?.anchorEur ?? 2000}+ premium positioning.
 - UNIQUENESS: write as if only ${brandName} will publish this site — examples, offers, and CTAs must not be interchangeable with another ${niche} competitor.`,
           },
           {
             role: 'user',
-            content: JSON.stringify(
-              mergeHintsIntoPayload(
-                {
-                  businessName: brandName,
-                  clientName: input.clientName,
-                  industry: niche,
-                  valueProposition: input.verticalPack?.valueProp,
-                  outreachAngles: hooks.slice(0, 3),
-                  package: deliverable?.name ?? input.deliverableId,
-                  packageDescription: input.deliverableDescription ?? deliverable?.description,
-                  requiredPages: blueprint,
-                  qualityGates: input.verticalPack?.qualityGates ?? [],
-                },
-                input.generationHints,
-              ),
-            ),
+            content: JSON.stringify(userPayload),
           },
         ],
       });
@@ -912,7 +967,7 @@ Rules:
       if (chat?.content) {
         const fromAi = parsePagesJson(chat.content, Math.min(1, pageCount));
         if (fromAi) {
-          const pages = stampPagesWithOrder(ensureShopPage(fromAi), input.generationHints?.orderIdentity, brandName);
+          const pages = scrubOrderDataFromPages(ensureShopPage(fromAi), orderIdentity);
           const quality = assessGeneratedSiteQuality({
             pages,
             brandName,
@@ -933,8 +988,7 @@ Rules:
       });
     }
 
-    const pages = fallback();
-    return stampPagesWithOrder(pages, input.generationHints?.orderIdentity, brandName);
+    return scrubOrderDataFromPages(fallback(), orderIdentity);
   }
 
   async generateProjectBrief(input: {

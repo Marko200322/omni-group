@@ -114,7 +114,7 @@ describe('package premium quality (fallback generators)', () => {
     const home = pages.find((p) => p.slug === 'home' || p.kind === 'home');
     expect(aq.ok).toBe(true);
     expect(home?.body.length ?? 0).toBeGreaterThanOrEqual(480);
-    expect(home?.body).toContain(order.shortRef);
+    expect(home?.body).not.toContain(order.shortRef);
     expect(home?.body).toMatch(/Cedar Dental/);
   });
 
