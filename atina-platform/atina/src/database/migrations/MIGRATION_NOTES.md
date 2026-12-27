@@ -71,3 +71,18 @@ Migration `063_paypal_subscriptions.sql` (062 is the Website subscription custom
 
 Each paid period is a normal `payments` row (`provider = 'paypal'`, `provider_payment_id` = PayPal sale id, unique) confirmed through `confirmPendingPayment`. Plans: `modules/payments/lib/recurring-plans.ts`.
 
+## Rollback (060 and later)
+
+Every migration from `060` on ships a down script in `down/<version>.down.sql` (the forward runner only reads
+top-level `*.sql`, so it never applies them). `npm run migrate:down -- --to <version>` (or `--steps <n>`,
+`--dry-run`) runs the down scripts of every applied migration newer than `<version>`, newest first, each in its own
+transaction together with the removal of its `schema_migrations` row. It refuses before changing anything when one of
+them has no down script; older migrations roll back only through a backup restore. Unit test
+`tests/unit/migration-rollback.test.ts` fails when a new migration has no down script; the real-Postgres round trip is
+`tests/integration/migration-rollback.integration.test.ts`. Production procedure: `docs/DEPLOY-NEW-SERVER.md` §13
+(`scripts/vps-atina-migration-rollback.sh`).
+
+- `060` down drops the PayPal webhook log and its two `payments` indexes.
+- `061` down puts Launch/Growth back to the `041` prices (€79/€249, $89/$279); charged payments are unchanged.
+- `062` down drops `custom_domain_verified_at` and the unique domain index; domains stay, DNS checks must be redone.
+- `063` down (PayPal subscriptions) refuses while `recurring_subscriptions` has rows.

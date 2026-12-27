@@ -9,6 +9,12 @@ import { PaymentsService } from '../../modules/payments/service/payments.service
 
 jest.mock('../../modules/payments/service/payments.service');
 
+// Optional providers switched on here; their default-off gate is covered in payment-provider-gate.test.ts.
+jest.mock('../../modules/payments/lib/payment-provider-gate', () => ({
+  isOptionalProviderEnabled: () => true,
+  optionalProviderRouteGate: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+
 let paymentsAuthOn = true;
 jest.mock('../../api/middleware/auth.middleware', () => ({
   authenticate: (req: express.Request, _res: express.Response, next: express.NextFunction) => {

@@ -7,6 +7,7 @@ import {
   resolveClientBrandName,
 } from '../../billing/service/deliverable-content-generator.service';
 import { CrmService } from '../../crm/service/crm.service';
+import { isOptionalProviderEnabled } from '../../payments/lib/payment-provider-gate';
 import type {
   CreateClientSiteDtoType,
   ListSolutionsQueryDtoType,
@@ -706,7 +707,7 @@ export class PublicSiteService {
       /* non-fatal */
     }
 
-    const stripeReady = Boolean(config.stripe.secretKey.trim());
+    const stripeReady = isOptionalProviderEnabled('stripe');
     const bank = bankTransferInstructions(order.payment_reference);
 
     if (stripeReady) {

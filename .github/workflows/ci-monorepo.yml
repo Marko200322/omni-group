@@ -107,6 +107,7 @@ jobs:
       - run: npm run test:accessibility-audit-intake
       - run: npm run test:local-growth-intake
       - run: npm run test:paypal-checkout
+      - run: npm run test:launch-payment-methods
       - run: npm run test:printable-invoice
       - run: npm run build
 
@@ -183,7 +184,7 @@ jobs:
           caddy:2-alpine
           caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Validate production backup script syntax
-        run: bash -n scripts/vps-atina-pg-backup.sh scripts/vps-atina-restore-drill.sh
+        run: bash -n scripts/vps-atina-pg-backup.sh scripts/vps-atina-restore-drill.sh scripts/vps-atina-migration-rollback.sh
 
   k8s:
     name: Kubernetes manifests (Kustomize)

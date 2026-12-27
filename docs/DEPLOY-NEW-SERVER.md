@@ -591,16 +591,21 @@ git rev-parse HEAD > /opt/omni-group/backups/last-good-sha       # za rollback
 git fetch origin feat/phase10-outreach-send-enabled
 git checkout feat/phase10-outreach-send-enabled && git pull --ff-only
 $C build atina-api web
-$C --profile setup run --rm migrate                              # bezbedno: preskače primenjene
+$C --profile setup run --rm --build migrate                      # bezbedno: preskače primenjene
 $C up -d --no-deps --force-recreate atina-api web
 $C ps && curl -fsS https://api.omnigrouptech.com/health
 ```
+
+`--build` kod `migrate` je obavezan: `migrate` ima sopstvenu sliku (`target: builder`) koju `$C build atina-api web` ne
+osvežava, pa bi bez njega stara slika preskočila nove migracije. Zapiši koje su migracije nove u ovom deploy-u
+(`git diff --name-only "$(cat backups/last-good-sha)" HEAD -- atina-platform/atina/src/database/migrations/`) — to je
+spisak za rollback u §13.
 
 ---
 
 ## 13. Rollback
 
-Kod (najčešći slučaj):
+Kod (najčešći slučaj, deploy nije doneo nove migracije):
 
 ```bash
 cd /opt/omni-group
@@ -610,27 +615,62 @@ $C build atina-api web
 $C up -d --no-deps --force-recreate atina-api web
 ```
 
-Migracije su samo „napred“ (nema down skripti). Ako nova migracija pokvari podatke, vrati bazu iz poslednjeg dump-a:
+### 13.1 Rollback migracija (`060` i novije)
+
+Svaka migracija od `060` naviše ima down skriptu u `atina-platform/atina/src/database/migrations/down/`
+(`<verzija>.down.sql`, opis u `MIGRATION_NOTES.md` → „Rollback“). `migrate` ih ne čita (samo fajlove direktno u
+`migrations/`). Pokreće ih `scripts/vps-atina-migration-rollback.sh`, i to **dok je još checkout-ovan novi kod**
+(down skripte za nove migracije postoje samo u njemu):
 
 ```bash
-$C stop atina-api web
-DUMP=$(ls -t backups/postgres/atina-*.dump | head -1); echo "$DUMP"
-docker cp "$DUMP" omni-group-postgres-1:/tmp/restore.dump
-$C exec postgres pg_restore -U atina_user -d atina_saas_db --clean --if-exists /tmp/restore.dump
-$C exec postgres rm -f /tmp/restore.dump
-$C up -d atina-api web
+cd /opt/omni-group
+sed -i 's/\r$//' scripts/vps-atina-migration-rollback.sh
+
+# 1. Šta bi se vratilo (ništa ne menja). Argument = poslednja migracija koja OSTAJE (iz last-good koda).
+ROOT=/opt/omni-group bash scripts/vps-atina-migration-rollback.sh plan 062_client_site_custom_domains
+
+# 2. Vraćanje: svež backup → stop atina-api i web → down skripte od najnovije ka starijoj, svaka u svojoj transakciji
+#    (pa red iz schema_migrations). Traži da otkucaš YES. Ispis: MIGRATION_ROLLBACK_OK mode=down ...
+ROOT=/opt/omni-group bash scripts/vps-atina-migration-rollback.sh down 062_client_site_custom_domains
+
+# 3. Tek sad stari kod (servisi su ostali zaustavljeni)
+git checkout "$(cat backups/last-good-sha)"
+$C build atina-api web
+$C up -d --no-deps --force-recreate atina-api web
+curl -fsS https://api.omnigrouptech.com/health
 ```
 
-Isporuke klijentima i Forge vault su van baze — vrati ih iz istog backup seta (isti `TS` u imenu fajla), dok su
-`atina-api` i `web` zaustavljeni:
+- Ako neka down skripta padne, njena transakcija se poništi, baza ostaje na toj verziji i skripta ispiše
+  `MIGRATION_ROLLBACK_FAIL` — tada idi na 13.2.
+- Down skripte brišu samo ono što je migracija dodala. Gde bi to obrisalo poslovne podatke, skripta odbija:
+  `063` neće da obriše `recurring_subscriptions` dok u njoj ima pretplata (prvo ih otkaži u PayPal-u ili idi na 13.2).
+  `061` vraća stare cene planova; postojeće pretplate i fakture se ne menjaju.
+- Za migracije pre `060` nema down skripti (`plan`/`down` to odbijaju i upućuju na restore).
+- Lokalno isto: `npm run migrate:down -- --to <verzija> [--dry-run]` u `atina-platform/atina`.
+
+### 13.2 Restore iz backup-a
+
+Kad down ne postoji ili ne uspe, ili su podaci pokvareni, vrati ceo backup set:
 
 ```bash
-TS=$(basename "$DUMP" | sed -E 's/^atina-.*-([0-9]{8}-[0-9]{6})\.dump$/\1/')
-docker run --rm --volumes-from omni-group-atina-api-1 -v "$PWD/backups/postgres:/backup" alpine:3.20 \
-  sh -c "tar -xzf /backup/deliverables-$TS.tar.gz -C /app/data/client-deliverables && cp /backup/forge-vault-$TS.db /var/omni/forge/vault.db"
+# Najnoviji atina-*.dump (ili navedi putanju do starijeg dump-a kao argument)
+ROOT=/opt/omni-group bash scripts/vps-atina-migration-rollback.sh restore
+ROOT=/opt/omni-group bash scripts/vps-atina-migration-rollback.sh restore backups/postgres/atina-atina_saas_db-20270205-031500.dump
 ```
 
-Sve uplate/porudžbine posle tog dump-a se gube — zato backup pre svakog deploy-a (§12).
+Skripta: proveri sha256 dump-a → svež backup trenutnog stanja → stop atina-api i web → vrati dump u novu bazu
+`atina_saas_db_restore_<vreme>` (ako restore padne, produkciona baza je netaknuta) → proveri `schema_migrations` →
+preimenuje trenutnu bazu u `atina_saas_db_pre_restore_<vreme>` i vraćenu u `atina_saas_db` → iz istog seta (isti `TS`
+u imenu) vrati isporuke klijentima, ugovore (`order_documents`) i Forge vault (`SKIP_FILES=1` = samo baza). Ispis:
+`MIGRATION_ROLLBACK_OK mode=restore ... previous_db=...`. Zatim checkout koda koji odgovara dump-u (obično
+`last-good-sha`), build i `up` kao u koraku 3 iznad.
+
+Sve uplate, porudžbine i fakture posle tog dump-a nisu u vraćenoj bazi — zato backup pre svakog deploy-a (§12). Stara
+baza `atina_saas_db_pre_restore_<vreme>` ostaje radi provere: odatle prepiši uplate/fakture nastale posle dump-a, pa je
+obriši kad sve proveriš (`$C exec postgres psql -U atina_user -d postgres -c 'DROP DATABASE "<ime>"'`).
+
+Skripte su probane na kopiji baze: `migration-rollback.integration.test.ts` primeni sve migracije, vrati ih na `059`
+i proveri da je šema ista kao pre `060`; restore je proban protiv probne baze. Pre lansiranja probaj `plan` na serveru.
 
 ---
 
@@ -642,10 +682,27 @@ Sve uplate/porudžbine posle tog dump-a se gube — zato backup pre svakog deplo
 | `LEAD_LIVE_HARVEST_ON_KICKOFF`, `LEAD_DATABASE_ENABLED` | `false` | harvester ne vadi prave firme (beleži job board); košta po upitu |
 | `AUTONOMY_ENABLED`, `AUTONOMY_AUTO_START_SCHEDULER` | `false` | najveći potrošač RAM-a; nije deo lansiranja |
 | `MARKETING_ADS_LIVE_SYNC`, ads ključevi | prazno | nema budžeta za oglase pre prve uplate |
-| Stripe ključevi | prazno | Stripe ne onboarduje RS firme |
+| Stripe ključevi, `STRIPE_ENABLED` | prazno, `false` | Stripe ne onboarduje RS firme |
+| `WISE_ENABLED`, `KRIPTOMAN_ENABLED` | `false` | na lansiranju samo PayPal i IBAN |
 | `RATE_LIMIT_DISABLED`, `AUTH_EXPOSE_RESET_TOKEN*`, `ALLOW_DEMO_AUTH` | **neprazno = greška** | samo za lokalni razvoj/E2E |
 | `TRUST_PROXY=true` | ne | dozvoljava lažni IP; podrazumevana vrednost je ispravna |
 | `NEXT_PUBLIC_DE_MARKET_ENABLED` | `false` dok pravnik ne potvrdi Impressum/Datenschutz | nemačke stranice |
+
+**Načini plaćanja na lansiranju: samo PayPal i IBAN.** Stripe, Wise i Kriptoman se uključuju isključivo zastavicom
+(`STRIPE_ENABLED`, `WISE_ENABLED`, `KRIPTOMAN_ENABLED` = `true`), a ne samim ključem — `FINANCE_KEY` je ujedno i Stripe
+secret, a podešen `FINANCE_URL`/`FINANCE_KEY` je ranije sam uključivao Wise. Dok je zastavica `false`, provajder nije u
+`GET /api/v1/payments/methods` (portal ne prikazuje dugme) i sve njegove rute (`/payments/stripe/*`, `/payments/wise/*`,
+`/payments/kriptoman/*`, uključujući webhook-ove) vraćaju 404. Provera posle deploy-a:
+
+```bash
+curl -fsS https://api.omnigrouptech.com/api/v1/payments/methods | grep -o '"id":"[a-z]*"'   # samo paypal i manual
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.omnigrouptech.com/api/v1/payments/stripe/webhook   # 404
+```
+
+### 14.1 GDPR zahtevi
+
+Kako odgovoriti na zahtev za pristup, izvoz, ispravku ili brisanje podataka (rokovi, koji endpoint, šta se čuva zbog
+faktura): `docs/GDPR-DSR-RUNBOOK.md`.
 
 ---
 

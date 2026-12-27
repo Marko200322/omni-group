@@ -30,6 +30,7 @@ module.exports = {
     'src/**/*.ts',
     '!src/tests/**',
     '!src/database/migrate.ts',
+    '!src/database/migrate-down.ts',
     '!src/database/seed.ts',
     '!src/modules/workflow-chain/service/workflow-chain.service.ts',
     '!src/modules/self-healing/**',
