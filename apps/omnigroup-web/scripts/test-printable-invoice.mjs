@@ -183,4 +183,27 @@ test('paid invoices show the payment date; older rows without paid_at omit the r
   assert.ok(!legacy.includes('Date of payment'));
 });
 
+test('PayPal invoices show the payment method, paid date and capture id', () => {
+  const html = renderPrintableInvoice(
+    {
+      ...base,
+      paid_at: '2027-02-05T10:15:00.000Z',
+      billing_details: {
+        paymentMethod: 'PayPal',
+        paymentTransactionId: '2GG279541U471931P',
+        paymentReference: 'OMNI-1A2B3C4D-1770287400000',
+      },
+    },
+    'v@example.com',
+  );
+  assert.ok(html.includes('Način plaćanja / Payment method'));
+  assert.ok(html.includes('PayPal'));
+  assert.ok(html.includes('2027-02-05'));
+  assert.ok(html.includes('ID transakcije / Transaction ID'));
+  assert.ok(html.includes('2GG279541U471931P'));
+  assert.ok(html.includes('OMNI-1A2B3C4D-1770287400000'));
+  const bank = renderPrintableInvoice({ ...base }, 'v@example.com');
+  assert.ok(!bank.includes('Payment method'));
+});
+
 console.log(`\n${passed} passed`);

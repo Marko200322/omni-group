@@ -21,17 +21,18 @@ import { isSubscriptionCurrentlyActive, saasPlanLabel } from '@/lib/billing-stat
 import { csrfFetch } from '@/lib/csrf-fetch';
 import { transferInstructionRows } from '@/lib/transfer-instructions';
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
+import {
+  PAYPAL_COUNTRY_NOTE,
+  checkoutMethodsFrom,
+  payPalAllowedForCountry,
+  type PaymentMethodInfo,
+} from '@/lib/payment-methods';
 
 function atinaCheckoutError(json: { error?: string; detail?: string }, fallback: string): string {
   return describeAtinaError(json.error ?? fallback);
 }
 
-type PaymentMethod = {
-  id: string;
-  label: string;
-  description: string;
-  available: boolean;
-};
+type PaymentMethod = PaymentMethodInfo & { label: string; description: string };
 
 type ManualCheckout = {
   paymentId: string;
@@ -365,7 +366,9 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
   }, [checkout?.paymentId]);
 
   const stripeAvailable = methods.some((m) => m.id === 'stripe' && m.available);
-  const paypalAvailable = methods.some((m) => m.id === 'paypal' && m.available);
+  const paypalMethods = checkoutMethodsFrom(methods);
+  const paypalAvailable = payPalAllowedForCountry(paypalMethods, b2bBuyer.buyer.country);
+  const paypalBlockedByCountry = paypalMethods.paypal && !paypalAvailable;
   const wiseAvailable = methods.some((m) => m.id === 'wise' && m.available);
   const kriptomanAvailable = methods.some((m) => m.id === 'kriptoman' && m.available);
   const manualAvailable = !stripeAvailable && methods.some((m) => m.id === 'manual' && m.available);
@@ -566,8 +569,9 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
             className="btn-glass text-sm disabled:opacity-50"
             onClick={startPayPalCheckout}
             disabled={disabled || loading}
+            data-testid="plan-pay-paypal"
           >
-            PayPal
+            {paypalMethods.paypalMode === 'sandbox' ? 'PayPal (sandbox)' : 'PayPal'}
           </button>
         )}
         {wiseAvailable && (
@@ -591,6 +595,12 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
           </button>
         )}
       </div>
+
+      {paypalBlockedByCountry && (
+        <p className="text-xs text-slate-400" data-testid="paypal-country-note">
+          {PAYPAL_COUNTRY_NOTE}
+        </p>
+      )}
 
       {methodsLoaded &&
         !stripeAvailable &&

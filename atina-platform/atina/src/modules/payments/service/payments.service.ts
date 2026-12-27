@@ -1,10 +1,21 @@
 import Stripe from 'stripe';
-import axios from 'axios';
 import type { PoolClient } from 'pg';
 import { config } from '../../../config';
-import { DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
+import { DEFAULT_BRAND_NAME, DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { query } from '../../../database/connection';
-import { PaymentsRepository } from '../repository/payments.repository';
+import { PaymentsRepository, type PayPalPaymentRow } from '../repository/payments.repository';
+import {
+  PayPalApiError,
+  captureIdFromRefund,
+  firstCapture,
+  getPayPalClient,
+  isPayPalConfigured,
+  payPalApproveUrl,
+  payPalMode,
+  type PayPalCapture,
+  type PayPalOrder,
+  type PayPalWebhookHeaders,
+} from '../lib/paypal-client';
 import { AppError, AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { getFinanceClient, getKriptomanClient } from '../../../integrations';
 import { BillingService } from '../../billing/service/billing.service';
@@ -479,6 +490,109 @@ function dispatchFactoryPhaseAutoEvaluate(): void {
       logger.warn('Factory phase AUTO evaluate after payment failed', { error });
     });
 }
+
+const PAYPAL_NOT_CONFIGURED_MESSAGE =
+  'PayPal is not configured. Set PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET and PAYPAL_WEBHOOK_ID, or pay by bank transfer.';
+
+/** A Serbian PayPal Business account may only collect from abroad (NBS); Serbian companies pay by bank transfer. */
+export const PAYPAL_EXCLUDED_BUYER_COUNTRIES: readonly string[] = ['RS'];
+
+function assertPayPalBuyerCountry(buyer: BuyerBillingInput): void {
+  const country = buyer.buyerCountry?.trim().toUpperCase() ?? '';
+  if (PAYPAL_EXCLUDED_BUYER_COUNTRIES.includes(country)) {
+    throw new AppError(
+      'PayPal is available to companies outside Serbia. Companies registered in Serbia pay by bank transfer.',
+      400,
+      'PAYPAL_BUYER_COUNTRY_NOT_ALLOWED',
+    );
+  }
+}
+
+/** Client-safe error for a failed PayPal call (no PayPal debug details in the response). */
+function payPalCheckoutError(err: unknown): AppError {
+  if (err instanceof AppError) return err;
+  const issue = err instanceof PayPalApiError ? err.issue : null;
+  logger.warn('PayPal API call failed', {
+    error: err instanceof Error ? err.message : String(err),
+    issue,
+    status: err instanceof PayPalApiError ? err.status : null,
+    debugId: err instanceof PayPalApiError ? err.debugId : null,
+  });
+  if (issue === 'NOT_CONFIGURED') return new PaymentError(PAYPAL_NOT_CONFIGURED_MESSAGE);
+  return new AppError(
+    'PayPal is not responding right now. Please try again in a moment or pay by bank transfer.',
+    502,
+    'PAYPAL_UNAVAILABLE',
+  );
+}
+
+function validIso(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  manual: 'Bank transfer',
+  wise: 'International transfer (Wise)',
+  stripe: 'Card (Stripe)',
+  paypal: 'PayPal',
+  kriptoman: 'Crypto (Kriptoman)',
+};
+
+/** Invoice snapshot of how the payment was made; PayPal adds the capture id and the capture time. */
+function invoicePaymentDetails(provider: string, metadata: Record<string, unknown>) {
+  const paidAt = provider === 'paypal' ? validIso(metadata.paypalPaidAt) : null;
+  const transactionId =
+    provider === 'paypal' && typeof metadata.paypalCaptureId === 'string' ? metadata.paypalCaptureId : null;
+  return {
+    paidAt: paidAt ? new Date(paidAt) : undefined,
+    billingDetails: {
+      paymentProvider: provider,
+      paymentMethod: PAYMENT_METHOD_LABELS[provider] ?? provider,
+      ...(transactionId ? { paymentTransactionId: transactionId } : {}),
+      ...(paidAt ? { paidAt } : {}),
+    },
+    email: {
+      paymentMethod: PAYMENT_METHOD_LABELS[provider] ?? provider,
+      ...(transactionId ? { paymentTransactionId: transactionId } : {}),
+      ...(paidAt ? { paidAt } : {}),
+    },
+  };
+}
+
+export type PayPalSettlement = {
+  /** `pending`: PayPal holds the capture (review/eCheck); the webhook confirms it later. */
+  status: 'completed' | 'pending' | 'not_approved' | 'failed';
+  paymentId: string;
+  purchaseType: 'deliverable' | 'platform_plan';
+  deliverableId: string | null;
+  planSlug: string | null;
+  amount: number;
+  currency: string;
+  reference: string | null;
+};
+
+type PayPalWebhookEvent = {
+  id?: string;
+  event_type?: string;
+  resource?: unknown;
+};
+
+export type DeliverableCheckoutInput = {
+  deliverableId: string;
+  industryCategory?: string;
+  comboParts?: string[];
+  paymentProvider?: PaymentProviderId;
+  marketIntensity?: number;
+  tamEstimateUsd?: number;
+  competitionScore?: number;
+  maintenanceTierId?: string;
+  seoSiteUrl?: string;
+  seoCompetitorUrls?: string[];
+} & BuyerBillingInput;
 
 /** N3-E1: Stripe may send `subscription` as an id string or an expanded object; DB queries need the id. */
 function stripeSubscriptionId(ref: string | Stripe.Subscription | null | undefined): string | null {
@@ -1195,21 +1309,66 @@ export class PaymentsService {
   // PAYPAL
   // ========================
 
-  private async getPayPalToken(): Promise<string> {
-    if (!config.paypal.clientId?.trim() || !config.paypal.clientSecret?.trim()) {
-      throw new PaymentError('PayPal is not configured. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET or use manual payment.');
-    }
-    const base = config.paypal.mode === 'live'
-      ? 'https://api-m.paypal.com'
-      : 'https://api-m.sandbox.paypal.com';
-
-    const res = await axios.post(`${base}/v1/oauth2/token`, 'grant_type=client_credentials', {
-      auth: { username: config.paypal.clientId, password: config.paypal.clientSecret },
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      timeout: 30_000,
+  /**
+   * Inserts the pending payment, then opens the PayPal order with `custom_id` = payment id and
+   * `invoice_id` = the `OMNI-…` reference. A PayPal failure marks the row failed instead of leaving it pending.
+   */
+  private async openPayPalOrder(input: {
+    userId: string;
+    amount: number;
+    currency: 'EUR' | 'USD';
+    reference: string;
+    description: string;
+    itemName: string;
+    metadata: Record<string, unknown>;
+    returnPath: string;
+  }): Promise<{ paymentId: string; orderId: string; approveUrl: string }> {
+    const { rows } = await this.db.insertPendingPayPalPayment({
+      userId: input.userId,
+      amount: input.amount,
+      currency: input.currency,
+      description: input.description,
+      metadataJson: JSON.stringify({ ...input.metadata, paypalMode: payPalMode() }),
     });
+    const paymentId = rows[0].id;
+    let order: PayPalOrder;
+    try {
+      order = await getPayPalClient().createOrder({
+        paymentId,
+        reference: input.reference,
+        amount: input.amount,
+        currency: input.currency,
+        itemName: input.itemName,
+        description: input.description,
+        brandName: config.app.brandName?.trim() || DEFAULT_BRAND_NAME,
+        returnUrl: webAppUrl(input.returnPath),
+        cancelUrl: webAppUrl('/dashboard/billing/cancel?provider=paypal'),
+      });
+    } catch (err) {
+      await this.failPayPalPayment(paymentId, err);
+      throw payPalCheckoutError(err);
+    }
+    const approveUrl = payPalApproveUrl(order);
+    if (!order?.id || !approveUrl) {
+      await this.failPayPalPayment(paymentId, new Error('PayPal returned no approval link'));
+      throw new PaymentError('PayPal checkout is unavailable right now. Please try again or pay by bank transfer.');
+    }
+    await this.db.updateProviderPaymentId(paymentId, order.id);
+    logger.info('PayPal order created', { paymentId, orderId: order.id, amount: input.amount, currency: input.currency });
+    return { paymentId, orderId: order.id, approveUrl };
+  }
 
-    return res.data.access_token;
+  private async failPayPalPayment(paymentId: string, err: unknown): Promise<void> {
+    const reason = err instanceof Error ? err.message : String(err);
+    logger.warn('PayPal payment failed', { paymentId, reason });
+    await this.db
+      .markPayPalPaymentFailed(paymentId, { paypalError: reason.slice(0, 300), paypalFailedAt: new Date().toISOString() })
+      .catch((dbErr: unknown) =>
+        logger.error('Could not mark PayPal payment failed', {
+          paymentId,
+          error: dbErr instanceof Error ? dbErr.message : String(dbErr),
+        }),
+      );
   }
 
   async createPayPalOrder(
@@ -1220,14 +1379,21 @@ export class PaymentsService {
     buyer?: BuyerBillingInput | null,
     requestedCurrency: BillingCurrency = 'EUR',
   ) {
+    const direct = isPayPalConfigured();
+    const finance = getFinanceClient();
+    if (!direct && !finance.isConfigured()) {
+      throw new PaymentError(PAYPAL_NOT_CONFIGURED_MESSAGE);
+    }
     const plan = await billingService.getPlanBySlug(planSlug);
     const currency = normalizeBillingCurrency(requestedCurrency);
     const amount = resolveCheckoutAmount(plan, billingCycle, currency);
     const b2bBuyer = await this.resolveB2bBuyer(userId, buyer, 'paypal_plan');
+    assertPayPalBuyerCountry(b2bBuyer);
     const buyerMeta = buyerBillingMeta(b2bBuyer);
+    const reference = buildTransferReference(userId);
+    const categoryLabel = categoryCheckoutLabel(industryCategory);
 
-    const finance = getFinanceClient();
-    if (finance.isConfigured()) {
+    if (!direct) {
       const remote = await finance.createPayPalOrder({
         userId,
         planSlug,
@@ -1235,154 +1401,414 @@ export class PaymentsService {
         amount,
         currency,
         returnUrl: webAppUrl('/dashboard/billing/paypal/success'),
-        cancelUrl: webAppUrl('/dashboard/billing/cancel'),
+        cancelUrl: webAppUrl('/dashboard/billing/cancel?provider=paypal'),
       });
-      if (remote?.orderId) {
-        await this.db.insertPendingPayPalPayment({
-          userId,
-          amount,
+      if (!remote?.orderId) throw new PaymentError('Finance aggregator PayPal order failed');
+      const { rows } = await this.db.insertPendingPayPalPayment({
+        userId,
+        amount,
+        currency,
+        orderId: remote.orderId,
+        description: `PayPal ${plan.name} ${billingCycle}`,
+        metadataJson: JSON.stringify({
+          purchaseType: 'platform_plan',
+          planSlug,
+          billingCycle,
           currency,
+          reference,
+          industryCategory: industryCategory ?? null,
           orderId: remote.orderId,
-          description: `PayPal ${plan.name} ${billingCycle}`,
-          metadataJson: JSON.stringify({
-            planSlug,
-            billingCycle,
-            currency,
-            industryCategory: industryCategory ?? null,
-            orderId: remote.orderId,
-            via: 'finance_aggregator',
-            ...buyerMeta,
-          }),
-        });
-        this.rememberB2bBuyer(userId, b2bBuyer, buyer);
-        return { orderId: remote.orderId, approveUrl: remote.approveUrl ?? '' };
-      }
+          via: 'finance_aggregator',
+          ...buyerMeta,
+        }),
+      });
+      this.rememberB2bBuyer(userId, b2bBuyer, buyer);
+      return {
+        paymentId: rows[0]?.id,
+        orderId: remote.orderId,
+        approveUrl: remote.approveUrl ?? '',
+        amount,
+        currency,
+        reference,
+      };
     }
 
-    const token = await this.getPayPalToken();
-    const base = config.paypal.mode === 'live'
-      ? 'https://api-m.paypal.com'
-      : 'https://api-m.sandbox.paypal.com';
-
-    const res = await axios.post(
-      `${base}/v2/checkout/orders`,
-      {
-        intent: 'CAPTURE',
-        purchase_units: [{
-          amount: { currency_code: currency, value: amount.toFixed(2) },
-          description: `${plan.name} Plan (${billingCycle})`,
-          custom_id: `${userId}:${planSlug}:${billingCycle}`,
-        }],
-        application_context: {
-          return_url: webAppUrl('/dashboard/billing/paypal/success'),
-          cancel_url: webAppUrl('/dashboard/billing/cancel'),
-        },
-      },
-      { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, timeout: 30_000 }
-    );
-
-    const order = res.data;
-    const approveLink = order.links.find((l: any) => l.rel === 'approve')?.href;
-
-    // Store pending payment
-    await this.db.insertPendingPayPalPayment({
+    const order = await this.openPayPalOrder({
       userId,
       amount,
       currency,
-      orderId: order.id,
-      description: `PayPal ${plan.name} ${billingCycle}`,
-      metadataJson: JSON.stringify({
+      reference,
+      description: `${plan.name} Plan (${billingCycle})${categoryLabel}`,
+      itemName: `${plan.name} Plan (${billingCycle})${categoryLabel}`,
+      returnPath: `/dashboard/billing/paypal/success?plan=${encodeURIComponent(planSlug)}`,
+      metadata: {
+        purchaseType: 'platform_plan',
         planSlug,
         billingCycle,
         currency,
-        industryCategory: industryCategory ?? null,
-        orderId: order.id,
+        reference,
+        ...(industryCategory ? { industryCategory } : {}),
         ...buyerMeta,
-      }),
+      },
     });
 
     this.rememberB2bBuyer(userId, b2bBuyer, buyer);
-    return { orderId: order.id, approveUrl: approveLink };
+    return { ...order, amount, currency, reference };
   }
 
-  async capturePayPalOrder(orderId: string, userId: string): Promise<void> {
-    const { rows: ownerRows } = await this.db.getPendingPayPalPaymentByOrderId(orderId);
-    if (!ownerRows[0] || ownerRows[0].user_id !== userId) {
-      throw new NotFoundError('Order');
-    }
+  /** Package checkout through PayPal: same buyer checks, price (intro promo) and invoice as the IBAN checkout. */
+  async createDeliverablePayPalOrder(userId: string, input: DeliverableCheckoutInput) {
+    if (!isPayPalConfigured()) throw new PaymentError(PAYPAL_NOT_CONFIGURED_MESSAGE);
+    const prep = await this.prepareDeliverableCheckout(userId, input, 'paypal_deliverable');
+    assertPayPalBuyerCountry(prep.b2bBuyer);
+    const reference = buildTransferReference(userId);
+    const description = `Deliverable — ${prep.deliverable.name}${prep.categoryLabel}`;
 
-    const storedMeta =
-      typeof ownerRows[0].metadata === 'string'
-        ? (JSON.parse(ownerRows[0].metadata || '{}') as Record<string, unknown>)
-        : (ownerRows[0].metadata ?? {});
-
-    let planSlug = String(storedMeta.planSlug ?? '');
-    let billingCycle = String(storedMeta.billingCycle ?? '') as 'monthly' | 'yearly';
-    let chargeId: string | undefined;
-
-    const finance = getFinanceClient();
-    if (finance.isConfigured() && storedMeta.via === 'finance_aggregator') {
-      const remote = await finance.capturePayPalOrder(orderId, { userId });
-      if (!remote) throw new PaymentError('Finance aggregator PayPal capture failed');
-      chargeId =
-        typeof remote.captureId === 'string'
-          ? remote.captureId
-          : typeof remote.chargeId === 'string'
-            ? remote.chargeId
-            : orderId;
-      if (!planSlug) planSlug = String(remote.planSlug ?? '');
-      if (!billingCycle) billingCycle = String(remote.billingCycle ?? 'monthly') as 'monthly' | 'yearly';
-    } else {
-      const token = await this.getPayPalToken();
-      const base = config.paypal.mode === 'live'
-        ? 'https://api-m.paypal.com'
-        : 'https://api-m.sandbox.paypal.com';
-
-      const res = await axios.post(
-        `${base}/v2/checkout/orders/${orderId}/capture`,
-        {},
-        { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, timeout: 30_000 }
-      );
-
-      const captureData = res.data;
-      const unit = captureData.purchase_units?.[0];
-      const capture = unit?.payments?.captures?.[0];
-      const [customUserId, customPlanSlug, customBillingCycle] = (unit?.custom_id || '').split(':');
-
-      if (!customUserId || !customPlanSlug) throw new PaymentError('Invalid PayPal order metadata');
-      if (customUserId !== userId) throw new PaymentError('PayPal order user mismatch');
-
-      planSlug = customPlanSlug;
-      billingCycle = customBillingCycle as 'monthly' | 'yearly';
-      chargeId = capture?.id;
-    }
-
-    if (!planSlug || !billingCycle) throw new PaymentError('Invalid PayPal order metadata');
-
-    const plan = await billingService.getPlanBySlug(planSlug);
-
-    await this.db.runInTransaction(async (client) => {
-      const captured = await this.db.completePayPalCapture(client, orderId, chargeId ?? null);
-      if (!captured.rowCount) {
-        throw new PaymentError('PayPal order is already captured');
-      }
-
-      const now = new Date();
-      const periodEnd = new Date(now);
-      periodEnd.setMonth(periodEnd.getMonth() + (billingCycle === 'yearly' ? 12 : 1));
-
-      await this.db.insertActiveSubscription(client, {
-        userId,
-        planId: plan.id,
-        billingCycle,
-        periodStart: now,
-        periodEnd,
-      });
-
-      await this.db.updateUserPlanId(userId, plan.id, client);
+    const order = await this.openPayPalOrder({
+      userId,
+      amount: prep.amount,
+      currency: prep.currency,
+      reference,
+      description,
+      itemName: `${prep.deliverable.name}${prep.categoryLabel}`,
+      returnPath: `/dashboard/billing/paypal/success?deliverable=${encodeURIComponent(prep.deliverable.id)}`,
+      metadata: { ...prep.metadata, reference },
     });
 
-    logger.info('PayPal order captured', { orderId, userId, planSlug, viaFinance: storedMeta.via === 'finance_aggregator' });
+    logger.info('PayPal deliverable order created', {
+      paymentId: order.paymentId,
+      deliverableId: prep.deliverable.id,
+      introPromo: prep.priced.introApplied,
+      listPriceEur: prep.priced.listPriceEur,
+      chargeEur: prep.priced.chargeEur,
+    });
+
+    this.rememberB2bBuyer(userId, prep.b2bBuyer, input);
+    return {
+      ...order,
+      reference,
+      amount: prep.amount,
+      currency: prep.currency,
+      listPriceEur: prep.priced.listPriceEur,
+      introPromo: prep.priced.introApplied,
+      introDiscountPct: prep.priced.discountPct,
+      introPromoLabel: prep.priced.promoLabel,
+    };
+  }
+
+  /** Buyer returned from PayPal (`token` = order id). Safe to call repeatedly and concurrently with the webhook. */
+  async capturePayPalOrder(orderId: string, userId: string): Promise<PayPalSettlement> {
+    const { rows } = await this.db.getPayPalPaymentByOrderId(orderId);
+    const payment = rows[0];
+    if (!payment || payment.user_id !== userId) {
+      throw new NotFoundError('Order');
+    }
+    return this.settlePayPalOrder(payment, 'return');
+  }
+
+  private payPalSettlement(
+    payment: PayPalPaymentRow,
+    metadata: Record<string, unknown>,
+    status: PayPalSettlement['status'],
+  ): PayPalSettlement {
+    const purchaseType = metadata.purchaseType === 'deliverable' ? 'deliverable' : 'platform_plan';
+    return {
+      status,
+      paymentId: payment.id,
+      purchaseType,
+      deliverableId: purchaseType === 'deliverable' ? String(metadata.deliverableId ?? '') || null : null,
+      planSlug: purchaseType === 'platform_plan' ? String(metadata.planSlug ?? '') || null : null,
+      amount: toMoneyNumber(payment.amount),
+      currency: String(payment.currency).toUpperCase(),
+      reference: paymentReferenceFromMetadata(metadata) ?? null,
+    };
+  }
+
+  private async settlePayPalOrder(payment: PayPalPaymentRow, source: 'return' | 'webhook'): Promise<PayPalSettlement> {
+    const metadata = parsePaymentMetadata(payment.metadata ?? {});
+    if (payment.status === 'completed') return this.payPalSettlement(payment, metadata, 'completed');
+    if (payment.status !== 'pending' && payment.status !== 'processing') {
+      return this.payPalSettlement(payment, metadata, 'failed');
+    }
+    if (metadata.via === 'finance_aggregator') return this.settleFinancePayPalOrder(payment, metadata);
+
+    const orderId = payment.provider_payment_id;
+    if (!orderId) throw new PaymentError('PayPal order id is missing for this payment');
+    const client = getPayPalClient();
+    let order: PayPalOrder;
+    try {
+      order = await client.captureOrder(orderId, payment.id);
+    } catch (err) {
+      const issue = err instanceof PayPalApiError ? err.issue : null;
+      if (issue === 'ORDER_ALREADY_CAPTURED') {
+        order = await client.getOrder(orderId).catch((lookupErr: unknown) => {
+          throw payPalCheckoutError(lookupErr);
+        });
+      } else if (issue === 'ORDER_NOT_APPROVED') {
+        return this.payPalSettlement(payment, metadata, 'not_approved');
+      } else if (issue === 'INSTRUMENT_DECLINED') {
+        throw new AppError(
+          'PayPal declined this card or funding source. Start the PayPal checkout again and choose another one.',
+          402,
+          'PAYPAL_INSTRUMENT_DECLINED',
+        );
+      } else {
+        throw payPalCheckoutError(err);
+      }
+    }
+    const capture = firstCapture(order);
+    if (!capture) {
+      logger.warn('PayPal order has no capture yet', { paymentId: payment.id, orderId, orderStatus: order.status });
+      return this.payPalSettlement(payment, metadata, order.status === 'APPROVED' ? 'pending' : 'not_approved');
+    }
+    const customId = capture.custom_id ?? order.purchase_units?.[0]?.custom_id;
+    return this.applyPayPalCapture(payment, metadata, { ...capture, custom_id: customId }, orderId, source);
+  }
+
+  /**
+   * Confirms a payment from a PayPal capture: the capture must belong to this payment and carry exactly the
+   * stored amount and currency. Confirmation is `confirmPendingPayment` (one atomic pending→completed claim),
+   * so the return-URL capture and the webhook can both arrive without a second invoice or subscription.
+   */
+  private async applyPayPalCapture(
+    payment: PayPalPaymentRow,
+    metadata: Record<string, unknown>,
+    capture: PayPalCapture,
+    orderId: string | null,
+    source: 'return' | 'webhook',
+  ): Promise<PayPalSettlement> {
+    const expectedCents = Math.round(toMoneyNumber(payment.amount) * 100);
+    const capturedCents = Math.round(Number(capture.amount?.value ?? NaN) * 100);
+    const expectedCurrency = String(payment.currency).toUpperCase();
+    const capturedCurrency = String(capture.amount?.currency_code ?? '').toUpperCase();
+    if (
+      (capture.custom_id && capture.custom_id !== payment.id) ||
+      capturedCents !== expectedCents ||
+      capturedCurrency !== expectedCurrency
+    ) {
+      logger.error('PayPal capture does not match the payment — not confirmed', {
+        paymentId: payment.id,
+        captureId: capture.id,
+        customId: capture.custom_id ?? null,
+        expected: `${expectedCents} ${expectedCurrency}`,
+        captured: `${Number.isFinite(capturedCents) ? capturedCents : 'n/a'} ${capturedCurrency}`,
+      });
+      await this.db.patchPaymentMetadata(payment.id, {
+        paypalMismatch: { captureId: capture.id, amount: capture.amount ?? null, customId: capture.custom_id ?? null },
+      });
+      throw new PaymentError('The PayPal payment does not match this order. Our team will review it and contact you.');
+    }
+
+    const status = String(capture.status ?? '').toUpperCase();
+    const captureMeta = {
+      paypalCaptureId: capture.id,
+      paypalCaptureStatus: status,
+      ...(orderId ? { paypalOrderId: orderId } : {}),
+    };
+
+    if (status === 'COMPLETED') {
+      const paidAt = validIso(capture.update_time) ?? validIso(capture.create_time) ?? new Date().toISOString();
+      await this.db.recordPayPalCapture(payment.id, capture.id, { ...captureMeta, paypalPaidAt: paidAt }, false);
+      try {
+        await this.confirmPendingPayment(payment.id, `paypal-${source}`, 'paypal');
+      } catch (err) {
+        if (!(err instanceof PaymentError && err.message.includes('already confirmed'))) throw err;
+      }
+      logger.info('PayPal payment confirmed', { paymentId: payment.id, captureId: capture.id, source });
+      return this.payPalSettlement(payment, metadata, 'completed');
+    }
+    if (status === 'PENDING') {
+      await this.db.recordPayPalCapture(
+        payment.id,
+        capture.id,
+        { ...captureMeta, paypalPendingReason: capture.status_details?.reason ?? null },
+        true,
+      );
+      logger.info('PayPal capture pending (held by PayPal)', {
+        paymentId: payment.id,
+        captureId: capture.id,
+        reason: capture.status_details?.reason ?? null,
+      });
+      return this.payPalSettlement(payment, metadata, 'pending');
+    }
+    if (status === 'DECLINED' || status === 'FAILED') {
+      await this.failPayPalPayment(payment.id, new Error(`PayPal capture ${status.toLowerCase()}`));
+      return this.payPalSettlement(payment, metadata, 'failed');
+    }
+    logger.warn('PayPal capture in unexpected state', { paymentId: payment.id, captureId: capture.id, status });
+    return this.payPalSettlement(payment, metadata, 'pending');
+  }
+
+  /** Legacy orders created through the FINANCE aggregator (used only when PayPal is not configured directly). */
+  private async settleFinancePayPalOrder(
+    payment: PayPalPaymentRow,
+    metadata: Record<string, unknown>,
+  ): Promise<PayPalSettlement> {
+    const orderId = payment.provider_payment_id ?? '';
+    const remote = await getFinanceClient().capturePayPalOrder(orderId, { userId: payment.user_id });
+    if (!remote) throw new PaymentError('Finance aggregator PayPal capture failed');
+    const captureId =
+      typeof remote.captureId === 'string'
+        ? remote.captureId
+        : typeof remote.chargeId === 'string'
+          ? remote.chargeId
+          : orderId;
+    await this.db.recordPayPalCapture(
+      payment.id,
+      captureId,
+      { paypalCaptureId: captureId, paypalPaidAt: new Date().toISOString() },
+      false,
+    );
+    try {
+      await this.confirmPendingPayment(payment.id, 'paypal-finance', 'paypal');
+    } catch (err) {
+      if (!(err instanceof PaymentError && err.message.includes('already confirmed'))) throw err;
+    }
+    return this.payPalSettlement(payment, metadata, 'completed');
+  }
+
+  async handlePayPalWebhook(rawBody: Buffer | string, headers: PayPalWebhookHeaders): Promise<void> {
+    if (!isPayPalConfigured()) {
+      throw new AppError('PayPal is not configured', 503, 'PAYPAL_NOT_CONFIGURED');
+    }
+    const raw = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody;
+    let verified = false;
+    try {
+      verified = await getPayPalClient().verifyWebhookSignature(headers, raw);
+    } catch (err) {
+      if (!(err instanceof PayPalApiError && err.status !== null && err.status >= 400 && err.status < 500)) {
+        logger.warn('PayPal webhook verification unavailable', { error: err instanceof Error ? err.message : String(err) });
+        throw new AppError('PayPal webhook verification is unavailable', 503, 'PAYPAL_UNAVAILABLE');
+      }
+    }
+    if (!verified) throw new ValidationError('Invalid PayPal webhook signature');
+
+    let event: PayPalWebhookEvent;
+    try {
+      event = JSON.parse(raw) as PayPalWebhookEvent;
+    } catch {
+      throw new ValidationError('Invalid PayPal webhook payload');
+    }
+    const eventId = String(event.id ?? '').trim();
+    const eventType = String(event.event_type ?? '').trim();
+    const resource = (event.resource ?? {}) as Record<string, unknown>;
+    if (!eventId || !eventType) throw new ValidationError('Invalid PayPal webhook payload');
+
+    const resourceId = typeof resource.id === 'string' ? resource.id.slice(0, 128) : null;
+    const claim = await this.db.claimPayPalWebhookEvent(eventId, eventType, resourceId);
+    if (claim.rowCount === 0) {
+      logger.info('PayPal webhook already handled', { eventId, eventType });
+      return;
+    }
+    logger.info('PayPal webhook received', { eventId, eventType, resourceId });
+
+    try {
+      switch (eventType) {
+        case 'CHECKOUT.ORDER.APPROVED':
+          await this.handlePayPalOrderApproved(resource as unknown as PayPalOrder);
+          break;
+        case 'PAYMENT.CAPTURE.COMPLETED':
+        case 'PAYMENT.CAPTURE.PENDING':
+        case 'PAYMENT.CAPTURE.DENIED':
+        case 'PAYMENT.CAPTURE.DECLINED':
+          await this.handlePayPalCaptureEvent(resource as unknown as PayPalCapture);
+          break;
+        case 'PAYMENT.CAPTURE.REFUNDED':
+        case 'PAYMENT.CAPTURE.REVERSED':
+          await this.handlePayPalRefundEvent(resource);
+          break;
+        default:
+          logger.debug(`Unhandled PayPal event: ${eventType}`);
+      }
+      await this.db.completePayPalWebhookEvent(eventId);
+    } catch (error) {
+      await this.db
+        .failPayPalWebhookEvent(eventId, error instanceof Error ? error.message : String(error))
+        .catch((markError: unknown) => {
+          logger.error('Failed to persist PayPal webhook failure', {
+            eventId,
+            error: markError instanceof Error ? markError.message : String(markError),
+          });
+        });
+      throw error;
+    }
+  }
+
+  private async findPayPalPayment(refs: {
+    paymentId?: string | null;
+    orderId?: string | null;
+    captureId?: string | null;
+  }): Promise<PayPalPaymentRow | null> {
+    if (refs.paymentId && UUID_RE.test(refs.paymentId)) {
+      const { rows } = await this.db.getPayPalPaymentById(refs.paymentId);
+      if (rows[0]) return rows[0];
+    }
+    if (refs.orderId) {
+      const { rows } = await this.db.getPayPalPaymentByOrderId(refs.orderId);
+      if (rows[0]) return rows[0];
+    }
+    if (refs.captureId) {
+      const { rows } = await this.db.getPayPalPaymentByCaptureId(refs.captureId);
+      if (rows[0]) return rows[0];
+    }
+    return null;
+  }
+
+  /** Buyer approved but may never come back to the return URL: capture server-side. */
+  private async handlePayPalOrderApproved(order: PayPalOrder): Promise<void> {
+    const payment = await this.findPayPalPayment({
+      paymentId: order.purchase_units?.[0]?.custom_id,
+      orderId: order.id,
+    });
+    if (!payment) {
+      logger.info('PayPal approved order has no local payment', { orderId: order.id });
+      return;
+    }
+    try {
+      await this.settlePayPalOrder(payment, 'webhook');
+    } catch (err) {
+      // The buyer is shown the decline on the return page; PayPal retrying this event cannot fix it.
+      if (err instanceof AppError && err.code === 'PAYPAL_INSTRUMENT_DECLINED') {
+        logger.info('PayPal approved order declined at capture', { paymentId: payment.id });
+        return;
+      }
+      throw err;
+    }
+  }
+
+  private async handlePayPalCaptureEvent(capture: PayPalCapture): Promise<void> {
+    const orderId = capture.supplementary_data?.related_ids?.order_id ?? null;
+    const payment = await this.findPayPalPayment({ paymentId: capture.custom_id, orderId, captureId: capture.id });
+    if (!payment) {
+      logger.info('PayPal capture has no local payment', { captureId: capture.id, orderId });
+      return;
+    }
+    if (payment.status !== 'pending' && payment.status !== 'processing') {
+      logger.info('PayPal capture event for a settled payment', { paymentId: payment.id, status: payment.status });
+      return;
+    }
+    await this.applyPayPalCapture(payment, parsePaymentMetadata(payment.metadata ?? {}), capture, orderId, 'webhook');
+  }
+
+  private async handlePayPalRefundEvent(resource: Record<string, unknown>): Promise<void> {
+    const refund = resource as {
+      id?: string;
+      amount?: { value?: string };
+      links?: Array<{ rel: string; href: string }>;
+      seller_payable_breakdown?: { total_refunded_amount?: { value?: string } };
+    };
+    const captureId = captureIdFromRefund(refund) ?? refund.id ?? null;
+    const payment = captureId ? await this.findPayPalPayment({ captureId }) : null;
+    if (!payment) {
+      logger.info('PayPal refund has no local payment', { refundId: refund.id ?? null, captureId });
+      return;
+    }
+    const total = Number(refund.seller_payable_breakdown?.total_refunded_amount?.value ?? refund.amount?.value ?? 0);
+    const refundedAmount = Number.isFinite(total) ? total : 0;
+    const fully = Math.round(refundedAmount * 100) >= Math.round(toMoneyNumber(payment.amount) * 100);
+    await this.db.markPaymentRefunded(payment.id, refundedAmount, fully);
+    await this.db.noteFulfillmentRefund(payment.id, fully, 'PayPal');
+    logger.info('PayPal payment marked refunded', { paymentId: payment.id, fully, refundedAmount });
   }
 
   // ========================
@@ -1483,7 +1909,7 @@ export class PaymentsService {
   async confirmPendingPayment(
     paymentId: string,
     adminId: string,
-    provider: 'wise' | 'manual' | 'kriptoman' | 'stripe' = 'manual'
+    provider: 'wise' | 'manual' | 'kriptoman' | 'stripe' | 'paypal' = 'manual'
   ): Promise<void> {
     const { rows } = await this.db.getPaymentForConfirm(paymentId, provider);
 
@@ -1505,6 +1931,7 @@ export class PaymentsService {
     const purchaseType = String(metadata.purchaseType ?? 'platform_plan');
     const paymentAmount = toMoneyNumber(rows[0].amount);
     const buyer = buyerFromPaymentMetadata(metadata);
+    const paid = invoicePaymentDetails(provider, metadata);
 
     if (purchaseType === 'deliverable') {
       const deliverableId = String(metadata.deliverableId ?? '');
@@ -1513,7 +1940,7 @@ export class PaymentsService {
 
       const { rows: userRows } = await this.db.getUserById(rows[0].user_id);
       const client = userRows[0];
-      const purchasedAt = new Date().toISOString();
+      const purchasedAt = (paid.paidAt ?? new Date()).toISOString();
       const lineItems = deliverableInvoiceLineItems({
         name: deliverable.name,
         billing: deliverable.billing,
@@ -1530,9 +1957,11 @@ export class PaymentsService {
           ...invoiceAmounts(tax, paymentAmount),
           currency: rows[0].currency,
           lineItems,
+          paidAt: paid.paidAt,
           billingDetails: {
             receiptType: 'deliverable_purchase',
             ...invoiceIssuerBillingDetails(tax),
+            ...paid.billingDetails,
             supplyDate: purchasedAt,
             paymentReference: paymentReferenceFromMetadata(metadata) ?? null,
             deliverableId,
@@ -1571,6 +2000,7 @@ export class PaymentsService {
             paymentReference: paymentReferenceFromMetadata(metadata),
             buyer,
             userId: rows[0].user_id,
+            ...paid.email,
           }),
           'deliverable_invoice_email',
         );
@@ -1633,9 +2063,11 @@ export class PaymentsService {
         ...invoiceAmounts(tax, paymentAmount),
         currency: rows[0].currency,
         lineItems: invoiceLineItems,
+        paidAt: paid.paidAt,
         billingDetails: {
           receiptType: 'purchase_confirmation',
           ...invoiceIssuerBillingDetails(tax),
+          ...paid.billingDetails,
           planName: plan.name,
           planSlug: plan.slug,
           planDescription: plan.description,
@@ -1702,6 +2134,7 @@ export class PaymentsService {
           paymentReference: paymentReferenceFromMetadata(metadata),
           buyer,
           userId: rows[0].user_id,
+          ...paid.email,
         }),
         'invoice_email'
       );
@@ -1757,7 +2190,14 @@ export class PaymentsService {
   getPaymentMethods() {
     const mode = config.payments.mode;
     const manual = getManualPaymentConfig();
-    const methods: Array<{ id: string; label: string; description: string; available: boolean }> = [];
+    const methods: Array<{
+      id: string;
+      label: string;
+      description: string;
+      available: boolean;
+      mode?: 'sandbox' | 'live';
+      excludedBuyerCountries?: string[];
+    }> = [];
     const stripeKey = config.stripe.secretKey?.trim() ?? '';
     const stripeReady = Boolean(stripeKey);
     const stripeLivemode = stripeKey.startsWith('sk_live_');
@@ -1773,12 +2213,17 @@ export class PaymentsService {
       });
     }
 
-    if (config.paypal.clientId && config.paypal.clientSecret) {
+    if (isPayPalConfigured()) {
+      const live = payPalMode() === 'live';
       methods.push({
         id: 'paypal',
         label: 'PayPal',
-        description: 'Sandbox or live PayPal account.',
+        description: live
+          ? 'Pay with a PayPal account or card through PayPal. Not available to companies registered in Serbia.'
+          : 'PayPal SANDBOX — test accounts only, no real money.',
         available: true,
+        mode: payPalMode(),
+        excludedBuyerCountries: [...PAYPAL_EXCLUDED_BUYER_COUNTRIES],
       });
     }
 
@@ -1922,26 +2367,16 @@ export class PaymentsService {
     };
   }
 
-  async createDeliverableManualCheckout(
+  /**
+   * Shared by every package checkout (IBAN, Stripe, PayPal): B2B buyer checks, package availability, combo/SEO
+   * intake, required industry and the intro-promo price, so the charged amount and the invoice match the quote.
+   */
+  private async prepareDeliverableCheckout(
     userId: string,
-    input: {
-      deliverableId: string;
-      industryCategory?: string;
-      comboParts?: string[];
-      paymentProvider?: PaymentProviderId;
-      marketIntensity?: number;
-      tamEstimateUsd?: number;
-      competitionScore?: number;
-      maintenanceTierId?: string;
-      seoSiteUrl?: string;
-      seoCompetitorUrls?: string[];
-    } & BuyerBillingInput
+    input: DeliverableCheckoutInput,
+    checkout: 'manual_deliverable' | 'stripe_deliverable' | 'paypal_deliverable',
   ) {
-    const manualCfg = getManualPaymentConfig();
-    if (!manualCfg.configured) {
-      throw new PaymentError('Manual bank transfer is not enabled.');
-    }
-    const b2bBuyer = await this.resolveB2bBuyer(userId, input, 'manual_deliverable');
+    const b2bBuyer = await this.resolveB2bBuyer(userId, input, checkout);
     const buyerMeta = buyerBillingMeta(b2bBuyer);
 
     const deliverable = getDeliverable(input.deliverableId);
@@ -1976,9 +2411,6 @@ export class PaymentsService {
     }
     const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
-    const amount = priced.chargeEur;
-    const currency = 'EUR';
-    const reference = buildTransferReference(userId);
     // Industry SKUs (`base__industry`) lock industry into the id — prefer that over body.
     const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
       [deliverable.id, input.deliverableId],
@@ -1987,36 +2419,60 @@ export class PaymentsService {
     // Name already includes industry for industry packages — avoid "Healthcare (Healthcare)".
     const categoryLabel = lockedIndustry ? '' : categoryCheckoutLabel(industryCategory);
 
+    const metadata: Record<string, unknown> = {
+      purchaseType: 'deliverable',
+      deliverableId: deliverable.id,
+      industryCategory,
+      billing: deliverable.billing,
+      listPriceEur: priced.listPriceEur,
+      chargeEur: priced.chargeEur,
+      countryPriceIndex: priceMeta.countryPriceIndex,
+      introPromo: priced.introApplied ? '1' : '0',
+      introDiscountPct: priced.discountPct,
+      introPromoLabel: priced.promoLabel,
+      maintenanceTierId: maintenanceTier?.id ?? null,
+      maintenanceMonthlyEur: maintenanceTier?.monthlyEur ?? null,
+      maintenanceLabel: maintenanceTier?.label ?? null,
+      ...(priceMeta.comboPartBaseIds
+        ? {
+            comboPartBaseIds: priceMeta.comboPartBaseIds,
+            comboComponentPackageIds: priceMeta.comboComponentPackageIds,
+            comboLineItems: priceMeta.comboLineItems,
+          }
+        : {}),
+      ...(seoAudit ? { seoAudit } : {}),
+      ...buyerMeta,
+    };
+
+    return {
+      b2bBuyer,
+      buyerMeta,
+      deliverable,
+      maintenanceTier,
+      priced,
+      amount: priced.chargeEur,
+      currency: 'EUR' as const,
+      industryCategory,
+      categoryLabel,
+      metadata,
+    };
+  }
+
+  async createDeliverableManualCheckout(userId: string, input: DeliverableCheckoutInput) {
+    const manualCfg = getManualPaymentConfig();
+    if (!manualCfg.configured) {
+      throw new PaymentError('Manual bank transfer is not enabled.');
+    }
+    const { b2bBuyer, buyerMeta, deliverable, priced, amount, currency, categoryLabel, metadata } =
+      await this.prepareDeliverableCheckout(userId, input, 'manual_deliverable');
+    const reference = buildTransferReference(userId);
+
     const { rows } = await this.db.insertManualPendingPayment({
       userId,
       amount,
-      currency: currency.toUpperCase(),
+      currency,
       description: `Deliverable — ${deliverable.name}${categoryLabel}`,
-      metadataJson: JSON.stringify({
-        purchaseType: 'deliverable',
-        deliverableId: deliverable.id,
-        industryCategory,
-        billing: deliverable.billing,
-        reference,
-        listPriceEur: priced.listPriceEur,
-        chargeEur: priced.chargeEur,
-        countryPriceIndex: priceMeta.countryPriceIndex,
-        introPromo: priced.introApplied ? '1' : '0',
-        introDiscountPct: priced.discountPct,
-        introPromoLabel: priced.promoLabel,
-        maintenanceTierId: maintenanceTier?.id ?? null,
-        maintenanceMonthlyEur: maintenanceTier?.monthlyEur ?? null,
-        maintenanceLabel: maintenanceTier?.label ?? null,
-        ...(priceMeta.comboPartBaseIds
-          ? {
-              comboPartBaseIds: priceMeta.comboPartBaseIds,
-              comboComponentPackageIds: priceMeta.comboComponentPackageIds,
-              comboLineItems: priceMeta.comboLineItems,
-            }
-          : {}),
-        ...(seoAudit ? { seoAudit } : {}),
-        ...buyerMeta,
-      }),
+      metadataJson: JSON.stringify({ ...metadata, reference }),
     });
 
     const instructions = buildTransferInstructions(reference, amount, currency, deliverable.name);
@@ -2033,7 +2489,7 @@ export class PaymentsService {
           planDescription: deliverable.description,
           billingCycle: deliverable.billing,
           amount,
-          currency: currency.toUpperCase(),
+          currency,
           reference,
           instructions,
           paymentId,
@@ -2060,7 +2516,7 @@ export class PaymentsService {
       paymentId,
       reference,
       amount,
-      currency: currency.toUpperCase(),
+      currency,
       instructions,
       listPriceEur: priced.listPriceEur,
       introPromo: priced.introApplied,
@@ -2075,95 +2531,19 @@ export class PaymentsService {
     };
   }
 
-  async createDeliverableStripeCheckout(
-    userId: string,
-    input: {
-      deliverableId: string;
-      industryCategory?: string;
-      comboParts?: string[];
-      marketIntensity?: number;
-      tamEstimateUsd?: number;
-      competitionScore?: number;
-      maintenanceTierId?: string;
-      seoSiteUrl?: string;
-      seoCompetitorUrls?: string[];
-    } & BuyerBillingInput
-  ) {
+  async createDeliverableStripeCheckout(userId: string, input: DeliverableCheckoutInput) {
     if (!config.stripe.secretKey) {
       throw new PaymentError('Stripe is not configured. Add STRIPE_SECRET_KEY (sk_test_… or sk_live_…).');
     }
-    const b2bBuyer = await this.resolveB2bBuyer(userId, input, 'stripe_deliverable');
-    const buyerMeta = buyerBillingMeta(b2bBuyer);
-
-    const deliverable = getDeliverable(input.deliverableId);
-    if (!deliverable) throw new PaymentError('Unknown deliverable');
-    if (!canCheckoutPackage(input.deliverableId)) {
-      throw new PaymentError(
-        'This package is not available for self-serve checkout at the current budget/production profile. Contact sales.',
-      );
-    }
-
-    let maintenanceTier: ReturnType<typeof resolveOptionalMaintenanceTier> = null;
-    try {
-      maintenanceTier = resolveOptionalMaintenanceTier(
-        deliverable.id,
-        deliverable.billing,
-        input.maintenanceTierId,
-        b2bBuyer.buyerCountry,
-      );
-    } catch (err) {
-      throw new PaymentError(err instanceof Error ? err.message : 'Invalid maintenance tier');
-    }
-
-    let priceMeta: ReturnType<typeof resolveDeliverableListPriceEur>;
-    try {
-      priceMeta = resolveDeliverableListPriceEur(deliverable.id, {
-        comboParts: input.comboParts,
-        industryCategory: input.industryCategory,
-        buyerCountry: b2bBuyer.buyerCountry,
-      });
-    } catch (err) {
-      throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
-    }
-    const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
-    const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
-    const amount = priced.chargeEur;
-    const currency = 'EUR';
-    const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
-      [deliverable.id, input.deliverableId],
-      priceMeta.industryCategory ?? input.industryCategory,
-    );
-    const categoryLabel = lockedIndustry ? '' : categoryCheckoutLabel(industryCategory);
+    const { b2bBuyer, deliverable, maintenanceTier, priced, amount, currency, industryCategory, categoryLabel, metadata } =
+      await this.prepareDeliverableCheckout(userId, input, 'stripe_deliverable');
 
     const { rows } = await this.db.insertStripePendingPayment({
       userId,
       amount,
       currency,
       description: `Deliverable — ${deliverable.name}${categoryLabel}`,
-      metadataJson: JSON.stringify({
-        purchaseType: 'deliverable',
-        deliverableId: deliverable.id,
-        industryCategory,
-        billing: deliverable.billing,
-        listPriceEur: priced.listPriceEur,
-        chargeEur: priced.chargeEur,
-        countryPriceIndex: priceMeta.countryPriceIndex,
-        introPromo: priced.introApplied ? '1' : '0',
-        introDiscountPct: priced.discountPct,
-        introPromoLabel: priced.promoLabel,
-        maintenanceTierId: maintenanceTier?.id ?? null,
-        maintenanceMonthlyEur: maintenanceTier?.monthlyEur ?? null,
-        maintenanceLabel: maintenanceTier?.label ?? null,
-        ...(priceMeta.comboPartBaseIds
-          ? {
-              comboPartBaseIds: priceMeta.comboPartBaseIds,
-              comboComponentPackageIds: priceMeta.comboComponentPackageIds,
-              comboLineItems: priceMeta.comboLineItems,
-            }
-          : {}),
-        ...(seoAudit ? { seoAudit } : {}),
-        ...buyerMeta,
-      }),
+      metadataJson: JSON.stringify(metadata),
     });
 
     const paymentId = rows[0].id;

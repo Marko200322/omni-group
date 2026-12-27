@@ -78,6 +78,8 @@ Safe defaults policy:
 | `ENTERPRISE_PRICE_ID` | No | No | `price_enterprise` | Replace with real Stripe price IDs in prod. |
 | `PAYPAL_CLIENT_ID` | Conditional | Yes | empty | Required when PayPal is enabled. |
 | `PAYPAL_CLIENT_SECRET` | Conditional | Yes | empty | Required when PayPal is enabled. |
+| `PAYPAL_WEBHOOK_ID` | Conditional | No | empty | Required when PayPal is enabled; signature verification for `/api/v1/payments/paypal/webhook`. |
+| `PAYPAL_API_BASE_URL` | No | No | empty | Local mock only; ignored when `NODE_ENV=production`. |
 | `PAYPAL_MODE` | No | No | `sandbox` | Must be `live` for production processing. |
 | `WISE_API_KEY` | Conditional | Yes | empty | Required when Wise is enabled. |
 | `WISE_PROFILE_ID` | Conditional | No | empty | Provider account/profile identifier. |

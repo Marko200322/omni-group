@@ -247,10 +247,21 @@ describe('BillingService', () => {
       expect(mockTransaction).toHaveBeenCalledTimes(1);
       expect(tx.query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
       expect(tx.query.mock.calls[2][0]).toContain('INSERT INTO invoices');
-      expect(tx.query.mock.calls[2][0]).toMatch(/'paid', \$9, \$10, \$11, NOW\(\)\)/);
+      expect(tx.query.mock.calls[2][0]).toMatch(/'paid', \$9, \$10, \$11, COALESCE\(\$12::timestamptz, NOW\(\)\)\)/);
       expect(tx.query.mock.calls[2][0]).toMatch(/stripe_invoice_id, paid_at\)/);
       expect(tx.query.mock.calls[2][1][0]).toMatch(/^INV-\d{6}-0001$/);
+      expect(tx.query.mock.calls[2][1][11]).toBeNull();
       expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it('stores the provider paid time when given (PayPal capture time)', async () => {
+      const tx = txClient();
+      const paidAt = new Date('2027-02-05T10:15:00Z');
+      await service.createInvoice(
+        { userId: 'u1', amount: 10, lineItems: [{ description: 'a', amount: 10, quantity: 1 }], paidAt },
+        tx as any,
+      );
+      expect(tx.query.mock.calls[2][1][11]).toBe(paidAt.toISOString());
     });
 
     it('uses the caller transaction when a client is passed', async () => {

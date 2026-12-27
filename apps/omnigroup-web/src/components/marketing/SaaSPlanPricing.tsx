@@ -10,7 +10,7 @@ import {
   type BillingCurrency,
   type SaaSBillingCycle,
 } from '@/lib/saas-plans';
-import { foundingDiscountedAmount, isFoundingClientPromoEnabled } from '@/lib/founding-client-promo';
+import { foundingDiscountedAmount } from '@/lib/founding-client-promo';
 import { useFoundingPromoStatus } from '@/hooks/useFoundingPromoStatus';
 import { trackConversion } from '@/components/marketing/UtmCapture';
 
@@ -38,7 +38,8 @@ export function SaaSPlanPricing({ currency: currencyProp, onCurrencyChange }: Pr
   const setCurrency = onCurrencyChange ?? setInternalCurrency;
   const [cycle, setCycle] = useState<SaaSBillingCycle>('monthly');
   const { status } = useFoundingPromoStatus();
-  const foundingActive = status ? Boolean(status.active) : isFoundingClientPromoEnabled();
+  // Only the server knows whether checkout applies the founding discount; without its answer show list prices.
+  const foundingActive = Boolean(status?.active);
 
   return (
     <section id="plans" className="mt-12 scroll-mt-24 pb-24">

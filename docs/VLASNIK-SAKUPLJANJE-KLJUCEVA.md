@@ -160,6 +160,7 @@ Override celog tima: `SUPPORT_AGENTS_JSON` / `SALES_AGENTS_JSON` (JSON niz sa `i
 |------------|---------------|
 | PayPal Client ID | `PAYPAL_CLIENT_ID` |
 | PayPal Secret | `PAYPAL_CLIENT_SECRET` |
+| PayPal Webhook ID | `PAYPAL_WEBHOOK_ID` (webhook URL `https://api.omnigrouptech.com/api/v1/payments/paypal/webhook`) |
 | Režim | `PAYPAL_MODE` → `sandbox` ili `live` |
 | Wise API key | `WISE_API_KEY` |
 | Wise Profile ID | `WISE_PROFILE_ID` |

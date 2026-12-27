@@ -1,6 +1,17 @@
 import { query, transaction } from '../../../database/connection';
 import type { PoolClient } from 'pg';
 
+export type PayPalPaymentRow = {
+  id: string;
+  user_id: string;
+  status: string;
+  amount: number | string;
+  currency: string;
+  metadata: Record<string, unknown> | string | null;
+  provider_payment_id: string | null;
+  provider_charge_id: string | null;
+};
+
 /** All SQL for payments module — service has no direct DB import. */
 export class PaymentsRepository {
   runInTransaction<T>(fn: (client: PoolClient) => Promise<T>) {
@@ -338,53 +349,108 @@ export class PaymentsRepository {
     );
   }
 
+  /** `orderId` is null until PayPal returns the order (the order's `custom_id` is this row's id). */
   insertPendingPayPalPayment(params: {
     userId: string;
     amount: number;
     currency: string;
-    orderId: string;
+    orderId?: string | null;
     description: string;
     metadataJson: string;
   }) {
-    return query(
+    return query<{ id: string }>(
       `INSERT INTO payments
          (user_id, amount, currency, status, provider, provider_payment_id, description, metadata)
-       VALUES ($1, $2, $3, 'pending', 'paypal', $4, $5, $6)`,
-      [params.userId, params.amount, params.currency, params.orderId, params.description, params.metadataJson]
+       VALUES ($1, $2, $3, 'pending', 'paypal', $4, $5, $6)
+       RETURNING id`,
+      [params.userId, params.amount, params.currency, params.orderId ?? null, params.description, params.metadataJson]
     );
   }
 
-  getPendingPayPalPaymentByOrderId(orderId: string) {
-    return query<{ user_id: string; metadata: string | Record<string, unknown> }>(
-      `SELECT user_id, metadata FROM payments
-       WHERE provider_payment_id = $1 AND provider = 'paypal' AND status = 'pending'`,
+  getPayPalPaymentByOrderId(orderId: string) {
+    return query<PayPalPaymentRow>(
+      `SELECT id, user_id, status, amount, currency, metadata, provider_payment_id, provider_charge_id
+       FROM payments WHERE provider = 'paypal' AND provider_payment_id = $1
+       LIMIT 1`,
       [orderId]
     );
   }
 
-  completePayPalCapture(client: PoolClient, orderId: string, chargeId: string | null) {
-    return client.query(
-      `UPDATE payments SET status = 'completed', provider_charge_id = $2, updated_at = NOW()
-       WHERE provider_payment_id = $1 AND provider = 'paypal' AND status = 'pending'`,
-      [orderId, chargeId]
+  getPayPalPaymentById(paymentId: string) {
+    return query<PayPalPaymentRow>(
+      `SELECT id, user_id, status, amount, currency, metadata, provider_payment_id, provider_charge_id
+       FROM payments WHERE provider = 'paypal' AND id = $1`,
+      [paymentId]
     );
   }
 
-  insertActiveSubscription(
-    client: PoolClient,
-    params: {
-      userId: string;
-      planId: string;
-      billingCycle: string;
-      periodStart: Date;
-      periodEnd: Date;
-    }
-  ) {
-    return client.query(
-      `INSERT INTO subscriptions
-         (user_id, plan_id, status, billing_cycle, current_period_start, current_period_end)
-       VALUES ($1, $2, 'active', $3, $4, $5)`,
-      [params.userId, params.planId, params.billingCycle, params.periodStart, params.periodEnd]
+  getPayPalPaymentByCaptureId(captureId: string) {
+    return query<PayPalPaymentRow>(
+      `SELECT id, user_id, status, amount, currency, metadata, provider_payment_id, provider_charge_id
+       FROM payments WHERE provider = 'paypal' AND provider_charge_id = $1
+       LIMIT 1`,
+      [captureId]
+    );
+  }
+
+  /** Records the PayPal capture on a payment that is not confirmed yet (`status` → `processing` while PayPal holds it). */
+  recordPayPalCapture(paymentId: string, captureId: string, metadataPatch: Record<string, unknown>, processing: boolean) {
+    return query(
+      `UPDATE payments
+       SET provider_charge_id = $2,
+           metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb,
+           status = CASE WHEN $4::boolean THEN 'processing' ELSE status END,
+           updated_at = NOW()
+       WHERE id = $1 AND provider = 'paypal' AND status IN ('pending', 'processing')`,
+      [paymentId, captureId, JSON.stringify(metadataPatch), processing]
+    );
+  }
+
+  /** PayPal refused or never created the order/capture; only an unconfirmed payment can fail. */
+  markPayPalPaymentFailed(paymentId: string, metadataPatch: Record<string, unknown>) {
+    return query<{ id: string }>(
+      `UPDATE payments
+       SET status = 'failed',
+           metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
+           updated_at = NOW()
+       WHERE id = $1 AND provider = 'paypal' AND status IN ('pending', 'processing')
+       RETURNING id`,
+      [paymentId, JSON.stringify(metadataPatch)]
+    );
+  }
+
+  claimPayPalWebhookEvent(eventId: string, eventType: string, resourceId: string | null) {
+    return query<{ event_id: string }>(
+      `INSERT INTO paypal_webhook_events (event_id, event_type, resource_id)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (event_id) DO UPDATE SET
+         status = 'processing',
+         attempts = paypal_webhook_events.attempts + 1,
+         last_error = NULL,
+         updated_at = NOW()
+       WHERE paypal_webhook_events.status = 'failed'
+          OR (paypal_webhook_events.status = 'processing'
+              AND paypal_webhook_events.updated_at < NOW() - INTERVAL '10 minutes')
+       RETURNING event_id`,
+      [eventId, eventType, resourceId],
+    );
+  }
+
+  completePayPalWebhookEvent(eventId: string) {
+    return query(
+      `UPDATE paypal_webhook_events
+       SET status = 'completed', processed_at = NOW(), updated_at = NOW()
+       WHERE event_id = $1`,
+      [eventId],
+    );
+  }
+
+  failPayPalWebhookEvent(eventId: string, error: string) {
+    return query(
+      `UPDATE paypal_webhook_events
+       SET status = 'failed', last_error = $2, updated_at = NOW()
+       WHERE event_id = $1`,
+      [eventId, error.slice(0, 2000)],
     );
   }
 
@@ -632,17 +698,17 @@ export class PaymentsRepository {
     );
   }
 
-  noteFulfillmentRefund(paymentId: string, fully: boolean) {
-    const label = fully ? 'Stripe refund recorded' : 'Stripe partial refund recorded';
+  noteFulfillmentRefund(paymentId: string, fully: boolean, providerLabel: 'Stripe' | 'PayPal' = 'Stripe') {
+    const label = fully ? `${providerLabel} refund recorded` : `${providerLabel} partial refund recorded`;
     return query(
       `UPDATE deliverable_fulfillment_jobs
        SET review_notes = CASE
-             WHEN review_notes ILIKE '%Stripe %refund recorded%' THEN review_notes
+             WHEN review_notes ILIKE $3::text THEN review_notes
              ELSE TRIM(BOTH FROM CONCAT(COALESCE(review_notes, ''), E'\n', $2::text))
            END,
            updated_at = NOW()
        WHERE payment_id = $1`,
-      [paymentId, label],
+      [paymentId, label, `%${providerLabel} %refund recorded%`],
     );
   }
 

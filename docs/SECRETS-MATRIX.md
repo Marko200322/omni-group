@@ -84,6 +84,7 @@
 |----------|----------|--------|---------------------|-----------|
 | `PAYPAL_CLIENT_ID` | DA (ako PayPal enabled) | `<live-client-id>` | iz live REST app | payments |
 | `PAYPAL_CLIENT_SECRET` | DA | `<live-secret>` | isto | isto |
+| `PAYPAL_WEBHOOK_ID` | DA (ako PayPal enabled) | `<webhook-id>` | ID webhook-a u live REST app (URL `/api/v1/payments/paypal/webhook`) | isto |
 | `PAYPAL_MODE` | DA u prod | `live` | mora `live` u prod (NE `sandbox`) | isto |
 
 ### A.8 Wise (opciono — payouts)

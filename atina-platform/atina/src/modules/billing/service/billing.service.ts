@@ -157,6 +157,7 @@ export class BillingService {
     lineItems: Array<{ description: string; amount: number; quantity: number }>;
     billingDetails?: Record<string, unknown>;
     stripeInvoiceId?: string;
+    paidAt?: Date;
   }, client?: PoolClient) {
     if (!data.userId?.trim()) {
       throw new ValidationError('Invoice requires userId');
@@ -200,6 +201,7 @@ export class BillingService {
         lineItemsJson: JSON.stringify(data.lineItems),
         billingDetailsJson: JSON.stringify(data.billingDetails || {}),
         stripeInvoiceId: data.stripeInvoiceId ?? null,
+        ...(data.paidAt ? { paidAt: data.paidAt } : {}),
       });
       return rows[0];
     };

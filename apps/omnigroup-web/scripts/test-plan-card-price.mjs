@@ -40,4 +40,13 @@ for (const row of pricing.getCategoryPricingMatrix()) {
 }
 assert.equal(pricing.getModulePriceLabel('platform', ['starter', 'pro', 'enterprise']), 'in bundle from €39/mo');
 
+// A founding price on the card must come from the server's promo status (what checkout applies), never from
+// the build flag alone: if the status request fails, the card falls back to the list price.
+const card = readFileSync(join(root, 'src/components/marketing/SaaSPlanPricing.tsx'), 'utf8');
+assert.match(card, /const foundingActive = Boolean\(status\?\.active\);/);
+assert.ok(!card.includes('isFoundingClientPromoEnabled'), 'plan card does not read the founding build flag');
+const banner = readFileSync(join(root, 'src/components/marketing/FoundingClientPromoBanner.tsx'), 'utf8');
+assert.match(banner, /if \(!status\?\.enabled\) return null;/);
+assert.ok(!banner.includes('isFoundingClientPromoEnabled'), 'founding banner does not read the build flag');
+
 console.log('test-plan-card-price: ok');

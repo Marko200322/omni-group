@@ -75,5 +75,22 @@ export function launchEnvWarnings(env: Env): string[] {
         'carry no VAT treatment. Set INVOICE_VAT_STATUS to in_vat_system or not_in_vat_system.',
     );
   }
+  warnings.push(...paypalEnvWarnings(env));
   return warnings;
+}
+
+export const PAYPAL_ENV_KEYS = ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_WEBHOOK_ID'] as const;
+
+/** PayPal checkout is offered only when all of `PAYPAL_ENV_KEYS` are set. */
+function paypalEnvWarnings(env: Env): string[] {
+  const set = PAYPAL_ENV_KEYS.filter((key) => trimmed(env, key));
+  if (!set.length) return [];
+  if (set.length < PAYPAL_ENV_KEYS.length) {
+    const missing = PAYPAL_ENV_KEYS.filter((key) => !trimmed(env, key));
+    return [`${missing.join(', ')} not set: the PayPal button stays hidden until ${PAYPAL_ENV_KEYS.join(', ')} are all set.`];
+  }
+  if (trimmed(env, 'PAYPAL_MODE').toLowerCase() !== 'live') {
+    return ['PAYPAL_MODE is not "live": PayPal checkout uses the sandbox and takes no real payments.'];
+  }
+  return [];
 }

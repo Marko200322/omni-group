@@ -84,7 +84,7 @@ describe('PaymentsModule HTTP routes', () => {
       .mockResolvedValue({ id: 'order-1' } as never);
     capturePayPalOrderSpy = jest
       .spyOn(PaymentsService.prototype, 'capturePayPalOrder')
-      .mockResolvedValue(undefined);
+      .mockResolvedValue({ status: 'completed', paymentId: 'p1' } as never);
     createWiseTransferSpy = jest
       .spyOn(PaymentsService.prototype, 'createWiseTransfer')
       .mockResolvedValue({ id: 'wise-1' } as never);
@@ -489,6 +489,17 @@ describe('PaymentsModule HTTP routes', () => {
       comboParts: ['landing', 'audit', 'setup-quick'],
       industryCategory: 'retail',
     });
+  });
+
+  it('GET /payments/deliverable-price passes the buyer country through, so the quote matches the country-indexed charge', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'getDeliverablePriceQuote')
+      .mockResolvedValue({ deliverableId: 'landing__healthcare', listPriceEur: 396, chargeEur: 396 } as never);
+    const res = await request(server).get('/payments/deliverable-price/landing__healthcare?buyerCountry=HR');
+    expect(res.status).toBe(200);
+    expect(spy).toHaveBeenCalledWith('landing__healthcare', expect.objectContaining({ buyerCountry: 'HR' }));
+    const bad = await request(server).get('/payments/deliverable-price/landing__healthcare?buyerCountry=CROATIA');
+    expect(bad.status).toBe(400);
   });
 
   it('GET /payments/deliverable-price rejects unknown query keys and oversized combos', async () => {

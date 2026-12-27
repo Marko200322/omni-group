@@ -79,6 +79,7 @@ const DeliverablePriceQueryDto = z
       .regex(/^[a-z0-9_-]+(,[a-z0-9_-]+){1,4}$/)
       .optional(),
     industryCategory: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/).optional(),
+    buyerCountry: z.string().trim().regex(/^[A-Za-z]{2}$/).optional(),
   })
   .strict();
 
@@ -209,6 +210,17 @@ export class PaymentsModule implements IModule {
       validateBody(StrictEmptyBodyDto),
       this.controller.capturePayPalOrder
     );
+    this.router.post(
+      '/paypal/deliverable-order',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(DeliverableCheckoutDto),
+      this.controller.createDeliverablePayPalOrder
+    );
+    this.router.post('/paypal/webhook', webhookLimiter, validateQuery(StrictEmptyQueryDto), this.controller.paypalWebhook); // raw body set in CoreEngine
 
     // Wise
     this.router.post(

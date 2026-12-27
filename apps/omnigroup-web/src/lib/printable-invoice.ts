@@ -22,6 +22,10 @@ export type InvoiceDetail = {
     periodEnd?: string | null;
     supplyDate?: string | null;
     paymentReference?: string | null;
+    /** e.g. `Bank transfer`, `PayPal`, `Card (Stripe)`. */
+    paymentMethod?: string | null;
+    /** Provider transaction id (PayPal capture id). */
+    paymentTransactionId?: string | null;
     placeOfIssue?: string | null;
     legalNotes?: string[] | null;
     buyerCompany?: string | null;
@@ -191,7 +195,9 @@ export function renderPrintableInvoice(inv: InvoiceDetail, viewerEmail: string):
   ).filter(([, , value]) => typeof value === 'string' && value.trim());
   const paymentRows = present([
     ['Status', statusLabel],
+    ['Način plaćanja / Payment method', details.paymentMethod],
     ['Datum plaćanja / Date of payment', inv.paid_at ? formatDateSr(inv.paid_at) : null],
+    ['ID transakcije / Transaction ID', details.paymentTransactionId],
     ['Poziv na broj / Payment reference', details.paymentReference ?? number],
   ]);
   const taxNote = typeof details.taxNote === 'string' ? details.taxNote.trim() : '';

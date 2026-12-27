@@ -115,6 +115,28 @@ describe('invoice document model', () => {
     expect(valueOf(m.payment.rows, 'Poziv na broj')).toBe('ATINA-REF-7');
   });
 
+  it('a PayPal invoice shows the payment method, paid date and capture id instead of the bank details', () => {
+    const m = buildInvoiceDocument({
+      ...invoiceInput,
+      paymentReference: 'OMNI-1A2B3C4D-1770287400000',
+      paymentMethod: 'PayPal',
+      paidAt: '2027-02-05T10:15:00.000Z',
+      paymentTransactionId: '2GG279541U471931P',
+    });
+    expect(valueOf(m.payment.rows, 'Način plaćanja')).toBe('PayPal');
+    expect(valueOf(m.payment.rows, 'Datum plaćanja')).toBe('2027-02-05');
+    expect(valueOf(m.payment.rows, 'ID transakcije')).toBe('2GG279541U471931P');
+    expect(valueOf(m.payment.rows, 'Poziv na broj')).toBe('OMNI-1A2B3C4D-1770287400000');
+    expect(valueOf(m.payment.rows, 'IBAN')).toBeUndefined();
+    expect(valueOf(m.payment.rows, 'SWIFT/BIC')).toBeUndefined();
+  });
+
+  it('a bank-transfer invoice keeps the bank details next to the payment method', () => {
+    const m = buildInvoiceDocument({ ...invoiceInput, paymentMethod: 'Bank transfer' });
+    expect(valueOf(m.payment.rows, 'Način plaćanja')).toBe('Bank transfer');
+    expect(valueOf(m.payment.rows, 'IBAN')).toBe('RS35000000000000000000');
+  });
+
   it('becomes a payment receipt without company VAT identity', () => {
     const m = buildInvoiceDocument({ ...invoiceInput, issuer: { accountName: 'Omni Ops' }, vatStatusNote: '' });
     expect(m.kind).toBe('receipt');

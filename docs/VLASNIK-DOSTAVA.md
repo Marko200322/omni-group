@@ -69,7 +69,7 @@ Do tada ostaje **manual IBAN** (`manualPayment.*` u **A**).
 
 | Šta | Gde (**B**) | Status |
 |-----|-------------|--------|
-| PayPal client + secret | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | [ ] / preskoči |
+| PayPal client + secret + webhook ID | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` | [ ] / preskoči |
 | Kriptoman URL + key | `KRIPTOMAN_*` (+ `KRIPTOMAN_ENABLED` u Atina `.env`) | [ ] / preskoči |
 | Wise key + profile | `WISE_API_KEY`, `WISE_PROFILE_ID` | [ ] / preskoči |
 
