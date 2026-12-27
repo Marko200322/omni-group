@@ -159,6 +159,11 @@ const CR = {
     label: 'Custom domain DNS records and connect path delivered (domain not claimed live before the DNS check)',
     required: true,
   },
+  a11yMeasured: {
+    id: 'a11y_measured',
+    label: 'Buyer site crawled and at least one browser accessibility test measured',
+    required: true,
+  },
 };
 
 const COMMERCIAL_BASE = [CR.status, CR.invoiceLinked, CR.productOrService] as const;
@@ -511,6 +516,13 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
       CR.serviceCompanion,
       CR.customDomainSetup,
     ],
+  },
+  'accessibility-audit': {
+    deliverableId: 'accessibility-audit',
+    name: 'Accessibility audit (WCAG 2.2 AA)',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'accessibility-audit')!.description,
+    billing: 'one_time',
+    criteria: [...COMMERCIAL_BASE, CR.pdf, CR.docSubstance, CR.a11yMeasured, CR.serviceCompanion],
   },
 };
 

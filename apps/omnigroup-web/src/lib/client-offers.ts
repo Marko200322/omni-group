@@ -297,6 +297,16 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     youGet: ['Live 5+ page business site', 'Your own domain with HTTPS', 'Hosting and updates', 'Edits up to 1 hour/month', 'DNS setup guide in your delivery pack'],
     notIncluded: ['Email mailboxes', 'Premium domain names', 'Unlimited edits', 'Custom photography'],
   },
+  'accessibility-audit': {
+    promise: 'Measured accessibility audit of your site against WCAG 2.2 AA, with a prioritized fix list and an accessibility statement draft.',
+    summary:
+      'SERVICE + DOCS: automated WCAG 2.2 AA checks on up to 20 pages, a Lighthouse/axe browser test on key pages (incl. colour contrast), prioritized fixes, a manual test checklist and an accessibility statement draft for the European Accessibility Act.',
+    readMore:
+      'You enter your website at checkout. The PDF shows every finding with the page, the WCAG criterion and the date measured; anything we could not measure is marked "not measured". Automated tests find only part of WCAG barriers, so a manual checklist is included. This is not a manual expert audit, legal opinion or certificate, and we do not edit your site.',
+    when: 'Usually within 2–3 days',
+    youGet: ['WCAG 2.2 AA checks on up to 20 pages', 'Browser test with colour contrast on up to 3 key pages', 'Prioritized fix list with WCAG criteria', 'Manual test checklist', 'Accessibility statement draft', 'Issues CSV + measurements JSON'],
+    notIncluded: ['Manual expert or screen reader testing', 'Fixing the site or CMS', 'Legal advice or certificate', 'Ongoing monitoring'],
+  },
   'custom-software': {
     promise: 'Software starter kit — scaffold + tests, not a finished custom product.',
     summary: 'Isolated Node API + SPA starter with test gate and handoff PDF.',

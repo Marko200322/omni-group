@@ -76,6 +76,7 @@ const PDF_CATALOG_IDS = new Set([
   'custom-combo',
   'content-pack',
   'website-subscription',
+  'accessibility-audit',
 ]);
 
 /** Consulting / doc / site-handoff packs with minimum PDF+markdown body floors. */
@@ -100,6 +101,7 @@ const DOC_SUBSTANCE_IDS = new Set([
   'reputation-management',
   'content-pack',
   'website-subscription',
+  'accessibility-audit',
 ]);
 
 const OMNI_CHROME_HTML_RE =
@@ -630,6 +632,24 @@ export function runFulfillmentQualityChecklist(
           : !m?.siteUrl
             ? 'SEO audit requires the buyer site URL — nothing was crawled or measured'
             : `SEO audit must crawl the site and measure performance (pagesCrawled=${m?.pagesCrawled ?? 0}, performance=${m?.performanceStatus ?? 'missing'})`,
+    });
+  }
+
+  if (baseId === 'accessibility-audit') {
+    const m = result.metadata?.accessibilityMeasurement as
+      | { siteUrl?: string | null; pagesChecked?: number; browserTestsMeasured?: number; measuredAt?: string }
+      | undefined;
+    const checked = Number(m?.pagesChecked ?? 0) > 0;
+    const browser = Number(m?.browserTestsMeasured ?? 0) > 0;
+    items.push({
+      id: 'a11y_measured',
+      passed: checked && browser,
+      message:
+        checked && browser
+          ? `Accessibility audit measured ${m?.siteUrl}: ${m?.pagesChecked} pages checked, ${m?.browserTestsMeasured} browser test(s) at ${m?.measuredAt}`
+          : !m?.siteUrl
+            ? 'Accessibility audit requires the buyer site URL — nothing was tested'
+            : `Accessibility audit must check pages and run at least one browser test (pagesChecked=${m?.pagesChecked ?? 0}, browserTests=${m?.browserTestsMeasured ?? 0})`,
     });
   }
 

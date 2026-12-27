@@ -38,6 +38,7 @@ import { b2bClientErrorCode, normalizeCountryCode } from '@/lib/b2b-buyer';
 import { applyCountryPriceIndex, getCountryPriceGroup } from '@/lib/country-pricing';
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 import { buildSeoAuditPayload, needsSeoAuditIntake, SEO_MAX_COMPETITORS } from '@/lib/seo-audit-intake';
+import { buildAccessibilityAuditPayload, needsAccessibilityAuditIntake } from '@/lib/accessibility-audit-intake';
 import {
   NO_CHECKOUT_METHODS,
   PAYPAL_COUNTRY_NOTE,
@@ -137,6 +138,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [comboParts, setComboParts] = useState<string[]>([]);
   const [seoSiteText, setSeoSiteText] = useState('');
   const [seoCompetitorText, setSeoCompetitorText] = useState('');
+  const [a11ySiteText, setA11ySiteText] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -187,6 +189,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
 
   const isCombo = isCustomComboDeliverable(deliverableId);
   const seoIntakeNeeded = needsSeoAuditIntake(deliverableId, isCombo ? comboParts : null);
+  // A combo with the SEO audit tests the same site, so its URL field is enough.
+  const a11yIntakeNeeded = needsAccessibilityAuditIntake(deliverableId, isCombo ? comboParts : null) && !seoIntakeNeeded;
   // A combo is priced as the sum of its parts' industry SKUs, so it needs 2–5 parts and an industry.
   const comboPricing = useMemo(() => {
     if (!isCombo) return null;
@@ -305,6 +309,15 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       }
       seoAudit = seo.payload;
     }
+    let accessibilityAudit = {};
+    if (a11yIntakeNeeded) {
+      const a11y = buildAccessibilityAuditPayload(a11ySiteText);
+      if (!a11y.ok) {
+        setError(a11y.error);
+        return;
+      }
+      accessibilityAudit = a11y.payload;
+    }
     const comboBody = comboPricing
       ? { comboParts: comboPricing.partBaseIds, industryCategory: comboPricing.industrySlug }
       : {};
@@ -321,6 +334,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           ...(maintenanceTierId ? { maintenanceTierId } : {}),
           ...buyer,
           ...seoAudit,
+          ...accessibilityAudit,
         }),
       });
       const json = (await res.json()) as {
@@ -374,6 +388,8 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     seoIntakeNeeded,
     seoSiteText,
     seoCompetitorText,
+    a11yIntakeNeeded,
+    a11ySiteText,
   ]);
 
   const markSent = useCallback(async () => {
@@ -587,6 +603,30 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           <p className="text-xs text-slate-500">
             After payment we crawl this site, measure its speed on mobile and compare it with these competitors. The report
             shows each number with the date it was measured.
+          </p>
+        </div>
+      )}
+
+      {a11yIntakeNeeded && (
+        <div className="space-y-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm">
+          <label className="block">
+            <span className="text-slate-400">Website to test for accessibility (required)</span>
+            <input
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              className={CHECKOUT_SELECT_CLASS}
+              placeholder="https://yourcompany.com"
+              value={a11ySiteText}
+              onChange={(e) => setA11ySiteText(e.target.value)}
+              disabled={disabled || loading}
+              maxLength={300}
+              data-testid="accessibility-site-url"
+            />
+          </label>
+          <p className="text-xs text-slate-500">
+            After payment we check up to 20 public pages of this site against WCAG 2.2 AA and run a browser test on key
+            pages. Pages behind a login are not tested.
           </p>
         </div>
       )}

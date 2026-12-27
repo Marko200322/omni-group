@@ -30,6 +30,8 @@ import { getDeliverable } from '../../billing/lib/deliverable-catalog';
 import { resolveSeoAuditCheckoutIntake } from '../../billing/lib/seo-audit/seo-audit-intake';
 import type { SeoAuditIntake } from '../../billing/lib/seo-audit/seo-audit-measurement';
 import { SeoUrlError } from '../../billing/lib/seo-audit/seo-url-guard';
+import { resolveAccessibilityCheckoutIntake } from '../../billing/lib/accessibility-audit/a11y-audit-intake';
+import type { AccessibilityAuditIntake } from '../../billing/lib/accessibility-audit/a11y-audit-measurement';
 import { deliverableInvoiceLineItems } from '../../billing/lib/invoice-line-items';
 import { resolveCheckoutIndustry } from '../../billing/lib/checkout-industry';
 import {
@@ -411,6 +413,24 @@ function seoAuditIntakeOrThrow(
   }
 }
 
+function accessibilityIntakeOrThrow(
+  deliverableId: string,
+  comboPartBaseIds: readonly string[] | null | undefined,
+  input: { accessibilitySiteUrl?: string; seoSiteUrl?: string },
+): AccessibilityAuditIntake | null {
+  try {
+    return resolveAccessibilityCheckoutIntake({
+      deliverableId,
+      comboPartBaseIds,
+      accessibilitySiteUrl: input.accessibilitySiteUrl,
+      seoSiteUrl: input.seoSiteUrl,
+    });
+  } catch (err) {
+    if (err instanceof SeoUrlError) throw new ValidationError(err.message);
+    throw err;
+  }
+}
+
 function normalizePaymentIndustry(raw?: string | null): string | null {
   const trimmed = typeof raw === 'string' ? raw.trim() : '';
   return trimmed.length > 0 ? trimmed : null;
@@ -596,6 +616,7 @@ export type DeliverableCheckoutInput = {
   maintenanceTierId?: string;
   seoSiteUrl?: string;
   seoCompetitorUrls?: string[];
+  accessibilitySiteUrl?: string;
 } & BuyerBillingInput;
 
 /** N3-E1: Stripe may send `subscription` as an id string or an expanded object; DB queries need the id. */
@@ -2414,6 +2435,7 @@ export class PaymentsService {
       throw new PaymentError(err instanceof Error ? err.message : 'Invalid deliverable checkout');
     }
     const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
+    const accessibilityAudit = accessibilityIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     // Industry SKUs (`base__industry`) lock industry into the id — prefer that over body.
     const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
@@ -2445,6 +2467,7 @@ export class PaymentsService {
           }
         : {}),
       ...(seoAudit ? { seoAudit } : {}),
+      ...(accessibilityAudit ? { accessibilityAudit } : {}),
       ...buyerMeta,
     };
 

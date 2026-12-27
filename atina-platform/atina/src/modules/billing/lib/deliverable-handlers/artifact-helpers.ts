@@ -253,6 +253,14 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minPdfBytes: 6500,
     minPdfPages: 2,
   },
+  'accessibility-audit': {
+    minSections: 8,
+    minTotalChars: 4000,
+    minSectionChars: 160,
+    minChecklistHits: 2,
+    minPdfBytes: 5500,
+    minPdfPages: 2,
+  },
 };
 
 const CHECKLIST_MILESTONE_RE =

@@ -165,6 +165,11 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
     description:
       'Monatlicher Plan ohne Einrichtungsgebühr: Unternehmenswebsite mit 5+ Seiten unter Ihrer Marke, Hosting mit HTTPS, Ihre eigene Domain angebunden (wir prüfen die DNS-Einträge und stellen das Zertifikat aus; noch keine Domain? Wir registrieren eine auf Ihr Unternehmen, Jahresgebühr inklusive, solange der Plan läuft) und kleine Änderungen bis 1 Stunde pro Monat mit 24-Stunden-Reaktionsziel. Monatlich kündbar.',
   },
+  'accessibility-audit': {
+    title: 'Barrierefreiheits-Audit (WCAG 2.2 AA)',
+    description:
+      'Automatische Prüfung von bis zu 20 Seiten Ihrer Website nach WCAG 2.2 AA plus Browsertest mit Lighthouse/axe (inkl. Farbkontrast) auf wichtigen Seiten, priorisierte Mängelliste, Checkliste für manuelle Tests und Entwurf einer Erklärung zur Barrierefreiheit für BFSG und European Accessibility Act (einmalig). Keine manuelle Expertenprüfung, keine Rechtsberatung, kein Zertifikat; Korrekturen an der Website sind nicht enthalten.',
+  },
 };
 
 export function deBillingLabel(billing: string): string {

@@ -18,6 +18,7 @@ import {
   DeliverableContentGeneratorService,
   assessGeneratedSiteQuality,
 } from '../../modules/billing/service/deliverable-content-generator.service';
+import { sampleAccessibilityMeasurement } from '../fixtures/accessibility-measurement';
 
 type Row = {
   id: string;
@@ -133,6 +134,13 @@ describe('all base packages — local quality matrix', () => {
         return docs.generateReputationManagementPack({
           clientName: client,
           industryCategory: industry,
+          generationHints: hints,
+        });
+      case 'accessibility-audit':
+        return docs.generateAccessibilityAuditReport({
+          clientName: client,
+          industryCategory: industry,
+          measurement: sampleAccessibilityMeasurement(),
           generationHints: hints,
         });
       case 'support-priority':

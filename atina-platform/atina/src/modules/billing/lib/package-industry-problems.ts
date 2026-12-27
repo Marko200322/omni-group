@@ -384,6 +384,19 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
     ],
     businessOutcome: '5+ page business site on your own domain with HTTPS, hosting and monthly edits in one monthly price',
   },
+  'accessibility-audit': {
+    primaryProblemTemplate:
+      '{industry} businesses do not know where their website fails WCAG, while the European Accessibility Act and ADA complaints raise the stakes',
+    secondaryProblems: [
+      'Images and buttons have no text for screen reader users',
+      'Text contrast too low to read on phones or for low-vision visitors',
+      'Contact and booking forms have fields without labels',
+      'Pages block zooming or break at large text sizes',
+      'No accessibility statement on the site',
+      'Nobody knows which fixes matter most or what to tell the web developer',
+    ],
+    businessOutcome: 'Measured WCAG 2.2 AA audit with a prioritized fix list, manual test checklist and accessibility statement draft',
+  },
 };
 
 export type PackageIndustryContext = {

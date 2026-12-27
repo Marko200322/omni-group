@@ -132,7 +132,12 @@ function lighthouseCliPath(): string {
 }
 
 /** Runs the Lighthouse CLI in a child process so a Chrome crash or hang can never take the API down. */
-export function runLighthouseCli(url: string, timeoutMs: number, chromePath: string): Promise<LighthouseResult> {
+export function runLighthouseCli(
+  url: string,
+  timeoutMs: number,
+  chromePath: string,
+  categories: readonly string[] = ['performance', 'seo'],
+): Promise<LighthouseResult> {
   return new Promise((resolve, reject) => {
     const args = [
       lighthouseCliPath(),
@@ -140,7 +145,7 @@ export function runLighthouseCli(url: string, timeoutMs: number, chromePath: str
       '--output=json',
       '--output-path=stdout',
       '--quiet',
-      '--only-categories=performance,seo',
+      `--only-categories=${categories.join(',')}`,
       '--form-factor=mobile',
       '--max-wait-for-load=45000',
       '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run',

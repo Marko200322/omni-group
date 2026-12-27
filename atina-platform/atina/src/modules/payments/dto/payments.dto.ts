@@ -32,3 +32,8 @@ export const seoAuditIntakeShape = {
   seoSiteUrl: z.string().trim().min(4).max(300).optional(),
   seoCompetitorUrls: z.array(z.string().trim().min(4).max(300)).max(3).optional(),
 };
+
+/** Accessibility audit intake; required and normalized by `PaymentsService` only for orders that include it. */
+export const accessibilityIntakeShape = {
+  accessibilitySiteUrl: z.string().trim().min(4).max(300).optional(),
+};

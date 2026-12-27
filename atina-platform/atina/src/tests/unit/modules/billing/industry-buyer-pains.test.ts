@@ -4,6 +4,7 @@ import { INDUSTRY_CATEGORIES } from '../../../../modules/billing/lib/category-pr
 import {
   GENERIC_BUYER_PAINS,
   INDUSTRY_BUYER_PAINS,
+  industryAccessibilityPains,
   industryBuyerPainsForPackage,
   industryPlatformPains,
   resolveIndustryBuyerPains,
@@ -205,7 +206,11 @@ describe('industry-buyer-pains', () => {
   it('lets a custom combo inherit only the problems its combinable parts address', () => {
     for (const cat of INDUSTRY_CATEGORIES) {
       const combo = industryBuyerPainsForPackage(cat.slug, 'custom-combo');
-      const fromParts = [...resolveIndustryBuyerPains(cat.slug), ...industryPlatformPains(cat.slug)]
+      const fromParts = [
+        ...resolveIndustryBuyerPains(cat.slug),
+        ...industryPlatformPains(cat.slug),
+        ...industryAccessibilityPains(cat.slug),
+      ]
         .filter((p) => p.packages.some(isComboPartBaseId))
         .map((p) => p.text);
       expect(combo).toEqual(fromParts);
@@ -213,5 +218,43 @@ describe('industry-buyer-pains', () => {
     const homeCombo = industryBuyerPainsForPackage('home_services', 'custom-combo');
     expect(homeCombo).toContain('Competitors show up first in local Google results');
     expect(homeCombo.some((t) => /reviews/i.test(t))).toBe(false);
+  });
+
+  it('keeps accessibility problems on the accessibility audit alone, in all 50 industries', () => {
+    const otherUndelivered =
+      /automatic|automated|guarantee|online booking|booking system|receptionist|answer(ing)? (the )?(phone|calls)|lawsuit/i;
+    const ACCESSIBILITY_WORDING = /accessib|WCAG|screen reader/i;
+    for (const cat of INDUSTRY_CATEGORIES) {
+      const pains = industryAccessibilityPains(cat.slug);
+      expect(pains.length).toBeGreaterThan(0);
+      for (const p of pains) {
+        expect({
+          slug: cat.slug,
+          text: p.text,
+          packages: p.packages,
+          digits: /\d/.test(p.text),
+          internalOps: INTERNAL_OPS.test(p.text),
+          undelivered: otherUndelivered.test(p.text),
+          regulated: REGULATED_CLAIMS.test(p.text),
+          short: p.text.length <= 100,
+        }).toEqual({
+          slug: cat.slug,
+          text: p.text,
+          packages: ['accessibility-audit'],
+          digits: false,
+          internalOps: false,
+          undelivered: false,
+          regulated: false,
+          short: true,
+        });
+      }
+      expect(industryBuyerPainsForPackage(cat.slug, 'accessibility-audit').length).toBeGreaterThan(0);
+      for (const id of Object.keys(PACKAGE_PROBLEM_SPECS)) {
+        if (id === 'accessibility-audit' || id === 'custom-combo') continue;
+        const leaked = industryBuyerPainsForPackage(cat.slug, id).filter((t) => ACCESSIBILITY_WORDING.test(t));
+        expect({ slug: cat.slug, id, leaked }).toEqual({ slug: cat.slug, id, leaked: [] });
+      }
+    }
+    expect(industryAccessibilityPains('healthcare')[0]!.text).toContain('patients');
   });
 });

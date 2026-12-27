@@ -4,7 +4,8 @@
  * checkout/quote context, and the package × industry matrix.
  *
  * Rules: no statistics, no promises of live sending (email/SMS/review requests/lead harvest
- * need client keys), no booking, phone answering, or accessibility claims — we do not deliver them.
+ * need client keys), no booking or phone answering — we do not deliver them. Accessibility problems
+ * live only in industryAccessibilityPains (answered by the accessibility audit alone).
  * Keep in sync with apps/omnigroup-web/src/lib/industry-pains.json (texts only).
  */
 import { isComboPartBaseId } from './custom-combo-checkout';
@@ -495,6 +496,22 @@ export function industryContentPains(industryCategory?: string | null): Industry
   ];
 }
 
+const ACCESSIBILITY = ['accessibility-audit'] as const;
+
+/**
+ * Website accessibility problems, answered only by the accessibility audit (measured WCAG checks,
+ * fix list, statement draft — not fixes or legal advice). Kept out of INDUSTRY_BUYER_PAINS and the
+ * web pain mirrors so other packages never inherit an accessibility claim.
+ */
+export function industryAccessibilityPains(industryCategory?: string | null): IndustryBuyerPain[] {
+  const key = normalizeIndustryKey(industryCategory);
+  const audience = INDUSTRY_AUDIENCE[key] ?? 'customers';
+  return [
+    pain(`Some ${audience} use screen readers or only a keyboard and get stuck on the website`, ACCESSIBILITY),
+    pain('Nobody has checked the website against WCAG, so the risk under accessibility laws is unknown', ACCESSIBILITY),
+  ];
+}
+
 const BUYER_PAIN_ALIASES: Record<string, string> = {
   e_commerce: 'ecommerce',
 };
@@ -524,6 +541,7 @@ export function industryBuyerPainsForPackage(
     ...resolveIndustryBuyerPains(industryCategory),
     ...industryPlatformPains(industryCategory),
     ...industryContentPains(industryCategory),
+    ...industryAccessibilityPains(industryCategory),
   ]
     .filter(addresses)
     .map((p) => p.text);

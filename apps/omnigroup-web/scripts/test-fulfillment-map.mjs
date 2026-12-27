@@ -44,7 +44,11 @@ assert(payments.includes('charge.refunded'), 'Webhook must mark Stripe refunds')
 assert(payments.includes('markPaymentRefunded'), 'Refunded charges must update payment status');
 assert(payments.includes('getPackageAnchorEur') || payments.includes('getSaaSPrice'), 'Checkout must re-price on the server');
 
-const handlers = [registry, setup, website, consulting, retainer, growth, custom, bundle, marketing].join('\n');
+const accessibility = readRepo(
+  'atina-platform/atina/src/modules/billing/lib/deliverable-handlers/accessibility-audit.handler.ts',
+);
+
+const handlers = [registry, setup, website, consulting, retainer, growth, custom, bundle, marketing, accessibility].join('\n');
 const ids = [...catalog.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
 assert(ids.length >= 23, `Expected 23 catalog IDs, found ${ids.length}`);
 assert(registry.includes('marketingRetainerFulfillmentHandler'), 'Registry must wire marketing-retainer handler');
@@ -79,6 +83,8 @@ assert(website.includes('ecommerceCatalog'), 'Ecommerce fulfillment records a de
 assert(retainer.includes('lead-gen-retainer'), 'Lead gen has a retainer handler');
 assert(retainer.includes('saveLeadGenReport'), 'Lead gen writes a report artifact');
 assert(custom.includes('custom-software'), 'Software starter kit has a handler');
+assert(registry.includes('accessibilityAuditFulfillmentHandler'), 'Registry must wire the accessibility audit handler');
+assert(accessibility.includes('accessibility-audit-report.pdf'), 'Accessibility audit must generate a PDF');
 assert(!honesty.includes("automationLevel: 'AUTOMATED'") || honesty.includes("'setup-custom'"), 'Honesty table must exist');
 assert(honesty.includes("automationLevel: 'HUMAN_DELIVERY'"), 'Human-required packages must stay classified');
 

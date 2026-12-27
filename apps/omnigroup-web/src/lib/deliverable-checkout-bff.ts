@@ -4,6 +4,10 @@ import { getServerSession } from '@/lib/auth-session';
 import { parseBuyerBillingInput, type BuyerBillingInput } from '@/lib/checkout-bff-input';
 import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
 import { parseSeoAuditBffInput, type SeoAuditCheckoutInput } from '@/lib/seo-audit-intake';
+import {
+  parseAccessibilityAuditBffInput,
+  type AccessibilityAuditCheckoutInput,
+} from '@/lib/accessibility-audit-intake';
 
 /** Validated package-checkout body forwarded to Atina (same for IBAN, Stripe and PayPal). */
 export type DeliverableCheckoutPayload = {
@@ -12,7 +16,8 @@ export type DeliverableCheckoutPayload = {
   maintenanceTierId?: string;
   comboParts?: string[];
 } & BuyerBillingInput &
-  SeoAuditCheckoutInput;
+  SeoAuditCheckoutInput &
+  AccessibilityAuditCheckoutInput;
 
 /** Returns the Atina payload, or a 400 response naming the field the form must fix. */
 export function parseDeliverableCheckoutBody(body: Record<string, unknown>): DeliverableCheckoutPayload | NextResponse {
@@ -46,6 +51,16 @@ export function parseDeliverableCheckoutBody(body: Record<string, unknown>): Del
     );
   }
 
+  let accessibilityAudit: AccessibilityAuditCheckoutInput;
+  try {
+    accessibilityAudit = parseAccessibilityAuditBffInput(body);
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: checkoutInputErrorCode(error, 'accessibility_site_url_invalid') },
+      { status: 400 },
+    );
+  }
+
   return {
     deliverableId,
     ...(industryCategory ? { industryCategory } : {}),
@@ -55,6 +70,7 @@ export function parseDeliverableCheckoutBody(body: Record<string, unknown>): Del
       : {}),
     ...buyer,
     ...seoAudit,
+    ...accessibilityAudit,
   };
 }
 
