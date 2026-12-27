@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { BASE_DELIVERABLE_CATALOG_HONEST } from '../../../../modules/billing/lib/base-deliverable-catalog';
 import { INDUSTRY_CATEGORIES } from '../../../../modules/billing/lib/category-pricing';
 import { industryBuyerPainsForPackage } from '../../../../modules/billing/lib/industry-buyer-pains';
@@ -9,6 +11,22 @@ import {
   PACKAGE_PROBLEM_SPECS,
 } from '../../../../modules/billing/lib/package-industry-problems';
 import { getMaintenanceTiersForPackage } from '../../../../modules/billing/lib/package-maintenance-tiers';
+
+/** Notes about our own deliverable files or rollout, which are not problems a buyer has. */
+const DELIVERABLE_META =
+  /\b(PDF|markdown|JSON|downloadable|workspace project|welcome pack|setup pack|kickoff ticket|artifact|scaffold|test gate|placeholder|module mapping|activation map|provisioned|SKUs?|CONFIGURATION REQUIRED|honest)\b/i;
+
+function webSecondaryProblems(): Record<string, string[]> {
+  const src = readFileSync(
+    join(__dirname, '../../../../../../../apps/omnigroup-web/src/lib/package-problem-specs.ts'),
+    'utf8',
+  );
+  const out: Record<string, string[]> = {};
+  for (const m of src.matchAll(/\n {2}'?([a-z-]+)'?: \{\n\s+primary: [^\n]+\n\s+secondary: \[\n([\s\S]*?)\n\s+\],/g)) {
+    out[m[1]!] = [...m[2]!.matchAll(/^\s+'((?:[^'\\]|\\.)*)',$/gm)].map((x) => x[1]!.replace(/\\'/g, "'"));
+  }
+  return out;
+}
 
 describe('package-industry-problems', () => {
   it('covers all base capability templates with problem specs', () => {
@@ -142,6 +160,23 @@ describe('package-industry-problems', () => {
           }
         }
       }
+    }
+  });
+
+  it('lists buyer problems, not notes about our own deliverable files', () => {
+    for (const [id, spec] of Object.entries(PACKAGE_PROBLEM_SPECS)) {
+      for (const text of spec.secondaryProblems) {
+        expect({ id, text, meta: DELIVERABLE_META.test(text) }).toEqual({ id, text, meta: false });
+      }
+    }
+    expect(PACKAGE_PROBLEM_SPECS.audit!.secondaryProblems).not.toContain('Markdown source not available for editing');
+    expect(PACKAGE_PROBLEM_SPECS.integration!.secondaryProblems).not.toContain('Config JSON not downloadable');
+  });
+
+  it('keeps the web offer-card problem lists identical to these secondary problems', () => {
+    const web = webSecondaryProblems();
+    for (const [id, spec] of Object.entries(PACKAGE_PROBLEM_SPECS)) {
+      expect({ id, secondary: web[id] }).toEqual({ id, secondary: spec.secondaryProblems });
     }
   });
 });

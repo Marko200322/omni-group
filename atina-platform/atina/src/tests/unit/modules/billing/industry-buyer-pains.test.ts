@@ -5,8 +5,10 @@ import {
   GENERIC_BUYER_PAINS,
   INDUSTRY_BUYER_PAINS,
   industryBuyerPainsForPackage,
+  industryPlatformPains,
   resolveIndustryBuyerPains,
 } from '../../../../modules/billing/lib/industry-buyer-pains';
+import { isComboPartBaseId } from '../../../../modules/billing/lib/custom-combo-checkout';
 import { PACKAGE_PROBLEM_SPECS } from '../../../../modules/billing/lib/package-industry-problems';
 
 const WEB_LIB = join(__dirname, '../../../../../../../apps/omnigroup-web/src/lib');
@@ -17,8 +19,11 @@ const INTERNAL_OPS = /(?<!property )\bportals?\b|\bchat\b|spreadsheet|hand-?offs
 const UNDELIVERED_CLAIMS =
   /automatic|automated|guarantee|online booking|booking system|receptionist|answer(ing)? (the )?(phone|calls)|accessib|ADA\b|WCAG|BFSG|lawsuit/i;
 const REGULATED_CLAIMS = /\bPHI\b|HIPAA|GDPR|\bleaks?\b|tax advice|legal advice/i;
-/** Packages that do not change a buyer outcome on their own (Omni support lanes, scaffolds, docs-only configs). */
-const NOT_BUYER_OUTCOME_PACKAGES = new Set([
+/**
+ * Support, integration, hosting and custom packages. They address the audience-phrased platform
+ * problems, not the customer-winning lists that also feed the landing pages.
+ */
+const PLATFORM_PACKAGES = new Set([
   'support-priority',
   'support-dedicated',
   'integration',
@@ -82,7 +87,7 @@ describe('industry-buyer-pains', () => {
         });
         for (const id of p.packages) {
           expect({ slug, id, known: Boolean(PACKAGE_PROBLEM_SPECS[id]) }).toEqual({ slug, id, known: true });
-          expect({ slug, id, buyerOutcome: !NOT_BUYER_OUTCOME_PACKAGES.has(id) }).toEqual({
+          expect({ slug, id, buyerOutcome: !PLATFORM_PACKAGES.has(id) }).toEqual({
             slug,
             id,
             buyerOutcome: true,
@@ -151,5 +156,62 @@ describe('industry-buyer-pains', () => {
         expect(text).not.toMatch(REGULATED_CLAIMS);
       }
     }
+  });
+
+  it('gives every support, integration, hosting and custom package problems in all 50 industries', () => {
+    for (const cat of INDUSTRY_CATEGORIES) {
+      for (const id of PLATFORM_PACKAGES) {
+        const pains = industryBuyerPainsForPackage(cat.slug, id);
+        expect({ slug: cat.slug, id, count: pains.length > 0 }).toEqual({ slug: cat.slug, id, count: true });
+      }
+    }
+    expect(industryBuyerPainsForPackage('healthcare', 'integration')).toEqual([
+      'Details from patients are retyped in every tool, so replies are slow and mistakes creep in',
+    ]);
+    expect(industryBuyerPainsForPackage('legal', 'support-priority')[0]).toBe(
+      'When your website breaks, there is no one to call and clients keep seeing errors',
+    );
+  });
+
+  it('phrases platform problems honestly and maps them only to the packages that deliver them', () => {
+    for (const cat of INDUSTRY_CATEGORIES) {
+      for (const p of industryPlatformPains(cat.slug)) {
+        expect({
+          slug: cat.slug,
+          text: p.text,
+          digits: /\d/.test(p.text),
+          internalOps: INTERNAL_OPS.test(p.text),
+          undelivered: UNDELIVERED_CLAIMS.test(p.text),
+          regulated: REGULATED_CLAIMS.test(p.text),
+          short: p.text.length <= 100,
+        }).toEqual({
+          slug: cat.slug,
+          text: p.text,
+          digits: false,
+          internalOps: false,
+          undelivered: false,
+          regulated: false,
+          short: true,
+        });
+        expect(p.packages.length).toBeGreaterThan(0);
+        for (const id of p.packages) {
+          expect({ id, platform: PLATFORM_PACKAGES.has(id) && id !== 'custom-combo' }).toEqual({ id, platform: true });
+        }
+      }
+    }
+    expect(industryPlatformPains('unknown-niche')[0]!.text).toContain('customers');
+  });
+
+  it('lets a custom combo inherit only the problems its combinable parts address', () => {
+    for (const cat of INDUSTRY_CATEGORIES) {
+      const combo = industryBuyerPainsForPackage(cat.slug, 'custom-combo');
+      const fromParts = [...resolveIndustryBuyerPains(cat.slug), ...industryPlatformPains(cat.slug)]
+        .filter((p) => p.packages.some(isComboPartBaseId))
+        .map((p) => p.text);
+      expect(combo).toEqual(fromParts);
+    }
+    const homeCombo = industryBuyerPainsForPackage('home_services', 'custom-combo');
+    expect(homeCombo).toContain('Competitors show up first in local Google results');
+    expect(homeCombo.some((t) => /reviews/i.test(t))).toBe(false);
   });
 });

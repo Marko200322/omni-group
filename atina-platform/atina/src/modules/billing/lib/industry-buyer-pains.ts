@@ -7,6 +7,7 @@
  * need client keys), no booking, phone answering, or accessibility claims — we do not deliver them.
  * Keep in sync with apps/omnigroup-web/src/lib/industry-pains.json (texts only).
  */
+import { isComboPartBaseId } from './custom-combo-checkout';
 
 export type IndustryBuyerPain = {
   text: string;
@@ -405,21 +406,107 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   ],
 };
 
+/** Who each industry serves; used to phrase the upkeep, tooling and hosting problems below. */
+const INDUSTRY_AUDIENCE: Record<string, string> = {
+  home_services: 'customers',
+  construction: 'clients',
+  healthcare: 'patients',
+  legal: 'clients',
+  legal_services: 'clients',
+  finance_accounting: 'clients',
+  finance: 'clients',
+  ecommerce: 'shoppers',
+  beauty: 'clients',
+  development_it: 'clients',
+  marketing: 'clients',
+  admin_support: 'clients',
+  ai_data: 'clients',
+  audio_music: 'clients',
+  business_consulting: 'clients',
+  community_moderation: 'members',
+  creator_services: 'fans',
+  customer_service: 'customers',
+  design_creative: 'clients',
+  education_training: 'learners',
+  engineering_architecture: 'clients',
+  engineering_science: 'clients',
+  hr_recruiting: 'candidates',
+  localization: 'clients',
+  photography: 'clients',
+  product_project_management: 'clients',
+  real_estate_services: 'clients',
+  sales: 'prospects',
+  video_animation: 'clients',
+  writing_translation: 'clients',
+  retail: 'shoppers',
+  hospitality: 'guests',
+  education: 'families',
+  logistics: 'shippers',
+  fitness: 'members',
+  agriculture: 'buyers',
+  automotive: 'customers',
+  real_estate: 'clients',
+  manufacturing: 'buyers',
+  technology: 'customers',
+  media: 'readers',
+  nonprofit: 'supporters',
+  government: 'citizens',
+  energy: 'customers',
+  travel: 'travellers',
+  professional: 'clients',
+  entertainment: 'audiences',
+  pets: 'pet owners',
+  industrial: 'buyers',
+};
+
+const UPKEEP = ['support-priority', 'support-dedicated'] as const;
+const CONNECTED_TOOLS = ['integration', 'custom-scoped'] as const;
+const CUSTOM_BUILD = ['custom-software', 'custom-scoped'] as const;
+const SELF_HOSTING = ['setup-custom'] as const;
+
+/**
+ * Problems solved by the support, integration, hosting and custom packages, phrased for the
+ * industry's audience. Kept apart from INDUSTRY_BUYER_PAINS so landing pages and the top
+ * industry pain points stay focused on winning and keeping customers.
+ */
+export function industryPlatformPains(industryCategory?: string | null): IndustryBuyerPain[] {
+  const key = normalizeIndustryKey(industryCategory);
+  const audience = INDUSTRY_AUDIENCE[key] ?? 'customers';
+  return [
+    pain(`When your website breaks, there is no one to call and ${audience} keep seeing errors`, UPKEEP),
+    pain(`Small website fixes for ${audience} wait weeks because nobody owns them`, UPKEEP),
+    pain(`Details from ${audience} are retyped in every tool, so replies are slow and mistakes creep in`, CONNECTED_TOOLS),
+    pain(`Ready-made software does not fit how you serve ${audience}, and a full build costs too much`, CUSTOM_BUILD),
+    pain(`Self-hosting puts data about ${audience} at risk because backups and monitoring are not planned`, SELF_HOSTING),
+  ];
+}
+
 const BUYER_PAIN_ALIASES: Record<string, string> = {
   e_commerce: 'ecommerce',
 };
 
-export function resolveIndustryBuyerPains(industryCategory?: string | null): IndustryBuyerPain[] {
+function normalizeIndustryKey(industryCategory?: string | null): string {
   const key = (industryCategory ?? '').trim().toLowerCase().replace(/-/g, '_');
-  return INDUSTRY_BUYER_PAINS[BUYER_PAIN_ALIASES[key] ?? key] ?? GENERIC_BUYER_PAINS;
+  return BUYER_PAIN_ALIASES[key] ?? key;
 }
 
-/** Industry problems that the given base package genuinely addresses, in priority order. */
+export function resolveIndustryBuyerPains(industryCategory?: string | null): IndustryBuyerPain[] {
+  return INDUSTRY_BUYER_PAINS[normalizeIndustryKey(industryCategory)] ?? GENERIC_BUYER_PAINS;
+}
+
+/**
+ * Industry problems that the given base package genuinely addresses, in priority order.
+ * A custom combo addresses whatever its parts address, so it inherits their problems.
+ */
 export function industryBuyerPainsForPackage(
   industryCategory: string | null | undefined,
   baseDeliverableId: string,
 ): string[] {
-  return resolveIndustryBuyerPains(industryCategory)
-    .filter((p) => p.packages.includes(baseDeliverableId))
+  const addresses = (p: IndustryBuyerPain) =>
+    baseDeliverableId === 'custom-combo'
+      ? p.packages.some(isComboPartBaseId)
+      : p.packages.includes(baseDeliverableId);
+  return [...resolveIndustryBuyerPains(industryCategory), ...industryPlatformPains(industryCategory)]
+    .filter(addresses)
     .map((p) => p.text);
 }

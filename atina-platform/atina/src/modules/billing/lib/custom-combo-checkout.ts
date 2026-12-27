@@ -28,6 +28,11 @@ const COMBINABLE_ONE_TIME = new Set(
   listBaseDeliverables().filter((d) => d.billing === 'one_time').map((d) => d.id),
 );
 
+/** True when a base package can be one of the parts of a custom combo. */
+export function isComboPartBaseId(baseId: string): boolean {
+  return !FORBIDDEN_COMBO_BASES.has(baseId) && COMBINABLE_ONE_TIME.has(baseId);
+}
+
 export function isCustomComboDeliverable(deliverableId: string): boolean {
   return resolveBaseDeliverableId(deliverableId.trim()) === CUSTOM_COMBO_BASE_ID;
 }
