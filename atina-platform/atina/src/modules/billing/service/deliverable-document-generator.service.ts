@@ -49,10 +49,6 @@ export type StructuredDeliverableDoc = {
 
 type VerticalPack = ReturnType<typeof verticalPackForIndustry>;
 
-/**
- * Resolve either a vertical slug (e.g. healthcare-dental) or a category slug (healthcare).
- * Category-only inputs must NOT fall through to general_business.
- */
 const RETAINER_SCOPE: Record<string, string> = {
   'support-priority':
     'Care plan: a ticket queue answered within 24 hours, AI triage that resolves routine tickets from your knowledge base, a kickoff ticket, an FAQ and a monthly health check.',
@@ -64,10 +60,83 @@ const RETAINER_SCOPE: Record<string, string> = {
     'Monthly AI support: a knowledge base seeded from your answers, a ticket queue with an AI problem-solver, and an FAQ. The HeyGen/D-ID video avatar is added once that provider account is connected.',
 };
 
+type SupportPlan = {
+  recurring: string[];
+  firstSteps: (sub: IndustryDocumentSubstance) => string[];
+  checks: string[];
+};
+
+/** Support retainers deliver a ticket service, not the vertical's sales workflow. */
+const SUPPORT_PLANS: Record<string, SupportPlan> = {
+  'support-priority': {
+    recurring: [
+      'Health-check PDF at kickoff, refreshed every month',
+      'Ticket summary: volume, response times against the 24-hour target, open items',
+      'FAQ updates drawn from recurring tickets',
+      'Recommended fixes for the next month',
+    ],
+    firstSteps: (sub) => [
+      'Open the kickoff ticket in Tasks and confirm who on your team receives support updates',
+      `Send the 10 questions your customers ask most (for ${sub.labelEn}: ${sub.distinctiveTokens.slice(0, 2).join(', ')}) so the FAQ uses your wording`,
+      'Submit a test ticket and check the first response arrives within 24 hours',
+      'Review the AI first responses on your first real tickets and correct any answer',
+      'Read the kickoff health-check PDF and agree the first fixes',
+    ],
+    checks: [
+      'Test ticket answered within 24 hours',
+      'FAQ seed reviewed and corrected by your team',
+      'Support contact and escalation contact confirmed',
+    ],
+  },
+  'support-dedicated': {
+    recurring: [
+      'Health-check PDF at kickoff, refreshed every month',
+      'Ticket summary: volume, response times against the 8-hour target, escalations',
+      'Monthly review call over video meetings',
+      'FAQ updates drawn from recurring tickets',
+    ],
+    firstSteps: (sub) => [
+      'Book the kickoff session and name the people who can escalate tickets',
+      `Send the 10 questions your customers ask most (for ${sub.labelEn}: ${sub.distinctiveTokens.slice(0, 2).join(', ')}) so the FAQ uses your wording`,
+      'Submit a test ticket and check the first response arrives within 8 hours',
+      'Test one escalation from the AI first response to a person on our team',
+      'Connect a Slack webhook if you want ticket alerts in Slack',
+    ],
+    checks: [
+      'Test ticket answered within 8 hours',
+      'Escalation path tested end to end',
+      'FAQ seed reviewed and corrected by your team',
+    ],
+  },
+  'ai-support-retainer': {
+    recurring: [
+      'Knowledge base updates from new answers and resolved tickets',
+      'Ticket summary: volume, share resolved by the AI first response, open items',
+      'List of questions the AI could not answer, with suggested knowledge base entries',
+    ],
+    firstSteps: (sub) => [
+      'Open the kickoff ticket in Tasks and confirm who approves knowledge base answers',
+      `Send your existing help articles, policies and price list so the knowledge base covers ${sub.distinctiveTokens.slice(0, 2).join(' and ')}`,
+      'Submit three test tickets and review the AI answers',
+      'Correct any wrong answer; corrections go into the knowledge base',
+      'Connect a HeyGen or D-ID account if you want the video avatar',
+    ],
+    checks: [
+      'Three test tickets answered correctly from the knowledge base',
+      'Knowledge base sources approved by your team',
+      'Support contact confirmed',
+    ],
+  },
+};
+
 function verticalPackForIndustry(industryCategory?: string | null) {
   return clientPackFor(resolveVerticalPackForIndustry(industryCategory));
 }
 
+/**
+ * Resolve either a vertical slug (e.g. healthcare-dental) or a category slug (healthcare).
+ * Category-only inputs must NOT fall through to general_business.
+ */
 function resolveVerticalPackForIndustry(industryCategory?: string | null) {
   const raw =
     industryCategory?.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'professional';
@@ -1235,6 +1304,7 @@ ${
   }): Promise<StructuredDeliverableDoc> {
     const d = getDeliverable(input.deliverableId);
     const pack = verticalPackForIndustry(input.industryCategory);
+    const support = SUPPORT_PLANS[input.deliverableId];
     const sections: DeliverablePdfSection[] = [
       {
         heading: 'What is included',
@@ -1271,27 +1341,32 @@ ${
           'Deliveries panel with every artifact',
         ]),
       },
-      {
-        heading: input.deliverableId === 'lead-gen-retainer' ? 'Setup deliverables' : 'Monthly deliverables',
-        body: [
-          bullets([
-            'Performance summary',
-            'Pipeline snapshot',
-            'Recommended next actions tied to KPIs',
-          ]),
-          '',
-          input.deliverableId === 'lead-gen-retainer'
-            ? 'Setup cadence: Week 1 baseline · Week 2 tuning · handoff with next actions. One-time setup, no monthly fee.'
-            : 'Milestone cadence: Week 1 baseline · Week 2 optimizations · Month-end review.',
-        ].join('\n'),
-      },
+      support
+        ? {
+            heading: 'Every month',
+            body: [
+              bullets(support.recurring),
+              '',
+              'Cadence: kickoff in week 1 · ticket review every week · health check and summary every month.',
+            ].join('\n'),
+          }
+        : {
+            heading: 'Setup deliverables',
+            body: [
+              bullets(['Performance summary', 'Pipeline snapshot', 'Recommended next actions tied to KPIs']),
+              '',
+              'Setup cadence: Week 1 baseline · Week 2 tuning · handoff with next actions. One-time setup, no monthly fee.',
+            ].join('\n'),
+          },
       {
         heading: 'Getting started',
-        body: [
-          numbered(pack.workflowSteps.slice(0, 5).map((s) => `${s.step} (${s.action})`)),
-          '',
-          bullets(pack.qualityGates.map((g) => `☐ ${g}`)),
-        ].join('\n'),
+        body: support
+          ? [numbered(support.firstSteps(substanceForPack(pack))), '', bullets(support.checks.map((g) => `☐ ${g}`))].join('\n')
+          : [
+              numbered(pack.workflowSteps.slice(0, 5).map((s) => `${s.step} (${s.action})`)),
+              '',
+              bullets(pack.qualityGates.map((g) => `☐ ${g}`)),
+            ].join('\n'),
       },
     ];
     if (input.deliverableId === 'lead-gen-retainer') {
