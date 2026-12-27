@@ -26,6 +26,12 @@ export function describeAtinaError(code: string | undefined): string {
       'PayPal declined this card or funding source. Start the PayPal checkout again and choose another one.',
     paypal_unavailable: 'PayPal is not responding right now. Please try again in a moment or pay by bank transfer.',
     paypal_order_failed: 'PayPal checkout is unavailable right now. Try again or pay by bank transfer.',
+    paypal_subscription_failed:
+      'PayPal automatic renewal is unavailable right now. Pay this period with PayPal or by bank transfer instead.',
+    paypal_subscriptions_disabled:
+      'Automatic renewal is switched off right now. Pay this period with PayPal or by bank transfer instead.',
+    subscription_already_active:
+      'You already have this subscription. Cancel it in Billing before starting another one.',
     ...BUYER_CLIENT_ERROR_MESSAGES,
   };
   if (map[code]) return map[code];

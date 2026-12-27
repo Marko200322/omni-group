@@ -319,6 +319,10 @@ export const config = {
     /** Mock PayPal API host for local end-to-end tests; ignored when NODE_ENV=production. */
     apiBaseUrl:
       optional('NODE_ENV', 'development') === 'production' ? '' : optional('PAYPAL_API_BASE_URL', ''),
+    /** Automatic renewal through PayPal Subscriptions; `false` leaves only the per-period PayPal order and IBAN. */
+    subscriptionsEnabled: optionalBool('PAYPAL_SUBSCRIPTIONS_ENABLED', true),
+    /** Days after the paid period ends (cancelled, suspended or expired) before plans run their lapse hook. */
+    subscriptionGraceDays: Math.max(0, optionalNumber('PAYPAL_SUBSCRIPTION_GRACE_DAYS', 7)),
   },
   wise: {
     apiKey: optional('WISE_API_KEY', ''),

@@ -81,6 +81,8 @@ Safe defaults policy:
 | `PAYPAL_WEBHOOK_ID` | Conditional | No | empty | Required when PayPal is enabled; signature verification for `/api/v1/payments/paypal/webhook`. |
 | `PAYPAL_API_BASE_URL` | No | No | empty | Local mock only; ignored when `NODE_ENV=production`. |
 | `PAYPAL_MODE` | No | No | `sandbox` | Must be `live` for production processing. |
+| `PAYPAL_SUBSCRIPTIONS_ENABLED` | No | No | `true` | Automatic renewal through PayPal Subscriptions (Care plan, SaaS plans). `false` hides the renew option; existing subscriptions keep billing. |
+| `PAYPAL_SUBSCRIPTION_GRACE_DAYS` | No | No | `7` | Days after a cancelled/suspended subscription's paid period before the plan's lapse hook runs. |
 | `WISE_API_KEY` | Conditional | Yes | empty | Required when Wise is enabled. |
 | `WISE_PROFILE_ID` | Conditional | No | empty | Provider account/profile identifier. |
 

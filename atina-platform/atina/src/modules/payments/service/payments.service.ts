@@ -87,6 +87,12 @@ import { assertBuyerNotSanctioned } from './buyer-sanctions.guard';
 import { RevenueAllocationService } from '../../billing/service/revenue-allocation.service';
 import { DeliverableFulfillmentService } from '../../billing/service/deliverable-fulfillment.service';
 import { getSlackNotifier } from '../../../utils/slack-notifier.service';
+import {
+  PayPalSubscriptionsService,
+  type CreateRecurringSubscriptionInput,
+} from './paypal-subscriptions.service';
+import { RecurringSubscriptionsRepository } from '../repository/recurring-subscriptions.repository';
+import { recurringPlanSummaries } from '../lib/recurring-plans';
 import logger from '../../../utils/logger';
 
 
@@ -664,6 +670,7 @@ function stripeSubscriptionId(ref: string | Stripe.Subscription | null | undefin
 
 export class PaymentsService {
   private readonly db = new PaymentsRepository();
+  private recurringService: PayPalSubscriptionsService | null = null;
   private foundingCouponCache: { at: number; id: string; inventory: FoundingCouponInventory | null } | null = null;
 
   /**
@@ -1787,7 +1794,9 @@ export class PaymentsService {
           await this.handlePayPalRefundEvent(resource);
           break;
         default:
-          logger.debug(`Unhandled PayPal event: ${eventType}`);
+          if (!(await this.recurring().handleWebhook(eventType, resource))) {
+            logger.debug(`Unhandled PayPal event: ${eventType}`);
+          }
       }
       await this.db.completePayPalWebhookEvent(eventId);
     } catch (error) {
@@ -1878,6 +1887,54 @@ export class PaymentsService {
     await this.db.markPaymentRefunded(payment.id, refundedAmount, fully);
     await this.db.noteFulfillmentRefund(payment.id, fully, 'PayPal');
     logger.info('PayPal payment marked refunded', { paymentId: payment.id, fully, refundedAmount });
+  }
+
+  // ========================
+  // PAYPAL SUBSCRIPTIONS (automatic renewal; per-period order + IBAN stay as fallback)
+  // ========================
+
+  /** Recurring billing on top of this service: each paid period is confirmed by `confirmPendingPayment`. */
+  recurring(): PayPalSubscriptionsService {
+    if (!this.recurringService) {
+      this.recurringService = new PayPalSubscriptionsService({
+        resolveBuyer: async (userId, buyer) => {
+          const resolved = await this.resolveB2bBuyer(userId, buyer, 'paypal_subscription');
+          assertPayPalBuyerCountry(resolved);
+          return { buyer: resolved, meta: buyerBillingMeta(resolved) };
+        },
+        rememberBuyer: (userId, buyer, input) => this.rememberB2bBuyer(userId, buyer, input),
+        newReference: buildTransferReference,
+        confirmPayment: (paymentId) => this.confirmPendingPayment(paymentId, 'paypal-subscription', 'paypal'),
+        markRefunded: async (paymentId, refundedAmount, fully) => {
+          await this.db.markPaymentRefunded(paymentId, refundedAmount, fully);
+          await this.db.noteFulfillmentRefund(paymentId, fully, 'PayPal');
+        },
+        checkoutError: payPalCheckoutError,
+        webAppUrl,
+      });
+    }
+    return this.recurringService;
+  }
+
+  createPayPalSubscription(userId: string, input: CreateRecurringSubscriptionInput) {
+    return this.recurring().createSubscription(userId, input);
+  }
+
+  /** A Care tier added to a one-time package is billed monthly once the buyer approves it in PayPal (Billing). */
+  private promptCareAddonSubscription(userId: string, paymentId: string, provider: string, metadata: Record<string, unknown>) {
+    const tierLabel = typeof metadata.maintenanceLabel === 'string' ? metadata.maintenanceLabel : null;
+    if (!metadata.maintenanceTierId || !tierLabel || provider === 'stripe' || metadata.recurringSubscriptionId) return;
+    if (!this.recurring().isEnabled()) return;
+    dispatchPaymentSideEffect(
+      paymentNotifications.createInAppPaymentNotification(
+        userId,
+        'payment_pending',
+        'Start your Care plan',
+        `Your order includes ${tierLabel}. Start its monthly PayPal payment in Billing; Care starts with the first paid month.`,
+        { paymentId, maintenanceTierId: metadata.maintenanceTierId, action: 'start_care_subscription' },
+      ),
+      'care_addon_prompt',
+    );
   }
 
   // ========================
@@ -2086,18 +2143,22 @@ export class PaymentsService {
         metadata,
       });
 
-      dispatchAutoFulfillment({
-        paymentId,
-        userId: rows[0].user_id,
-        purchaseType: 'deliverable',
-        deliverableId,
-        industryCategory: normalizePaymentIndustry(
-          typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
-        ),
-        clientName: resolveFulfillmentClientName(client),
-        clientEmail: client?.email ?? null,
-        comboComponentPackageIds: comboComponentPackageIdsFromMetadata(metadata),
-      });
+      // Automatic renewals of a plan whose first delivery keeps serving later periods (a website) are invoiced only.
+      if (metadata.recurringSkipDelivery !== true) {
+        dispatchAutoFulfillment({
+          paymentId,
+          userId: rows[0].user_id,
+          purchaseType: 'deliverable',
+          deliverableId,
+          industryCategory: normalizePaymentIndustry(
+            typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
+          ),
+          clientName: resolveFulfillmentClientName(client),
+          clientEmail: client?.email ?? null,
+          comboComponentPackageIds: comboComponentPackageIdsFromMetadata(metadata),
+        });
+      }
+      this.promptCareAddonSubscription(rows[0].user_id, paymentId, provider, metadata);
       dispatchFactoryPhaseAutoEvaluate();
       return;
     }
@@ -2122,7 +2183,8 @@ export class PaymentsService {
         client,
         rows[0].user_id,
         plan.id,
-        billingCycle as 'monthly' | 'yearly'
+        billingCycle as 'monthly' | 'yearly',
+        typeof metadata.recurringSubscriptionId === 'string' ? metadata.recurringSubscriptionId : null,
       );
 
       const invoice = await billingService.createInvoice({
@@ -2233,17 +2295,20 @@ export class PaymentsService {
       'payment_confirmed_notification'
     );
 
-    dispatchAutoFulfillment({
-      paymentId,
-      userId: rows[0].user_id,
-      purchaseType: 'platform_plan',
-      planSlug,
-      industryCategory: normalizePaymentIndustry(
-        typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
-      ),
-      clientName: resolveFulfillmentClientName(planClient),
-      clientEmail: planClient?.email ?? null,
-    });
+    // The plan's setup work is delivered with the first period; automatic renewals only extend access.
+    if (!subscription.renewal) {
+      dispatchAutoFulfillment({
+        paymentId,
+        userId: rows[0].user_id,
+        purchaseType: 'platform_plan',
+        planSlug,
+        industryCategory: normalizePaymentIndustry(
+          typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
+        ),
+        clientName: resolveFulfillmentClientName(planClient),
+        clientEmail: planClient?.email ?? null,
+      });
+    }
     dispatchFactoryPhaseAutoEvaluate();
   }
 
@@ -2266,6 +2331,8 @@ export class PaymentsService {
       available: boolean;
       mode?: 'sandbox' | 'live';
       excludedBuyerCountries?: string[];
+      subscriptions?: boolean;
+      recurringPlans?: ReturnType<typeof recurringPlanSummaries>;
     }> = [];
     const stripeKey = config.stripe.secretKey?.trim() ?? '';
     const stripeReady = Boolean(stripeKey);
@@ -2293,6 +2360,8 @@ export class PaymentsService {
         available: true,
         mode: payPalMode(),
         excludedBuyerCountries: [...PAYPAL_EXCLUDED_BUYER_COUNTRIES],
+        subscriptions: this.recurring().isEnabled(),
+        ...(this.recurring().isEnabled() ? { recurringPlans: recurringPlanSummaries() } : {}),
       });
     }
 
@@ -2856,11 +2925,34 @@ export class PaymentsService {
     client: PoolClient,
     userId: string,
     planId: string,
-    billingCycle: 'monthly' | 'yearly'
-  ): Promise<{ subscriptionId: string; periodStart: Date; periodEnd: Date }> {
+    billingCycle: 'monthly' | 'yearly',
+    recurringSubscriptionId: string | null = null,
+  ): Promise<{ subscriptionId: string; periodStart: Date; periodEnd: Date; renewal?: boolean }> {
     const now = new Date();
     const periodEnd = new Date(now);
     periodEnd.setMonth(periodEnd.getMonth() + (billingCycle === 'yearly' ? 12 : 1));
+
+    // A PayPal renewal extends the subscription row of its first period instead of adding one per month.
+    if (recurringSubscriptionId) {
+      const recurringRepo = new RecurringSubscriptionsRepository();
+      const { rows: linked } = await recurringRepo.getLocalSubscriptionId(client, recurringSubscriptionId);
+      const localId = linked[0]?.local_subscription_id;
+      if (localId) {
+        await recurringRepo.extendLocalSubscription(client, localId, now, periodEnd);
+        await this.db.updateUserPlanId(userId, planId, client);
+        return { subscriptionId: localId, periodStart: now, periodEnd, renewal: true };
+      }
+      const created = await this.db.insertActiveSubscriptionReturningId(client, {
+        userId,
+        planId,
+        billingCycle,
+        periodStart: now,
+        periodEnd,
+      });
+      await recurringRepo.linkLocalSubscription(client, recurringSubscriptionId, created.rows[0].id);
+      await this.db.updateUserPlanId(userId, planId, client);
+      return { subscriptionId: created.rows[0].id, periodStart: now, periodEnd };
+    }
 
     const { rows: subRows } = await this.db.insertActiveSubscriptionReturningId(client, {
       userId,

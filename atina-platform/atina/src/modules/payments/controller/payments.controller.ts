@@ -5,7 +5,12 @@ import { headerFirst } from '../../../utils/http-headers';
 import { clientRequestMeta } from '../../../utils/client-request-meta';
 import { z } from 'zod';
 import {
+  AdminRecurringSubscriptionsQueryDto,
+  CancelRecurringSubscriptionDto,
   PaymentHistoryQueryDto,
+  PayPalSubscriptionIdParamsDto,
+  RecurringSubscriptionDto,
+  RecurringSubscriptionIdParamsDto,
   accessibilityIntakeShape,
   buyerCheckoutShape,
   localGrowthIntakeShape,
@@ -59,7 +64,7 @@ const KriptomanCheckoutDto = CheckoutDto.extend({
   cryptoCurrency: z.string().min(2).max(12).optional(),
 }).strict();
 
-function buyerFromBody(body: z.infer<typeof CheckoutDto>, req: Request): BuyerBillingInput {
+function buyerFromBody(body: z.infer<typeof CheckoutDto> | z.infer<typeof RecurringSubscriptionDto>, req: Request): BuyerBillingInput {
   return {
     client: clientRequestMeta(req),
     buyerCompany: body.buyerCompany,
@@ -315,5 +320,75 @@ export class PaymentsController {
   confirmKriptomanPayment = async (req: Request, res: Response): Promise<void> => {
     await this.service.confirmPendingPayment(req.params.paymentId, req.user!.userId, 'kriptoman');
     sendSuccess(res, null, 'Kriptoman payment confirmed and subscription activated');
+  };
+
+  // PayPal Subscriptions (automatic renewal)
+  sweepRecurringLapses = () => this.service.recurring().sweepLapses();
+
+  createPayPalSubscription = async (req: Request, res: Response): Promise<void> => {
+    const body = RecurringSubscriptionDto.parse(req.body);
+    const result = await this.service.createPayPalSubscription(req.user!.userId, {
+      planKey: body.planKey,
+      variant: body.variant,
+      deliverableId: body.deliverableId,
+      interval: body.interval,
+      currency: body.currency,
+      industryCategory: body.industryCategory,
+      sourcePaymentId: body.sourcePaymentId,
+      intake: {
+        localBusinessName: body.localBusinessName,
+        localCity: body.localCity,
+        localSiteUrl: body.localSiteUrl,
+        localSearchPhrases: body.localSearchPhrases,
+      },
+      ...buyerFromBody(body, req),
+    });
+    sendCreated(res, result);
+  };
+
+  confirmPayPalSubscription = async (req: Request, res: Response): Promise<void> => {
+    const { subscriptionId } = PayPalSubscriptionIdParamsDto.parse(req.params);
+    sendSuccess(res, await this.service.recurring().confirmReturn(req.user!.userId, subscriptionId));
+  };
+
+  listRecurringSubscriptions = async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user!.userId;
+    const [subscriptions, startable] = await Promise.all([
+      this.service.recurring().listForUser(userId),
+      this.service.recurring().listStartableFromPurchases(userId),
+    ]);
+    sendSuccess(res, { enabled: this.service.recurring().isEnabled(), subscriptions, startable });
+  };
+
+  cancelRecurringSubscription = async (req: Request, res: Response): Promise<void> => {
+    const { id } = RecurringSubscriptionIdParamsDto.parse(req.params);
+    const body = CancelRecurringSubscriptionDto.parse(req.body ?? {});
+    const result = await this.service.recurring().cancelForUser(req.user!.userId, id, body.reason);
+    sendSuccess(res, result, 'Subscription cancelled; the paid period stays active');
+  };
+
+  adminListRecurringSubscriptions = async (req: Request, res: Response): Promise<void> => {
+    const q = AdminRecurringSubscriptionsQueryDto.parse(req.query);
+    const { rows, total } = await this.service.recurring().adminList(q);
+    paginate(res, rows, total, q.page, q.limit);
+  };
+
+  adminSyncRecurringSubscription = async (req: Request, res: Response): Promise<void> => {
+    const { id } = RecurringSubscriptionIdParamsDto.parse(req.params);
+    sendSuccess(res, await this.service.recurring().adminSync(id));
+  };
+
+  adminCancelRecurringSubscription = async (req: Request, res: Response): Promise<void> => {
+    const { id } = RecurringSubscriptionIdParamsDto.parse(req.params);
+    const body = CancelRecurringSubscriptionDto.parse(req.body ?? {});
+    sendSuccess(res, await this.service.recurring().cancelByAdmin(id, req.user!.userId, body.reason));
+  };
+
+  adminListPayPalPlans = async (_req: Request, res: Response): Promise<void> => {
+    sendSuccess(res, await this.service.recurring().listBillingPlans());
+  };
+
+  adminSyncPayPalPlans = async (_req: Request, res: Response): Promise<void> => {
+    sendSuccess(res, await this.service.recurring().syncCatalogPlans());
   };
 }

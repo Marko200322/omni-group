@@ -86,6 +86,8 @@
 | `PAYPAL_CLIENT_SECRET` | DA | `<live-secret>` | isto | isto |
 | `PAYPAL_WEBHOOK_ID` | DA (ako PayPal enabled) | `<webhook-id>` | ID webhook-a u live REST app (URL `/api/v1/payments/paypal/webhook`) | isto |
 | `PAYPAL_MODE` | DA u prod | `live` | mora `live` u prod (NE `sandbox`) | isto |
+| `PAYPAL_SUBSCRIPTIONS_ENABLED` | ne | `true` | automatska mesečna naplata (PayPal Subscriptions, DEPLOY §6.6); nije tajna | isto |
+| `PAYPAL_SUBSCRIPTION_GRACE_DAYS` | ne | `7` | dani posle plaćenog perioda pre „lapse“ otkazane/suspendovane pretplate; nije tajna | isto |
 
 ### A.8 Wise (opciono — payouts)
 | Variable | Required | Primer | Validaciono pravilo | Konzumira |

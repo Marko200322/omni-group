@@ -61,3 +61,13 @@ Migration `019_platform_evolution.sql` — `platform_evolution_tasks` queue for 
 Migration `062_client_site_custom_domains.sql` adds `client_public_sites.custom_domain_verified_at` and a unique index on
 `LOWER(custom_domain)`. A domain is served only after the owner's DNS check passes (website-subscription package);
 Caddy on-demand TLS asks `GET /api/v1/public-site/custom-domains/allowed?domain=` before issuing a certificate.
+
+## 063 PayPal subscriptions
+
+Migration `063_paypal_subscriptions.sql` (062 is the Website subscription custom domains migration) adds:
+
+- `paypal_billing_plans` — one PayPal billing plan per price point (`paypal_mode`, plan key, variant, interval, currency, amount); a catalog price change creates a new plan for new subscribers.
+- `recurring_subscriptions` — automatic renewals (`approval_pending` → `active` ↔ `suspended` → `cancelled` / `expired`), paid-through date, paid periods, failed payments, cancel and lapse timestamps, and the linked SaaS `subscriptions` row.
+
+Each paid period is a normal `payments` row (`provider = 'paypal'`, `provider_payment_id` = PayPal sale id, unique) confirmed through `confirmPendingPayment`. Plans: `modules/payments/lib/recurring-plans.ts`.
+

@@ -52,6 +52,61 @@ export type CreatePayPalOrderInput = {
   cancelUrl: string;
 };
 
+export type PayPalIntervalUnit = 'MONTH' | 'YEAR';
+
+export type PayPalProduct = { id: string; name?: string };
+
+export type PayPalBillingPlan = { id: string; product_id?: string; status?: string; name?: string };
+
+export type CreatePayPalPlanInput = {
+  productId: string;
+  name: string;
+  description: string;
+  amount: number;
+  currency: 'EUR' | 'USD';
+  intervalUnit: PayPalIntervalUnit;
+  /** Consecutive failed renewals after which PayPal suspends the subscription. */
+  paymentFailureThreshold: number;
+  /** Same key on every attempt for one price point, so a retried create returns the first plan. */
+  requestId: string;
+};
+
+export type PayPalSubscription = {
+  id: string;
+  status: string;
+  plan_id?: string;
+  custom_id?: string;
+  status_update_time?: string;
+  start_time?: string;
+  create_time?: string;
+  subscriber?: { email_address?: string; payer_id?: string };
+  billing_info?: {
+    outstanding_balance?: PayPalMoney;
+    last_payment?: { amount?: PayPalMoney; time?: string };
+    next_billing_time?: string;
+    failed_payments_count?: number;
+    last_failed_payment?: { amount?: PayPalMoney; time?: string; reason_code?: string };
+  };
+  links?: Array<{ rel: string; href: string }>;
+};
+
+export type CreatePayPalSubscriptionInput = {
+  planId: string;
+  /** Local `recurring_subscriptions.id`: PayPal `custom_id` and the create request's idempotency key. */
+  subscriptionId: string;
+  brandName: string;
+  returnUrl: string;
+  cancelUrl: string;
+};
+
+/** One row of `GET /v1/billing/subscriptions/{id}/transactions` (the id is the sale id of that renewal). */
+export type PayPalSubscriptionTransaction = {
+  id: string;
+  status: string;
+  time?: string;
+  amount_with_breakdown?: { gross_amount?: PayPalMoney };
+};
+
 export type PayPalWebhookHeaders = {
   authAlgo?: string;
   certUrl?: string;
@@ -219,6 +274,106 @@ export class PayPalClient {
     return this.request<PayPalOrder>('GET', `/v2/checkout/orders/${encodeURIComponent(orderId)}`, 'order lookup');
   }
 
+  /** Catalog product with a caller-chosen id (one per recurring plan key), so a repeated create finds the same one. */
+  createProduct(input: { id: string; name: string; description: string }): Promise<PayPalProduct> {
+    return this.request<PayPalProduct>('POST', '/v1/catalogs/products', 'product creation', {
+      requestId: `product-${input.id}`,
+      body: {
+        id: input.id,
+        name: truncate(input.name, 127),
+        description: truncate(input.description, 256),
+        type: 'SERVICE',
+        category: 'SOFTWARE',
+      },
+    });
+  }
+
+  getProduct(productId: string): Promise<PayPalProduct> {
+    return this.request<PayPalProduct>('GET', `/v1/catalogs/products/${encodeURIComponent(productId)}`, 'product lookup');
+  }
+
+  /** Fixed-price plan that renews every month or year until cancelled; outstanding amounts are billed on the next cycle. */
+  createPlan(input: CreatePayPalPlanInput): Promise<PayPalBillingPlan> {
+    return this.request<PayPalBillingPlan>('POST', '/v1/billing/plans', 'plan creation', {
+      requestId: input.requestId,
+      body: {
+        product_id: input.productId,
+        name: truncate(input.name, 127),
+        description: truncate(input.description, 127),
+        status: 'ACTIVE',
+        billing_cycles: [
+          {
+            frequency: { interval_unit: input.intervalUnit, interval_count: 1 },
+            tenure_type: 'REGULAR',
+            sequence: 1,
+            total_cycles: 0,
+            pricing_scheme: {
+              fixed_price: { currency_code: input.currency, value: payPalAmountValue(input.amount) },
+            },
+          },
+        ],
+        payment_preferences: {
+          auto_bill_outstanding: true,
+          setup_fee_failure_action: 'CANCEL',
+          payment_failure_threshold: input.paymentFailureThreshold,
+        },
+      },
+    });
+  }
+
+  getPlan(planId: string): Promise<PayPalBillingPlan> {
+    return this.request<PayPalBillingPlan>('GET', `/v1/billing/plans/${encodeURIComponent(planId)}`, 'plan lookup');
+  }
+
+  createSubscription(input: CreatePayPalSubscriptionInput): Promise<PayPalSubscription> {
+    return this.request<PayPalSubscription>('POST', '/v1/billing/subscriptions', 'subscription creation', {
+      requestId: `subscription-${input.subscriptionId}`,
+      body: {
+        plan_id: input.planId,
+        custom_id: input.subscriptionId,
+        application_context: {
+          brand_name: truncate(input.brandName, 127),
+          shipping_preference: 'NO_SHIPPING',
+          user_action: 'SUBSCRIBE_NOW',
+          return_url: input.returnUrl,
+          cancel_url: input.cancelUrl,
+        },
+      },
+    });
+  }
+
+  getSubscription(subscriptionId: string): Promise<PayPalSubscription> {
+    return this.request<PayPalSubscription>(
+      'GET',
+      `/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      'subscription lookup',
+    );
+  }
+
+  /** PayPal answers 204; cancelling an already cancelled subscription fails with `SUBSCRIPTION_STATUS_INVALID`. */
+  async cancelSubscription(subscriptionId: string, reason: string): Promise<void> {
+    await this.request<unknown>(
+      'POST',
+      `/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
+      'subscription cancellation',
+      { body: { reason: truncate(reason, 127) } },
+    );
+  }
+
+  async listSubscriptionTransactions(
+    subscriptionId: string,
+    startTime: Date,
+    endTime: Date,
+  ): Promise<PayPalSubscriptionTransaction[]> {
+    const qs = new URLSearchParams({ start_time: startTime.toISOString(), end_time: endTime.toISOString() });
+    const res = await this.request<{ transactions?: PayPalSubscriptionTransaction[] }>(
+      'GET',
+      `/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}/transactions?${qs.toString()}`,
+      'subscription transactions',
+    );
+    return res?.transactions ?? [];
+  }
+
   /**
    * PayPal's verify-webhook-signature API. The event goes back byte-for-byte as received: re-serializing it
    * can change number formatting or key order and fail verification.
@@ -257,6 +412,11 @@ export function getPayPalClient(): PayPalClient {
 /** Approval link (`payer-action` with `payment_source.paypal`, `approve` for older orders). */
 export function payPalApproveUrl(order: PayPalOrder): string | undefined {
   return order.links?.find((l) => l.rel === 'payer-action' || l.rel === 'approve')?.href;
+}
+
+/** Buyer approval link of a new subscription. */
+export function payPalSubscriptionApproveUrl(subscription: PayPalSubscription): string | undefined {
+  return subscription.links?.find((l) => l.rel === 'approve')?.href;
 }
 
 export function firstCapture(order: PayPalOrder): PayPalCapture | undefined {

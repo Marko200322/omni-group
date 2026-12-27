@@ -25,8 +25,10 @@ import {
   PAYPAL_COUNTRY_NOTE,
   checkoutMethodsFrom,
   payPalAllowedForCountry,
+  recurringPlanOffered,
   type PaymentMethodInfo,
 } from '@/lib/payment-methods';
+import { RecurringSubscriptionsPanel } from '@/components/platform/RecurringSubscriptionsPanel';
 
 function atinaCheckoutError(json: { error?: string; detail?: string }, fallback: string): string {
   return describeAtinaError(json.error ?? fallback);
@@ -294,6 +296,31 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
     }
   }, [checkoutPayload]);
 
+  /** Same plan through PayPal Subscriptions: PayPal charges every period until cancelled in Billing. */
+  const startPayPalSubscription = useCallback(async () => {
+    const body = checkoutPayload();
+    if (!body) return;
+    const { planSlug: variant, billingCycle: cycle, ...rest } = body;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await csrfFetch('/api/atina/payments/paypal/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planKey: 'saas-plan', variant, interval: cycle === 'yearly' ? 'YEAR' : 'MONTH', ...rest }),
+      });
+      const json = (await res.json()) as { ok?: boolean; data?: { approveUrl?: string }; detail?: string; error?: string };
+      if (!res.ok || !json.ok || !json.data?.approveUrl) {
+        throw new Error(atinaCheckoutError(json, 'paypal_subscription_failed'));
+      }
+      window.location.href = json.data.approveUrl;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'PayPal automatic renewal failed.');
+    } finally {
+      setLoading(false);
+    }
+  }, [checkoutPayload]);
+
   const startWiseCheckout = useCallback(async () => {
     const body = checkoutPayload();
     if (!body) return;
@@ -369,6 +396,7 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
   const paypalMethods = checkoutMethodsFrom(methods);
   const paypalAvailable = payPalAllowedForCountry(paypalMethods, b2bBuyer.buyer.country);
   const paypalBlockedByCountry = paypalMethods.paypal && !paypalAvailable;
+  const paypalRenewal = recurringPlanOffered(paypalMethods, b2bBuyer.buyer.country, 'saas-plan');
   const wiseAvailable = methods.some((m) => m.id === 'wise' && m.available);
   const kriptomanAvailable = methods.some((m) => m.id === 'kriptoman' && m.available);
   const manualAvailable = !stripeAvailable && methods.some((m) => m.id === 'manual' && m.available);
@@ -432,6 +460,13 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
       <InvoiceHistoryPanel />
 
       <B2bBuyerFields form={b2bBuyer} disabled={disabled || loading} />
+
+      <RecurringSubscriptionsPanel
+        methods={paypalMethods}
+        buyerCountry={b2bBuyer.buyer.country}
+        buyerPayload={buyerBillingPayload}
+        disabled={disabled || loading}
+      />
 
       {stripePrimary && (
         <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
@@ -574,6 +609,17 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
             {paypalMethods.paypalMode === 'sandbox' ? 'PayPal (sandbox)' : 'PayPal'}
           </button>
         )}
+        {paypalRenewal && (
+          <button
+            type="button"
+            className="btn-glass text-sm disabled:opacity-50"
+            onClick={startPayPalSubscription}
+            disabled={disabled || loading}
+            data-testid="plan-subscribe-paypal"
+          >
+            PayPal — renews automatically
+          </button>
+        )}
         {wiseAvailable && (
           <button
             type="button"
@@ -595,6 +641,15 @@ export function BillingCheckoutPanel({ plans, disabled }: Props) {
           </button>
         )}
       </div>
+
+      {paypalRenewal && (
+        <p className="text-xs text-slate-400" data-testid="plan-subscribe-note">
+          Automatic renewal charges {formatPlanMoney(quotedAmount, currency)}
+          {billingCycle === 'yearly' ? ' every year' : ' every month'} through PayPal until you cancel in Billing
+          {foundingActive ? ' (the founding discount applies to single-period payments only)' : ''}. Each paid period is
+          invoiced automatically.
+        </p>
+      )}
 
       {paypalBlockedByCountry && (
         <p className="text-xs text-slate-400" data-testid="paypal-country-note">

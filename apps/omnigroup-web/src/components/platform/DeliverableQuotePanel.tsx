@@ -49,6 +49,7 @@ import {
   type CheckoutMethods,
   type PaymentMethodInfo,
 } from '@/lib/payment-methods';
+import { recurringPlanForDeliverable } from '@/lib/recurring-billing';
 
 type ManualCheckout = {
   paymentId: string;
@@ -129,12 +130,17 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [chosenMethod, setChosenMethod] = useState<CheckoutMethodId | null>(null);
   const [packageContext, setPackageContext] = useState<PackageIndustryContext | null>(null);
   const [maintenanceTierId, setMaintenanceTierId] = useState<string>('');
+  const [autoRenew, setAutoRenew] = useState(false);
   const b2bBuyer = useB2bBuyerForm();
   const { payload: buyerPayload } = b2bBuyer;
   const selectableMethods = selectableCheckoutMethods(methods, b2bBuyer.buyer.country);
   const method: CheckoutMethodId =
     chosenMethod && selectableMethods.includes(chosenMethod) ? chosenMethod : selectableMethods[0];
   const paypalBlockedByCountry = methods.paypal && !selectableMethods.includes('paypal');
+  // Monthly packages on a recurring plan can renew through PayPal Subscriptions instead of one order per month.
+  const renewalPlan = method === 'paypal' ? recurringPlanForDeliverable(methods.paypalRecurringPlans, deliverableId) : null;
+  const subscribe = Boolean(renewalPlan) && autoRenew;
+  const careRenewsByPayPal = Boolean(methods.paypalRecurringPlans?.some((p) => p.key === 'care-plan'));
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
   const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
   const [comboParts, setComboParts] = useState<string[]>([]);
@@ -340,7 +346,13 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const res = await csrfFetch(CHECKOUT_ENDPOINTS[method], { method: 'POST',
+      const res = subscribe
+        ? await csrfFetch('/api/atina/payments/paypal/subscriptions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deliverableId, industryCategory: industryCategory || undefined, ...buyer, ...localGrowth }),
+          })
+        : await csrfFetch(CHECKOUT_ENDPOINTS[method], { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           deliverableId,
@@ -400,6 +412,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     isCombo,
     comboPricing,
     method,
+    subscribe,
     maintenanceTierId,
     buyerPayload,
     seoIntakeNeeded,
@@ -765,6 +778,21 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             {PAYPAL_COUNTRY_NOTE}
           </span>
         )}
+        {renewalPlan && (
+          <label className="mt-2 flex items-start gap-2 text-xs text-emerald-100" data-testid="paypal-auto-renew">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={autoRenew}
+              onChange={(e) => setAutoRenew(e.target.checked)}
+              disabled={disabled || loading}
+            />
+            <span>
+              Renew automatically every month with PayPal — cancel any time in Billing. Each paid month is invoiced and
+              delivered; renewals are charged at the regular list price. Leave unticked to pay one month at a time.
+            </span>
+          </label>
+        )}
       </div>
 
       <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-3 text-sm">
@@ -814,7 +842,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             /mo —{' '}
             {method === 'stripe'
               ? 'Stripe subscription line item at checkout (starts after delivery payment)'
-              : 'recorded with your order; invoiced monthly after delivery'}
+              : careRenewsByPayPal
+                ? 'not charged now; after this order, start its monthly PayPal payment in Billing (renews until you cancel)'
+                : 'recorded with your order; invoiced monthly after delivery'}
           </span>
         ) : null}
       </p>
@@ -834,7 +864,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
               ? method === 'stripe'
                 ? 'Pay with card'
                 : method === 'paypal'
-                  ? 'Pay with PayPal'
+                  ? subscribe
+                    ? 'Subscribe with PayPal'
+                    : 'Pay with PayPal'
                   : 'Generate payment instructions'
               : 'Available on request'}
         </button>

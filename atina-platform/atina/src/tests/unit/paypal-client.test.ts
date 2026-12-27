@@ -9,6 +9,7 @@ import {
   payPalAmountValue,
   payPalApiBase,
   payPalApproveUrl,
+  payPalSubscriptionApproveUrl,
 } from '../../modules/payments/lib/paypal-client';
 
 jest.mock('axios', () => {
@@ -246,5 +247,96 @@ describe('PayPal client', () => {
       '2GG279541U471931P',
     );
     expect(captureIdFromRefund({ links: [] })).toBeNull();
+  });
+
+  describe('subscriptions', () => {
+    type Req = { method: string; url: string; headers: Record<string, string>; data: Record<string, unknown> };
+    const lastReq = () => mockAxios.request.mock.calls.at(-1)![0] as unknown as Req;
+
+    it('creates a SERVICE product with a caller-chosen id and an idempotency key', async () => {
+      tokenOnce();
+      mockAxios.request.mockResolvedValueOnce({ data: { id: 'OMNI-CARE-PLAN' } } as never);
+      await new PayPalClient().createProduct({ id: 'OMNI-CARE-PLAN', name: 'Omni Care plan', description: 'Care plan' });
+      expect(lastReq()).toMatchObject({
+        method: 'POST',
+        url: 'https://api-m.sandbox.paypal.com/v1/catalogs/products',
+        headers: { 'PayPal-Request-Id': 'product-OMNI-CARE-PLAN' },
+        data: { id: 'OMNI-CARE-PLAN', type: 'SERVICE' },
+      });
+    });
+
+    it('creates a fixed-price monthly plan that renews until cancelled and suspends after the failure threshold', async () => {
+      tokenOnce();
+      mockAxios.request.mockResolvedValueOnce({ data: { id: 'P-1', status: 'ACTIVE' } } as never);
+      await new PayPalClient().createPlan({
+        productId: 'OMNI-CARE-PLAN',
+        name: 'Care plan — Care Plus (monthly)',
+        description: 'Care plan',
+        amount: 450,
+        currency: 'EUR',
+        intervalUnit: 'MONTH',
+        paymentFailureThreshold: 3,
+        requestId: 'plan-sandbox-care-plan-professional-MONTH-EUR-45000',
+      });
+      const req = lastReq();
+      expect(req.url).toBe('https://api-m.sandbox.paypal.com/v1/billing/plans');
+      expect(req.headers['PayPal-Request-Id']).toBe('plan-sandbox-care-plan-professional-MONTH-EUR-45000');
+      expect(req.data).toMatchObject({
+        product_id: 'OMNI-CARE-PLAN',
+        status: 'ACTIVE',
+        billing_cycles: [
+          {
+            frequency: { interval_unit: 'MONTH', interval_count: 1 },
+            tenure_type: 'REGULAR',
+            total_cycles: 0,
+            pricing_scheme: { fixed_price: { currency_code: 'EUR', value: '450.00' } },
+          },
+        ],
+        payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 3 },
+      });
+    });
+
+    it('creates a subscription with our id as custom_id and SUBSCRIBE_NOW, idempotent per local subscription', async () => {
+      tokenOnce();
+      mockAxios.request.mockResolvedValueOnce({
+        data: { id: 'I-1', status: 'APPROVAL_PENDING', links: [{ rel: 'approve', href: 'https://pp/sub-approve' }] },
+      } as never);
+      const sub = await new PayPalClient().createSubscription({
+        planId: 'P-1',
+        subscriptionId: 'local-1',
+        brandName: 'Omni Group Tech',
+        returnUrl: 'https://omnigrouptech.com/dashboard/billing/paypal/subscription?local=local-1',
+        cancelUrl: 'https://omnigrouptech.com/dashboard/billing/cancel?provider=paypal',
+      });
+      expect(lastReq()).toMatchObject({
+        url: 'https://api-m.sandbox.paypal.com/v1/billing/subscriptions',
+        headers: { 'PayPal-Request-Id': 'subscription-local-1' },
+        data: {
+          plan_id: 'P-1',
+          custom_id: 'local-1',
+          application_context: { user_action: 'SUBSCRIBE_NOW', shipping_preference: 'NO_SHIPPING' },
+        },
+      });
+      expect(payPalSubscriptionApproveUrl(sub)).toBe('https://pp/sub-approve');
+      expect(payPalSubscriptionApproveUrl({ id: 'I-2', status: 'ACTIVE', links: [] })).toBeUndefined();
+    });
+
+    it('cancels with a reason and lists transactions for a time window', async () => {
+      tokenOnce();
+      mockAxios.request.mockResolvedValueOnce({ data: '' } as never);
+      const client = new PayPalClient();
+      await client.cancelSubscription('I-1', 'Cancelled by the client in the portal');
+      expect(lastReq()).toMatchObject({
+        method: 'POST',
+        url: 'https://api-m.sandbox.paypal.com/v1/billing/subscriptions/I-1/cancel',
+        data: { reason: 'Cancelled by the client in the portal' },
+      });
+      mockAxios.request.mockResolvedValueOnce({ data: { transactions: [{ id: 'SALE-1', status: 'COMPLETED' }] } } as never);
+      const txs = await client.listSubscriptionTransactions('I-1', new Date('2027-02-01T00:00:00Z'), new Date('2027-03-01T00:00:00Z'));
+      expect(txs).toEqual([{ id: 'SALE-1', status: 'COMPLETED' }]);
+      expect(lastReq().url).toBe(
+        'https://api-m.sandbox.paypal.com/v1/billing/subscriptions/I-1/transactions?start_time=2027-02-01T00%3A00%3A00.000Z&end_time=2027-03-01T00%3A00%3A00.000Z',
+      );
+    });
   });
 });

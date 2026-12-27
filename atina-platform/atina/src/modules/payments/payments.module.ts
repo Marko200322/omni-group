@@ -9,12 +9,22 @@ import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
 import { z } from 'zod';
 import {
+  AdminRecurringSubscriptionsQueryDto,
+  CancelRecurringSubscriptionDto,
   PaymentHistoryQueryDto,
+  PayPalSubscriptionIdParamsDto,
+  RecurringSubscriptionDto,
+  RecurringSubscriptionIdParamsDto,
   accessibilityIntakeShape,
   buyerCheckoutShape,
   localGrowthIntakeShape,
   seoAuditIntakeShape,
 } from './dto/payments.dto';
+import { config } from '../../config';
+import { logger } from '../../utils/logger';
+
+/** Lapse sweep cadence: subscriptions past their paid period + grace days fire the plan's `lapsed` hook. */
+const RECURRING_LAPSE_SWEEP_MS = 60 * 60 * 1000;
 
 const CheckoutDto = z
   .object({
@@ -140,6 +150,7 @@ export class PaymentsModule implements IModule {
   router: Router;
   private controller: PaymentsController;
   private documents: OrderDocumentsController;
+  private lapseTimer: NodeJS.Timeout | null = null;
 
   constructor() {
     this.router = Router();
@@ -149,6 +160,21 @@ export class PaymentsModule implements IModule {
 
   async initialize(): Promise<void> {
     this.setupRoutes();
+    if (config.paypal.subscriptionsEnabled && config.app.env !== 'test') {
+      this.lapseTimer = setInterval(() => {
+        this.controller.sweepRecurringLapses().catch((err: unknown) => {
+          logger.error('PayPal subscriptions: lapse sweep failed', {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+      }, RECURRING_LAPSE_SWEEP_MS);
+      this.lapseTimer.unref();
+    }
+  }
+
+  async shutdown(): Promise<void> {
+    if (this.lapseTimer) clearInterval(this.lapseTimer);
+    this.lapseTimer = null;
   }
 
   private setupRoutes(): void {
@@ -227,6 +253,105 @@ export class PaymentsModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(DeliverableCheckoutDto),
       this.controller.createDeliverablePayPalOrder
+    );
+    this.router.post(
+      '/paypal/subscriptions',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(RecurringSubscriptionDto),
+      this.controller.createPayPalSubscription
+    );
+    this.router.post(
+      '/paypal/subscriptions/confirm/:subscriptionId',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      validateParams(PayPalSubscriptionIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.confirmPayPalSubscription
+    );
+    this.router.get(
+      '/subscriptions',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.read'),
+      authSessionLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.listRecurringSubscriptions
+    );
+    this.router.post(
+      '/subscriptions/:id/cancel',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      validateParams(RecurringSubscriptionIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(CancelRecurringSubscriptionDto),
+      this.controller.cancelRecurringSubscription
+    );
+    this.router.get(
+      '/admin/subscriptions',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.read'),
+      authSessionLimiter,
+      requireAdmin,
+      validateQuery(AdminRecurringSubscriptionsQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.adminListRecurringSubscriptions
+    );
+    this.router.post(
+      '/admin/subscriptions/:id/sync',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      requireAdmin,
+      validateParams(RecurringSubscriptionIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.adminSyncRecurringSubscription
+    );
+    this.router.post(
+      '/admin/subscriptions/:id/cancel',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      requireAdmin,
+      validateParams(RecurringSubscriptionIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(CancelRecurringSubscriptionDto),
+      this.controller.adminCancelRecurringSubscription
+    );
+    this.router.get(
+      '/admin/paypal/plans',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.read'),
+      authSessionLimiter,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.adminListPayPalPlans
+    );
+    this.router.post(
+      '/admin/paypal/plans/sync',
+      paymentsLimiter,
+      authenticate,
+      requirePermission('billing.manage'),
+      authSessionLimiter,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.adminSyncPayPalPlans
     );
     this.router.post('/paypal/webhook', webhookLimiter, validateQuery(StrictEmptyQueryDto), this.controller.paypalWebhook); // raw body set in CoreEngine
 

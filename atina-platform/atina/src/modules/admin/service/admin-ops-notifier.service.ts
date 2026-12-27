@@ -11,7 +11,8 @@ export type AdminOpsEvent =
   | 'fulfillment_qa'
   | 'contact_lead'
   | 'system_error'
-  | 'factory_phase_advanced';
+  | 'factory_phase_advanced'
+  | 'subscription_alert';
 
 const EVENT_LABEL: Record<AdminOpsEvent, string> = {
   payment_pending: '🔴 UPLATA — potvrdi u adminu',
@@ -21,6 +22,7 @@ const EVENT_LABEL: Record<AdminOpsEvent, string> = {
   contact_lead: '📩 Novi kontakt / lead',
   system_error: '🔴 Sistem greška',
   factory_phase_advanced: '🟢 Factory faza unapređena (AUTO)',
+  subscription_alert: '🟠 PayPal pretplata — proveri admin',
 };
 
 export class AdminOpsNotifierService {

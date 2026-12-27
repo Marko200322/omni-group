@@ -8,6 +8,8 @@ export const PAYPAL_ERROR_CODES = new Set([
   'PAYPAL_BUYER_COUNTRY_NOT_ALLOWED',
   'PAYPAL_INSTRUMENT_DECLINED',
   'PAYPAL_UNAVAILABLE',
+  'PAYPAL_SUBSCRIPTIONS_DISABLED',
+  'SUBSCRIPTION_ALREADY_ACTIVE',
 ]);
 
 /** Checkout BFF error: B2B buyer problems, sanctions refusals, missing industry and PayPal refusals keep their code so the form can explain them. */
