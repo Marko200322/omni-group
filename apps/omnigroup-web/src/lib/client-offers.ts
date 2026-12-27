@@ -287,6 +287,16 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     youGet: ['GBP audit report', 'Review funnel design', '15 response templates', 'Monitoring plan', 'Competitor benchmark', 'Growth targets'],
     notIncluded: ['Google/Yelp API configuration', 'Ongoing monthly review management', 'Social media management'],
   },
+  'website-subscription': {
+    promise: 'Your business website on your own domain, for one monthly price.',
+    summary:
+      'No setup fee: a 5+ page site under your brand, hosting with HTTPS, your own domain connected, and small edits up to 1 hour per month. Cancel any month.',
+    readMore:
+      'The site goes live right after payment; you add your domain in the portal and we check the DNS records and issue the HTTPS certificate automatically. No domain yet? We register a standard .com, .net, .eu or country domain in your company name, yearly fee included while the plan is active. Edit requests go through your support ticket with a 24h response target. When the plan ends the site goes offline at the end of the paid month; a domain you registered yourself stays yours. Email mailboxes and premium domain names are not included.',
+    when: 'Site live after first payment · domain live after the DNS check · renews monthly',
+    youGet: ['Live 5+ page business site', 'Your own domain with HTTPS', 'Hosting and updates', 'Edits up to 1 hour/month', 'DNS setup guide in your delivery pack'],
+    notIncluded: ['Email mailboxes', 'Premium domain names', 'Unlimited edits', 'Custom photography'],
+  },
   'custom-software': {
     promise: 'Software starter kit — scaffold + tests, not a finished custom product.',
     summary: 'Isolated Node API + SPA starter with test gate and handoff PDF.',

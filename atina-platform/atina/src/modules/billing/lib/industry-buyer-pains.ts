@@ -15,8 +15,8 @@ export type IndustryBuyerPain = {
   packages: readonly string[];
 };
 
-const PRESENCE = ['landing', 'website-business', 'bundle-portal-presence', 'bundle-sales-launch'] as const;
-const SITE = ['website-business'] as const;
+const PRESENCE = ['landing', 'website-business', 'bundle-portal-presence', 'bundle-sales-launch', 'website-subscription'] as const;
+const SITE = ['website-business', 'website-subscription'] as const;
 const SEARCH = ['seo-audit'] as const;
 const REVIEWS = ['reputation-management'] as const;
 const FOLLOW_UP = ['email-marketing', 'setup-full', 'vertical-package'] as const;

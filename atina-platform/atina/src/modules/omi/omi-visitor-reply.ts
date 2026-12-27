@@ -218,6 +218,11 @@ const SKU_BLURB: Record<string, L> = {
     sr: 'jednokratno podešavanje: sistem za prikupljanje recenzija, šabloni odgovora i audit Google Business profila',
     de: 'einmaliges Bewertungs-Setup: Bewertungs-Funnel, Antwortvorlagen und Audit Ihres Google-Unternehmensprofils',
   },
+  'website-subscription': {
+    en: 'business website on your own domain for a monthly fee: hosting, HTTPS and small edits included, no setup fee, cancel any month',
+    sr: 'poslovni sajt na vašem domenu uz mesečnu pretplatu: hosting, HTTPS i sitne izmene uključeni, bez troška na startu, otkaz bilo kog meseca',
+    de: 'Unternehmenswebsite auf Ihrer eigenen Domain zum Monatspreis: Hosting, HTTPS und kleine Änderungen inklusive, keine Einrichtungsgebühr, monatlich kündbar',
+  },
 };
 
 const CONCEPT_TEXT: Record<OmiProblemConcept, L> = {

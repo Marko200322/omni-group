@@ -109,7 +109,14 @@ describe('repriced catalog (Feb 2027 launch)', () => {
 
   it('no monthly package is priced like the old €299–1,575 maintenance band except dedicated/vertical retainers', () => {
     const monthly = listBaseDeliverables().filter((d) => d.billing === 'monthly').map((d) => d.id).sort();
-    expect(monthly).toEqual(['ai-support-retainer', 'content-pack', 'support-dedicated', 'support-priority', 'vertical-package']);
+    expect(monthly).toEqual([
+      'ai-support-retainer',
+      'content-pack',
+      'support-dedicated',
+      'support-priority',
+      'vertical-package',
+      'website-subscription',
+    ]);
     expect(getDeliverable('support-priority')?.name).toBe('Care plan');
   });
 

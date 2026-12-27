@@ -133,4 +133,8 @@ export type AtinaClientSite = {
   status: string;
   publicUrl?: string;
   publishedAt?: string | null;
+  customDomain?: string | null;
+  customDomainVerified?: boolean;
+  /** Website subscription sites can be served on the client's own domain. */
+  customDomainEligible?: boolean;
 };

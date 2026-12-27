@@ -6,7 +6,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -39,6 +40,7 @@
         "website-business",
         "bundle-portal-presence",
         "bundle-sales-launch",
+        "website-subscription",
         "seo-audit"
       ]
     },
@@ -66,6 +68,7 @@
       "text": "buyers cannot see proof of your {work} results: case studies, demos and references",
       "packages": [
         "website-business",
+        "website-subscription",
         "sales-enablement",
         "bundle-sales-launch",
         "email-marketing"
@@ -107,7 +110,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -154,7 +158,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -177,7 +182,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -210,7 +216,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     }
   ],
@@ -221,7 +228,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -260,6 +268,7 @@
         "website-business",
         "bundle-portal-presence",
         "bundle-sales-launch",
+        "website-subscription",
         "seo-audit"
       ]
     },
@@ -298,7 +307,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -327,6 +337,7 @@
       "text": "lead platforms charge for {work} jobs that could come to you directly",
       "packages": [
         "website-business",
+        "website-subscription",
         "seo-audit"
       ]
     }
@@ -338,7 +349,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -369,7 +381,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -407,7 +420,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -467,7 +481,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -523,7 +538,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -568,7 +584,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -595,6 +612,7 @@
       "text": "lead marketplaces charge for {work} leads that could come to you directly",
       "packages": [
         "website-business",
+        "website-subscription",
         "seo-audit"
       ]
     },
@@ -625,7 +643,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     }
   ],
@@ -636,7 +655,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -669,7 +689,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -703,7 +724,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -740,7 +762,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -784,7 +807,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -808,7 +832,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -851,7 +876,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     }
   ],
@@ -860,7 +886,8 @@
       "text": "citizens cannot find {work} information online and call or visit for routine questions",
       "packages": [
         "ai-support-retainer",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -895,7 +922,8 @@
       "text": "your practice does not appear when nearby patients search for {work}",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -904,7 +932,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -935,7 +964,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -964,6 +994,7 @@
       "text": "lead marketplaces charge for {work} enquiries that could come to you directly",
       "packages": [
         "website-business",
+        "website-subscription",
         "seo-audit"
       ]
     },
@@ -981,7 +1012,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1020,7 +1052,8 @@
       "text": "hiring companies do not find your {work} service when they search",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1060,14 +1093,16 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
       "text": "new {work} contracts depend on trade fairs and a few accounts",
       "packages": [
         "sales-enablement",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1100,7 +1135,8 @@
       "text": "people searching for {work} help nearby find competing firms first",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1115,7 +1151,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1140,7 +1177,8 @@
       "text": "people searching for {work} help nearby find competing firms first",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1155,7 +1193,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1172,7 +1211,8 @@
       "text": "companies looking for {work} do not find you, so marketplaces set the price",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1181,7 +1221,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1213,7 +1254,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1251,7 +1293,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1304,7 +1347,8 @@
       "text": "your own site does not rank for the {work} services you sell",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1335,7 +1379,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1360,7 +1405,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1401,7 +1447,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1418,7 +1465,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1455,7 +1503,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1494,7 +1543,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1548,7 +1598,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1587,7 +1638,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1643,7 +1695,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     }
   ],
@@ -1675,7 +1728,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1701,7 +1755,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1738,7 +1793,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1775,7 +1831,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1815,7 +1872,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1840,7 +1898,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {
@@ -1871,7 +1930,8 @@
       "text": "new customers cannot find your {work} business when they search online",
       "packages": [
         "seo-audit",
-        "website-business"
+        "website-business",
+        "website-subscription"
       ]
     },
     {
@@ -1880,7 +1940,8 @@
         "landing",
         "website-business",
         "bundle-portal-presence",
-        "bundle-sales-launch"
+        "bundle-sales-launch",
+        "website-subscription"
       ]
     },
     {

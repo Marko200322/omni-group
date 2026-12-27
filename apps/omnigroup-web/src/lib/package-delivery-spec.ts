@@ -840,6 +840,32 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     leanCheckout: true,
     fullCheckout: true,
   },
+  {
+    deliverableId: 'website-subscription',
+    description:
+      'Monthly plan, no setup fee — PRODUCT + SERVICE: client-branded business site (5+ pages) live at /sites/{slug} right away, then on your own domain with automatic HTTPS once the DNS records check out. Hosting, platform updates and small edits (up to 1 hour per month, 24h response target) included. Cancel any month.',
+    descriptionSr:
+      'Mesečni plan bez troška na startu — PROIZVOD + USLUGA: klijentski poslovni sajt (5+ strana) odmah live na /sites/{slug}, zatim na vašem domenu sa automatskim HTTPS-om čim DNS zapisi prođu proveru. Hosting, ažuriranja platforme i sitne izmene (do 1 sat mesečno, odgovor u roku od 24h) uključeni. Otkaz bilo kog meseca.',
+    includes: [
+      'Live business site with 5+ pages under your brand',
+      'Your own domain connected: DNS record check + automatic HTTPS certificate',
+      'Domain registration in your company name on request (standard .com, .net, .eu or country domain; yearly fee included while the plan is active)',
+      'Hosting and platform updates while the plan is active',
+      'Small content edits up to 1 hour per month via your support ticket (24h response target)',
+      'Delivery pack PDF with the exact DNS records for your domain',
+      'Kickoff ticket + portal Billing/Tasks access',
+    ],
+    excludes: [
+      'Premium or aftermarket domain names',
+      'Email hosting / mailboxes on your domain',
+      'Custom photography / illustration',
+      'Copywriting beyond the AI/vertical first draft and the monthly edit hour',
+      'Hosting after the plan is cancelled (page texts are exported on request)',
+    ],
+    anchorByPhase: { M6: 99 },
+    leanCheckout: true,
+    fullCheckout: true,
+  },
 ];
 
 const BY_ID = new Map(PACKAGE_DELIVERY_SPECS.map((s) => [s.deliverableId, s]));

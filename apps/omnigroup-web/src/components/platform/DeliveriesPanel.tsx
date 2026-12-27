@@ -15,6 +15,7 @@ import {
 import type { AtinaFulfillmentJob, AtinaClientSite } from '@/lib/atina-live-types';
 import { describeAtinaError } from '@/lib/atina-errors';
 import { getDeliverable } from '@/lib/deliverable-catalog';
+import { CustomDomainForm } from '@/components/platform/CustomDomainForm';
 
 const STATUS_META: Record<
   AtinaFulfillmentJob['status'] | 'pending_review',
@@ -242,6 +243,9 @@ export function DeliveriesPanel({ disabled }: Props) {
                 >
                   Open <ExternalLink className="inline h-3 w-3" />
                 </Link>
+                {site.customDomainEligible ? (
+                  <CustomDomainForm slug={site.slug} initialDomain={site.customDomain} />
+                ) : null}
               </li>
             ))}
           </ul>

@@ -258,6 +258,11 @@ PAYPAL_WEBHOOK_ID=<Webhook ID iz PayPal aplikacije>
 PAYPAL_MODE=live
 # PAYPAL_API_BASE_URL ne postavljati (samo lokalni mock; u produkciji se ignoriše)
 
+# Website subscription — klijentski domeni (vidi §7.1). Bez ovoga se koristi host iz WEB_APP_URL i njegova A adresa
+# iz DNS-a; IP upiši eksplicitno da DNS provera i uputstva klijentu ne zavise od DNS-a unutar kontejnera.
+CUSTOM_DOMAIN_DNS_IPV4=<NOVI_IP>
+# CUSTOM_DOMAIN_DNS_TARGET=omnigrouptech.com   # CNAME cilj za www/poddomene klijenta (podrazumevano host iz WEB_APP_URL)
+
 # Ostaje ISKLJUČENO na lansiranju (vidi §14)
 OUTREACH_SEND_ENABLED=false
 LEAD_LIVE_HARVEST_ON_KICKOFF=false
@@ -348,6 +353,24 @@ done
 # Očekivano: A = NOVI_IP za sva tri, AAAA prazno
 ```
 
+### 7.1 Klijentski domeni (paket Website subscription)
+
+Za domene klijenata **ne menjaš ništa u svom DNS-u**. Klijent u portalu (Deliveries → Your live sites) upiše domen i
+kod svog registrara doda `A @ → NOVI_IP` i `CNAME www → omnigrouptech.com`; dugme „Check DNS“ proverava zapise i tek
+tada domen postaje aktivan. Caddy (`on_demand_tls` u `infra/caddy/Caddyfile`) izdaje Let's Encrypt sertifikat pri prvoj
+poseti, i to samo za domene koje API potvrdi (`/api/v1/public-site/custom-domains/allowed`). Portovi 80 i 443 moraju
+biti otvoreni (već jesu, §3).
+
+- **Promena IP adrese servera** znači da svaki klijent mora da promeni svoj A zapis — pre selidbe ih obavesti.
+- **Registracija domena „na zahtev“** (klijent nema domen): registruješ ga ručno kod svog registrara (npr. Spaceship) na
+  ime klijentove firme, ~€10–20 godišnje po domenu (.com/.net/.eu/nacionalni); trošak je uračunat u mesečnu cenu dok
+  plan traje. Premium imena nisu uključena.
+- **Mesečne izmene** (do 1 h): radiš ih preko admin API-ja, jedna strana po pozivu:
+  `curl -X PATCH https://api.omnigrouptech.com/api/v1/public-site/admin/client-sites/<slug>/pages/<page-slug> -H "Authorization: Bearer <admin token>" -H "Content-Type: application/json" -d '{"body":"..."}'`
+- **Plan istekao / otkazan**: sajt skini sa mreže (i domen prestaje da radi):
+  `PATCH /api/v1/public-site/admin/client-sites/<slug>/publish` sa `{"publish":false}`. Naplata je i dalje jedna
+  porudžbina po periodu (kartica = Stripe pretplata; PayPal/IBAN = nova uplata svakog meseca, bez automatskog podsetnika).
+
 ---
 
 ## 8. Build i pokretanje
@@ -375,21 +398,23 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `061`) i admin nalog
+## 9. Migracije (kroz `062`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`061_saas_launch_growth_reprice`**, ukupno 63 fajla
-(neki brojevi imaju po dve migracije). Poslednje tri:
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`062_client_site_custom_domains`**, ukupno 64 fajla
+(neki brojevi imaju po dve migracije). Poslednje četiri:
 
 - `059_order_documents`: proforme i ugovori uz porudžbine (order form, ugovor o uslugama, partnerski ugovor) i
   njihov dnevnik prihvatanja / e-potpisa (vreme, IP, user agent, verzija šablona, SHA-256 PDF-a);
 - `060_paypal_webhook_events`: dnevnik primljenih PayPal webhook-ova (svaki događaj se obradi tačno jednom);
-- `061_saas_launch_growth_reprice`: nove cene planova Launch (€39 / $45 mesečno) i Growth (€149 / $169) u `plan_prices`.
+- `061_saas_launch_growth_reprice`: nove cene planova Launch (€39 / $45 mesečno) i Growth (€149 / $169) u `plan_prices`;
+- `062_client_site_custom_domains`: `client_public_sites.custom_domain_verified_at` i jedinstven indeks na domen
+  (klijentski domeni za paket Website subscription, §7.1).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 061_saas_launch_growth_reprice, count = 63
+# Očekivano: max = 062_client_site_custom_domains, count = 64
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed

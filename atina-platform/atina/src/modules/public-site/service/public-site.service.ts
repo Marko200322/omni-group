@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError } from '../../../utils/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { config } from '../../../config';
 import { resolveVerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import {
@@ -20,6 +20,16 @@ import {
   priceShopItemsFromCatalog,
   shopSettingsFromBranding,
 } from '../lib/shop-order';
+import {
+  checkCustomDomainDns,
+  customDomainDnsInstructions,
+  customDomainHostAliases,
+  isCustomDomainEligibleDeliverable,
+  isPlatformDomain,
+  normalizeCustomDomain,
+  resolveCustomDomainDnsTarget,
+  type DnsResolver,
+} from '../lib/custom-domain';
 
 const contentGenerator = new DeliverableContentGeneratorService();
 
@@ -404,7 +414,140 @@ export class PublicSiteService {
 
   async listMyClientSites(userId: string, limit = 20) {
     const rows = await this.repo.listByOwner(userId, limit);
-    return { sites: rows.map((r) => this.mapClientSite(r)) };
+    return {
+      sites: rows.map((r) => ({
+        ...this.mapClientSite(r),
+        customDomainEligible: isCustomDomainEligibleDeliverable(r.deliverable_id),
+      })),
+    };
+  }
+
+  private async requireCustomDomainSite(userId: string, slug: string) {
+    const site = await this.repo.getOwnedClientSite(slug, userId);
+    if (!site) throw new NotFoundError('Client public site');
+    if (!isCustomDomainEligibleDeliverable(site.deliverable_id)) {
+      throw new ValidationError('Custom domains are part of the Website subscription plan');
+    }
+    return site;
+  }
+
+  private async customDomainStatus(
+    site: import('../repository/public-site.repository').ClientPublicSiteRow,
+    resolver?: DnsResolver,
+  ) {
+    const target = await resolveCustomDomainDnsTarget(resolver);
+    const domain = site.custom_domain?.trim().toLowerCase() || null;
+    return {
+      slug: site.slug,
+      domain,
+      verified: Boolean(domain && site.custom_domain_verified_at),
+      verifiedAt: site.custom_domain_verified_at ?? null,
+      liveUrl: domain && site.custom_domain_verified_at && site.status === 'published' ? `https://${domain}` : null,
+      dnsTarget: target,
+      instructions: domain ? customDomainDnsInstructions(domain, target) : [],
+    };
+  }
+
+  async getCustomDomain(userId: string, slug: string) {
+    return this.customDomainStatus(await this.requireCustomDomainSite(userId, slug));
+  }
+
+  async setCustomDomain(userId: string, slug: string, rawDomain: string) {
+    const site = await this.requireCustomDomainSite(userId, slug);
+    const domain = normalizeCustomDomain(rawDomain);
+    if (!domain) throw new ValidationError('Enter a domain like yourcompany.com');
+    if (isPlatformDomain(domain)) throw new ValidationError('That domain belongs to the platform');
+    if (site.custom_domain?.toLowerCase() === domain) return this.customDomainStatus(site);
+    try {
+      const updated = await this.repo.setCustomDomain(site.id, domain);
+      return this.customDomainStatus(updated ?? site);
+    } catch (err) {
+      if ((err as { code?: string })?.code === '23505') {
+        throw new ConflictError('This domain is already connected to another site');
+      }
+      throw err;
+    }
+  }
+
+  async removeCustomDomain(userId: string, slug: string) {
+    const site = await this.requireCustomDomainSite(userId, slug);
+    const updated = await this.repo.setCustomDomain(site.id, null);
+    return this.customDomainStatus(updated ?? site);
+  }
+
+  async verifyCustomDomain(userId: string, slug: string, resolver?: DnsResolver) {
+    const site = await this.requireCustomDomainSite(userId, slug);
+    const domain = site.custom_domain?.trim().toLowerCase();
+    if (!domain) throw new ValidationError('Add your domain first');
+    const target = await resolveCustomDomainDnsTarget(resolver);
+    const check = await checkCustomDomainDns(domain, resolver, target);
+    const updated = check.ok ? await this.repo.markCustomDomainVerified(site.id, domain) : null;
+    return {
+      ...(await this.customDomainStatus(updated ?? site, resolver)),
+      check: {
+        ok: check.ok,
+        reason: check.reason ?? null,
+        foundA: check.foundA,
+        foundAAAA: check.foundAAAA,
+        foundCname: check.foundCname,
+      },
+    };
+  }
+
+  async adminUpdateClientSitePage(slug: string, pageSlug: string, input: { title?: string; body: string }) {
+    const site = await this.repo.getClientSiteBySlug(slug);
+    if (!site) throw new NotFoundError('Client public site');
+    const pages = Array.isArray(site.pages) ? (site.pages as Array<Record<string, unknown>>) : [];
+    const idx = pages.findIndex((p) => p?.slug === pageSlug);
+    if (idx < 0) throw new NotFoundError('Client site page');
+    const next = pages.map((p, i) =>
+      i === idx ? { ...p, body: input.body, ...(input.title ? { title: input.title } : {}) } : p,
+    );
+    const updated = await this.repo.replaceClientSitePages(site.id, next);
+    return this.mapClientSite(updated ?? site);
+  }
+
+  /** Staff: take a site offline when its plan lapses (its custom domain stops resolving to it too), or back online. */
+  async adminSetClientSitePublished(slug: string, publish: boolean) {
+    const site = await this.repo.getClientSiteBySlug(slug);
+    if (!site) throw new NotFoundError('Client public site');
+    const updated = await this.repo.setClientSiteStatusById(site.id, publish);
+    return this.mapClientSite(updated ?? site);
+  }
+
+  /**
+   * Lapse / renewal hook for website-subscription plans: unpublishing also stops the custom domain
+   * (the TLS allowlist and host lookup only answer for published sites). `paymentId` = the plan's
+   * first order payment (stored on the factory project); omit it to cover every plan site of the owner.
+   */
+  async setSubscriptionSitesPublished(input: { userId: string; publish: boolean; paymentId?: string | null }) {
+    const rows = await this.repo.listOwnerSitesWithOrder(input.userId);
+    const targets = rows.filter(
+      (row) =>
+        isCustomDomainEligibleDeliverable(row.deliverable_id) &&
+        (!input.paymentId || row.order_payment_id === input.paymentId),
+    );
+    const sites = [];
+    for (const row of targets) {
+      const updated = await this.repo.setClientSiteStatusById(row.id, input.publish);
+      sites.push(this.mapClientSite(updated ?? row));
+    }
+    return { sites };
+  }
+
+  /** Caddy on-demand TLS `ask`: certificates are issued only for verified domains of published sites. */
+  async isCustomDomainAllowed(rawHost: string): Promise<boolean> {
+    const host = normalizeCustomDomain(rawHost);
+    if (!host || isPlatformDomain(host)) return false;
+    return Boolean(await this.repo.findLiveSiteByCustomDomain(customDomainHostAliases(host)));
+  }
+
+  async getClientSiteByDomain(rawHost: string) {
+    const host = normalizeCustomDomain(rawHost);
+    if (!host || isPlatformDomain(host)) throw new NotFoundError('Client public site');
+    const site = await this.repo.findLiveSiteByCustomDomain(customDomainHostAliases(host));
+    if (!site) throw new NotFoundError('Client public site');
+    return this.mapClientSite(site);
   }
 
   async listMyShopOrders(userId: string, limit = 50) {
@@ -583,6 +726,7 @@ export class PublicSiteService {
       status: row.status,
       publishedAt: row.published_at,
       customDomain: row.custom_domain,
+      customDomainVerified: Boolean(row.custom_domain && row.custom_domain_verified_at),
       publicUrl: `/sites/${row.slug}`,
     };
   }

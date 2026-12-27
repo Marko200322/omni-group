@@ -55,3 +55,9 @@ Migration `018_outbound_messages.sql` — outbound email queue (draft → queued
 ## 019 platform evolution
 
 Migration `019_platform_evolution.sql` — `platform_evolution_tasks` queue for self-modification tasks (UI, tests, deploy prep). Checklist: [`docs/operations/CHECKLIST-100-PROCENTA.md`](../../../docs/operations/CHECKLIST-100-PROCENTA.md).
+
+## 062 client site custom domains
+
+Migration `062_client_site_custom_domains.sql` adds `client_public_sites.custom_domain_verified_at` and a unique index on
+`LOWER(custom_domain)`. A domain is served only after the owner's DNS check passes (website-subscription package);
+Caddy on-demand TLS asks `GET /api/v1/public-site/custom-domains/allowed?domain=` before issuing a certificate.

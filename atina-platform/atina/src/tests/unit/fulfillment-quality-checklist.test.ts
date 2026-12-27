@@ -21,6 +21,18 @@ function commercialInvoiceMeta() {
   };
 }
 
+function customDomainSetupMeta(overrides: Record<string, unknown> = {}) {
+  return {
+    dnsTarget: 'omnigrouptech.com',
+    dnsIpv4: ['203.0.113.10'],
+    recordsInDoc: true,
+    connectPath: '/dashboard/deliveries',
+    domainVerified: false,
+    domainLive: false,
+    ...overrides,
+  };
+}
+
 function serviceCompanionMeta(ticketId = 'ticket-svc-1') {
   return {
     serviceCompanion: true,
@@ -196,7 +208,9 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
           }
         : {};
     const needsSiteCompanion =
-      deliverableId === 'website-business' || deliverableId === 'website-ecommerce';
+      deliverableId === 'website-business' ||
+      deliverableId === 'website-ecommerce' ||
+      deliverableId === 'website-subscription';
     return {
       ...base,
       publicUrl: '/sites/north-peak-demo',
@@ -218,6 +232,7 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
         includesLanding: deliverableId === 'white-label-setup',
         ...(needsSiteCompanion ? serviceCompanionMeta(`ticket-${deliverableId}`) : {}),
         ...siteMeta(ecommerce),
+        ...(deliverableId === 'website-subscription' ? { customDomainSetup: customDomainSetupMeta() } : {}),
       },
     };
   }

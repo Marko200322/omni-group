@@ -249,6 +249,17 @@ const ROWS: DeliveryHonesty[] = [
     prePurchaseWarning:
       'Drafts in English for you to review and publish. Each month is a separate payment; nothing is posted for you.',
   },
+  {
+    deliverableId: 'website-subscription',
+    automationLevel: 'SEMI_AUTOMATED',
+    humanIntervention:
+      'Site, hosting, DNS check and HTTPS certificate are automated. You add the DNS records at your registrar; monthly edits and domain registration on request are done by our team.',
+    nameMatchesScope: true,
+    publicNameNote: 'Your own domain is served once its DNS records point to us and pass the check in the portal.',
+    label: 'Hosted site + your domain · monthly edits by our team',
+    prePurchaseWarning:
+      'Your domain goes live after you set the DNS records shown in the portal and the check passes (usually minutes to a few hours).',
+  },
 ];
 
 const BY_ID = new Map(ROWS.map((row) => [row.deliverableId, row]));

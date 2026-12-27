@@ -22,7 +22,7 @@ import {
 import type { VerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import type { FulfillmentGenerationHints } from '../../billing/lib/fulfillment-generation-hints';
 
-const WEBSITE_DELIVERABLES = new Set(['landing', 'website-business', 'website-ecommerce']);
+const WEBSITE_DELIVERABLES = new Set(['landing', 'website-business', 'website-ecommerce', 'website-subscription']);
 
 function normalizePageKind(kind: string): 'home' | 'about' | 'services' | 'pricing' | 'contact' | 'shop' | 'custom' {
   switch (kind) {

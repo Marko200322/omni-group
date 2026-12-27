@@ -37,6 +37,7 @@ export const BUYER_SKU_WHY: Record<string, string> = {
   'workflow-design': 'A written, step-by-step process for intake and delivery, so every client gets the same experience.',
   audit: 'A written review of your tools, access and risks, with a prioritised plan you can show clients or auditors.',
   'white-label-setup': 'A brand pack and a live partner page so you can resell services under your own brand.',
+  'website-subscription': 'A multi-page website on your own domain with hosting, HTTPS and small monthly edits for one monthly price. No setup fee, cancel any month.',
 };
 
 const LANDING_SKU_LIMIT = 4;

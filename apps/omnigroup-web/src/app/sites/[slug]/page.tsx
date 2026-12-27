@@ -12,10 +12,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!site) return { title: { absolute: 'Site' } };
   const title = site.title;
   const description = site.tagline ?? `${site.title} — professional website`;
-  const url = `${getSiteUrl()}/sites/${encodeURIComponent(slug)}`;
+  const ownDomainUrl = site.customDomainVerified && site.customDomain ? `https://${site.customDomain}` : null;
+  const url = ownDomainUrl ?? `${getSiteUrl()}/sites/${encodeURIComponent(slug)}`;
   return {
     title: { absolute: title },
     description,
+    ...(ownDomainUrl ? { alternates: { canonical: ownDomainUrl } } : {}),
     // Fully replace root Omni OG/Twitter so client sites are not branded as Omni Group Tech.
     openGraph: {
       title,

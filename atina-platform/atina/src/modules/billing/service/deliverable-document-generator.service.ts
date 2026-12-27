@@ -1621,17 +1621,22 @@ ${
     pageCount?: number | null;
     catalogCount?: number | null;
     generationHints?: FulfillmentGenerationHints;
+    /** website-subscription: where the client's domain must point and where they connect it. */
+    customDomain?: { dnsTarget: { hostname: string; ipv4: string[] }; connectPath: string };
   }): Promise<StructuredDeliverableDoc> {
     const d = getDeliverable(input.deliverableId);
     const pack = verticalPackForIndustry(input.industryCategory);
     const sub = substanceForPack(pack);
     const industry = sub.labelEn || pack.displayName;
+    const isSubscription = input.deliverableId === 'website-subscription';
     const kind =
       input.deliverableId === 'website-ecommerce'
         ? 'ecommerce storefront (complete)'
         : input.deliverableId === 'website-business'
           ? 'multi-page business website'
-          : 'landing page';
+          : isSubscription
+            ? 'multi-page business website on a monthly plan (hosting, your own domain and monthly edits included)'
+            : 'landing page';
     const sections: DeliverablePdfSection[] = [
       {
         heading: 'What shipped',
@@ -1669,7 +1674,9 @@ ${
         heading: 'How to share with clients',
         body: [
           `Send ${input.absoluteUrl} as your hosted presence under omnigrouptech.com.`,
-          'Custom domain DNS is not included — keep this URL or add a redirect / CNAME at your registrar when ready.',
+          isSubscription
+            ? 'Your own domain is part of this plan (see "Connect your domain"). Share this URL until the DNS check passes, then switch every link to your domain.'
+            : 'Custom domain DNS is not included — keep this URL or add a redirect / CNAME at your registrar when ready.',
           '',
           'Share checklist:',
           numbered([
@@ -1766,7 +1773,66 @@ ${
         ].join('\n'),
       });
     }
-    if (input.deliverableId === 'website-business') {
+    if (isSubscription) {
+      const target = input.customDomain?.dnsTarget;
+      const connectPath = input.customDomain?.connectPath ?? '/dashboard/deliveries';
+      const aLine = target?.ipv4.length
+        ? `A record for host "@" → ${target.ipv4.join(', ')}`
+        : 'A record for host "@" → the server address shown next to your site after you add the domain';
+      const cnameLine = `CNAME record for host "www" → ${target?.hostname || 'the target host shown next to your site'}`;
+      sections.push({
+        heading: 'Connect your domain',
+        body: [
+          `Your site for ${input.clientName} runs on your own domain once the DNS records point to our server. We check the records and issue the HTTPS certificate automatically.`,
+          '',
+          numbered([
+            `Open the client portal → Deliveries → Your live sites (${connectPath}) and type your domain, for example yourcompany.com`,
+            `At your domain registrar or DNS host add: ${aLine}`,
+            `Also add: ${cnameLine}`,
+            'Delete any other A or AAAA records on the same hosts (old hosting), otherwise visitors may land on the old site',
+            'Press "Check DNS" in the portal; DNS changes can take from a few minutes to a few hours',
+            'When the check passes, open https:// plus your domain — the certificate is issued on the first visit',
+          ]),
+          '',
+          'Checklist: ☐ domain added in portal ☐ A record set ☐ www CNAME set ☐ old records removed ☐ DNS check passed ☐ https opens without a warning',
+          'Acceptance: your domain opens this site over HTTPS; the /sites/ address keeps working as a backup link.',
+        ].join('\n'),
+      });
+      sections.push({
+        heading: 'Your monthly plan',
+        body: [
+          'What every month of the plan includes:',
+          bullets([
+            'Hosting, HTTPS certificate renewal and platform updates for this site',
+            'Your domain connected and kept on HTTPS while the plan is active',
+            'Small content edits up to 1 hour per month (texts, prices, opening hours, photos you send)',
+            'Edit requests go through your kickoff ticket in portal Tasks; response target 24 hours',
+            'Unused edit time does not carry over to the next month',
+          ]),
+          '',
+          'Payment: one payment per month by card, PayPal or bank transfer, as chosen at checkout. Cancel any month — there is no minimum term.',
+          'When the plan ends, the site goes offline at the end of the paid month. On request we export the page texts so you can reuse them elsewhere; a domain you registered yourself always stays yours.',
+          '',
+          'Milestone M1: first edit request filed in the kickoff ticket (or confirmation that none is needed this month).',
+        ].join('\n'),
+      });
+      sections.push({
+        heading: 'No domain yet?',
+        body: [
+          'Reply in your kickoff ticket with two or three names you like. We check availability and register a standard domain (.com, .net, .eu or your country domain) in your company name.',
+          '',
+          bullets([
+            'The yearly registration fee is included while the plan is active',
+            'Premium or already-taken names are not included; we suggest close alternatives',
+            'If you cancel, we transfer the domain to you (or to your registrar) on request',
+            'Email mailboxes on the domain are not part of this plan; any email provider can be added with its own records',
+          ]),
+          '',
+          'Checklist: ☐ name chosen ☐ company details confirmed for the registration ☐ domain connected in the portal',
+        ].join('\n'),
+      });
+    }
+    if (input.deliverableId === 'website-business' || isSubscription) {
       sections.push({
         heading: 'Google Business Profile checklist',
         body: [
@@ -1799,14 +1865,18 @@ ${
         numbered(sub.discoveryQuestions.slice(0, 3)),
         '',
         `Industry focus: ${pack.researchFocus.slice(0, 3).join('; ')}.`,
-        'Optional next steps: custom domain, content refresh, audit, or CRM sync once inbound leads arrive.',
+        isSubscription
+          ? 'Optional next steps: local SEO, review requests, audit, or CRM sync once inbound leads arrive.'
+          : 'Optional next steps: custom domain, content refresh, audit, or CRM sync once inbound leads arrive.',
       ].join('\n'),
     });
     sections.push({
       heading: 'Next upgrades',
       body: [
         bullets([
-          'Custom domain DNS (client-owned registrar)',
+          isSubscription
+            ? 'Email mailboxes on your domain (separate email provider)'
+            : 'Custom domain DNS (client-owned registrar)',
           'Content refresh retainer for seasonal offers',
           `Deeper ${industry} audit if stack/security questions remain`,
           'Integration package when third-party APIs must be wired',

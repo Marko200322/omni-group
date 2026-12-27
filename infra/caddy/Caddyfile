@@ -2,6 +2,14 @@
 # Prod: SITE_DOMAIN=omnigrouptech.com, API_DOMAIN=api.omnigrouptech.com
 # Keep API_DOMAIN different from SITE_DOMAIN (duplicate site blocks fail).
 
+{
+	# Client sites on their own domains (website-subscription): certificates are issued on the first
+	# visit, only for hosts the API confirms as DNS-verified + published (any 2xx = allowed).
+	on_demand_tls {
+		ask http://atina-api:3000/api/v1/public-site/custom-domains/allowed
+	}
+}
+
 (security_headers) {
 	# Defense-in-depth at the edge; Next/Express set their own headers on some routes.
 	header {
@@ -49,4 +57,38 @@ www.{$SITE_DOMAIN} {
 	import security_headers
 	import metrics_guard
 	reverse_proxy atina-api:3000
+}
+
+# Any other host = a client's own domain. No includeSubDomains/preload HSTS: the client's other
+# subdomains are not ours. Page paths render app/client-domain, which looks the site up by Host.
+https:// {
+	tls {
+		on_demand
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+		Content-Security-Policy "base-uri 'self'; frame-ancestors 'self'; form-action 'self'; object-src 'none'"
+	}
+	handle /robots.txt {
+		respond "User-agent: *
+Allow: /
+" 200
+	}
+	handle /_next/* {
+		reverse_proxy web:3000
+	}
+	handle /api/public/* {
+		reverse_proxy web:3000
+	}
+	handle /icon.svg {
+		reverse_proxy web:3000
+	}
+	handle {
+		rewrite * /client-domain
+		reverse_proxy web:3000
+	}
 }

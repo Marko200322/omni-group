@@ -148,6 +148,7 @@ describe('all base packages — local quality matrix', () => {
       case 'landing':
       case 'website-business':
       case 'website-ecommerce':
+      case 'website-subscription':
       case 'bundle-portal-presence':
       case 'bundle-sales-launch': {
         const siteId = id.startsWith('bundle')
@@ -170,6 +171,13 @@ describe('all base packages — local quality matrix', () => {
           absoluteUrl: `https://example.test/sites/nova-peak-${order.shortRef.toLowerCase()}`,
           pageCount: pages.length,
           catalogCount: siteId === 'website-ecommerce' ? 8 : null,
+          customDomain:
+            siteId === 'website-subscription'
+              ? {
+                  dnsTarget: { hostname: 'example.test', ipv4: ['203.0.113.10'] },
+                  connectPath: '/dashboard/deliveries',
+                }
+              : undefined,
           generationHints: hints,
         });
         return { doc: pack, pages, siteId };

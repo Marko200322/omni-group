@@ -95,6 +95,7 @@ export const SKU_CAPABILITIES: Record<string, OmiCapability[]> = {
   'reputation-management': ['reputation_ops', 'support_deflection'],
   'seo-audit': ['seo_ops', 'public_web', 'conversion_investigation'],
   'email-marketing': ['email_ops', 'lead_followup', 'demand_discovery'],
+  'website-subscription': ['public_web'],
 };
 
 const GENERIC_BUNDLES = new Set([

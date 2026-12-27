@@ -373,6 +373,17 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
     businessOutcome:
       'Four articles, eight social posts and four Google Business Profile posts each paid month, ready to review and publish',
   },
+  'website-subscription': {
+    primaryProblemTemplate: '{industry} business needs a professional website but cannot justify a large upfront build',
+    secondaryProblems: [
+      'The current site lives on a borrowed address instead of your own domain',
+      'Visitors cannot find services, prices or how to contact you',
+      'Nobody owns hosting, security updates or the yearly domain renewal',
+      'Small text and price changes wait weeks because there is no one to ask',
+      'The site looks dated next to competitors',
+    ],
+    businessOutcome: '5+ page business site on your own domain with HTTPS, hosting and monthly edits in one monthly price',
+  },
 };
 
 export type PackageIndustryContext = {
