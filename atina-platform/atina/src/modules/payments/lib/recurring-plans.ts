@@ -236,7 +236,27 @@ export function findRecurringPlanForDeliverable(
   return null;
 }
 
-/** Public summary for checkout UIs (`GET /payments/methods`). */
+function listPriceOptions(p: RecurringPlanDefinition) {
+  const out: Array<{ variant: string; name: string; amount: number; currency: BillingCurrency; interval: RecurringInterval }> = [];
+  for (const variant of p.variants) {
+    const input: RecurringPriceInput = {
+      variant,
+      interval: p.intervals[0],
+      currency: p.currencies[0],
+      buyerCountry: null,
+      industryCategory: null,
+    };
+    try {
+      const price = p.price(input);
+      out.push({ variant, name: price.name, amount: price.amount, currency: price.currency, interval: input.interval });
+    } catch {
+      /* no list price for this option (e.g. needs an industry) */
+    }
+  }
+  return out;
+}
+
+/** Public summary for checkout UIs (`GET /payments/methods`); `options` are list prices before the country index. */
 export function recurringPlanSummaries() {
   return RECURRING_PLANS.map((p) => ({
     key: p.key,
@@ -247,5 +267,6 @@ export function recurringPlanSummaries() {
     intervals: [...p.intervals],
     currencies: [...p.currencies],
     deliverableIds: Object.keys(p.deliverableVariants ?? {}),
+    options: listPriceOptions(p),
   }));
 }

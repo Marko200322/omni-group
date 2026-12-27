@@ -14,11 +14,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
 const outDir = mkdtempSync(join(tmpdir(), 'paypal-checkout-'));
-const { outputText } = ts.transpileModule(read('src/lib/payment-methods.ts'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
-});
-writeFileSync(join(outDir, 'payment-methods.mjs'), outputText);
+/** Transpile src/lib modules into one folder; relative imports point at the sibling `.mjs`. */
+for (const name of ['payment-methods', 'recurring-billing', 'checkout-bff-input', 'b2b-buyer']) {
+  const { outputText } = ts.transpileModule(read(`src/lib/${name}.ts`), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  });
+  writeFileSync(join(outDir, `${name}.mjs`), outputText.replace(/from '\.\/([a-z0-9-]+)'/g, "from './$1.mjs'"));
+}
 const pm = await import(pathToFileURL(join(outDir, 'payment-methods.mjs')).href);
+const rb = await import(pathToFileURL(join(outDir, 'recurring-billing.mjs')).href);
 
 let passed = 0;
 function test(name, fn) {
@@ -105,6 +109,97 @@ test('return page handles completed, review hold, not approved and failed captur
     assert.ok(page.includes(state), state);
   }
   assert.match(page, /started\.current/, 'capture is requested once per page load');
+  assert.match(page, /<Suspense/);
+});
+
+const carePlan = {
+  key: 'care-plan',
+  label: 'Care plan',
+  purchaseType: 'deliverable',
+  variants: ['essential', 'professional', 'premium'],
+  defaultVariant: 'professional',
+  intervals: ['MONTH'],
+  currencies: ['EUR'],
+  deliverableIds: ['support-priority'],
+  options: [{ variant: 'professional', name: 'Care plan — Care Plus (monthly)', amount: 59, currency: 'EUR', interval: 'MONTH' }],
+};
+const saasPlan = { ...carePlan, key: 'saas-plan', purchaseType: 'platform_plan', deliverableIds: [], options: [] };
+const paypalRecurring = { ...paypalLive, subscriptions: true, recurringPlans: [carePlan, saasPlan] };
+
+test('automatic renewal is offered only when Atina turns PayPal Subscriptions on, and never to Serbian buyers', () => {
+  const on = pm.checkoutMethodsFrom([paypalRecurring, manual]);
+  assert.deepEqual(on.paypalRecurringPlans.map((p) => p.key), ['care-plan', 'saas-plan']);
+  assert.equal(pm.recurringPlanOffered(on, 'DE', 'saas-plan')?.key, 'saas-plan');
+  assert.equal(pm.recurringPlanOffered(on, 'RS', 'care-plan'), null);
+  assert.equal(pm.recurringPlanOffered(on, 'DE', 'unknown'), null);
+  const off = pm.checkoutMethodsFrom([{ ...paypalRecurring, subscriptions: false }, manual]);
+  assert.deepEqual(off.paypalRecurringPlans, []);
+  assert.deepEqual(pm.checkoutMethodsFrom([paypalLive, manual]).paypalRecurringPlans, []);
+  assert.deepEqual(pm.NO_CHECKOUT_METHODS.paypalRecurringPlans, []);
+});
+
+test('package checkout finds the plan that renews a package, also for its industry SKU', () => {
+  assert.equal(rb.recurringPlanForDeliverable([carePlan], 'support-priority')?.key, 'care-plan');
+  assert.equal(rb.recurringPlanForDeliverable([carePlan], 'support-priority__retail')?.key, 'care-plan');
+  assert.equal(rb.recurringPlanForDeliverable([carePlan], 'landing'), null);
+  assert.equal(rb.recurringPlanForDeliverable([], 'support-priority'), null);
+});
+
+test('subscription BFF body carries a plan or package and buyer details, never a price', () => {
+  assert.deepEqual(
+    rb.parseRecurringSubscriptionInput({ planKey: 'saas-plan', variant: 'pro', interval: 'YEAR', currency: 'usd', amount: 1, buyerCountry: 'de' }),
+    { planKey: 'saas-plan', variant: 'pro', interval: 'YEAR', currency: 'USD', buyerCountry: 'DE' },
+  );
+  assert.deepEqual(rb.parseRecurringSubscriptionInput({ deliverableId: 'support-priority' }), { deliverableId: 'support-priority' });
+  assert.throws(() => rb.parseRecurringSubscriptionInput({}), /invalid_plan/);
+  assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'Care Plan!' }), /invalid_plan/);
+  assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'care-plan', interval: 'WEEK' }), /invalid_plan/);
+  assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'care-plan', currency: 'GBP' }), /invalid_currency/);
+  assert.ok(rb.isPayPalSubscriptionId('I-BW452GLLEP1G'));
+  assert.ok(!rb.isPayPalSubscriptionId('../admin'));
+  assert.ok(rb.isUuid('00000000-0000-4000-8000-000000000001'));
+  assert.ok(!rb.isUuid('1 OR 1=1'));
+});
+
+test('subscription BFF routes: billing.manage for changes, validated ids, admin-only admin routes', () => {
+  const create = read('src/app/api/atina/payments/paypal/subscriptions/route.ts');
+  assert.match(create, /denyUnlessBillingManage\(session\)/);
+  assert.match(create, /parseRecurringSubscriptionInput\(body\)/);
+  assert.match(create, /checkoutUpstreamError\('paypal_subscription_failed', r\)/);
+  const confirm = read('src/app/api/atina/payments/paypal/subscriptions/confirm/[subscriptionId]/route.ts');
+  assert.match(confirm, /isPayPalSubscriptionId\(subscriptionId\)/);
+  const cancel = read('src/app/api/atina/payments/subscriptions/[id]/cancel/route.ts');
+  assert.match(cancel, /denyUnlessBillingManage\(session\)/);
+  assert.match(cancel, /isUuid\(params\.id\)/);
+  for (const rel of [
+    'src/app/api/atina/admin/recurring-subscriptions/route.ts',
+    'src/app/api/atina/admin/recurring-subscriptions/[id]/[action]/route.ts',
+    'src/app/api/atina/admin/paypal-plans/route.ts',
+  ]) {
+    assert.match(read(rel), /isAdminRole\(session\.user\.role\)/, rel);
+  }
+  const upstream = read('src/lib/checkout-upstream-error.ts');
+  for (const code of ['PAYPAL_SUBSCRIPTIONS_DISABLED', 'SUBSCRIPTION_ALREADY_ACTIVE']) assert.ok(upstream.includes(`'${code}'`), code);
+  const errors = read('src/lib/atina-errors.ts');
+  for (const code of ['paypal_subscription_failed', 'paypal_subscriptions_disabled', 'subscription_already_active']) {
+    assert.ok(errors.includes(`${code}:`), code);
+  }
+});
+
+test('portal: plan, package and Care checkouts start automatic renewal; the portal lists and cancels it', () => {
+  const plan = read('src/components/platform/BillingCheckoutPanel.tsx');
+  assert.match(plan, /recurringPlanOffered\(paypalMethods, b2bBuyer\.buyer\.country, 'saas-plan'\)/);
+  assert.match(plan, /data-testid="plan-subscribe-paypal"/);
+  assert.match(plan, /<RecurringSubscriptionsPanel/);
+  const pkg = read('src/components/platform/DeliverableQuotePanel.tsx');
+  assert.match(pkg, /recurringPlanForDeliverable\(methods\.paypalRecurringPlans, deliverableId\)/);
+  assert.match(pkg, /'\/api\/atina\/payments\/paypal\/subscriptions'/);
+  const panel = read('src/components/platform/RecurringSubscriptionsPanel.tsx');
+  assert.match(panel, /\/api\/atina\/payments\/subscriptions\/\$\{encodeURIComponent\(id\)\}\/cancel/);
+  assert.match(panel, /recurringPlanOffered\(methods, buyerCountry, 'care-plan'\)/);
+  const page = read('src/app/dashboard/billing/paypal/subscription/page.tsx');
+  assert.match(page, /params\.get\('subscription_id'\)/);
+  assert.match(page, /started\.current/);
   assert.match(page, /<Suspense/);
 });
 

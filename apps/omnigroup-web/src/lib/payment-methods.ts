@@ -1,3 +1,5 @@
+import type { RecurringPlanSummary } from './recurring-billing';
+
 /** Checkout methods advertised by Atina `GET /payments/methods` (only configured providers are listed). */
 export type CheckoutMethodId = 'manual' | 'stripe' | 'paypal';
 
@@ -8,6 +10,9 @@ export type PaymentMethodInfo = {
   available: boolean;
   mode?: 'sandbox' | 'live';
   excludedBuyerCountries?: string[];
+  /** PayPal Subscriptions (automatic renewal) are on. */
+  subscriptions?: boolean;
+  recurringPlans?: RecurringPlanSummary[];
 };
 
 export type CheckoutMethods = {
@@ -17,6 +22,8 @@ export type CheckoutMethods = {
   paypalMode: 'sandbox' | 'live' | null;
   /** ISO countries PayPal must not be offered to (Serbian companies pay by bank transfer). */
   paypalExcludedCountries: string[];
+  /** Plans PayPal can renew automatically (empty when PayPal Subscriptions are off). */
+  paypalRecurringPlans: RecurringPlanSummary[];
 };
 
 export const NO_CHECKOUT_METHODS: CheckoutMethods = {
@@ -25,6 +32,7 @@ export const NO_CHECKOUT_METHODS: CheckoutMethods = {
   paypal: false,
   paypalMode: null,
   paypalExcludedCountries: ['RS'],
+  paypalRecurringPlans: [],
 };
 
 export function checkoutMethodsFrom(methods: PaymentMethodInfo[] | undefined | null): CheckoutMethods {
@@ -39,7 +47,18 @@ export function checkoutMethodsFrom(methods: PaymentMethodInfo[] | undefined | n
     paypalExcludedCountries: (paypal?.excludedBuyerCountries ?? NO_CHECKOUT_METHODS.paypalExcludedCountries).map((c) =>
       c.toUpperCase(),
     ),
+    paypalRecurringPlans: paypal?.subscriptions && Array.isArray(paypal.recurringPlans) ? paypal.recurringPlans : [],
   };
+}
+
+/** Automatic renewal for this plan key is offered (PayPal on, Subscriptions on, buyer country allowed). */
+export function recurringPlanOffered(
+  methods: CheckoutMethods,
+  buyerCountry: string | null | undefined,
+  planKey: string,
+): RecurringPlanSummary | null {
+  if (!payPalAllowedForCountry(methods, buyerCountry)) return null;
+  return methods.paypalRecurringPlans.find((p) => p.key === planKey) ?? null;
 }
 
 /** PayPal is offered unless the buyer company is registered in an excluded country. Unknown country: allowed. */

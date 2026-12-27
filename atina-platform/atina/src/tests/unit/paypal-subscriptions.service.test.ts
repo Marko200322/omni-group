@@ -12,6 +12,7 @@ import {
   findRecurringPlanForDeliverable,
   getRecurringPlan,
   monthlyDeliverablePlan,
+  recurringPlanSummaries,
   type RecurringLifecycleEvent,
 } from '../../modules/payments/lib/recurring-plans';
 import type {
@@ -316,6 +317,14 @@ describe('PayPal subscriptions', () => {
       const meta = plan.periodPaymentMetadata({ variant: 'standard', interval: 'MONTH', currency: 'EUR', buyerCountry: 'DE', industryCategory: null });
       expect(meta).toMatchObject({ purchaseType: 'deliverable', deliverableId: 'support-priority', billing: 'monthly' });
       expect(plan.price({ variant: 'standard', interval: 'MONTH', currency: 'EUR', buyerCountry: 'DE', industryCategory: null }).amount).toBe(meta.chargeEur);
+    });
+
+    it('publishes list prices per option for the portal', () => {
+      const care = recurringPlanSummaries().find((p) => p.key === 'care-plan')!;
+      expect(care.deliverableIds).toEqual(['support-priority']);
+      expect(care.options.map((o) => [o.variant, o.amount])).toEqual(
+        (['essential', 'professional', 'premium'] as const).map((v) => [v, getMaintenanceTierById('support-priority', v, null)!.monthlyEur]),
+      );
     });
 
     it('keys are unique', () => {

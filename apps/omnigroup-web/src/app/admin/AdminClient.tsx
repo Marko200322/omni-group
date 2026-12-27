@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { AtinaPublicSnapshot } from '@/lib/atina';
 import { AdminPendingPaymentsPanel } from '@/components/platform/AdminPendingPaymentsPanel';
+import { AdminRecurringSubscriptionsPanel } from '@/components/platform/AdminRecurringSubscriptionsPanel';
 import { AdminFulfillmentPanel } from '@/components/platform/AdminFulfillmentPanel';
 import { AdminRevenueAllocationPanel } from '@/components/platform/AdminRevenueAllocationPanel';
 import { AdminMarketAnalyticsPanel } from '@/components/platform/AdminMarketAnalyticsPanel';
@@ -421,6 +422,9 @@ export default function AdminClient({
 
           <div className="mt-4">
             <AdminPendingPaymentsPanel initialPayments={pendingPayments} disabled={operatorLocked} />
+          </div>
+          <div className="mt-4">
+            <AdminRecurringSubscriptionsPanel disabled={operatorLocked} />
           </div>
           <div className="mt-4">
             <AdminFulfillmentPanel disabled={operatorLocked} />
