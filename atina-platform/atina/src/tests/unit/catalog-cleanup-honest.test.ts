@@ -1,4 +1,7 @@
-import { BASE_DELIVERABLE_COUNT } from '../../modules/billing/lib/base-deliverable-catalog';
+import {
+  BASE_DELIVERABLE_CATALOG,
+  BASE_DELIVERABLE_COUNT,
+} from '../../modules/billing/lib/base-deliverable-catalog';
 import { INDUSTRY_CATEGORIES } from '../../modules/billing/lib/category-pricing';
 import {
   BUYER_VISIBLE_INDUSTRY_COUNT,
@@ -14,7 +17,7 @@ import {
 import { getPackageAnchorEur } from '../../modules/billing/lib/package-delivery-spec';
 import { getMaintenanceTiersForPackage } from '../../modules/billing/lib/package-maintenance-tiers';
 
-const EXPECTED_BASE = 25;
+const EXPECTED_BASE = BASE_DELIVERABLE_CATALOG.length;
 const EXPECTED_SKUS = EXPECTED_BASE * INDUSTRY_CATEGORIES.length;
 
 describe('catalog cleanup (honest sellable catalog)', () => {

@@ -528,6 +528,10 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
     };
   }
 
+  if (deliverableId === 'content-pack') {
+    return contentPackMock();
+  }
+
   if (DOC_SUBSTANCE_THRESHOLDS[deliverableId]) {
     return {
       ...base,
@@ -541,6 +545,81 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
     projectId: base.projectId ?? `proj-${deliverableId}`,
   };
 }
+
+function contentPackMock(): FulfillmentResult {
+  return {
+    status: 'completed',
+    projectId: 'proj-content-pack',
+    artifacts: [
+      { type: 'content_pack', filename: 'content-pack-month-1.pdf', storagePath: '/p' },
+      { type: 'content_pack_md', filename: 'content_pack_md.md', storagePath: '/m' },
+      ...[1, 2, 3, 4].map((i) => ({
+        type: 'content_pack_article',
+        filename: `content-pack-month-1-article-${i}-topic.md`,
+        storagePath: `/a${i}`,
+      })),
+      { type: 'content_pack_posts', filename: 'content-pack-month-1-posts.csv', storagePath: '/posts' },
+      { type: 'content_pack_calendar', filename: 'content-pack-month-1-calendar.csv', storagePath: '/cal' },
+    ],
+    metadata: {
+      ...passingDocQuality('content-pack'),
+      kickoffTicketId: 'ticket-content-1',
+      contentPack: {
+        monthNumber: 1,
+        articleCount: 4,
+        socialPostCount: 8,
+        gbpPostCount: 4,
+        minArticleWords: 540,
+        freshTopics: true,
+      },
+    },
+  };
+}
+
+describe('fulfillment quality checklist — content pack', () => {
+  const failing = (mutate: (r: FulfillmentResult) => FulfillmentResult) =>
+    runFulfillmentQualityChecklist('content-pack__beauty', mutate(contentPackMock()))
+      .items.filter((i) => !i.passed)
+      .map((i) => i.id);
+
+  it('fails a month with a short article or missing posts', () => {
+    expect(
+      failing((r) => ({
+        ...r,
+        metadata: { ...r.metadata, contentPack: { ...(r.metadata!.contentPack as object), minArticleWords: 480 } },
+      })),
+    ).toContain('content_pack_items');
+    expect(
+      failing((r) => ({
+        ...r,
+        metadata: { ...r.metadata, contentPack: { ...(r.metadata!.contentPack as object), socialPostCount: 6 } },
+      })),
+    ).toContain('content_pack_items');
+  });
+
+  it('fails a month that repeats earlier topics', () => {
+    expect(
+      failing((r) => ({
+        ...r,
+        metadata: { ...r.metadata, contentPack: { ...(r.metadata!.contentPack as object), freshTopics: false } },
+      })),
+    ).toEqual(['content_pack_fresh_topics']);
+  });
+
+  it('rejects a PDF-only month: the article files and CSVs are the product', () => {
+    const ids = failing((r) => ({
+      ...r,
+      artifacts: r.artifacts.filter((a) => a.type === 'content_pack' || a.type === 'content_pack_md'),
+    }));
+    expect(ids).toEqual(expect.arrayContaining(['content_pack_files', 'product_or_service_present']));
+  });
+
+  it('fails without the monthly ticket', () => {
+    expect(
+      failing((r) => ({ ...r, metadata: { ...r.metadata, kickoffTicketId: undefined } })),
+    ).toEqual(expect.arrayContaining(['kickoff_ticket', 'product_or_service_present']));
+  });
+});
 
 describe('fulfillment quality checklist — catalog contract', () => {
   it('covers all deliverables in acceptance contract', () => {

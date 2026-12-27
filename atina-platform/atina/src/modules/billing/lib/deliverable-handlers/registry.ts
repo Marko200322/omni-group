@@ -12,6 +12,7 @@ import { customSoftwareFulfillmentHandler } from './custom-software.handler';
 import { bundleFulfillmentHandler } from './bundle.handler';
 import { marketingRetainerFulfillmentHandler } from './marketing-retainer.handler';
 import { customComboFulfillmentHandler } from './custom-combo.handler';
+import { contentPackHandler } from './content-pack.handler';
 
 const HANDLERS: DeliverableFulfillmentHandler[] = [
   websiteFulfillmentHandler,
@@ -24,6 +25,7 @@ const HANDLERS: DeliverableFulfillmentHandler[] = [
   bundleFulfillmentHandler,
   marketingRetainerFulfillmentHandler,
   customComboFulfillmentHandler,
+  contentPackHandler,
 ];
 
 const BY_ID = new Map<string, DeliverableFulfillmentHandler>();

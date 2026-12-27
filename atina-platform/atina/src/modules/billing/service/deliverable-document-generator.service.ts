@@ -23,6 +23,15 @@ import {
   resolveIndustryDocumentSubstance,
   type IndustryDocumentSubstance,
 } from '../lib/industry-document-substance';
+import {
+  CONTENT_PACK_MIN_ARTICLE_WORDS,
+  articlePlainText,
+  contentIndustryLabel,
+  contentProfileFor,
+  readableDate,
+  type ContentPost,
+} from '../lib/content-pack';
+import type { ContentPackWritten } from '../lib/content-pack-writer';
 
 export type StructuredDeliverableDoc = {
   title: string;
@@ -2442,6 +2451,123 @@ ${
               `Tracking template customized for ${input.clientName} in ${industry}.`,
               'Milestone: fill in the first monthly report 30 days after the review funnel goes live.',
             ].join('\n'),
+          },
+        ],
+      },
+      { clientName: input.clientName },
+      input.generationHints,
+    );
+  }
+
+  /** One paid month of the content pack: articles, posts and calendar as a PDF/Markdown pack. */
+  buildContentPackDoc(input: {
+    clientName: string;
+    industryCategory?: string | null;
+    pack: ContentPackWritten;
+    generationHints?: FulfillmentGenerationHints;
+  }): StructuredDeliverableDoc {
+    const { pack } = input;
+    const industry = contentIndustryLabel(input.industryCategory);
+    const profile = contentProfileFor(input.industryCategory);
+    const first = pack.weekStarts[0];
+    const lastWeek = pack.weekStarts[pack.weekStarts.length - 1];
+    const last = new Date(Date.parse(`${lastWeek}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
+    const postLine = (p: ContentPost, i: number) =>
+      `${i + 1}. Week ${p.week}, ${readableDate(p.date)} (${p.channel})\n${p.text}`;
+    return this.finishDoc(
+      {
+        title: `Monthly content pack: month ${pack.monthNumber}`,
+        subtitle: `${input.clientName} (${industry}): posting weeks ${readableDate(first)} to ${readableDate(last)}`,
+        sections: [
+          {
+            heading: 'This month’s content pack',
+            body: [
+              `Content for ${input.clientName}, written for ${profile.audience} in ${industry}. This is month ${pack.monthNumber} of your content pack${
+                pack.freshTopics ? '; topics from earlier months are not repeated.' : '.'
+              }`,
+              '',
+              'Inside this pack:',
+              bullets([
+                `${pack.articles.length} blog articles of ${CONTENT_PACK_MIN_ARTICLE_WORDS}+ words, each with a title, meta description and URL slug (also as separate Markdown files)`,
+                `${pack.social.length} social media posts: a LinkedIn / Facebook and an Instagram version for each article`,
+                `${pack.gbp.length} Google Business Profile posts, one per week`,
+                'A 4-week posting calendar with suggested dates, and every post in a CSV file you can import into a scheduling tool',
+              ]),
+              '',
+              'How to use it:',
+              numbered([
+                'Read each article and adjust anything that does not match how you work',
+                'Publish one article per week on your website, using the suggested title, slug and meta description',
+                'Post the social and Google Business Profile updates on the suggested dates, linking to the article once it is live',
+                'Reply to the ticket in your portal if you have a question about this month’s pack',
+              ]),
+            ].join('\n'),
+          },
+          {
+            heading: 'Posting calendar',
+            body: [
+              `Suggested dates for weeks 1 to 4. Move them to suit your schedule; the order matters more than the exact day.`,
+              '',
+              ...pack.calendar.map(
+                (e) => `Week ${e.week}, ${readableDate(e.date)}: ${e.channel}: ${e.item}`,
+              ),
+            ].join('\n'),
+          },
+          ...pack.articles.map((a, i) => ({
+            heading: `Article ${i + 1}: ${a.title}`,
+            body: [
+              `Meta description: ${a.metaDescription}`,
+              `URL slug: ${a.slug}`,
+              `Length: ${a.wordCount} words. Suggested publishing date: ${readableDate(
+                pack.calendar.find((e) => e.channel === 'Blog' && e.item === a.title)?.date ?? pack.weekStarts[i] ?? first,
+              )}`,
+              '',
+              articlePlainText(a.body),
+            ].join('\n'),
+          })),
+          {
+            heading: 'Social media posts',
+            body: [
+              'Post these after the matching article is live, and add the article link where it says so. Instagram does not make links in captions clickable, so put the link in your bio for that week.',
+              '',
+              pack.social.map(postLine).join('\n\n'),
+            ].join('\n'),
+          },
+          {
+            heading: 'Google Business Profile posts',
+            body: [
+              'Add these as updates on your Google Business Profile, with a photo and the "Learn more" button pointing to the article.',
+              '',
+              pack.gbp.map(postLine).join('\n\n'),
+            ].join('\n'),
+          },
+          {
+            heading: 'Before you publish: checklist',
+            body: [
+              `You stay the editor. These drafts are ${
+                pack.writing.aiArticles > 0 ? 'written with AI assistance and ' : ''
+              }tailored to your industry, but only you know your exact services, prices and policies.`,
+              '',
+              numbered([
+                'Check every statement against how you actually work, and remove anything that does not apply',
+                'Add the details only you know where they help: your area, prices, opening hours, team',
+                profile.regulated
+                  ? 'Have a qualified person check anything that could read as professional advice before it goes live'
+                  : 'Make sure nothing reads as a promise you cannot keep',
+                'Add your own photos to the articles and to each Google Business Profile post',
+                'Link each social and Google post to its article once the article is published',
+              ]),
+            ].join('\n'),
+          },
+          {
+            heading: 'What this pack does not include',
+            body: bullets([
+              'Publishing: we do not post to your website, social accounts or Google Business Profile',
+              'Images, video or graphic design',
+              'Languages other than English',
+              'Guaranteed search rankings, traffic or enquiries',
+              'Automatic charging: each month is paid separately, and next month’s pack is delivered once that month is paid',
+            ]),
           },
         ],
       },

@@ -279,6 +279,17 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Review monitoring is manual and inconsistent',
     ],
   },
+  'content-pack': {
+    primary: 'Nobody has time to write blog posts, social posts and Google updates, so the business goes quiet online',
+    secondary: [
+      'No time to write blog articles every week',
+      'Social media pages go weeks without a new post',
+      'Google Business Profile shows no recent updates',
+      'Common customer questions are not answered anywhere on the website',
+      'Posting happens ad hoc, with no plan for the month',
+      'Agency content retainers cost more than a small business can justify',
+    ],
+  },
 };
 
 /** Primary + up to 6 secondaries for offer cards (5–7 problems shown). */

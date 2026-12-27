@@ -233,6 +233,9 @@ export const KNOWN_CHECKLIST_IDS = new Set([
   'bundle_steps_complete',
   'dual_pdf_artifacts',
   'min_problems_covered',
+  'content_pack_items',
+  'content_pack_files',
+  'content_pack_fresh_topics',
 ]);
 
 export function auditOmnitrixPackage(pkg: OmnitrixPackage): OmnitrixAuditRow {

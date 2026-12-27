@@ -237,6 +237,14 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minPdfBytes: 6500,
     minPdfPages: 2,
   },
+  'content-pack': {
+    minSections: 9,
+    minTotalChars: 12000,
+    minSectionChars: 140,
+    minChecklistHits: 2,
+    minPdfBytes: 9000,
+    minPdfPages: 5,
+  },
 };
 
 const CHECKLIST_MILESTONE_RE =

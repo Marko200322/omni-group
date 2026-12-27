@@ -15,19 +15,19 @@ import { runFulfillmentQualityChecklist } from '../../modules/billing/lib/fulfil
 describe('thousand-package-catalog', () => {
   it('exposes ~1000 first-class industry packages (not a combinations narrative)', () => {
     const stats = thousandPackageCatalogStats();
-    expect(stats.baseCount).toBe(25);
+    expect(stats.baseCount).toBe(BASE_DELIVERABLE_COUNT);
     expect(stats.industryCount).toBe(50);
-    expect(stats.targetCount).toBe(1250);
+    expect(stats.targetCount).toBe(BASE_DELIVERABLE_COUNT * 50);
     expect(TARGET_PACKAGE_COUNT).toBe(BASE_DELIVERABLE_COUNT * INDUSTRY_CATEGORIES.length);
-    expect(stats.catalogCount).toBe(1250);
+    expect(stats.catalogCount).toBe(BASE_DELIVERABLE_COUNT * 50);
     expect(stats.ready).toBe(true);
     expect(stats.minProblems).toBeGreaterThanOrEqual(MIN_PROBLEMS_COVERED);
     expect(stats.maxProblems).toBeLessThanOrEqual(MAX_PROBLEMS_COVERED);
     expect(stats.belowFloor).toBe(0);
 
     const catalog = listFullPackageCatalog();
-    expect(catalog).toHaveLength(1250);
-    expect(listDeliverables()).toHaveLength(1250);
+    expect(catalog).toHaveLength(BASE_DELIVERABLE_COUNT * 50);
+    expect(listDeliverables()).toHaveLength(BASE_DELIVERABLE_COUNT * 50);
     const cached = JSON.parse(getDeliverableCatalogResponseJson()) as {
       success: boolean;
       data: unknown[];
@@ -35,7 +35,7 @@ describe('thousand-package-catalog', () => {
     };
     expect(cached.success).toBe(true);
     expect(cached.message).toBe('Success');
-    expect(cached.data).toHaveLength(1250);
+    expect(cached.data).toHaveLength(BASE_DELIVERABLE_COUNT * 50);
     expect(getDeliverableCatalogResponseJson()).toBe(getDeliverableCatalogResponseJson());
 
     const sample = getDeliverable('landing__healthcare');

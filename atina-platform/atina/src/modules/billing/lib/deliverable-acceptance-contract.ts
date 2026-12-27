@@ -139,6 +139,21 @@ const CR = {
     label: 'Service companion: project + kickoff ticket + commercial delivery pack',
     required: true,
   },
+  contentPackItems: {
+    id: 'content_pack_items',
+    label: 'Month delivered in full: 4 articles of 500+ words, 8 social posts, 4 Google Business Profile posts',
+    required: true,
+  },
+  contentPackFiles: {
+    id: 'content_pack_files',
+    label: 'Per-article Markdown files plus posts and calendar CSV',
+    required: true,
+  },
+  contentPackFresh: {
+    id: 'content_pack_fresh_topics',
+    label: 'No article title repeated from an earlier month',
+    required: true,
+  },
 };
 
 const COMMERCIAL_BASE = [CR.status, CR.invoiceLinked, CR.productOrService] as const;
@@ -457,6 +472,21 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
     description: DELIVERABLE_CATALOG.find((d) => d.id === 'custom-combo')!.description,
     billing: 'one_time',
     criteria: [...COMMERCIAL_BASE, CR.pdf, CR.bundleSteps, CR.serviceCompanion],
+  },
+  'content-pack': {
+    deliverableId: 'content-pack',
+    name: 'Monthly content pack',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'content-pack')!.description,
+    billing: 'monthly',
+    criteria: [
+      ...COMMERCIAL_BASE,
+      CR.pdf,
+      CR.docSubstance,
+      CR.kickoffTicket,
+      CR.contentPackItems,
+      CR.contentPackFiles,
+      CR.contentPackFresh,
+    ],
   },
 };
 

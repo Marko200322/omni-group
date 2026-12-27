@@ -481,6 +481,20 @@ export function industryPlatformPains(industryCategory?: string | null): Industr
   ];
 }
 
+const CONTENT = ['content-pack'] as const;
+
+/**
+ * Problems the monthly content pack solves, phrased for the industry's audience. Kept apart
+ * from INDUSTRY_BUYER_PAINS so the landing-page lists and their web mirrors stay unchanged.
+ */
+export function industryContentPains(industryCategory?: string | null): IndustryBuyerPain[] {
+  const audience = INDUSTRY_AUDIENCE[normalizeIndustryKey(industryCategory)] ?? 'customers';
+  return [
+    pain(`The blog and social pages have not changed in months, so ${audience} assume you are inactive`, CONTENT),
+    pain(`There is never time to write posts, so ${audience} hear more from competitors than from you`, CONTENT),
+  ];
+}
+
 const BUYER_PAIN_ALIASES: Record<string, string> = {
   e_commerce: 'ecommerce',
 };
@@ -506,7 +520,11 @@ export function industryBuyerPainsForPackage(
     baseDeliverableId === 'custom-combo'
       ? p.packages.some(isComboPartBaseId)
       : p.packages.includes(baseDeliverableId);
-  return [...resolveIndustryBuyerPains(industryCategory), ...industryPlatformPains(industryCategory)]
+  return [
+    ...resolveIndustryBuyerPains(industryCategory),
+    ...industryPlatformPains(industryCategory),
+    ...industryContentPains(industryCategory),
+  ]
     .filter(addresses)
     .map((p) => p.text);
 }
