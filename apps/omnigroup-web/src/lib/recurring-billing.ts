@@ -51,8 +51,25 @@ export type RecurringSubscription = {
   statusReason: string | null;
   canCancel: boolean;
   deliverableId: string | null;
+  /** Set when the plan was started for an earlier order (the Care tier added to a package). */
+  sourcePaymentId?: string | null;
+  sourceDeliverableId?: string | null;
   paypalSubscriptionId: string | null;
   createdAt: string | null;
+};
+
+/** A paid order whose plan (e.g. its Care tier) has no automatic monthly payment yet. */
+export type RecurringStartableOffer = {
+  planKey: string;
+  planLabel: string;
+  variant: string;
+  sourcePaymentId: string;
+  sourceDeliverableId: string | null;
+  purchasedAt: string | null;
+  name: string;
+  amount: number;
+  currency: string;
+  interval: RecurringInterval;
 };
 
 export type AdminRecurringSubscription = RecurringSubscription & {
@@ -68,6 +85,7 @@ export type RecurringSubscriptionInput = {
   interval?: RecurringInterval;
   currency?: 'EUR' | 'USD';
   industryCategory?: string;
+  sourcePaymentId?: string;
 } & BuyerBillingInput;
 
 const SLUG = /^[a-z0-9_-]{2,80}$/;
@@ -96,8 +114,14 @@ export function parseRecurringSubscriptionInput(body: Record<string, unknown>): 
     if (c !== 'EUR' && c !== 'USD') throw new Error('invalid_currency');
     currency = c;
   }
+  let sourcePaymentId: string | undefined;
+  if (body.sourcePaymentId !== undefined && body.sourcePaymentId !== null && body.sourcePaymentId !== '') {
+    if (!isUuid(typeof body.sourcePaymentId === 'string' ? body.sourcePaymentId : null)) throw new Error('invalid_plan');
+    sourcePaymentId = body.sourcePaymentId as string;
+  }
   return {
     ...(planKey ? { planKey } : {}),
+    ...(sourcePaymentId ? { sourcePaymentId } : {}),
     ...(deliverableId ? { deliverableId } : {}),
     ...(variant ? { variant } : {}),
     ...(interval ? { interval } : {}),

@@ -173,12 +173,12 @@ export class RecurringSubscriptionsRepository {
   }
 
   /** Subscriptions that still bill or may bill again (cancel or let lapse before a second one of the same plan). */
-  findLiveForUserPlan(userId: string, planKey: string) {
+  listLiveForUserPlan(userId: string, planKey: string) {
     return query<RecurringSubscriptionRow>(
       `SELECT * FROM recurring_subscriptions
        WHERE user_id = $1 AND plan_key = $2 AND status IN ('active', 'suspended')
        ORDER BY created_at DESC
-       LIMIT 1`,
+       LIMIT 50`,
       [userId, planKey],
     );
   }
@@ -313,6 +313,36 @@ export class RecurringSubscriptionsRepository {
        ON CONFLICT DO NOTHING
        RETURNING id`,
       [params.userId, params.amount, params.currency, params.saleId, params.description, JSON.stringify(params.metadata)],
+    );
+  }
+
+  /** True once another PayPal sale of this subscription was recorded (this sale is not its first period). */
+  async hasEarlierPeriodPayment(subscriptionId: string, saleId: string): Promise<boolean> {
+    const { rows } = await query<{ id: string }>(
+      `SELECT id FROM payments
+       WHERE provider = 'paypal' AND metadata->>'recurringSubscriptionId' = $1 AND provider_payment_id <> $2
+       LIMIT 1`,
+      [subscriptionId, saleId],
+    );
+    return Boolean(rows[0]);
+  }
+
+  /** Completed one-time purchases of the user that recorded `metadataKey` (e.g. a Care tier added at checkout). */
+  listSourcePayments(userId: string, metadataKey: string, limit = 20) {
+    return query<{ id: string; provider: string; metadata: Record<string, unknown>; created_at: Date | string }>(
+      `SELECT id, provider, metadata, created_at FROM payments
+       WHERE user_id = $1 AND status = 'completed' AND COALESCE(metadata->>$2, '') <> ''
+         AND COALESCE(metadata->>'recurringSubscriptionId', '') = ''
+       ORDER BY created_at DESC
+       LIMIT $3`,
+      [userId, metadataKey, limit],
+    );
+  }
+
+  getUserPayment(userId: string, paymentId: string) {
+    return query<{ id: string; status: string; provider: string; metadata: Record<string, unknown> }>(
+      `SELECT id, status, provider, metadata FROM payments WHERE id = $1 AND user_id = $2`,
+      [paymentId, userId],
     );
   }
 

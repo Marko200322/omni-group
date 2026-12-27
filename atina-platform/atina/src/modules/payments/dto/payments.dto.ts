@@ -60,6 +60,7 @@ export const RecurringSubscriptionDto = z
     interval: z.enum(['MONTH', 'YEAR']).optional(),
     currency: z.enum(['EUR', 'USD']).optional(),
     industryCategory: z.string().trim().min(2).max(64).regex(/^[a-z0-9_-]+$/).optional(),
+    sourcePaymentId: z.string().uuid().optional(),
     ...buyerCheckoutShape,
   })
   .strict()

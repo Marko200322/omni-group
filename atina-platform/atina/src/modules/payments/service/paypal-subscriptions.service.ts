@@ -73,6 +73,8 @@ export type CreateRecurringSubscriptionInput = {
   interval?: RecurringInterval;
   currency?: BillingCurrency;
   industryCategory?: string;
+  /** Completed one-time purchase this plan is started for (`plan.startFromPurchase`, e.g. its Care tier). */
+  sourcePaymentId?: string;
 } & BuyerBillingInput;
 
 /** Portal/admin state: `past_due` = active at PayPal with a failed renewal PayPal is still retrying. */
@@ -183,6 +185,8 @@ export function recurringSubscriptionView(row: RecurringSubscriptionRow) {
     canCancel: row.status === 'active' || row.status === 'suspended' || row.status === 'approval_pending',
     deliverableId: typeof meta.deliverableId === 'string' ? meta.deliverableId : null,
     industryCategory: typeof meta.industryCategory === 'string' ? meta.industryCategory : null,
+    sourcePaymentId: typeof meta.sourcePaymentId === 'string' ? meta.sourcePaymentId : null,
+    sourceDeliverableId: typeof meta.sourceDeliverableId === 'string' ? meta.sourceDeliverableId : null,
     paypalSubscriptionId: row.provider_subscription_id,
     createdAt: iso(row.created_at),
   };
@@ -226,7 +230,11 @@ export class PayPalSubscriptionsService {
     if (!plan || (input.deliverableId && !byDeliverable)) {
       throw new ValidationError('This plan cannot renew automatically. Pay it per period instead.');
     }
-    const variant = input.variant ?? byDeliverable?.variant ?? plan.defaultVariant;
+    const source = input.sourcePaymentId ? await this.resolvePurchaseSource(userId, plan, input.sourcePaymentId) : null;
+    if (source && input.variant && input.variant !== source.variant) {
+      throw new ValidationError(`That order includes ${plan.label} option "${source.variant}"`);
+    }
+    const variant = source?.variant ?? input.variant ?? byDeliverable?.variant ?? plan.defaultVariant;
     if (!plan.variants.includes(variant)) throw new ValidationError(`Unknown ${plan.label} option "${variant}"`);
     const interval: RecurringInterval = input.interval ?? 'MONTH';
     if (!plan.intervals.includes(interval)) throw new ValidationError(`${plan.label} does not renew every ${interval.toLowerCase()}`);
@@ -234,13 +242,22 @@ export class PayPalSubscriptionsService {
     if (!plan.currencies.includes(currency)) throw new ValidationError(`${plan.label} is billed in ${plan.currencies.join(' or ')}`);
 
     const { buyer, meta: buyerMeta } = await this.deps.resolveBuyer(userId, input);
-    const industryCategory = this.resolveIndustry(plan, byDeliverable?.baseId ?? null, byDeliverable?.lockedIndustry ?? null, input.industryCategory);
+    const industryCategory = this.resolveIndustry(
+      plan,
+      byDeliverable?.baseId ?? null,
+      byDeliverable?.lockedIndustry ?? source?.industryCategory ?? null,
+      input.industryCategory,
+    );
 
-    if (!plan.allowMultiple) {
-      const { rows: live } = await this.repo.findLiveForUserPlan(userId, plan.key);
-      if (live[0]) {
+    // One live subscription per plan, or per purchase for plans started from a purchase (one Care plan per package).
+    if (!plan.allowMultiple || source) {
+      const { rows: live } = await this.repo.listLiveForUserPlan(userId, plan.key);
+      const sourceId = source?.paymentId ?? null;
+      if (live.some((row) => (metadataOf(row).sourcePaymentId ?? null) === sourceId)) {
         throw new AppError(
-          `You already have a ${plan.label} subscription. Cancel it in Billing before starting another one.`,
+          source
+            ? `That order already has a ${plan.label} subscription.`
+            : `You already have a ${plan.label} subscription. Cancel it in Billing before starting another one.`,
           409,
           'SUBSCRIPTION_ALREADY_ACTIVE',
         );
@@ -258,7 +275,10 @@ export class PayPalSubscriptionsService {
     let periodPaymentMetadata: Record<string, unknown>;
     try {
       price = plan.price(priceInput);
-      periodPaymentMetadata = plan.periodPaymentMetadata(priceInput);
+      periodPaymentMetadata = {
+        ...plan.periodPaymentMetadata(priceInput),
+        ...(source ? { sourcePaymentId: source.paymentId, sourceDeliverableId: source.deliverableId } : {}),
+      };
     } catch (err) {
       if (err instanceof RecurringPlanError) throw new PaymentError(err.message);
       throw err;
@@ -279,6 +299,7 @@ export class PayPalSubscriptionsService {
         buyerCountry: buyer.buyerCountry ?? null,
         ...(industryCategory ? { industryCategory } : {}),
         ...(byDeliverable ? { deliverableId: byDeliverable.baseId } : {}),
+        ...(source ? { sourcePaymentId: source.paymentId, sourceDeliverableId: source.deliverableId } : {}),
         paypalMode: payPalMode(),
       },
     });
@@ -325,6 +346,84 @@ export class PayPalSubscriptionsService {
       amount: price.amount,
       currency: price.currency,
     };
+  }
+
+  private async resolvePurchaseSource(userId: string, plan: RecurringPlanDefinition, paymentId: string) {
+    if (!plan.startFromPurchase) throw new ValidationError(`${plan.label} cannot be started for an order`);
+    if (!UUID_RE.test(paymentId)) throw new ValidationError('Unknown order');
+    const { rows } = await this.repo.getUserPayment(userId, paymentId);
+    const payment = rows[0];
+    if (!payment) throw new NotFoundError('Order');
+    if (payment.status !== 'completed') throw new ValidationError('That order is not paid yet');
+    if (payment.provider === 'stripe') {
+      throw new AppError(`${plan.label} for that order is already billed monthly by card.`, 409, 'SUBSCRIPTION_ALREADY_ACTIVE');
+    }
+    const meta = payment.metadata ?? {};
+    const resolved = plan.startFromPurchase.resolve(meta);
+    if (!resolved || !plan.variants.includes(resolved.variant)) {
+      throw new ValidationError(`That order does not include ${plan.label}`);
+    }
+    return {
+      paymentId: payment.id,
+      deliverableId: typeof meta.deliverableId === 'string' ? meta.deliverableId : null,
+      ...resolved,
+    };
+  }
+
+  /** Paid one-time orders that recorded a plan (e.g. a Care tier) and have no live subscription for it yet. */
+  async listStartableFromPurchases(userId: string) {
+    if (!this.isEnabled()) return [];
+    const out: Array<{
+      planKey: string;
+      planLabel: string;
+      variant: string;
+      sourcePaymentId: string;
+      sourceDeliverableId: string | null;
+      purchasedAt: string | null;
+      name: string;
+      amount: number;
+      currency: string;
+      interval: RecurringInterval;
+    }> = [];
+    for (const plan of listRecurringPlans()) {
+      if (!plan.startFromPurchase) continue;
+      const [{ rows: payments }, { rows: live }] = await Promise.all([
+        this.repo.listSourcePayments(userId, plan.startFromPurchase.metadataKey),
+        this.repo.listLiveForUserPlan(userId, plan.key),
+      ]);
+      const covered = new Set(live.map((row) => metadataOf(row).sourcePaymentId).filter(Boolean));
+      for (const payment of payments) {
+        if (payment.provider === 'stripe' || covered.has(payment.id)) continue;
+        const meta = payment.metadata ?? {};
+        const resolved = plan.startFromPurchase.resolve(meta);
+        if (!resolved || !plan.variants.includes(resolved.variant)) continue;
+        const interval = plan.intervals[0];
+        try {
+          const price = plan.price({
+            variant: resolved.variant,
+            interval,
+            currency: plan.currencies[0],
+            buyerCountry: null,
+            industryCategory: resolved.industryCategory,
+          });
+          out.push({
+            planKey: plan.key,
+            planLabel: plan.label,
+            variant: resolved.variant,
+            sourcePaymentId: payment.id,
+            sourceDeliverableId: typeof meta.deliverableId === 'string' ? meta.deliverableId : null,
+            purchasedAt: iso(payment.created_at),
+            name: price.name,
+            amount: price.amount,
+            currency: price.currency,
+            interval,
+          });
+        } catch (err) {
+          if (!(err instanceof RecurringPlanError)) throw err;
+        }
+      }
+    }
+    return out;
   }
 
   private resolveIndustry(
@@ -719,6 +818,7 @@ export class PayPalSubscriptionsService {
       const mismatch = expected !== received;
       const periodMeta = (meta.periodPaymentMetadata as Record<string, unknown>) ?? {};
       const buyerMeta = (meta.buyerMeta as Record<string, unknown>) ?? {};
+      const deliver = await this.shouldDeliverPeriod(row, sale.saleId, meta);
       const { rows: inserted } = await this.repo.insertPeriodPayment({
         userId: row.user_id,
         saleId: sale.saleId,
@@ -738,6 +838,7 @@ export class PayPalSubscriptionsService {
           paypalPaidAt: sale.paidAt.toISOString(),
           paypalMode: payPalMode(),
           ...(mismatch ? { paypalAmountMismatch: { expected, received } } : {}),
+          ...(deliver ? {} : { recurringSkipDelivery: true }),
         },
       });
       if (mismatch) {
@@ -776,6 +877,13 @@ export class PayPalSubscriptionsService {
     }
     await this.emit('payment_completed', updated, payment.id);
     return true;
+  }
+
+  private async shouldDeliverPeriod(row: RecurringSubscriptionRow, saleId: string, meta: Record<string, unknown>): Promise<boolean> {
+    const plan = getRecurringPlan(row.plan_key);
+    if (!plan?.deliverPeriod) return true;
+    const firstPeriod = !(await this.repo.hasEarlierPeriodPayment(row.id, saleId));
+    return plan.deliverPeriod({ userId: row.user_id, subscriptionId: row.id, firstPeriod, metadata: meta });
   }
 
   private async onSaleRefunded(resource: Record<string, unknown>): Promise<boolean> {

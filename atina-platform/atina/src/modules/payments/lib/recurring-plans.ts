@@ -12,7 +12,7 @@ import { getIndustryCategory, type PlanSlug } from '../../billing/lib/category-p
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
 import { resolvePricedPackageId } from '../../billing/lib/industry-priced-package';
 import { getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
-import { getMaintenanceTierById, type MaintenanceTierId } from '../../billing/lib/package-maintenance-tiers';
+import { CARE_PLAN_TIERS, type MaintenanceTierId } from '../../billing/lib/package-maintenance-tiers';
 import { getCheckoutPlanPrice, type BillingCurrency } from '../../billing/lib/saas-price-book';
 import { industrySlugFromDeliverableId, resolveBaseDeliverableId } from '../../billing/lib/industry-package-id';
 
@@ -60,6 +60,21 @@ export type RecurringLifecycleEvent = {
   metadata: Record<string, unknown>;
 };
 
+export type RecurringPeriodDeliveryContext = {
+  userId: string;
+  subscriptionId: string;
+  /** No earlier PayPal payment of this subscription was recorded. */
+  firstPeriod: boolean;
+  metadata: Record<string, unknown>;
+};
+
+/** A plan started for an earlier one-time purchase that recorded it (e.g. the Care tier added to a package). */
+export type RecurringPurchaseSource = {
+  /** `payments.metadata` key the purchase recorded; payments with it are offered in the portal. */
+  metadataKey: string;
+  resolve(metadata: Record<string, unknown>): { variant: string; industryCategory: string | null } | null;
+};
+
 export type RecurringPlanDefinition = {
   /** Stable id stored on subscriptions and PayPal products; never rename once live. */
   key: string;
@@ -81,6 +96,13 @@ export type RecurringPlanDefinition = {
   allowMultiple?: boolean;
   /** Product reaction to subscription changes. Runs after the change is stored; errors are logged, not retried. */
   onLifecycle?(event: RecurringLifecycleEvent): Promise<void> | void;
+  /**
+   * Whether a paid period runs the package delivery (default: every period). Return false when the first
+   * delivery keeps serving later periods (a website stays online); the period is still invoiced.
+   */
+  deliverPeriod?(ctx: RecurringPeriodDeliveryContext): Promise<boolean> | boolean;
+  /** Lets the portal start this plan for a one-time purchase that recorded it (one subscription per purchase). */
+  startFromPurchase?: RecurringPurchaseSource;
 };
 
 export class RecurringPlanError extends Error {}
@@ -101,6 +123,7 @@ export function monthlyDeliverablePlan(input: {
   industry?: 'required' | 'optional';
   allowMultiple?: boolean;
   onLifecycle?: RecurringPlanDefinition['onLifecycle'];
+  deliverPeriod?: RecurringPlanDefinition['deliverPeriod'];
 }): RecurringPlanDefinition {
   const { deliverableId } = input;
   const listPrice = (p: RecurringPriceInput) => {
@@ -120,6 +143,7 @@ export function monthlyDeliverablePlan(input: {
     deliverableVariants: { [deliverableId]: 'standard' },
     allowMultiple: input.allowMultiple,
     onLifecycle: input.onLifecycle,
+    deliverPeriod: input.deliverPeriod,
     price: (p) => ({
       amount: listPrice(p),
       currency: 'EUR',
@@ -142,13 +166,20 @@ export function monthlyDeliverablePlan(input: {
 
 const CARE_DELIVERABLE_ID = 'support-priority';
 
-function careTier(variant: string, buyerCountry: string | null) {
-  const tier = getMaintenanceTierById(CARE_DELIVERABLE_ID, variant as MaintenanceTierId, buyerCountry);
+/** Care is one flat price in every country and industry, so the buyer country is not applied. */
+function careTier(variant: string) {
+  const tier = Object.prototype.hasOwnProperty.call(CARE_PLAN_TIERS, variant)
+    ? CARE_PLAN_TIERS[variant as MaintenanceTierId]
+    : null;
   if (!tier) throw new RecurringPlanError(`Unknown Care tier ${variant}`);
   return tier;
 }
 
-/** Care Basic / Plus / Pro; prices come from `CARE_PLAN_TIERS` (package-maintenance-tiers.ts). */
+/**
+ * Care Basic / Plus / Pro; prices come from `CARE_PLAN_TIERS` (package-maintenance-tiers.ts). Bought on its own
+ * (`support-priority`) or started from the portal for a one-time package that added a Care tier at checkout;
+ * every paid month runs the Care delivery.
+ */
 const CARE_PLAN: RecurringPlanDefinition = {
   key: 'care-plan',
   label: 'Care plan',
@@ -159,12 +190,23 @@ const CARE_PLAN: RecurringPlanDefinition = {
   currencies: ['EUR'],
   industry: 'optional',
   deliverableVariants: { [CARE_DELIVERABLE_ID]: 'professional' },
+  allowMultiple: false,
+  startFromPurchase: {
+    metadataKey: 'maintenanceTierId',
+    resolve: (meta) => {
+      const tierId = typeof meta.maintenanceTierId === 'string' ? meta.maintenanceTierId : '';
+      if (!Object.prototype.hasOwnProperty.call(CARE_PLAN_TIERS, tierId)) return null;
+      if (meta.purchaseType !== 'deliverable' || meta.billing === 'monthly' || meta.billing === 'yearly') return null;
+      const industry = typeof meta.industryCategory === 'string' && meta.industryCategory.trim() ? meta.industryCategory : null;
+      return { variant: tierId, industryCategory: industry };
+    },
+  },
   price: (p) => {
-    const tier = careTier(p.variant, p.buyerCountry);
+    const tier = careTier(p.variant);
     return { amount: tier.monthlyEur, currency: 'EUR', name: `Care plan — ${tier.label} (monthly)` };
   },
   periodPaymentMetadata: (p) => {
-    const tier = careTier(p.variant, p.buyerCountry);
+    const tier = careTier(p.variant);
     return {
       purchaseType: 'deliverable',
       deliverableId: CARE_DELIVERABLE_ID,
@@ -209,10 +251,41 @@ const SAAS_PLAN: RecurringPlanDefinition = {
   }),
 };
 
+/** Monthly content pack: every paid month delivers that month's articles, posts and calendar. */
+const CONTENT_PACK_PLAN = monthlyDeliverablePlan({ key: 'content-pack', deliverableId: 'content-pack' });
+
+type PublicSites = { setSubscriptionSitesPublished(input: { userId: string; publish: boolean }): Promise<unknown>; hasSubscriptionSite(userId: string): Promise<boolean> };
+let publicSites: Promise<PublicSites> | null = null;
+function publicSiteService(): Promise<PublicSites> {
+  publicSites ??= import('../../public-site/service/public-site.service').then((m) => new m.PublicSiteService());
+  return publicSites;
+}
+
+/**
+ * Website subscription: the first paid month builds and publishes the site; later months keep it online
+ * (edits go through tickets). A lapse takes the owner's plan sites and custom domains offline; paying again
+ * brings them back without a rebuild.
+ */
+const WEBSITE_SUBSCRIPTION_PLAN = monthlyDeliverablePlan({
+  key: 'website-subscription',
+  deliverableId: 'website-subscription',
+  deliverPeriod: async ({ userId, firstPeriod }) =>
+    firstPeriod && !(await (await publicSiteService()).hasSubscriptionSite(userId)),
+  onLifecycle: async (event) => {
+    if (event.type === 'lapsed') {
+      await (await publicSiteService()).setSubscriptionSitesPublished({ userId: event.userId, publish: false });
+    } else if (event.type === 'reactivated' || event.type === 'payment_completed') {
+      await (await publicSiteService()).setSubscriptionSitesPublished({ userId: event.userId, publish: true });
+    }
+  },
+});
+
 /** The plug-in point: one entry per automatically renewed plan. Keep keys unique and append new entries. */
 export const RECURRING_PLANS: readonly RecurringPlanDefinition[] = [
   CARE_PLAN,
   SAAS_PLAN,
+  CONTENT_PACK_PLAN,
+  WEBSITE_SUBSCRIPTION_PLAN,
 ];
 
 export function listRecurringPlans(): readonly RecurringPlanDefinition[] {

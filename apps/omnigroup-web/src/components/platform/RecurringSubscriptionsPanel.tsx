@@ -6,13 +6,22 @@ import { describeAtinaError } from '@/lib/atina-errors';
 import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
 import type { BuyerBillingInput } from '@/lib/checkout-bff-input';
 import { recurringPlanOffered, type CheckoutMethods } from '@/lib/payment-methods';
+import { getDeliverable } from '@/lib/deliverable-catalog';
 import {
   RECURRING_STATE_LABEL,
   RECURRING_STATE_TONE,
   formatRecurringDate,
   formatRecurringMoney,
+  type RecurringStartableOffer,
   type RecurringSubscription,
 } from '@/lib/recurring-billing';
+
+function packageName(id: string | null): string {
+  if (!id) return 'your package';
+  return getDeliverable(id)?.name ?? getDeliverable(id.split('__')[0])?.name ?? id;
+}
+
+const LIVE_STATES = new Set(['active', 'past_due', 'suspended']);
 
 const TONE_CLASS: Record<'ok' | 'warn' | 'bad' | 'muted', string> = {
   ok: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
@@ -32,6 +41,7 @@ type Props = {
 /** PayPal subscriptions in the client portal: state, paid-through date, cancel, and starting a Care plan. */
 export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayload, disabled }: Props) {
   const [subscriptions, setSubscriptions] = useState<RecurringSubscription[]>([]);
+  const [startable, setStartable] = useState<RecurringStartableOffer[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
@@ -43,8 +53,14 @@ export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayloa
   const load = useCallback(async () => {
     try {
       const res = await csrfFetch('/api/atina/payments/subscriptions');
-      const json = (await res.json()) as { ok?: boolean; data?: { subscriptions?: RecurringSubscription[] } };
-      if (json.ok) setSubscriptions(json.data?.subscriptions ?? []);
+      const json = (await res.json()) as {
+        ok?: boolean;
+        data?: { subscriptions?: RecurringSubscription[]; startable?: RecurringStartableOffer[] };
+      };
+      if (json.ok) {
+        setSubscriptions(json.data?.subscriptions ?? []);
+        setStartable(json.data?.startable ?? []);
+      }
     } catch {
       /* billing still works without the list */
     } finally {
@@ -82,17 +98,16 @@ export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayloa
     [load],
   );
 
-  const startCare = useCallback(async () => {
-    if (!care) return;
+  const subscribe = useCallback(async (busyKey: string, body: Record<string, unknown>) => {
     const buyer = buyerPayload();
     if (!buyer) return;
-    setBusy('care');
+    setBusy(busyKey);
     setError(null);
     try {
       const res = await csrfFetch('/api/atina/payments/paypal/subscriptions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planKey: care.key, variant: careVariant || care.defaultVariant, ...buyer }),
+        body: JSON.stringify({ ...body, ...buyer }),
       });
       const json = (await res.json()) as { ok?: boolean; error?: string; data?: { approveUrl?: string } };
       if (!res.ok || !json.ok || !json.data?.approveUrl) {
@@ -103,10 +118,18 @@ export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayloa
       setError(err instanceof Error ? err.message : 'PayPal automatic renewal is unavailable right now.');
       setBusy(null);
     }
-  }, [care, careVariant, buyerPayload]);
+  }, [buyerPayload]);
+
+  const startCare = useCallback(() => {
+    if (!care) return;
+    void subscribe('care', { planKey: care.key, variant: careVariant || care.defaultVariant });
+  }, [care, careVariant, subscribe]);
 
   const visible = subscriptions.filter((s) => s.state !== 'failed');
-  if (!loaded || (!visible.length && !care)) return null;
+  const hasStandaloneCare = Boolean(
+    care && visible.some((s) => s.planKey === care.key && !s.sourcePaymentId && LIVE_STATES.has(s.state)),
+  );
+  if (!loaded || (!visible.length && !care && !startable.length)) return null;
 
   return (
     <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm" data-testid="recurring-subscriptions">
@@ -137,6 +160,9 @@ export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayloa
                   {next ? ` · next charge ${next}` : ''}
                   {s.paidPeriods ? ` · ${s.paidPeriods} paid period${s.paidPeriods === 1 ? '' : 's'}` : ''}
                 </p>
+                {s.sourceDeliverableId && (
+                  <p className="mt-1 text-xs text-slate-500">For your {packageName(s.sourceDeliverableId)} order</p>
+                )}
                 {s.state === 'past_due' && (
                   <p className="mt-1 text-xs text-amber-200/90">
                     PayPal could not collect the last payment and retries automatically. Update the card or balance in
@@ -193,7 +219,40 @@ export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayloa
         </ul>
       )}
 
-      {care && !visible.some((s) => s.planKey === care.key && (s.state === 'active' || s.state === 'past_due' || s.state === 'suspended')) && (
+      {startable.length > 0 && (
+        <div className="space-y-2 border-t border-white/10 pt-3" data-testid="recurring-startable">
+          <p className="text-xs text-slate-400">
+            You added a plan to these orders. It starts with its first monthly payment: approve it once in PayPal and it
+            renews every month until you cancel here. Each paid month is invoiced and starts that month&apos;s work.
+          </p>
+          <ul className="space-y-2">
+            {startable.map((o) => (
+              <li
+                key={o.sourcePaymentId}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/20 p-3"
+                data-testid="recurring-startable-offer"
+              >
+                <span className="text-xs text-slate-200">
+                  <span className="font-medium text-white">{o.name.replace(/ \(monthly\)$/, '')}</span> for your{' '}
+                  {packageName(o.sourceDeliverableId)} order · {formatRecurringMoney(o.amount, o.currency)}/
+                  {o.interval === 'YEAR' ? 'year' : 'month'}
+                </span>
+                <button
+                  type="button"
+                  className="btn-glass text-xs disabled:opacity-50"
+                  onClick={() => void subscribe(o.sourcePaymentId, { planKey: o.planKey, sourcePaymentId: o.sourcePaymentId })}
+                  disabled={disabled || busy !== null}
+                  data-testid="recurring-startable-subscribe"
+                >
+                  {busy === o.sourcePaymentId ? 'Redirecting…' : 'Start monthly payment with PayPal'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {care && !hasStandaloneCare && (
         <div className="space-y-2 border-t border-white/10 pt-3" data-testid="care-subscribe">
           <p className="text-xs text-slate-400">
             {care.label}: renews every month through PayPal until you cancel here. Each paid month is invoiced and
@@ -229,8 +288,8 @@ export function RecurringSubscriptionsPanel({ methods, buyerCountry, buyerPayloa
             </button>
           </div>
           <p className="text-xs text-slate-500">
-            The amount for your company country is shown on the PayPal approval page. Prefer to pay month by month? Order
-            the Care plan as a package and pay each month with PayPal or by bank transfer.
+            Care costs the same in every country. Prefer to pay month by month? Order the Care plan as a package and pay
+            each month with PayPal or by bank transfer.
           </p>
         </div>
       )}

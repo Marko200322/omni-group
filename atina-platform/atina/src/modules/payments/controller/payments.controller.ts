@@ -345,10 +345,12 @@ export class PaymentsController {
   };
 
   listRecurringSubscriptions = async (req: Request, res: Response): Promise<void> => {
-    sendSuccess(res, {
-      enabled: this.service.recurring().isEnabled(),
-      subscriptions: await this.service.recurring().listForUser(req.user!.userId),
-    });
+    const userId = req.user!.userId;
+    const [subscriptions, startable] = await Promise.all([
+      this.service.recurring().listForUser(userId),
+      this.service.recurring().listStartableFromPurchases(userId),
+    ]);
+    sendSuccess(res, { enabled: this.service.recurring().isEnabled(), subscriptions, startable });
   };
 
   cancelRecurringSubscription = async (req: Request, res: Response): Promise<void> => {

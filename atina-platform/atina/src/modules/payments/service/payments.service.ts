@@ -1920,6 +1920,23 @@ export class PaymentsService {
     return this.recurring().createSubscription(userId, input);
   }
 
+  /** A Care tier added to a one-time package is billed monthly once the buyer approves it in PayPal (Billing). */
+  private promptCareAddonSubscription(userId: string, paymentId: string, provider: string, metadata: Record<string, unknown>) {
+    const tierLabel = typeof metadata.maintenanceLabel === 'string' ? metadata.maintenanceLabel : null;
+    if (!metadata.maintenanceTierId || !tierLabel || provider === 'stripe' || metadata.recurringSubscriptionId) return;
+    if (!this.recurring().isEnabled()) return;
+    dispatchPaymentSideEffect(
+      paymentNotifications.createInAppPaymentNotification(
+        userId,
+        'payment_pending',
+        'Start your Care plan',
+        `Your order includes ${tierLabel}. Start its monthly PayPal payment in Billing; Care starts with the first paid month.`,
+        { paymentId, maintenanceTierId: metadata.maintenanceTierId, action: 'start_care_subscription' },
+      ),
+      'care_addon_prompt',
+    );
+  }
+
   // ========================
   // WISE (Manual tracking)
   // ========================
@@ -2126,18 +2143,22 @@ export class PaymentsService {
         metadata,
       });
 
-      dispatchAutoFulfillment({
-        paymentId,
-        userId: rows[0].user_id,
-        purchaseType: 'deliverable',
-        deliverableId,
-        industryCategory: normalizePaymentIndustry(
-          typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
-        ),
-        clientName: resolveFulfillmentClientName(client),
-        clientEmail: client?.email ?? null,
-        comboComponentPackageIds: comboComponentPackageIdsFromMetadata(metadata),
-      });
+      // Automatic renewals of a plan whose first delivery keeps serving later periods (a website) are invoiced only.
+      if (metadata.recurringSkipDelivery !== true) {
+        dispatchAutoFulfillment({
+          paymentId,
+          userId: rows[0].user_id,
+          purchaseType: 'deliverable',
+          deliverableId,
+          industryCategory: normalizePaymentIndustry(
+            typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
+          ),
+          clientName: resolveFulfillmentClientName(client),
+          clientEmail: client?.email ?? null,
+          comboComponentPackageIds: comboComponentPackageIdsFromMetadata(metadata),
+        });
+      }
+      this.promptCareAddonSubscription(rows[0].user_id, paymentId, provider, metadata);
       dispatchFactoryPhaseAutoEvaluate();
       return;
     }

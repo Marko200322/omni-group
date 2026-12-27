@@ -636,6 +636,33 @@ describe('PayPal checkout', () => {
       );
     });
 
+    it('a Care tier added to the package prompts the buyer to start its monthly PayPal payment', async () => {
+      const { out, payment } = await pendingPackage();
+      Object.assign(payment.metadata, { maintenanceTierId: 'essential', maintenanceLabel: 'Care Basic' });
+      fakePayPal.captureOrder.mockResolvedValueOnce(capturedOrder(payment));
+      await service.capturePayPalOrder(out.orderId, USER);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(notifyApi.createInAppPaymentNotification).toHaveBeenCalledWith(
+        USER,
+        'payment_pending',
+        'Start your Care plan',
+        expect.stringContaining('Care Basic'),
+        expect.objectContaining({ paymentId: payment.id, maintenanceTierId: 'essential' }),
+      );
+    });
+
+    it('an automatic renewal flagged recurringSkipDelivery is invoiced without a new delivery', async () => {
+      const { out, payment } = await pendingPackage();
+      Object.assign(payment.metadata, { recurringSubscriptionId: 'rs-9', recurringSkipDelivery: true, maintenanceTierId: 'essential', maintenanceLabel: 'Care Basic' });
+      fakePayPal.captureOrder.mockResolvedValueOnce(capturedOrder(payment));
+      await service.capturePayPalOrder(out.orderId, USER);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(payment.status).toBe('completed');
+      expect(billingApi.createInvoice).toHaveBeenCalledTimes(1);
+      expect(fulfillmentApi.dispatchAfterPaymentConfirm).not.toHaveBeenCalled();
+      expect(notifyApi.createInAppPaymentNotification).not.toHaveBeenCalledWith(USER, 'payment_pending', 'Start your Care plan', expect.anything(), expect.anything());
+    });
+
     it('return page and webhook racing on the same order issue exactly one invoice (audit #5)', async () => {
       const { out, payment } = await pendingPackage();
       fakePayPal.captureOrder.mockResolvedValueOnce(capturedOrder(payment));

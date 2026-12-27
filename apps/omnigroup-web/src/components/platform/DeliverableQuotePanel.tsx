@@ -140,6 +140,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   // Monthly packages on a recurring plan can renew through PayPal Subscriptions instead of one order per month.
   const renewalPlan = method === 'paypal' ? recurringPlanForDeliverable(methods.paypalRecurringPlans, deliverableId) : null;
   const subscribe = Boolean(renewalPlan) && autoRenew;
+  const careRenewsByPayPal = Boolean(methods.paypalRecurringPlans?.some((p) => p.key === 'care-plan'));
   const [introPromo, setIntroPromo] = useState<DeliverableIntroPromoPublic | null>(null);
   const [serverPrice, setServerPrice] = useState<DeliverablePriceQuote | null>(null);
   const [comboParts, setComboParts] = useState<string[]>([]);
@@ -841,7 +842,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
             /mo —{' '}
             {method === 'stripe'
               ? 'Stripe subscription line item at checkout (starts after delivery payment)'
-              : 'recorded with your order; invoiced monthly after delivery'}
+              : careRenewsByPayPal
+                ? 'not charged now; after this order, start its monthly PayPal payment in Billing (renews until you cancel)'
+                : 'recorded with your order; invoiced monthly after delivery'}
           </span>
         ) : null}
       </p>

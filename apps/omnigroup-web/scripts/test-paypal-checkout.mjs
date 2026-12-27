@@ -154,6 +154,9 @@ test('subscription BFF body carries a plan or package and buyer details, never a
   assert.throws(() => rb.parseRecurringSubscriptionInput({}), /invalid_plan/);
   assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'Care Plan!' }), /invalid_plan/);
   assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'care-plan', interval: 'WEEK' }), /invalid_plan/);
+  const orderId = '00000000-0000-4000-8000-000000000901';
+  assert.deepEqual(rb.parseRecurringSubscriptionInput({ planKey: 'care-plan', sourcePaymentId: orderId }), { planKey: 'care-plan', sourcePaymentId: orderId });
+  assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'care-plan', sourcePaymentId: 'order-1' }), /invalid_plan/);
   assert.throws(() => rb.parseRecurringSubscriptionInput({ planKey: 'care-plan', currency: 'GBP' }), /invalid_currency/);
   assert.ok(rb.isPayPalSubscriptionId('I-BW452GLLEP1G'));
   assert.ok(!rb.isPayPalSubscriptionId('../admin'));

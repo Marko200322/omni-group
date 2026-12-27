@@ -535,6 +535,12 @@ export class PublicSiteService {
     return { sites };
   }
 
+  /** True when the owner already has a website-subscription site, published or taken offline at a lapse. */
+  async hasSubscriptionSite(userId: string): Promise<boolean> {
+    const rows = await this.repo.listOwnerSitesWithOrder(userId);
+    return rows.some((row) => isCustomDomainEligibleDeliverable(row.deliverable_id));
+  }
+
   /** Caddy on-demand TLS `ask`: certificates are issued only for verified domains of published sites. */
   async isCustomDomainAllowed(rawHost: string): Promise<boolean> {
     const host = normalizeCustomDomain(rawHost);

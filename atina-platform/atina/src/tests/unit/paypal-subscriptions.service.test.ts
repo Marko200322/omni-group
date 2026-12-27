@@ -5,7 +5,9 @@
 import { config } from '../../config';
 import { NotFoundError, ValidationError } from '../../utils/errors';
 import { PayPalApiError, type PayPalSubscription } from '../../modules/payments/lib/paypal-client';
-import { getMaintenanceTierById } from '../../modules/billing/lib/package-maintenance-tiers';
+import { CARE_PLAN_TIERS } from '../../modules/billing/lib/package-maintenance-tiers';
+import { getPackageAnchorEur } from '../../modules/billing/lib/package-delivery-spec';
+import { resolvePricedPackageId } from '../../modules/billing/lib/industry-priced-package';
 import { getCheckoutPlanPrice } from '../../modules/billing/lib/saas-price-book';
 import {
   RECURRING_PLANS,
@@ -53,6 +55,12 @@ jest.mock('../../modules/payments/service/payment-notifications.service', () => 
   return { PaymentNotificationsService: jest.fn().mockImplementation(() => notifyApi) };
 });
 
+const mockSites = { setSubscriptionSitesPublished: jest.fn(), hasSubscriptionSite: jest.fn() };
+jest.mock('../../modules/public-site/service/public-site.service', () => ({
+  PublicSiteService: jest.fn().mockImplementation(() => mockSites),
+}));
+const sitesApi = mockSites;
+
 // eslint-disable-next-line no-var
 var adminNotify: jest.Mock;
 jest.mock('../../modules/admin/service/admin-ops-notifier.service', () => {
@@ -63,7 +71,7 @@ jest.mock('../../modules/admin/service/admin-ops-notifier.service', () => {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { PayPalSubscriptionsService, recurringState } = require('../../modules/payments/service/paypal-subscriptions.service');
 
-type Payment = { id: string; user_id: string; status: string; amount: number; currency: string; provider_payment_id: string; metadata: Record<string, unknown> };
+type Payment = { id: string; user_id: string; status: string; amount: number; currency: string; provider: string; provider_payment_id: string; metadata: Record<string, unknown>; created_at?: Date };
 type Store = {
   subs: Map<string, RecurringSubscriptionRow>;
   plans: Array<Record<string, unknown>>;
@@ -156,8 +164,13 @@ function fakeRepo(store: Store) {
     },
     getById: (id: string) => ok(store.subs.has(id) ? [clone(store.subs.get(id)!)] : []),
     getByProviderId: (id: string) => ok([...store.subs.values()].filter((r) => r.provider_subscription_id === id).map(clone)),
-    findLiveForUserPlan: (userId: string, planKey: string) =>
-      ok([...store.subs.values()].filter((r) => r.user_id === userId && r.plan_key === planKey && (r.status === 'active' || r.status === 'suspended'))),
+    listLiveForUserPlan: (userId: string, planKey: string) =>
+      ok([...store.subs.values()].filter((r) => r.user_id === userId && r.plan_key === planKey && (r.status === 'active' || r.status === 'suspended')).map(clone)),
+    hasEarlierPeriodPayment: async (subId: string, saleId: string) =>
+      [...store.payments.values()].some((x) => x.metadata.recurringSubscriptionId === subId && x.provider_payment_id !== saleId),
+    listSourcePayments: (userId: string, key: string) =>
+      ok([...store.payments.values()].filter((x) => x.user_id === userId && x.status === 'completed' && x.metadata[key] && !x.metadata.recurringSubscriptionId)),
+    getUserPayment: (userId: string, id: string) => ok([...store.payments.values()].filter((x) => x.id === id && x.user_id === userId)),
     listForUser: (userId: string) => ok([...store.subs.values()].filter((r) => r.user_id === userId).map(clone)),
     adminList: () => Promise.all([ok([{ count: String(store.subs.size) }]), ok([...store.subs.values()].map((r) => ({ ...clone(r), user_email: 'a@b.c', user_name: 'A' })))]),
     updateState: (id: string, patch: Record<string, unknown>) => {
@@ -200,7 +213,7 @@ function fakeRepo(store: Store) {
       if ([...store.payments.values()].some((x) => x.provider_payment_id === p.saleId)) return ok([]);
       store.seq += 1;
       const id = uuid(store.seq);
-      store.payments.set(id, { id, user_id: p.userId, status: 'pending', amount: p.amount, currency: p.currency, provider_payment_id: p.saleId, metadata: { ...p.metadata } });
+      store.payments.set(id, { id, user_id: p.userId, status: 'pending', amount: p.amount, currency: p.currency, provider: 'paypal', provider_payment_id: p.saleId, metadata: { ...p.metadata } });
       return ok([{ id }]);
     },
     getPeriodPaymentBySaleId: (saleId: string) => ok([...store.payments.values()].filter((x) => x.provider_payment_id === saleId)),
@@ -220,7 +233,7 @@ function remote(id: string, status: string, extra: Partial<PayPalSubscription> =
   return { id, status, billing_info: { next_billing_time: '2027-03-05T10:00:00Z', failed_payments_count: 0 }, ...extra };
 }
 
-const CARE_PRICE = getMaintenanceTierById('support-priority', 'professional', 'DE')!.monthlyEur;
+const CARE_PRICE = CARE_PLAN_TIERS.professional.monthlyEur;
 
 function saleEvent(subscriptionId: string, saleId: string, total = CARE_PRICE.toFixed(2), time = '2027-02-05T10:00:00Z') {
   return { id: saleId, state: 'completed', billing_agreement_id: subscriptionId, amount: { total, currency: 'EUR' }, create_time: time, update_time: time };
@@ -262,6 +275,8 @@ describe('PayPal subscriptions', () => {
     }));
     fakePayPal.cancelSubscription.mockResolvedValue(undefined);
     fakePayPal.listSubscriptionTransactions.mockResolvedValue([]);
+    sitesApi.hasSubscriptionSite.mockResolvedValue(false);
+    sitesApi.setSubscriptionSitesPublished.mockResolvedValue({ sites: [] });
     hook = jest.fn();
     care.onLifecycle = hook;
     service = new PayPalSubscriptionsService(deps, repo as unknown as RecurringSubscriptionsRepository);
@@ -291,8 +306,9 @@ describe('PayPal subscriptions', () => {
   describe('plan registry', () => {
     it('reads Care tiers and SaaS plans from the catalogs, never hard-coded', () => {
       for (const variant of care.variants) {
-        const tier = getMaintenanceTierById('support-priority', variant as 'essential', null)!;
+        const tier = CARE_PLAN_TIERS[variant as 'essential'];
         expect(care.price({ variant, interval: 'MONTH', currency: 'EUR', buyerCountry: null, industryCategory: null }).amount).toBe(tier.monthlyEur);
+        expect(care.price({ variant, interval: 'MONTH', currency: 'EUR', buyerCountry: 'CH', industryCategory: 'legal' }).amount).toBe(tier.monthlyEur);
       }
       const saas = getRecurringPlan('saas-plan')!;
       for (const slug of ['starter', 'pro', 'enterprise'] as const) {
@@ -323,12 +339,136 @@ describe('PayPal subscriptions', () => {
       const care = recurringPlanSummaries().find((p) => p.key === 'care-plan')!;
       expect(care.deliverableIds).toEqual(['support-priority']);
       expect(care.options.map((o) => [o.variant, o.amount])).toEqual(
-        (['essential', 'professional', 'premium'] as const).map((v) => [v, getMaintenanceTierById('support-priority', v, null)!.monthlyEur]),
+        (['essential', 'professional', 'premium'] as const).map((v) => [v, CARE_PLAN_TIERS[v].monthlyEur]),
       );
     });
 
     it('keys are unique', () => {
       expect(new Set(RECURRING_PLANS.map((p) => p.key)).size).toBe(RECURRING_PLANS.length);
+    });
+
+    it('the monthly packages renew at their catalog price for the industry and country', () => {
+      for (const id of ['content-pack', 'website-subscription']) {
+        const found = findRecurringPlanForDeliverable(`${id}__legal`)!;
+        expect(found).toMatchObject({ baseId: id, lockedIndustry: 'legal' });
+        const anchor = getPackageAnchorEur(resolvePricedPackageId(id, 'legal'));
+        expect(anchor).toBeGreaterThan(0);
+        expect(found.plan.price({ variant: 'standard', interval: 'MONTH', currency: 'EUR', buyerCountry: null, industryCategory: 'legal' }).amount).toBe(anchor);
+      }
+    });
+  });
+
+  describe('monthly packages', () => {
+    async function activePackage(deliverableId: string) {
+      const res = await service.createSubscription(USER, { deliverableId, industryCategory: 'legal', ...buyerDe });
+      fakePayPal.getSubscription.mockResolvedValue(remote(res.paypalSubscriptionId, 'ACTIVE'));
+      const pay = (saleId: string, time: string) =>
+        service.handleWebhook('PAYMENT.SALE.COMPLETED', saleEvent(res.paypalSubscriptionId, saleId, res.amount.toFixed(2), time));
+      return { res, row: () => store.subs.get(res.subscriptionId)!, pay };
+    }
+    const periodPayments = () => [...store.payments.values()].map((p) => p.metadata);
+
+    it('content pack: every paid month is delivered', async () => {
+      const { pay } = await activePackage('content-pack');
+      await pay('SALE-1', '2027-02-05T10:00:00Z');
+      await pay('SALE-2', '2027-03-05T10:00:00Z');
+      expect(periodPayments()).toHaveLength(2);
+      for (const meta of periodPayments()) {
+        expect(meta).toMatchObject({ purchaseType: 'deliverable', deliverableId: 'content-pack', industryCategory: 'legal' });
+        expect(meta.recurringSkipDelivery).toBeUndefined();
+      }
+    });
+
+    it('website subscription: the first month builds the site, later months keep it online', async () => {
+      const { pay, row } = await activePackage('website-subscription');
+      await pay('SALE-1', '2027-02-05T10:00:00Z');
+      sitesApi.hasSubscriptionSite.mockResolvedValue(true);
+      await pay('SALE-2', '2027-03-05T10:00:00Z');
+      const [first, second] = periodPayments();
+      expect(first.recurringSkipDelivery).toBeUndefined();
+      expect(second.recurringSkipDelivery).toBe(true);
+      expect(row().paid_periods).toBe(2);
+      expect(sitesApi.setSubscriptionSitesPublished).toHaveBeenCalledWith({ userId: USER, publish: true });
+    });
+
+    it('website subscription: a new subscription reuses the site the owner already has', async () => {
+      sitesApi.hasSubscriptionSite.mockResolvedValue(true);
+      const { pay } = await activePackage('website-subscription');
+      await pay('SALE-1', '2027-02-05T10:00:00Z');
+      expect(periodPayments()[0].recurringSkipDelivery).toBe(true);
+    });
+
+    it('website subscription: a lapse takes the sites offline and paying again brings them back', async () => {
+      const { pay, row, res } = await activePackage('website-subscription');
+      await pay('SALE-1', '2027-02-05T10:00:00Z');
+      fakePayPal.getSubscription.mockResolvedValue(remote(res.paypalSubscriptionId, 'SUSPENDED'));
+      await service.handleWebhook('BILLING.SUBSCRIPTION.SUSPENDED', { id: res.paypalSubscriptionId });
+      sitesApi.setSubscriptionSitesPublished.mockClear();
+      await service.sweepLapses(new Date('2027-03-20T00:00:00Z'));
+      expect(sitesApi.setSubscriptionSitesPublished).toHaveBeenCalledWith({ userId: USER, publish: false });
+      expect(row().lapsed_at).toBeTruthy();
+      sitesApi.setSubscriptionSitesPublished.mockClear();
+      sitesApi.hasSubscriptionSite.mockResolvedValue(true);
+      fakePayPal.getSubscription.mockResolvedValue(remote(res.paypalSubscriptionId, 'ACTIVE'));
+      await pay('SALE-2', '2027-03-21T10:00:00Z');
+      expect(sitesApi.setSubscriptionSitesPublished).toHaveBeenCalledWith({ userId: USER, publish: true });
+      expect(periodPayments()[1].recurringSkipDelivery).toBe(true);
+    });
+  });
+
+  describe('Care added to a one-time package', () => {
+    function packageOrder(id: string, extra: Partial<Payment> = {}, meta: Record<string, unknown> = {}) {
+      store.payments.set(id, {
+        id,
+        user_id: USER,
+        status: 'completed',
+        amount: 1490,
+        currency: 'EUR',
+        provider: 'paypal',
+        provider_payment_id: `ORDER-${id}`,
+        metadata: { purchaseType: 'deliverable', deliverableId: 'website-business', billing: 'one_time', industryCategory: 'legal', maintenanceTierId: 'essential', maintenanceLabel: 'Care Basic', ...meta },
+        ...extra,
+      });
+    }
+
+    it('starts the tier recorded on the order, one subscription per order, next to a standalone Care plan', async () => {
+      packageOrder(uuid(901));
+      packageOrder(uuid(902), {}, { maintenanceTierId: 'premium', maintenanceLabel: 'Care Pro' });
+      expect((await service.listStartableFromPurchases(USER)).map((o: { sourcePaymentId: string; variant: string; amount: number }) => [o.sourcePaymentId, o.variant, o.amount])).toEqual([
+        [uuid(901), 'essential', CARE_PLAN_TIERS.essential.monthlyEur],
+        [uuid(902), 'premium', CARE_PLAN_TIERS.premium.monthlyEur],
+      ]);
+
+      const res = await service.createSubscription(USER, { planKey: 'care-plan', sourcePaymentId: uuid(901), ...buyerDe });
+      expect(res).toMatchObject({ variant: 'essential', amount: CARE_PLAN_TIERS.essential.monthlyEur });
+      const row = store.subs.get(res.subscriptionId)!;
+      expect(row.metadata).toMatchObject({ sourcePaymentId: uuid(901), sourceDeliverableId: 'website-business', industryCategory: 'legal' });
+      fakePayPal.getSubscription.mockResolvedValue(remote(res.paypalSubscriptionId, 'ACTIVE'));
+      await service.handleWebhook('PAYMENT.SALE.COMPLETED', saleEvent(res.paypalSubscriptionId, 'SALE-C1', CARE_PLAN_TIERS.essential.monthlyEur.toFixed(2)));
+      const period = [...store.payments.values()].find((p) => p.provider_payment_id === 'SALE-C1')!;
+      expect(period.metadata).toMatchObject({ deliverableId: 'support-priority', maintenanceTierId: 'essential', sourcePaymentId: uuid(901) });
+      expect(period.metadata.recurringSkipDelivery).toBeUndefined();
+
+      await expect(service.createSubscription(USER, { planKey: 'care-plan', sourcePaymentId: uuid(901), ...buyerDe })).rejects.toMatchObject({ statusCode: 409 });
+      expect((await service.listStartableFromPurchases(USER)).map((o: { sourcePaymentId: string }) => o.sourcePaymentId)).toEqual([uuid(902)]);
+      await expect(service.createSubscription(USER, { planKey: 'care-plan', variant: 'professional', ...buyerDe })).resolves.toMatchObject({ variant: 'professional' });
+    });
+
+    it('refuses orders without Care, unpaid, of another user, billed by card or with another tier', async () => {
+      packageOrder(uuid(911), {}, { maintenanceTierId: null });
+      packageOrder(uuid(912), { status: 'pending' });
+      packageOrder(uuid(913), { user_id: 'u2' });
+      packageOrder(uuid(914), { provider: 'stripe' });
+      packageOrder(uuid(915));
+      const start = (id: string, variant?: string) => service.createSubscription(USER, { planKey: 'care-plan', sourcePaymentId: id, variant, ...buyerDe });
+      await expect(start(uuid(911))).rejects.toBeInstanceOf(ValidationError);
+      await expect(start(uuid(912))).rejects.toBeInstanceOf(ValidationError);
+      await expect(start(uuid(913))).rejects.toBeInstanceOf(NotFoundError);
+      await expect(start(uuid(914))).rejects.toMatchObject({ statusCode: 409 });
+      await expect(start(uuid(915), 'premium')).rejects.toBeInstanceOf(ValidationError);
+      await expect(service.createSubscription(USER, { planKey: 'saas-plan', sourcePaymentId: uuid(915), ...buyerDe })).rejects.toBeInstanceOf(ValidationError);
+      expect((await service.listStartableFromPurchases(USER)).map((o: { sourcePaymentId: string }) => o.sourcePaymentId)).toEqual([uuid(915)]);
+      expect(fakePayPal.createSubscription).not.toHaveBeenCalled();
     });
   });
 
