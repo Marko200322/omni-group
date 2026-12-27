@@ -105,6 +105,7 @@ jobs:
       - run: npm run test:order-intake-alerts
       - run: npm run test:seo-audit-intake
       - run: npm run test:accessibility-audit-intake
+      - run: npm run test:local-growth-intake
       - run: npm run test:paypal-checkout
       - run: npm run test:printable-invoice
       - run: npm run build

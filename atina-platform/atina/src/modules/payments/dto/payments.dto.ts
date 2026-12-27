@@ -37,3 +37,14 @@ export const seoAuditIntakeShape = {
 export const accessibilityIntakeShape = {
   accessibilitySiteUrl: z.string().trim().min(4).max(300).optional(),
 };
+
+/**
+ * Local Growth intake (business as it appears on Google, city, optional site and phrases). Optional in
+ * the schema; `PaymentsService` requires it for the Local Growth plans unless a renewal can reuse the last one.
+ */
+export const localGrowthIntakeShape = {
+  localBusinessName: z.string().trim().min(2).max(120).optional(),
+  localCity: z.string().trim().min(2).max(80).optional(),
+  localSiteUrl: z.string().trim().min(4).max(300).optional(),
+  localSearchPhrases: z.array(z.string().trim().min(2).max(80)).max(5).optional(),
+};

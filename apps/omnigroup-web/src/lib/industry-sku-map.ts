@@ -38,6 +38,7 @@ export const BUYER_SKU_WHY: Record<string, string> = {
   audit: 'A written review of your tools, access and risks, with a prioritised plan you can show clients or auditors.',
   'white-label-setup': 'A brand pack and a live partner page so you can resell services under your own brand.',
   'website-subscription': 'A multi-page website on your own domain with hosting, HTTPS and small monthly edits for one monthly price. No setup fee, cancel any month.',
+  'local-growth': 'A monthly pack measured from Google: your profile, Google Maps positions for 3 local phrases, 4 ready-to-publish posts and review reply drafts. You publish them; we never post for you.',
 };
 
 const LANDING_SKU_LIMIT = 4;

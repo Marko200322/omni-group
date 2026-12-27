@@ -150,6 +150,16 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
     description:
       'Fest definierter Po-meri-Umfang mit schriftlichem Leistungsdeckel (max. ein Workflow oder eine Connector-Karte), Kickoff, Integrationsleitfaden und Konfigurationsdatei – kein unbegrenzter Softwareentwicklungsvertrag.',
   },
+  'local-growth': {
+    title: 'Local Growth (monatlich)',
+    description:
+      'Monatliches Paket für lokale Sichtbarkeit: gemessener Stand Ihres Google-Unternehmensprofils, Google-Maps-Positionen für bis zu 3 lokale Suchbegriffe, Prüfung der lokalen Signale Ihrer Website, 4 fertige Beiträge für Ihr Profil und Antwortentwürfe für neue Bewertungen. Im ersten Monat zusätzlich ein Optimierungsblatt für das Profil und ein Set für Bewertungsanfragen. Beiträge veröffentlichen und Bewertungen anfragen Sie selbst; wir melden uns nicht in Ihrem Google-Profil an und garantieren keine Platzierungen.',
+  },
+  'local-growth-plus': {
+    title: 'Local Growth Plus (monatlich)',
+    description:
+      'Alles aus Local Growth für umkämpfte lokale Märkte: Google-Maps-Positionen für bis zu 5 Suchbegriffe, 8 Profilbeiträge pro Monat, Vergleich mit den 3 stärksten Wettbewerbern für Ihren wichtigsten Suchbegriff und 2 Entwürfe für lokale Leistungsseiten pro Monat, Antwortziel 24 Stunden. Keine Platzierungsgarantie.',
+  },
   'custom-combo': {
     title: 'Individuelles Paket (Kombination)',
     description:

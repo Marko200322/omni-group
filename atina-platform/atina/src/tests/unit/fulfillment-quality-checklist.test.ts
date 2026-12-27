@@ -536,6 +536,35 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
     };
   }
 
+  if (deliverableId === 'local-growth' || deliverableId === 'local-growth-plus') {
+    const posts = deliverableId === 'local-growth-plus' ? 8 : 4;
+    return {
+      ...base,
+      projectId: `proj-${deliverableId}`,
+      artifacts: [
+        ...base.artifacts,
+        { type: 'local_growth_posts', filename: 'google-profile-posts-2027-02.md', downloadLabel: 'Posts', storagePath: '/posts' },
+        { type: 'local_growth_measurements', filename: 'local-growth-measurements-2027-02.json', downloadLabel: 'Data', storagePath: '/data' },
+        slaArtifact(`${deliverableId}-sla-onboarding.md`),
+        commercialCompanionArtifact(),
+      ],
+      metadata: {
+        ...passingDocQuality(deliverableId),
+        ...serviceCompanionMeta(`ticket-${deliverableId}`),
+        kickoffTicketId: `ticket-${deliverableId}`,
+        billing: 'monthly',
+        localGrowthMonth: 1,
+        localGrowthPosts: posts,
+        localGrowthMeasurement: {
+          status: 'measured',
+          placeFound: true,
+          phrasesMeasured: posts === 8 ? 5 : 3,
+          measuredAt: '2027-02-10T09:00:00.000Z',
+        },
+      },
+    };
+  }
+
   if (deliverableId === 'reputation-management') {
     return {
       ...base,

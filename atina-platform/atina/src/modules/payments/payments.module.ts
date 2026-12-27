@@ -12,6 +12,7 @@ import {
   PaymentHistoryQueryDto,
   accessibilityIntakeShape,
   buyerCheckoutShape,
+  localGrowthIntakeShape,
   seoAuditIntakeShape,
 } from './dto/payments.dto';
 
@@ -60,6 +61,7 @@ const DeliverableCheckoutDto = z
       .optional(),
     ...seoAuditIntakeShape,
     ...accessibilityIntakeShape,
+    ...localGrowthIntakeShape,
   })
   .strict();
 

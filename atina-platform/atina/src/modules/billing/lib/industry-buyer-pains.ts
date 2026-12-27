@@ -30,6 +30,8 @@ const CLIENT_INTAKE = ['setup-quick', 'workflow-design', 'vertical-package'] as 
 const SECURITY_REVIEW = ['audit', 'bundle-ops-clarity'] as const;
 const PROCESS = ['workflow-design', 'bundle-ops-clarity'] as const;
 const RESALE = ['white-label-setup'] as const;
+/** Only local-search, Google profile and Google review problems of businesses that serve a local area. */
+const LOCAL_GROWTH = ['local-growth', 'local-growth-plus'] as const;
 
 function pain(text: string, ...groups: ReadonlyArray<readonly string[]>): IndustryBuyerPain {
   return { text, packages: [...new Set(groups.flat())] };
@@ -40,8 +42,8 @@ const LEGAL: IndustryBuyerPain[] = [
     'New enquiries wait hours for a first reply and hire the firm that answers first',
     FOLLOW_UP,
   ),
-  pain('People searching for a lawyer nearby find competing firms first', SEARCH, SITE),
-  pain('Too few client reviews to win trust against nearby firms', REVIEWS),
+  pain('People searching for a lawyer nearby find competing firms first', SEARCH, SITE, LOCAL_GROWTH),
+  pain('Too few client reviews to win trust against nearby firms', REVIEWS, LOCAL_GROWTH),
   pain(
     'The website does not explain practice areas, fees or next steps, so visitors leave',
     PRESENCE,
@@ -52,8 +54,8 @@ const LEGAL: IndustryBuyerPain[] = [
 const REAL_ESTATE: IndustryBuyerPain[] = [
   pain('Buyer and seller leads go cold before an agent replies', FOLLOW_UP),
   pain('Listings and leads depend on property portals that own the relationship', PRESENCE),
-  pain('Fewer reviews than other agencies in the area', REVIEWS),
-  pain('The agency does not show up when owners search to sell locally', SEARCH),
+  pain('Fewer reviews than other agencies in the area', REVIEWS, LOCAL_GROWTH),
+  pain('The agency does not show up when owners search to sell locally', SEARCH, LOCAL_GROWTH),
   pain('Valuation requests are not followed up', CLOSING),
 ];
 
@@ -73,22 +75,22 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   // —— Launch priority ——
   home_services: [
     pain('Customers who cannot reach you by phone have nowhere online to request a quote', PRESENCE),
-    pain('Fewer recent Google reviews than competitors, so searchers call them first', REVIEWS),
-    pain('Competitors show up first in local Google results', SEARCH),
+    pain('Fewer recent Google reviews than competitors, so searchers call them first', REVIEWS, LOCAL_GROWTH),
+    pain('Competitors show up first in local Google results', SEARCH, LOCAL_GROWTH),
     pain('Quotes are sent but never followed up, so the job goes to whoever calls back', CLOSING, FOLLOW_UP),
     pain('Paying lead marketplaces for enquiries that could come directly', SITE, SEARCH),
-    pain('Your Google Business Profile shows outdated hours, photos or services', REVIEWS),
+    pain('Your Google Business Profile shows outdated hours, photos or services', REVIEWS, LOCAL_GROWTH),
   ],
   construction: [
     pain('Clients cannot find your past projects, services and service area online', PRESENCE),
-    pain('Fewer reviews than other contractors in the area', REVIEWS),
+    pain('Fewer reviews than other contractors in the area', REVIEWS, LOCAL_GROWTH),
     pain('Quotes go out and are never followed up', CLOSING, FOLLOW_UP),
-    pain('Competitors appear first in local search', SEARCH),
+    pain('Competitors appear first in local search', SEARCH, LOCAL_GROWTH),
     pain('Paying lead platforms for jobs that could come directly', SITE, SEARCH),
   ],
   healthcare: [
-    pain('New patients choose practices with more and better Google reviews', REVIEWS),
-    pain('The practice does not appear when nearby patients search for a treatment', SEARCH, SITE),
+    pain('New patients choose practices with more and better Google reviews', REVIEWS, LOCAL_GROWTH),
+    pain('The practice does not appear when nearby patients search for a treatment', SEARCH, SITE, LOCAL_GROWTH),
     pain(
       'Patients cannot find treatments, prices or how to get in touch on the website',
       PRESENCE,
@@ -132,8 +134,8 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
     pain('Booking platforms take a commission on clients who could find you directly', PRESENCE),
     pain('No-shows and last-minute cancellations leave empty chairs', RETENTION),
     pain('Clients do not rebook, so the diary depends on new walk-ins', RETENTION),
-    pain('Fewer Google reviews than the salon down the street', REVIEWS),
-    pain('The salon does not show up in "near me" searches', SEARCH),
+    pain('Fewer Google reviews than the salon down the street', REVIEWS, LOCAL_GROWTH),
+    pain('The salon does not show up in "near me" searches', SEARCH, LOCAL_GROWTH),
     pain('Instagram followers have no page with services, prices and contact details', PRESENCE),
   ],
   development_it: [
@@ -241,9 +243,9 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   ],
   photography: [
     pain('Clients cannot see portfolio, packages and prices in one place', PRESENCE),
-    pain('You do not show up in local searches for a photographer', SEARCH),
+    pain('You do not show up in local searches for a photographer', SEARCH, LOCAL_GROWTH),
     pain('Date enquiries are not followed up and book someone else', CLOSING),
-    pain('Fewer reviews than other photographers nearby', REVIEWS),
+    pain('Fewer reviews than other photographers nearby', REVIEWS, LOCAL_GROWTH),
     pain('The same questions about packages and availability arrive every day', QUESTIONS),
   ],
   product_project_management: [
@@ -282,25 +284,25 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
 
   // —— SMB verticals ——
   retail: [
-    pain('Local shoppers do not find the shop on Google Maps or in search', REVIEWS, SEARCH),
-    pain('Fewer Google reviews than nearby shops', REVIEWS),
+    pain('Local shoppers do not find the shop on Google Maps or in search', REVIEWS, SEARCH, LOCAL_GROWTH),
+    pain('Fewer Google reviews than nearby shops', REVIEWS, LOCAL_GROWTH),
     pain('No online shop, so sales stop when the doors close', SHOP),
     pain('One-time shoppers never hear from you again', RETENTION),
     pain('The website does not show products, opening hours or location', PRESENCE),
   ],
   hospitality: [
     pain('Guests find you only on booking platforms that take a commission', PRESENCE),
-    pain('Few or unanswered reviews push guests to competitors', REVIEWS),
+    pain('Few or unanswered reviews push guests to competitors', REVIEWS, LOCAL_GROWTH),
     pain('Past guests never hear from you, so they do not come back', RETENTION),
     pain('Reservation no-shows leave tables and rooms empty', RETENTION),
-    pain('The venue does not show up in local searches', SEARCH),
+    pain('The venue does not show up in local searches', SEARCH, LOCAL_GROWTH),
     pain('Staff answer the same questions about menus, hours and parking', QUESTIONS),
   ],
   education: [
     pain('Families cannot find programmes, fees and enrolment steps on the website', PRESENCE),
     pain('Family enquiries are not followed up before the enrolment deadline', FOLLOW_UP),
-    pain('The school does not appear when parents search locally', SEARCH),
-    pain('Fewer reviews from parents than nearby schools', REVIEWS),
+    pain('The school does not appear when parents search locally', SEARCH, LOCAL_GROWTH),
+    pain('Fewer reviews from parents than nearby schools', REVIEWS, LOCAL_GROWTH),
     pain('The office answers the same questions about dates, fees and documents', QUESTIONS),
   ],
   logistics: [
@@ -313,8 +315,8 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   fitness: [
     pain('Trial visitors do not turn into members', CLOSING),
     pain('Members cancel quietly, with no win-back', RETENTION),
-    pain('The gym does not show up in "near me" searches', SEARCH),
-    pain('Fewer Google reviews than other gyms nearby', REVIEWS),
+    pain('The gym does not show up in "near me" searches', SEARCH, LOCAL_GROWTH),
+    pain('Fewer Google reviews than other gyms nearby', REVIEWS, LOCAL_GROWTH),
     pain('No clear page with classes, prices and how to start', PRESENCE),
   ],
   agriculture: [
@@ -324,8 +326,8 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
     pain('Few public reviews from buyers', REVIEWS),
   ],
   automotive: [
-    pain('Drivers searching for a garage nearby find competitors first', SEARCH),
-    pain('Fewer or older Google reviews than other garages', REVIEWS),
+    pain('Drivers searching for a garage nearby find competitors first', SEARCH, LOCAL_GROWTH),
+    pain('Fewer or older Google reviews than other garages', REVIEWS, LOCAL_GROWTH),
     pain('Customers cannot see services, prices or how to get in touch online', PRESENCE),
     pain('Customers forget service intervals and do not come back', RETENTION),
     pain('Staff answer the same questions about prices and opening hours all day', QUESTIONS),
@@ -366,7 +368,7 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   energy: [
     pain('Paying lead marketplaces for installation leads that could come directly', SITE, SEARCH),
     pain('Installation quote requests are not followed up', CLOSING, ['setup-full']),
-    pain('Fewer reviews than other installers in the area', REVIEWS),
+    pain('Fewer reviews than other installers in the area', REVIEWS, LOCAL_GROWTH),
     pain('Homeowners ask the same questions about costs, subsidies and timelines', QUESTIONS),
     pain('Homeowners cannot see systems, prices and how to request a site visit', PRESENCE),
   ],
@@ -388,13 +390,13 @@ export const INDUSTRY_BUYER_PAINS: Record<string, IndustryBuyerPain[]> = {
   entertainment: [
     pain('Event pages do not make dates, prices and where to buy easy to find', PRESENCE),
     pain('Past attendees never hear about the next event', RETENTION),
-    pain('The venue or act does not show up in local searches', SEARCH),
-    pain('Fewer reviews than other venues', REVIEWS),
+    pain('The venue or act does not show up in local searches', SEARCH, LOCAL_GROWTH),
+    pain('Fewer reviews than other venues', REVIEWS, LOCAL_GROWTH),
     pain('Bookers and sponsors stall without a clear pitch', CLOSING),
   ],
   pets: [
-    pain('Pet owners searching nearby find other vets or groomers first', SEARCH),
-    pain('Fewer Google reviews than nearby competitors', REVIEWS),
+    pain('Pet owners searching nearby find other vets or groomers first', SEARCH, LOCAL_GROWTH),
+    pain('Fewer Google reviews than nearby competitors', REVIEWS, LOCAL_GROWTH),
     pain('Clients forget vaccinations and grooming visits without reminders', RETENTION),
     pain('No clear page with services, prices and how to get in touch', PRESENCE),
     pain('Staff answer the same questions about prices and opening hours', QUESTIONS),

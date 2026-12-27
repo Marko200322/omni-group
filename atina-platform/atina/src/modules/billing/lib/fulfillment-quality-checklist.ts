@@ -77,6 +77,8 @@ const PDF_CATALOG_IDS = new Set([
   'content-pack',
   'website-subscription',
   'accessibility-audit',
+  'local-growth',
+  'local-growth-plus',
 ]);
 
 /** Consulting / doc / site-handoff packs with minimum PDF+markdown body floors. */
@@ -102,6 +104,8 @@ const DOC_SUBSTANCE_IDS = new Set([
   'content-pack',
   'website-subscription',
   'accessibility-audit',
+  'local-growth',
+  'local-growth-plus',
 ]);
 
 const OMNI_CHROME_HTML_RE =
@@ -650,6 +654,47 @@ export function runFulfillmentQualityChecklist(
           : !m?.siteUrl
             ? 'Accessibility audit requires the buyer site URL — nothing was tested'
             : `Accessibility audit must check pages and run at least one browser test (pagesChecked=${m?.pagesChecked ?? 0}, browserTests=${m?.browserTestsMeasured ?? 0})`,
+    });
+  }
+
+  if (baseId === 'local-growth' || baseId === 'local-growth-plus') {
+    const m = result.metadata?.localGrowthMeasurement as
+      | { status?: string; placeFound?: boolean; phrasesMeasured?: number; measuredAt?: string; notMeasuredReason?: string | null }
+      | undefined;
+    const measured = m?.status === 'measured' && Number(m.phrasesMeasured ?? 0) > 0;
+    items.push({
+      id: 'local_growth_measured',
+      passed: measured,
+      message: measured
+        ? `Google profile ${m?.placeFound ? 'found' : 'not found'}; Maps positions measured for ${m?.phrasesMeasured} phrase(s) at ${m?.measuredAt}`
+        : `Local Growth needs a live Google Places measurement (status=${m?.status ?? 'missing'}${m?.notMeasuredReason ? `, ${m.notMeasuredReason}` : ''})`,
+    });
+    const posts = Number(result.metadata?.localGrowthPosts ?? 0);
+    const minPosts = baseId === 'local-growth-plus' ? 8 : 4;
+    const packOk =
+      posts >= minPosts &&
+      result.artifacts.some((a) => a.type === 'local_growth_posts') &&
+      result.artifacts.some((a) => a.type === 'local_growth_measurements');
+    items.push({
+      id: 'local_growth_pack',
+      passed: packOk,
+      message: packOk
+        ? `Month ${String(result.metadata?.localGrowthMonth ?? 1)} pack: ${posts} profile posts + measurements file`
+        : `Local Growth pack requires ${minPosts} profile posts and the measurements file (posts=${posts})`,
+    });
+    const hasSla = result.artifacts.some((a) => a.type === 'sla_onboarding_pack' || a.filename.includes('sla-onboarding'));
+    items.push({
+      id: 'sla_pack',
+      passed: hasSla,
+      message: hasSla ? 'SLA / onboarding pack artifact delivered' : 'Package requires downloadable SLA/onboarding pack',
+    });
+    const ticketOk = kickoffTicketOk(result);
+    items.push({
+      id: 'kickoff_ticket',
+      passed: ticketOk,
+      message: ticketOk
+        ? `Kickoff ticket persisted (${String(result.metadata?.kickoffTicketId)})`
+        : 'Local Growth requires a persisted kickoff ticket for monthly questions',
     });
   }
 

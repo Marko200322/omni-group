@@ -311,6 +311,28 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Nobody knows which fixes matter most or what to tell the web developer',
     ],
   },
+  'local-growth': {
+    primary: 'Nearby customers searching Google find competitors first because the local profile is thin and quiet',
+    secondary: [
+      'Google Business Profile has gaps: description, categories, services or hours',
+      'No fresh Google Business Profile posts for months',
+      'Review count trails the businesses customers compare it with on Google',
+      'Reviews go unanswered on the Google profile',
+      'Nobody checks where the business shows up on Google Maps for its main search phrases',
+      'Website lacks local business markup, a clear phone number or a map link',
+    ],
+  },
+  'local-growth-plus': {
+    primary: 'Businesses in crowded local markets lose Google Maps visibility to nearby rivals with stronger profiles',
+    secondary: [
+      'Competing places outrank the business on Google Maps for the main search phrase',
+      'No view of how nearby competitors compare on rating and review count',
+      'Google Business Profile posting is irregular',
+      'Website has no dedicated pages for each service in the city',
+      'Reviews go unanswered on the Google profile',
+      'Local search positions are never tracked month to month',
+    ],
+  },
 };
 
 /** Primary + up to 6 secondaries for offer cards (5–7 problems shown). */

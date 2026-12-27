@@ -138,8 +138,8 @@ export function getIndustryPriceMultiplier(industryCategory?: string | null): nu
   return capIndustryPriceMultiplier(PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(industryCategory));
 }
 
-/** Packages sold at one price in every industry (Care plan). */
-export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority']);
+/** Packages sold at one price in every industry (Care plan, Local Growth plans). */
+export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'local-growth', 'local-growth-plus']);
 
 export function getPackageIndustryMultiplier(baseDeliverableId: string, industryCategory?: string | null): number {
   if (FLAT_PRICE_BASE_IDS.has(baseDeliverableId)) return 1;

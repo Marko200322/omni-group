@@ -143,13 +143,17 @@
     {
       "text": "drivers searching for {work} nearby find competitors first",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "other {work} businesses have more recent Google reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -201,13 +205,17 @@
     {
       "text": "the {work} place down the street has more Google reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "your {work} business does not show up in \"near me\" searches",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -314,7 +322,9 @@
     {
       "text": "other {work} contractors in the area have more reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -330,7 +340,9 @@
     {
       "text": "competing {work} firms appear first in local search",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -553,13 +565,17 @@
     {
       "text": "your {work} school does not appear when parents search locally",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "nearby {work} providers have more reviews from parents",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -628,7 +644,9 @@
     {
       "text": "other {work} providers in the area have more reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -737,13 +755,17 @@
     {
       "text": "your {work} venue or act does not show up in local searches",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "other {work} venues have more reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -861,13 +883,17 @@
     {
       "text": "your {work} business does not show up in \"near me\" searches",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "other {work} providers nearby have more Google reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -915,7 +941,9 @@
     {
       "text": "new patients choose {work} practices with more and better Google reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -923,7 +951,9 @@
       "packages": [
         "seo-audit",
         "website-business",
-        "website-subscription"
+        "website-subscription",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -971,13 +1001,17 @@
     {
       "text": "other {work} companies have more recent Google reviews, so searchers call them first",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "competing {work} companies show up first in local Google results",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1001,7 +1035,9 @@
     {
       "text": "your Google Business Profile shows outdated {work} hours, photos or services",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     }
   ],
@@ -1019,7 +1055,9 @@
     {
       "text": "few or unanswered reviews push {work} guests to competitors",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1037,7 +1075,9 @@
     {
       "text": "your {work} venue does not show up in local searches",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1136,13 +1176,17 @@
       "packages": [
         "seo-audit",
         "website-business",
-        "website-subscription"
+        "website-subscription",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "your {work} practice has too few client reviews to win trust against nearby firms",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1178,13 +1222,17 @@
       "packages": [
         "seo-audit",
         "website-business",
-        "website-subscription"
+        "website-subscription",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "your {work} practice has too few client reviews to win trust against nearby firms",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1426,13 +1474,17 @@
     {
       "text": "pet owners searching for {work} nearby find competitors first",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "nearby {work} competitors have more Google reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1472,7 +1524,9 @@
     {
       "text": "you do not show up in local searches for {work}",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1486,7 +1540,9 @@
     {
       "text": "other {work} providers nearby have more reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1605,13 +1661,17 @@
     {
       "text": "other {work} businesses in the area have more reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "your {work} business does not show up when owners search locally",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1645,13 +1705,17 @@
     {
       "text": "other {work} businesses in the area have more reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "your {work} business does not show up when owners search locally",
       "packages": [
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
@@ -1668,13 +1732,17 @@
       "text": "local shoppers do not find your {work} shop on Google Maps or in search",
       "packages": [
         "reputation-management",
-        "seo-audit"
+        "seo-audit",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {
       "text": "nearby {work} shops have more Google reviews",
       "packages": [
-        "reputation-management"
+        "reputation-management",
+        "local-growth",
+        "local-growth-plus"
       ]
     },
     {

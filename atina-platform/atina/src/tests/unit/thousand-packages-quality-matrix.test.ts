@@ -36,6 +36,9 @@ import {
   assessGeneratedSiteQuality,
 } from '../../modules/billing/service/deliverable-content-generator.service';
 import { sampleAccessibilityMeasurement } from '../fixtures/accessibility-measurement';
+import { LOCAL_GROWTH_PLANS } from '../../modules/billing/lib/local-growth/local-growth-plans';
+import { resolveIndustryDocumentSubstance } from '../../modules/billing/lib/industry-document-substance';
+import { sampleLocalGrowthMeasurement } from '../fixtures/local-growth-sample';
 
 const SHARD_INDEX = Math.max(0, Number(process.env.SHARD_INDEX ?? '0') || 0);
 const SHARD_COUNT = Math.max(1, Number(process.env.SHARD_COUNT ?? '1') || 1);
@@ -178,6 +181,20 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
           doc: docs.buildContentPackDoc({ clientName: client, industryCategory: industry, pack, generationHints: hints }),
           order,
         };
+      }
+      case 'local-growth':
+      case 'local-growth-plus': {
+        const report = docs.generateLocalGrowthMonthPack({
+          clientName: client,
+          industryLabel: resolveIndustryDocumentSubstance(industry).labelEn,
+          industryCategory: industry,
+          plan: LOCAL_GROWTH_PLANS[baseId],
+          measurement: sampleLocalGrowthMeasurement(baseId, client, industry),
+          monthNumber: 1,
+          previous: null,
+          generationHints: hints,
+        });
+        return { kind: 'doc' as const, doc: report.doc, order };
       }
       default:
         throw new Error(`unhandled base ${baseId}`);
