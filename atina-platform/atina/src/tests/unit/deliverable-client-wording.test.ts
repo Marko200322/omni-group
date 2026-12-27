@@ -220,6 +220,23 @@ describe('client wording across all 50 checkout industries', () => {
     expect(docBodyBlob(doc)).not.toMatch(/PRODUCT\/SERVICE:|not report-only/);
   });
 
+  it.each([
+    ['support-priority', /within 24 hours/],
+    ['support-dedicated', /within 8 hours/],
+    ['ai-support-retainer', /knowledge base/],
+  ] as const)('%s welcome plans support work, not the vertical sales workflow', async (id, promise) => {
+    const failures: string[] = [];
+    for (const industry of industries) {
+      const blob = docBodyBlob(
+        await docs.generateRetainerWelcome({ deliverableId: id, clientName: 'Northwind Studio', industryCategory: industry }),
+      );
+      if (/Pipeline snapshot|find matching prospects|Outbound messages reviewed/i.test(blob) || !promise.test(blob)) {
+        failures.push(industry);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
   it.each(industries)('lead-gen workspace for %s has readable channel status and no factory hooks', (slug) => {
     const pack = resolveVerticalDeliveryPack({ slug, category: slug, name: slug });
     const md = renderPipelineWorkspaceMarkdown({
