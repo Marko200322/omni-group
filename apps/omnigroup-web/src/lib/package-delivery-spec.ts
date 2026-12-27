@@ -17,7 +17,7 @@ import type { ProdMode } from './prod-mode';
 import { getProdMode } from './prod-mode';
 import { saleStatusFromFlags, type OfferSaleStatus } from './sale-status';
 import { parseIndustryPackageId } from './thousand-package-catalog';
-import { getPackageIndustryMultiplier, isFlatPricePackage, roundCategoryPrice } from './category-pricing';
+import { applyPackagePriceFloor, getPackageIndustryMultiplier, isFlatPricePackage, roundCategoryPrice } from './category-pricing';
 
 export type { OfferSaleStatus } from './sale-status';
 
@@ -996,8 +996,11 @@ export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase =
   }
   if (base <= 0) return 0;
   const parsed = parseIndustryPackageId(deliverableId);
-  if (!parsed) return base;
-  return roundCategoryPrice(base * getPackageIndustryMultiplier(parsed.baseId, parsed.industrySlug));
+  if (!parsed) return applyPackagePriceFloor(deliverableId, base);
+  return applyPackagePriceFloor(
+    deliverableId,
+    roundCategoryPrice(base * getPackageIndustryMultiplier(parsed.baseId, parsed.industrySlug)),
+  );
 }
 
 export type ResolvedPackageOffer = {

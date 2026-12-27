@@ -6,7 +6,7 @@
  */
 import { config } from '../../../config';
 import { applyAnchorDiscount } from './anchor-pricing';
-import { getPackageIndustryMultiplier, isFlatPricePackage, roundCategoryPrice } from './category-pricing';
+import { applyPackagePriceFloor, getPackageIndustryMultiplier, isFlatPricePackage, roundCategoryPrice } from './category-pricing';
 import {
   FACTORY_PHASE_ORDER,
   getFactoryPhase,
@@ -985,10 +985,10 @@ export function getPackageAnchorEur(deliverableId: string, phase: FactoryPhase =
   if (base <= 0) return 0;
   // Industry SKUs (`landing__healthcare`) use the same multiplier as the catalog page.
   const sep = deliverableId.trim().indexOf('__');
-  if (sep <= 0) return base;
+  if (sep <= 0) return applyPackagePriceFloor(deliverableId, base);
   const baseId = deliverableId.trim().slice(0, sep);
   const industrySlug = deliverableId.trim().slice(sep + 2);
-  return roundCategoryPrice(base * getPackageIndustryMultiplier(baseId, industrySlug));
+  return applyPackagePriceFloor(deliverableId, roundCategoryPrice(base * getPackageIndustryMultiplier(baseId, industrySlug)));
 }
 
 export function getMonthlyBudgetEur(): number {

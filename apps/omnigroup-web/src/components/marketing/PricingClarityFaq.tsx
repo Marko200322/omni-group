@@ -91,7 +91,8 @@ export function PricingClarityFaq() {
           ))}
           . It uses the company country you enter at checkout, and the same amount appears on your proforma and invoice
           (Serbian invoices also show the dinar equivalent at the National Bank rate). It covers expert packages only;
-          the Care plan and SaaS plans have one price in every country. Within one country, the same package differs by
+          the Care plan and SaaS plans have one price in every country, and the AI support retainer never goes below
+          €250 a month. Within one country, the same package differs by
           at most ±20% between industries.
         </>
       ),

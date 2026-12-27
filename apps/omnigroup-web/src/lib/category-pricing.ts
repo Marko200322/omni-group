@@ -152,11 +152,32 @@ export function getIndustryPriceMultiplier(industryCategory?: string | null): nu
 /** Packages sold at one price in every industry (Care plan, Local Growth plans). */
 export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'local-growth', 'local-growth-plus']);
 
-/** True for a flat-price base package or one of its industry SKUs (`support-priority__legal`). */
-export function isFlatPricePackage(deliverableId: string): boolean {
+function packageBaseId(deliverableId: string): string {
   const id = deliverableId.trim();
   const sep = id.indexOf('__');
-  return FLAT_PRICE_BASE_IDS.has(sep > 0 ? id.slice(0, sep) : id);
+  return sep > 0 ? id.slice(0, sep) : id;
+}
+
+/** True for a flat-price base package or one of its industry SKUs (`support-priority__legal`). */
+export function isFlatPricePackage(deliverableId: string): boolean {
+  return FLAT_PRICE_BASE_IDS.has(packageBaseId(deliverableId));
+}
+
+/** Owner floor for monthly support plans, in every buyer country and industry and under any promo. */
+export const SUPPORT_PLAN_MIN_MONTHLY_EUR = 250;
+
+/**
+ * Monthly support plans that keep their industry range and country index but never go below
+ * SUPPORT_PLAN_MIN_MONTHLY_EUR. The Care plan is flat and already above it; listing it guards the floor.
+ */
+export const PRICE_FLOOR_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'ai-support-retainer']);
+
+export function packagePriceFloorEur(deliverableId: string): number {
+  return PRICE_FLOOR_BASE_IDS.has(packageBaseId(deliverableId)) ? SUPPORT_PLAN_MIN_MONTHLY_EUR : 0;
+}
+
+export function applyPackagePriceFloor(deliverableId: string, eur: number): number {
+  return eur > 0 ? Math.max(eur, packagePriceFloorEur(deliverableId)) : eur;
 }
 
 export function getPackageIndustryMultiplier(baseDeliverableId: string, industryCategory?: string | null): number {

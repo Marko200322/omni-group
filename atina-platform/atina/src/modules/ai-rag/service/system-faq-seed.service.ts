@@ -31,7 +31,7 @@ Integration & workflow: integration (system integration guide), workflow-design 
 Support retainers: support-priority (Care plan, monthly, cancel any month; Care Basic €250, Care Plus €450, Care Pro €750 per month, the same in every country and industry, with 2, 5 or 10 hours of changes a month), support-dedicated (dedicated agent support retainer, monthly).
 Website packages: landing (landing page), website-business (business website), website-ecommerce (e-commerce website), white-label-setup (white-label configuration).
 Sales & marketing: sales-enablement (sales deck + materials), vertical-package (industry-specific vertical content), lead-gen-retainer (Outbound setup kit, one-time), email-marketing (Email & SMS flows setup, one-time), reputation-management (Reviews & reputation setup, one-time; automated review requests are not included).
-AI & custom software: ai-support-retainer (monthly AI-powered support retainer), custom-software (bespoke software delivery).
+AI & custom software: ai-support-retainer (monthly AI-powered support retainer, list price €349 a month; never below €250 a month in any country or industry), custom-software (bespoke software delivery).
 Bundles: bundle-portal-presence (portal + website presence combo), bundle-sales-launch (sales enablement + landing combo), bundle-ops-clarity (operations clarity bundle).
 SEO: seo-audit (SEO + AI visibility audit, one-time).
 Accessibility: accessibility-audit (automated WCAG 2.2 AA audit of up to 20 pages with a browser contrast test, fix list and accessibility statement draft, one-time; not a manual expert audit, legal opinion or certificate).

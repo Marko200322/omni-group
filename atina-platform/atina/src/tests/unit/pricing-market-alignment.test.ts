@@ -1,5 +1,8 @@
 import {
+  applyPackagePriceFloor,
   capIndustryPriceMultiplier,
+  packagePriceFloorEur,
+  SUPPORT_PLAN_MIN_MONTHLY_EUR,
   getIndustryPriceMultiplier,
   getPlanListPrice,
   INDUSTRY_CATEGORIES,
@@ -231,6 +234,49 @@ describe('Care plan add-on tiers', () => {
 
   it('does not sell Care on top of monthly subscriptions', () => {
     expect(getMaintenanceTiersForPackage('support-priority', 'monthly')).toBeNull();
+  });
+});
+
+describe('AI support retainer €250 floor', () => {
+  const skus = () => listFullPackageCatalog().filter((d) => (d.baseDeliverableId ?? d.id) === 'ai-support-retainer');
+
+  it('keeps the €349 list price and its industry range, all above €250', () => {
+    expect(getPackageAnchorEur('ai-support-retainer')).toBe(349);
+    expect(getDeliverable('ai-support-retainer')?.anchorEur).toBe(349);
+    const prices = skus().map((d) => getPackageAnchorEur(d.id));
+    expect(prices.length).toBeGreaterThan(40);
+    expect(Math.min(...prices)).toBeGreaterThanOrEqual(SUPPORT_PLAN_MIN_MONTHLY_EUR);
+    expect(new Set(prices).size).toBeGreaterThan(1);
+  });
+
+  it('never goes below €250 after the country index in any country or industry', () => {
+    expect(packagePriceFloorEur('ai-support-retainer__nonprofit')).toBe(250);
+    expect(packagePriceFloorEur('landing__nonprofit')).toBe(0);
+    for (const country of ['DE', 'ES', 'HR', 'PL', 'RS', 'BA', 'ME', 'MK', 'AL', 'XK', null]) {
+      for (const d of skus()) {
+        const local = applyPackagePriceFloor(d.id, applyCountryPriceIndex(getPackageAnchorEur(d.id), country));
+        expect(local).toBeGreaterThanOrEqual(250);
+      }
+    }
+    expect(applyPackagePriceFloor('ai-support-retainer', applyCountryPriceIndex(349, 'RS'))).toBe(250);
+    expect(applyPackagePriceFloor('ai-support-retainer', applyCountryPriceIndex(349, 'DE'))).toBe(349);
+    expect(applyPackagePriceFloor('landing', applyCountryPriceIndex(575, 'RS'))).toBe(259);
+  });
+
+  it('holds the floor under a low ANCHOR_MULTIPLIER and in the dynamic quote engine', () => {
+    const prev = process.env.ANCHOR_MULTIPLIER;
+    process.env.ANCHOR_MULTIPLIER = '0.5';
+    try {
+      for (const d of skus()) expect(getPackageAnchorEur(d.id)).toBeGreaterThanOrEqual(250);
+      expect(getPackageAnchorEur('ai-support-retainer')).toBe(250);
+    } finally {
+      if (prev === undefined) delete process.env.ANCHOR_MULTIPLIER;
+      else process.env.ANCHOR_MULTIPLIER = prev;
+    }
+    for (const industryCategory of ['nonprofit', 'healthcare', 'legal', 'retail', null]) {
+      const q = calculateDeliverableQuote({ deliverableId: 'ai-support-retainer', industryCategory, paymentProvider: 'manual' });
+      expect(q.subtotalEur).toBeGreaterThanOrEqual(250);
+    }
   });
 });
 

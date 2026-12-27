@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { IndustryCategorySelect } from '@/components/marketing/IndustryCategorySelect';
 import { deliverableLabel } from '@/lib/display-text';
-import { formatEur, isFlatPricePackage } from '@/lib/category-pricing';
+import { applyPackagePriceFloor, formatEur, isFlatPricePackage, packagePriceFloorEur } from '@/lib/category-pricing';
 import { BASE_DELIVERABLE_CATALOG, getDeliverable } from '@/lib/deliverable-catalog';
 import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
 import {
@@ -221,18 +221,22 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const pricedDeliverable = industrySku?.anchorEur && industrySku.anchorEur > 0 ? industrySku : deliverable;
   const localListPriceEur = isCombo
     ? (comboPricing?.lineItems.reduce((sum, l) => sum + applyCountryPriceIndex(l.listPriceEur, buyerCountry), 0) ?? 0)
-    : applyCountryPriceIndex(
-        pricedDeliverable?.anchorEur && pricedDeliverable.anchorEur > 0
-          ? pricedDeliverable.anchorEur
-          : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId),
-        flatPrice ? null : buyerCountry,
+    : applyPackagePriceFloor(
+        deliverableId,
+        applyCountryPriceIndex(
+          pricedDeliverable?.anchorEur && pricedDeliverable.anchorEur > 0
+            ? pricedDeliverable.anchorEur
+            : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId),
+          flatPrice ? null : buyerCountry,
+        ),
       );
   // Care tiers are flat: the same monthly price in every country, as the API returns them.
   const careTiers = packageContext?.optionalMaintenanceTiers ?? null;
   // The web phase/anchor env can drift from the API's; the server quote is what checkout will charge.
   const listPriceEur = serverPrice?.listPriceEur ?? localListPriceEur;
   const chargePriceEur =
-    serverPrice?.chargeEur ?? (flatPrice ? localListPriceEur : introDisplayPriceEur(localListPriceEur, introPromo));
+    serverPrice?.chargeEur ??
+    (flatPrice ? localListPriceEur : introDisplayPriceEur(localListPriceEur, introPromo, packagePriceFloorEur(deliverableId)));
   const comboIncomplete = isCombo && !comboPricing;
 
   useEffect(() => {

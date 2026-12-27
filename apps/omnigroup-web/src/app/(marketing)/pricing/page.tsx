@@ -16,7 +16,7 @@ import { PricingClarityFaq } from '@/components/marketing/PricingClarityFaq';
 import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 import { isRegulatedIndustryCategory } from '@/lib/regulated-founding-partner';
 import { getClientOffer, getPublicCatalogStats, listClientOffers } from '@/lib/public-catalog';
-import { getIndustryCategory } from '@/lib/category-pricing';
+import { formatEur, getIndustryCategory, SUPPORT_PLAN_MIN_MONTHLY_EUR } from '@/lib/category-pricing';
 import { countryOptions } from '@/lib/b2b-buyer';
 import { COUNTRY_PRICE_GROUPS, getCountryPriceGroup } from '@/lib/country-pricing';
 import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
@@ -130,8 +130,8 @@ export default function PricingPage() {
             </label>
             <p id="country-pricing-note" className="text-xs text-slate-500">
               {countryGroup
-                ? `${countryGroup.label}: package prices below are ${Math.round(countryGroup.index * 100)}% of the list price. Checkout and your invoice use the same amount, based on your company country. The Care plan and SaaS plans cost the same in every country.`
-                : `Package prices adjust to your company country: ${COUNTRY_PRICE_GROUPS.map((g) => `${g.label} ${Math.round(g.index * 100)}%`).join(', ')} of list price. The Care plan and SaaS plans cost the same in every country.`}
+                ? `${countryGroup.label}: package prices below are ${Math.round(countryGroup.index * 100)}% of the list price. Checkout and your invoice use the same amount, based on your company country. The Care plan and SaaS plans cost the same in every country, and the AI support retainer never goes below ${formatEur(SUPPORT_PLAN_MIN_MONTHLY_EUR)} a month.`
+                : `Package prices adjust to your company country: ${COUNTRY_PRICE_GROUPS.map((g) => `${g.label} ${Math.round(g.index * 100)}%`).join(', ')} of list price. The Care plan and SaaS plans cost the same in every country, and the AI support retainer never goes below ${formatEur(SUPPORT_PLAN_MIN_MONTHLY_EUR)} a month.`}
             </p>
             {categoryMeta && (
               <p className="text-sm text-slate-400">
