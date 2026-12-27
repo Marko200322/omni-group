@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { IModule } from '../../core/ModuleRegistry';
 import { PaymentsController } from './controller/payments.controller';
 import { OrderDocumentsController } from './controller/order-documents.controller';
+import { optionalProviderRouteGate } from './lib/payment-provider-gate';
 import { authenticate, requireAdmin, requirePermission } from '../../api/middleware/auth.middleware';
 import { authSessionLimiter, paymentsLimiter, webhookLimiter } from '../../api/middleware/rate-limit.middleware';
 import { validateBody, validateParams, validateQuery } from '../../api/middleware/validate.middleware';
@@ -178,6 +179,8 @@ export class PaymentsModule implements IModule {
   }
 
   private setupRoutes(): void {
+    this.router.use(optionalProviderRouteGate);
+
     // Stripe
     this.router.post(
       '/stripe/checkout',

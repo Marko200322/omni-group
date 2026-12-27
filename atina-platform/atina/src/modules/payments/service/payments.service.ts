@@ -18,6 +18,7 @@ import {
 } from '../lib/paypal-client';
 import { AppError, AuthorizationError, PaymentError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { getFinanceClient, getKriptomanClient } from '../../../integrations';
+import { isOptionalProviderEnabled } from '../lib/payment-provider-gate';
 import { BillingService } from '../../billing/service/billing.service';
 import {
   applyPackagePriceFloor,
@@ -110,6 +111,9 @@ let stripeClient: Stripe | null = null;
 function requireStripe(): Stripe {
   if (!config.stripe.secretKey) {
     throw new PaymentError('Stripe is not configured. Set FINANCE_KEY or use manual payment.');
+  }
+  if (!isOptionalProviderEnabled('stripe')) {
+    throw new PaymentError('Stripe checkout is disabled. Set STRIPE_ENABLED=true to offer card payments.');
   }
   if (!stripeClient) {
     stripeClient = new Stripe(config.stripe.secretKey, { apiVersion: '2023-10-16' });
@@ -2335,8 +2339,8 @@ export class PaymentsService {
       recurringPlans?: ReturnType<typeof recurringPlanSummaries>;
     }> = [];
     const stripeKey = config.stripe.secretKey?.trim() ?? '';
-    const stripeReady = Boolean(stripeKey);
-    const stripeLivemode = stripeKey.startsWith('sk_live_');
+    const stripeReady = isOptionalProviderEnabled('stripe');
+    const stripeLivemode = stripeReady && stripeKey.startsWith('sk_live_');
 
     if (stripeReady) {
       methods.push({
@@ -2365,8 +2369,7 @@ export class PaymentsService {
       });
     }
 
-    const finance = getFinanceClient();
-    const wiseConfigured = finance.isConfigured();
+    const wiseConfigured = isOptionalProviderEnabled('wise');
     if (wiseConfigured) {
       methods.push({
         id: 'wise',

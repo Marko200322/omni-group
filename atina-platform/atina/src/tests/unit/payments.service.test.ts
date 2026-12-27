@@ -150,6 +150,7 @@ describe('PaymentsService', () => {
     mockLogger.info.mockClear();
     mockLogger.debug.mockClear();
     (config as { stripe: { secretKey: string; foundingCouponId?: string } }).stripe.secretKey = 'sk_test_unit';
+    (config as { stripe: { enabled: boolean } }).stripe.enabled = true;
     (config as { stripe: { foundingCouponId?: string } }).stripe.foundingCouponId = '';
     process.env.FOUNDING_CLIENT_PROMO = 'false';
     process.env.NEXT_PUBLIC_FOUNDING_CLIENT_PROMO = 'false';

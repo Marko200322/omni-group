@@ -295,6 +295,8 @@ export const config = {
     webApiKey: optional('STEAM_WEB_API_KEY', ''),
   },
   stripe: {
+    /** Card checkout stays off at launch (PayPal + IBAN only) even when a Stripe/finance key is present. */
+    enabled: optionalBool('STRIPE_ENABLED', false),
     secretKey: envFirst('FINANCE_KEY', 'STRIPE_SECRET_KEY'),
     webhookSecret: optional('STRIPE_WEBHOOK_SECRET', ''),
     publishableKey: optional('STRIPE_PUBLISHABLE_KEY', ''),
@@ -327,6 +329,8 @@ export const config = {
   wise: {
     apiKey: optional('WISE_API_KEY', ''),
     profileId: optional('WISE_PROFILE_ID', ''),
+    /** Wise transfer checkout stays off at launch even when the finance aggregator is configured. */
+    enabled: optionalBool('WISE_ENABLED', false),
   },
   cursor: {
     apiKey: optional('CURSOR_API_KEY', ''),
