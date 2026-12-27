@@ -15,6 +15,11 @@ import { getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
 import { CARE_PLAN_TIERS, type MaintenanceTierId } from '../../billing/lib/package-maintenance-tiers';
 import { getCheckoutPlanPrice, type BillingCurrency } from '../../billing/lib/saas-price-book';
 import { industrySlugFromDeliverableId, resolveBaseDeliverableId } from '../../billing/lib/industry-package-id';
+import {
+  LocalGrowthIntakeError,
+  loadPreviousLocalGrowthIntake,
+  resolveLocalGrowthCheckoutIntake,
+} from '../../billing/lib/local-growth/local-growth-intake';
 
 export type RecurringInterval = 'MONTH' | 'YEAR';
 
@@ -75,6 +80,13 @@ export type RecurringPurchaseSource = {
   resolve(metadata: Record<string, unknown>): { variant: string; industryCategory: string | null } | null;
 };
 
+/** Checkout fields a plan reads once at subscribe time (e.g. the Local Growth business and city). */
+export type RecurringCheckoutIntakeInput = {
+  userId: string;
+  deliverableId: string | null;
+  fields: Record<string, unknown>;
+};
+
 export type RecurringPlanDefinition = {
   /** Stable id stored on subscriptions and PayPal products; never rename once live. */
   key: string;
@@ -103,6 +115,11 @@ export type RecurringPlanDefinition = {
   deliverPeriod?(ctx: RecurringPeriodDeliveryContext): Promise<boolean> | boolean;
   /** Lets the portal start this plan for a one-time purchase that recorded it (one subscription per purchase). */
   startFromPurchase?: RecurringPurchaseSource;
+  /**
+   * Validates the plan's checkout fields once and returns metadata stored on every period payment (the delivery
+   * reads it there). Throw `RecurringPlanError` with a buyer-facing message when a required field is missing.
+   */
+  checkoutIntake?(input: RecurringCheckoutIntakeInput): Promise<Record<string, unknown>> | Record<string, unknown>;
 };
 
 export class RecurringPlanError extends Error {}
@@ -124,6 +141,7 @@ export function monthlyDeliverablePlan(input: {
   allowMultiple?: boolean;
   onLifecycle?: RecurringPlanDefinition['onLifecycle'];
   deliverPeriod?: RecurringPlanDefinition['deliverPeriod'];
+  checkoutIntake?: RecurringPlanDefinition['checkoutIntake'];
 }): RecurringPlanDefinition {
   const { deliverableId } = input;
   const listPrice = (p: RecurringPriceInput) => {
@@ -144,6 +162,7 @@ export function monthlyDeliverablePlan(input: {
     allowMultiple: input.allowMultiple,
     onLifecycle: input.onLifecycle,
     deliverPeriod: input.deliverPeriod,
+    checkoutIntake: input.checkoutIntake,
     price: (p) => ({
       amount: listPrice(p),
       currency: 'EUR',
@@ -280,12 +299,44 @@ const WEBSITE_SUBSCRIPTION_PLAN = monthlyDeliverablePlan({
   },
 });
 
+/**
+ * Local Growth: every paid month measures the same business on Google, so the intake (business name, city,
+ * site, phrases) is taken at subscribe time, or reused from the buyer's last Local Growth order, and stored on
+ * each period payment as `localGrowth`.
+ */
+const localGrowthIntake = (deliverableId: string): RecurringPlanDefinition['checkoutIntake'] => async ({ userId, fields }) => {
+  const input = {
+    deliverableId,
+    localBusinessName: typeof fields.localBusinessName === 'string' ? fields.localBusinessName : null,
+    localCity: typeof fields.localCity === 'string' ? fields.localCity : null,
+    localSiteUrl: typeof fields.localSiteUrl === 'string' ? fields.localSiteUrl : null,
+    localSearchPhrases: Array.isArray(fields.localSearchPhrases) ? (fields.localSearchPhrases as string[]) : null,
+  };
+  const previous = input.localBusinessName?.trim() || input.localCity?.trim() ? null : await loadPreviousLocalGrowthIntake(userId);
+  try {
+    const localGrowth = resolveLocalGrowthCheckoutIntake(input, previous);
+    return localGrowth ? { localGrowth } : {};
+  } catch (err) {
+    if (err instanceof LocalGrowthIntakeError) throw new RecurringPlanError(err.message);
+    throw err;
+  }
+};
+
+const LOCAL_GROWTH_PLAN = monthlyDeliverablePlan({ key: 'local-growth', deliverableId: 'local-growth', checkoutIntake: localGrowthIntake('local-growth') });
+const LOCAL_GROWTH_PLUS_PLAN = monthlyDeliverablePlan({
+  key: 'local-growth-plus',
+  deliverableId: 'local-growth-plus',
+  checkoutIntake: localGrowthIntake('local-growth-plus'),
+});
+
 /** The plug-in point: one entry per automatically renewed plan. Keep keys unique and append new entries. */
 export const RECURRING_PLANS: readonly RecurringPlanDefinition[] = [
   CARE_PLAN,
   SAAS_PLAN,
   CONTENT_PACK_PLAN,
   WEBSITE_SUBSCRIPTION_PLAN,
+  LOCAL_GROWTH_PLAN,
+  LOCAL_GROWTH_PLUS_PLAN,
 ];
 
 export function listRecurringPlans(): readonly RecurringPlanDefinition[] {

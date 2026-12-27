@@ -350,7 +350,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
         ? await csrfFetch('/api/atina/payments/paypal/subscriptions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ deliverableId, industryCategory: industryCategory || undefined, ...buyer }),
+            body: JSON.stringify({ deliverableId, industryCategory: industryCategory || undefined, ...buyer, ...localGrowth }),
           })
         : await csrfFetch(CHECKOUT_ENDPOINTS[method], { method: 'POST',
         headers: { 'Content-Type': 'application/json' },

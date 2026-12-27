@@ -351,11 +351,21 @@ ne troši nove pozive.
 
 ### 6.6 Automatska mesečna naplata (PayPal Subscriptions)
 
-Care plan (Care Basic / Plus / Pro) i SaaS planovi (Launch / Growth / Scale, mesečno ili godišnje, EUR ili USD) mogu
-da se obnavljaju automatski: kupac jednom odobri pretplatu u PayPal-u, a PayPal naplaćuje svaki period dok kupac ne
-otkaže u portalu (Billing → „Automatic renewals“) ili ti u `/admin` („PayPal subscriptions“). Svaka naplata je obična
-uplata: faktura sa „Način plaćanja: PayPal“, email, raspodela prihoda i isporuka tog perioda, isto kao jednokratna
-PayPal porudžbina ili IBAN. Jednokratna PayPal porudžbina po periodu i IBAN ostaju kao rezervni način.
+Care plan (Care Basic / Plus / Pro), SaaS planovi (Launch / Growth / Scale, mesečno ili godišnje, EUR ili USD) i
+mesečni paketi Monthly content pack, Website subscription, Local Growth i Local Growth Plus mogu da se obnavljaju
+automatski: kupac jednom odobri pretplatu u PayPal-u, a PayPal naplaćuje svaki period dok kupac ne otkaže u portalu
+(Billing → „Automatic renewals“) ili ti u `/admin` („PayPal subscriptions“). Svaka naplata je obična uplata: faktura
+sa „Način plaćanja: PayPal“, email, raspodela prihoda i isporuka tog perioda, isto kao jednokratna PayPal porudžbina
+ili IBAN. Jednokratna PayPal porudžbina po periodu i IBAN ostaju kao rezervni način. Posebno:
+
+- **Website subscription:** sajt se pravi samo uz prvi plaćeni mesec; sledeći meseci se samo fakturišu i drže sajt
+  online. Lapse (vidi 4.) gasi sajt i domen klijenta, nova uplata ih vraća bez ponovne izrade.
+- **Local Growth / Plus:** naziv firme, grad, sajt i fraze se unose jednom pri pretplati (ili se preuzimaju iz
+  prethodne Local Growth porudžbine) i svaki plaćeni mesec meri isti profil.
+- **Care uz jednokratni paket:** Care nivo izabran uz paket se ne naplaćuje uz porudžbinu. Posle plaćanja klijent
+  dobija obaveštenje, a u Billing-u dugme „Start monthly payment with PayPal“ za taj paket (jedna pretplata po
+  porudžbini); svaki plaćeni mesec pokreće Care isporuku. Ako je paket plaćen Stripe-om, Stripe već naplaćuje Care.
+- SaaS obnova produžava isti red u `subscriptions` i ne ponavlja jednokratni setup paket plana.
 
 1. **Isti nalog, aplikacija i webhook** kao §6.4 — samo dodaj 8 događaja iz liste iznad (postojeći webhook,
    „Edit“). Novi ključevi ne trebaju.
@@ -374,7 +384,8 @@ PayPal porudžbina ili IBAN. Jednokratna PayPal porudžbina po periodu i IBAN os
 5. Isključivanje bez deploy-a koda: `PAYPAL_SUBSCRIPTIONS_ENABLED=false` + restart `atina-api` — dugmad za
    automatsku obnovu nestaju, postojeće pretplate se i dalje naplaćuju i obrađuju (webhook radi), a otkazivanje radi.
 6. Provera: `curl -fsS https://api.omnigrouptech.com/api/v1/payments/methods` — `paypal` ima `"subscriptions": true`
-   i listu `recurringPlans` (`care-plan`, `saas-plan`).
+   i listu `recurringPlans` (`care-plan`, `saas-plan`, `content-pack`, `website-subscription`, `local-growth`,
+   `local-growth-plus`).
 
 Ako se jednom uključi Stripe: Stripe kartica pravi Stripe pretplatu za mesečne pakete, a njene obnove se beleže kao
 SaaS uplate bez nove isporuke. To nije ovaj mehanizam i Stripe je na lansiranju isključen; pre uključivanja Stripe-a

@@ -3,6 +3,7 @@ import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
 import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
 import { denyUnlessBillingManage } from '@/lib/checkout-permission';
+import { parseLocalGrowthBffInput } from '@/lib/local-growth-intake';
 import { parseRecurringSubscriptionInput } from '@/lib/recurring-billing';
 
 /** Start automatic renewal: Atina prices the plan from its catalog and returns the PayPal approval link. */
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
 
   let input;
   try {
-    input = parseRecurringSubscriptionInput(body);
+    input = { ...parseRecurringSubscriptionInput(body), ...parseLocalGrowthBffInput(body) };
   } catch (error) {
     return NextResponse.json({ ok: false, error: checkoutInputErrorCode(error, 'invalid_checkout') }, { status: 400 });
   }

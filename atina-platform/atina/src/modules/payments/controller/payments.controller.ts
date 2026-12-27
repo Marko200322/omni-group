@@ -334,6 +334,13 @@ export class PaymentsController {
       interval: body.interval,
       currency: body.currency,
       industryCategory: body.industryCategory,
+      sourcePaymentId: body.sourcePaymentId,
+      intake: {
+        localBusinessName: body.localBusinessName,
+        localCity: body.localCity,
+        localSiteUrl: body.localSiteUrl,
+        localSearchPhrases: body.localSearchPhrases,
+      },
       ...buyerFromBody(body, req),
     });
     sendCreated(res, result);

@@ -416,6 +416,41 @@ describe('PayPal subscriptions', () => {
     });
   });
 
+  describe('Local Growth', () => {
+    const intake = { localBusinessName: 'Kanzlei Weber', localCity: 'Berlin', localSearchPhrases: ['anwalt berlin'] };
+
+    it('takes the business and city once and stores them on every paid month', async () => {
+      for (const key of ['local-growth', 'local-growth-plus']) {
+        expect(getRecurringPlan(key)).toBeTruthy();
+        expect(findRecurringPlanForDeliverable(key)!.plan.key).toBe(key);
+      }
+      const res = await service.createSubscription(USER, { planKey: 'local-growth-plus', industryCategory: 'legal', intake, ...buyerDe });
+      expect(res.amount).toBe(getPackageAnchorEur(resolvePricedPackageId('local-growth-plus', 'legal')));
+      fakePayPal.getSubscription.mockResolvedValue(remote(res.paypalSubscriptionId, 'ACTIVE'));
+      await service.handleWebhook('PAYMENT.SALE.COMPLETED', saleEvent(res.paypalSubscriptionId, 'SALE-L1', res.amount.toFixed(2), '2027-02-05T10:00:00Z'));
+      await service.handleWebhook('PAYMENT.SALE.COMPLETED', saleEvent(res.paypalSubscriptionId, 'SALE-L2', res.amount.toFixed(2), '2027-03-05T10:00:00Z'));
+      const metas = [...store.payments.values()].map((p) => p.metadata);
+      expect(metas).toHaveLength(2);
+      for (const meta of metas) {
+        expect(meta).toMatchObject({
+          deliverableId: 'local-growth-plus',
+          localGrowth: { businessName: 'Kanzlei Weber', city: 'Berlin', siteUrl: null, searchPhrases: ['anwalt berlin'] },
+        });
+        expect(meta.recurringSkipDelivery).toBeUndefined();
+      }
+    });
+
+    it('needs the intake unless an earlier Local Growth order has one', async () => {
+      await expect(service.createSubscription(USER, { deliverableId: 'local-growth', industryCategory: 'legal', ...buyerDe })).rejects.toBeInstanceOf(ValidationError);
+      const { query } = jest.requireMock('../../database/connection') as { query: jest.Mock };
+      query.mockResolvedValueOnce({ rows: [{ metadata: { localGrowth: { businessName: 'Kanzlei Weber', city: 'Berlin' } } }], rowCount: 1 });
+      const res = await service.createSubscription(USER, { deliverableId: 'local-growth', industryCategory: 'legal', ...buyerDe });
+      expect(store.subs.get(res.subscriptionId)!.metadata).toMatchObject({
+        periodPaymentMetadata: { localGrowth: { businessName: 'Kanzlei Weber', city: 'Berlin' } },
+      });
+    });
+  });
+
   describe('Care added to a one-time package', () => {
     function packageOrder(id: string, extra: Partial<Payment> = {}, meta: Record<string, unknown> = {}) {
       store.payments.set(id, {

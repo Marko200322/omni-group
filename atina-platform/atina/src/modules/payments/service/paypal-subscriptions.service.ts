@@ -75,6 +75,8 @@ export type CreateRecurringSubscriptionInput = {
   industryCategory?: string;
   /** Completed one-time purchase this plan is started for (`plan.startFromPurchase`, e.g. its Care tier). */
   sourcePaymentId?: string;
+  /** Plan checkout fields (`plan.checkoutIntake`), e.g. the Local Growth business name and city. */
+  intake?: Record<string, unknown>;
 } & BuyerBillingInput;
 
 /** Portal/admin state: `past_due` = active at PayPal with a failed renewal PayPal is still retrying. */
@@ -271,12 +273,22 @@ export class PayPalSubscriptionsService {
       buyerCountry: buyer.buyerCountry ?? null,
       industryCategory,
     };
+    let intake: Record<string, unknown> = {};
+    try {
+      if (plan.checkoutIntake) {
+        intake = await plan.checkoutIntake({ userId, deliverableId: byDeliverable?.baseId ?? null, fields: input.intake ?? {} });
+      }
+    } catch (err) {
+      if (err instanceof RecurringPlanError) throw new ValidationError(err.message);
+      throw err;
+    }
     let price: RecurringPrice;
     let periodPaymentMetadata: Record<string, unknown>;
     try {
       price = plan.price(priceInput);
       periodPaymentMetadata = {
         ...plan.periodPaymentMetadata(priceInput),
+        ...intake,
         ...(source ? { sourcePaymentId: source.paymentId, sourceDeliverableId: source.deliverableId } : {}),
       };
     } catch (err) {
