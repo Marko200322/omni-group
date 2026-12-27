@@ -224,6 +224,17 @@ jest.mock('../../modules/billing/service/deliverable-fulfillment.service', () =>
   return { DeliverableFulfillmentService: jest.fn().mockImplementation(() => fulfillmentApi) };
 });
 
+// eslint-disable-next-line no-var
+var recurringRepoApi: Record<string, jest.Mock>;
+jest.mock('../../modules/payments/repository/recurring-subscriptions.repository', () => {
+  recurringRepoApi = {
+    getLocalSubscriptionId: jest.fn(),
+    extendLocalSubscription: jest.fn().mockResolvedValue({ rows: [], rowCount: 1 }),
+    linkLocalSubscription: jest.fn().mockResolvedValue({ rows: [], rowCount: 1 }),
+  };
+  return { RecurringSubscriptionsRepository: jest.fn().mockImplementation(() => recurringRepoApi) };
+});
+
 jest.mock('../../modules/marketing/lib/payment-attribution', () => ({ dispatchPaymentAttribution: jest.fn() }));
 jest.mock('../../modules/billing/service/factory-phase-auto.service', () => ({
   factoryPhaseAutoService: { evaluate: jest.fn().mockResolvedValue(undefined) },
@@ -231,6 +242,8 @@ jest.mock('../../modules/billing/service/factory-phase-auto.service', () => ({
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { PaymentsService } = require('../../modules/payments/service/payments.service');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { PayPalSubscriptionsService } = require('../../modules/payments/service/paypal-subscriptions.service');
 
 const USER = 'u1';
 const buyerDe = {
@@ -884,6 +897,91 @@ describe('PayPal checkout', () => {
       paypalCfg.webhookId = '';
       await expect(service.handlePayPalWebhook(Buffer.from('{}'), headers)).rejects.toMatchObject({ statusCode: 503 });
       expect(fakePayPal.verifyWebhookSignature).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('automatic renewal (PayPal Subscriptions)', () => {
+    const headers = { transmissionId: 'tid' };
+
+    function pendingRenewal(recurringSubscriptionId: string): Row {
+      const id = '00000000-0000-4000-8000-0000000000aa';
+      const row: Row = {
+        id,
+        user_id: USER,
+        status: 'pending',
+        amount: 29,
+        currency: 'EUR',
+        provider: 'paypal',
+        provider_payment_id: 'SALE-1',
+        provider_charge_id: 'SALE-1',
+        description: 'PayPal subscription — Growth plan (monthly)',
+        metadata: {
+          purchaseType: 'platform_plan',
+          planSlug: 'pro',
+          billingCycle: 'monthly',
+          currency: 'EUR',
+          recurringSubscriptionId,
+          paypalCaptureId: 'SALE-1',
+          paypalPaidAt: '2027-03-05T10:00:00Z',
+        },
+      };
+      store.payments.set(id, row);
+      return row;
+    }
+
+    it('lists automatic renewal on the PayPal method with the plans that support it', () => {
+      const paypal = service.getPaymentMethods().methods.find((m: { id: string }) => m.id === 'paypal');
+      expect(paypal.subscriptions).toBe(true);
+      expect(paypal.recurringPlans.map((p: { key: string }) => p.key)).toEqual(expect.arrayContaining(['care-plan', 'saas-plan']));
+      const saved = config.paypal.subscriptionsEnabled;
+      (config.paypal as { subscriptionsEnabled: boolean }).subscriptionsEnabled = false;
+      const off = service.getPaymentMethods().methods.find((m: { id: string }) => m.id === 'paypal');
+      expect(off).toMatchObject({ available: true, subscriptions: false });
+      expect(off.recurringPlans).toBeUndefined();
+      (config.paypal as { subscriptionsEnabled: boolean }).subscriptionsEnabled = saved;
+    });
+
+    it('subscription webhooks go through the same signature check and event claim, then to the subscription service', async () => {
+      const handle = jest.spyOn(PayPalSubscriptionsService.prototype, 'handleWebhook').mockResolvedValue(true);
+      fakePayPal.verifyWebhookSignature.mockResolvedValue(true);
+      const body = Buffer.from(JSON.stringify({ id: 'WH-SUB', event_type: 'BILLING.SUBSCRIPTION.ACTIVATED', resource: { id: 'I-1' } }));
+      await service.handlePayPalWebhook(body, headers);
+      await service.handlePayPalWebhook(body, headers);
+      expect(handle).toHaveBeenCalledTimes(1);
+      expect(handle).toHaveBeenCalledWith('BILLING.SUBSCRIPTION.ACTIVATED', { id: 'I-1' });
+      expect(store.events.get('WH-SUB')?.status).toBe('completed');
+
+      fakePayPal.verifyWebhookSignature.mockResolvedValueOnce(false);
+      await expect(
+        service.handlePayPalWebhook(Buffer.from('{"id":"WH-SUB2","event_type":"PAYMENT.SALE.COMPLETED","resource":{}}'), headers),
+      ).rejects.toBeInstanceOf(ValidationError);
+      expect(handle).toHaveBeenCalledTimes(1);
+      handle.mockRestore();
+    });
+
+    it('a SaaS renewal extends the subscription row of the first period instead of adding one', async () => {
+      recurringRepoApi.getLocalSubscriptionId.mockResolvedValue({ rows: [{ local_subscription_id: 'sub-first' }] });
+      const payment = pendingRenewal('rs-1');
+      await service.confirmPendingPayment(payment.id, 'paypal-subscription', 'paypal');
+      expect(payment.status).toBe('completed');
+      expect(recurringRepoApi.extendLocalSubscription).toHaveBeenCalledWith(expect.anything(), 'sub-first', expect.any(Date), expect.any(Date));
+      expect(recurringRepoApi.linkLocalSubscription).not.toHaveBeenCalled();
+      expect(billingApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subscriptionId: 'sub-first',
+          paidAt: new Date('2027-03-05T10:00:00Z'),
+          billingDetails: expect.objectContaining({ paymentMethod: 'PayPal', paymentTransactionId: 'SALE-1' }),
+        }),
+        expect.anything(),
+      );
+    });
+
+    it('the first SaaS period creates the subscription row and links it', async () => {
+      recurringRepoApi.getLocalSubscriptionId.mockResolvedValue({ rows: [{ local_subscription_id: null }] });
+      const payment = pendingRenewal('rs-2');
+      await service.confirmPendingPayment(payment.id, 'paypal-subscription', 'paypal');
+      expect(recurringRepoApi.linkLocalSubscription).toHaveBeenCalledWith(expect.anything(), 'rs-2', 'sub-1');
+      expect(recurringRepoApi.extendLocalSubscription).not.toHaveBeenCalled();
     });
   });
 });
