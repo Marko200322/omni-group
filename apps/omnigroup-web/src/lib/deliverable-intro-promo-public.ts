@@ -33,14 +33,12 @@ export type DeliverablePriceQuote = {
 
 export async function fetchDeliverablePriceQuote(
   deliverableId: string,
-  combo?: { comboParts: string[]; industryCategory: string },
+  opts?: { comboParts?: string[]; industryCategory?: string | null },
   buyerCountry?: string | null,
 ): Promise<DeliverablePriceQuote | null> {
   const params = new URLSearchParams();
-  if (combo) {
-    params.set('comboParts', combo.comboParts.join(','));
-    params.set('industryCategory', combo.industryCategory);
-  }
+  if (opts?.comboParts?.length) params.set('comboParts', opts.comboParts.join(','));
+  if (opts?.industryCategory) params.set('industryCategory', opts.industryCategory);
   if (buyerCountry) params.set('buyerCountry', buyerCountry);
   const qs = params.size ? `?${params}` : '';
   try {

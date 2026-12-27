@@ -7,6 +7,7 @@ import {
 import { getIndustryCategory } from '../billing/lib/category-pricing';
 import { buildIndustryPackageId, resolveBaseDeliverableId } from '../billing/lib/industry-package-id';
 import { canCheckoutPackage, getPackageAnchorEur, getPackageDeliverySpec } from '../billing/lib/package-delivery-spec';
+import { resolvePricedPackageId } from '../billing/lib/industry-priced-package';
 import { PaymentsService } from '../payments/service/payments.service';
 import { listBaseDeliverables } from '../billing/lib/base-deliverable-catalog';
 import {
@@ -242,9 +243,10 @@ function lineFromDeliverable(
 ): OmiGuidedReviewLine | null {
   const d = getDeliverable(deliverableId);
   if (!d) return null;
-  const list = getPackageAnchorEur(deliverableId);
+  const pricedId = resolvePricedPackageId(deliverableId, contextIndustry);
+  const list = getPackageAnchorEur(pricedId);
   if (list <= 0) return null;
-  const q = quoteOmiPackage(deliverableId, commerce);
+  const q = quoteOmiPackage(pricedId, commerce);
   const charge = q?.chargeEur ?? list;
   const spec = getPackageDeliverySpec(resolveBaseDeliverableId(deliverableId));
   const includes = (spec?.includes ?? [d.description]).slice(0, 4);
@@ -434,7 +436,10 @@ async function quoteReviewTotalEur(
   }
   let total = 0;
   for (const line of review.lines) {
-    const q = await payments.getDeliverablePriceQuote(line.deliverableId, { buyerCountry });
+    const q = await payments.getDeliverablePriceQuote(line.deliverableId, {
+      industryCategory: line.industrySlug ?? null,
+      buyerCountry,
+    });
     total += q.chargeEur;
   }
   return total;

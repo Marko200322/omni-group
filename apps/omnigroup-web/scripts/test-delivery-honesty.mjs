@@ -45,7 +45,7 @@ assert(honesty.includes('prePurchaseWarning'), 'Dependencies and SLA targets mus
 assert(honesty.includes('CONFIGURATION REQUIRED'), 'External deps must use CONFIGURATION REQUIRED language');
 assert(honesty.includes('HeyGen/D-ID'), 'AI support must disclose the video-key fallback');
 assert(honesty.includes('ads/Apollo') || honesty.includes('ads APIs'), 'Lead gen must disclose ads/Apollo CONFIGURATION REQUIRED');
-assert(honesty.includes('leads_generated') || honesty.includes('Titanis'), 'Lead gen must disclose Titanis leads_generated=0 honesty');
+assert(honesty.includes('zero leads'), 'Lead gen must disclose that the report shows zero leads until channels are connected');
 assert(honesty.includes('not an automated SLA clock'), 'Support retainers must not claim an SLA engine');
 assert(offerCard.includes('prePurchaseWarning'), 'OfferCard must render the pre-purchase warning');
 assert(!offers.includes('support queue with 24h SLA'), 'Priority support copy must not claim an SLA clock');

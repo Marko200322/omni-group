@@ -55,7 +55,7 @@ describe('OmniTrix / UltrMatrix package readiness', () => {
     expect(
       pkg!.excludes.some((e) => /configuration required/i.test(e) && /ads|linkedin|google|apollo|api/i.test(e)),
     ).toBe(true);
-    expect(pkg!.excludes.some((e) => /titanis|simulated harvest/i.test(e))).toBe(true);
+    expect(pkg!.excludes.some((e) => /titanis|simulated harvest|invented/i.test(e))).toBe(true);
     expect(pkg!.claims.every((c) => !/\bhybrid\b/i.test(c.claim))).toBe(true);
     expect(ultra.honesty).toBeGreaterThanOrEqual(70);
   });

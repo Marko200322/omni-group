@@ -207,25 +207,25 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
   'lead-gen-retainer': {
     promise: 'Outbound setup kit in your CRM — one payment, no monthly fee.',
     summary:
-      'One-time ops pack: kickoff lead report, CRM pipeline, sequences, weekly plan, channel status. Ads/Apollo/LinkedIn: CONFIGURATION REQUIRED / NOT CONNECTED until keys.',
+      'One-time setup: kickoff report, CRM pipeline, email sequences, weekly plan and a channel status board. LinkedIn, Google Ads and Apollo stay not connected until you connect your own accounts.',
     readMore:
-      'Ops pack ships COMPLETE after payment and is billed once. Without API credentials, channels stay NOT CONNECTED, Titanis leads_generated stays 0, and simulated harvest cannot PASS — that is CONFIGURATION REQUIRED (external), not an incomplete HYBRID product. Monthly managed outbound is not sold until sending channels are connected. No guaranteed meetings.',
+      'Everything in the kit is delivered after one payment. Until you connect your own LinkedIn, Google Ads or Apollo accounts, those channels stay not connected and the report shows zero leads — we never fill it with invented contacts. Monthly managed outbound is offered only once sending channels are connected. No guaranteed meetings.',
     when: 'Usually within 2–3 days after payment',
-    youGet: ['Ops pack + channel status', 'CRM + outreach modules', 'Sequence templates + weekly plan'],
+    youGet: ['Setup kit + channel status board', 'CRM + outreach modules', 'Sequence templates + weekly plan'],
     notIncluded: [
       'Guaranteed meetings',
-      'Ads/Apollo harvest without keys (CONFIGURATION REQUIRED)',
+      'LinkedIn, Google Ads or Apollo prospecting before you connect your accounts',
       'Monthly managed outbound',
     ],
   },
   'ai-support-retainer': {
     promise: 'Monthly AI support ops pack for your clients.',
-    summary: 'COMPLETE AI ops pack: inbox, RAG/FAQ seed, ticket queue. HeyGen/D-ID: CONFIGURATION REQUIRED / NOT CONNECTED until keys.',
+    summary: 'AI support pack: support inbox, knowledge base from your FAQ, ticket queue with AI first replies. Video avatar needs your own HeyGen or D-ID account.',
     readMore:
-      'Ops pack ships COMPLETE at the same price without HeyGen/D-ID. Video avatar stays NOT CONNECTED until keys exist — CONFIGURATION REQUIRED (external).',
+      'You get the full support pack at the same price whether or not you use a video avatar. The avatar stays off until you connect your own HeyGen or D-ID account.',
     when: 'Starts after first payment · renews monthly',
-    youGet: ['AI support PDF', 'RAG knowledge seed', 'Ticket queue + FAQ'],
-    notIncluded: ['Video avatar without AI keys (CONFIGURATION REQUIRED)'],
+    youGet: ['AI support PDF', 'Knowledge base from your FAQ', 'Ticket queue + FAQ'],
+    notIncluded: ['Video avatar without your own HeyGen or D-ID account'],
   },
   'bundle-portal-presence': {
     promise: 'Portal and landing live — one purchase.',

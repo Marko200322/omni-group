@@ -383,6 +383,45 @@ describe('PayPal checkout', () => {
       }
     });
 
+    it('prices a base package with a chosen industry as that industry SKU in quote, IBAN, PayPal and the invoice amount', async () => {
+      const manual = config.payments.manual as { accountName: string; iban: string };
+      const savedManual = { ...manual };
+      manual.accountName = 'Omni Group DOO';
+      manual.iban = 'RS35100000000000000000';
+      const skuEur = getPackageAnchorEur('landing__finance');
+      expect(skuEur).not.toBe(getPackageAnchorEur('landing'));
+      try {
+        for (const country of ['DE', 'HR']) {
+          const buyer = { ...buyerDe, buyerCountry: country };
+          const expected = applyCountryPriceIndex(skuEur, country);
+          const results = [];
+          for (const pkg of [{ deliverableId: 'landing', industryCategory: 'finance' }, { deliverableId: 'landing__finance' }]) {
+            store.payments.clear();
+            const viaPayPal = await service.createDeliverablePayPalOrder(USER, { ...pkg, ...buyer });
+            const paypalRow = onlyPayment();
+            const viaIban = await service.createDeliverableManualCheckout(USER, { ...pkg, ...buyer });
+            const quote = await service.getDeliverablePriceQuote(pkg.deliverableId, { ...pkg, buyerCountry: country });
+            expect(quote.listPriceEur).toBe(expected);
+            expect(viaPayPal.listPriceEur).toBe(expected);
+            expect(viaIban.listPriceEur).toBe(expected);
+            expect(viaPayPal.amount).toBe(quote.chargeEur);
+            expect(viaIban.amount).toBe(quote.chargeEur);
+            expect(paypalRow.amount).toBe(quote.chargeEur);
+            expect(paypalRow.metadata).toMatchObject({ industryCategory: 'finance', listPriceEur: expected });
+            results.push(viaPayPal.amount);
+          }
+          expect(results[0]).toBe(results[1]);
+        }
+      } finally {
+        Object.assign(manual, savedManual);
+      }
+    });
+
+    it('keeps the base price when no industry SKU matches the chosen industry', async () => {
+      const quote = await service.getDeliverablePriceQuote('landing', { industryCategory: 'not-an-industry' });
+      expect(quote.listPriceEur).toBe(getPackageAnchorEur('landing'));
+    });
+
     it('charges the country-indexed price shown in the quote, the same as IBAN, for every price group', async () => {
       const manual = config.payments.manual as { accountName: string; iban: string };
       const savedManual = { ...manual };

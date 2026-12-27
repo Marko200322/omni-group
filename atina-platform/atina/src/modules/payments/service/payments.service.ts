@@ -37,6 +37,7 @@ import {
   resolveCustomComboPricing,
 } from '../../billing/lib/custom-combo-checkout';
 import { canCheckoutPackage, getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
+import { resolvePricedPackageId } from '../../billing/lib/industry-priced-package';
 import { applyCountryPriceIndex, getCountryPriceIndex } from '../../billing/lib/country-pricing';
 import { resolveOptionalMaintenanceTier } from '../../billing/lib/package-maintenance-tiers';
 import { buildDeliverableStripeSessionParams } from '../lib/deliverable-stripe-checkout';
@@ -424,7 +425,10 @@ function comboComponentPackageIdsFromMetadata(metadata: Record<string, unknown>)
   return null;
 }
 
-/** List price for the buyer's company country (see country-pricing.ts); combo parts are indexed one by one. */
+/**
+ * List price for the buyer's company country (see country-pricing.ts); combo parts are indexed one by one.
+ * A base package with a chosen industry is priced as that industry SKU, so both checkout paths charge the same.
+ */
 function resolveDeliverableListPriceEur(
   deliverableId: string,
   input: { comboParts?: string[] | null; industryCategory?: string | null; buyerCountry?: string | null },
@@ -461,7 +465,7 @@ function resolveDeliverableListPriceEur(
       industryCategory: combo.industrySlug,
     };
   }
-  const anchorEur = getPackageAnchorEur(deliverableId);
+  const anchorEur = getPackageAnchorEur(resolvePricedPackageId(deliverableId, input.industryCategory));
   if (anchorEur <= 0) throw new PaymentError('Unknown deliverable price');
   return { listPriceEur: applyCountryPriceIndex(anchorEur, input.buyerCountry), countryPriceIndex };
 }
