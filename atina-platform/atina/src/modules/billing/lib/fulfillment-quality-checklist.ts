@@ -393,6 +393,18 @@ function omniChromeDetected(result: FulfillmentResult): boolean {
   return false;
 }
 
+function subscriptionRenewalOk(result: FulfillmentResult): boolean {
+  const renewal = result.metadata?.subscriptionRenewal as { siteReused?: boolean; siteSlug?: string } | undefined;
+  const period = result.metadata?.subscriptionPeriod as
+    | { periodStart?: string; periodEnd?: string; editMinutes?: number }
+    | undefined;
+  if (renewal?.siteReused !== true || !renewal.siteSlug?.trim()) return false;
+  if (!result.publicUrl?.endsWith(`/sites/${renewal.siteSlug}`)) return false;
+  const start = Date.parse(period?.periodStart ?? '');
+  const end = Date.parse(period?.periodEnd ?? '');
+  return Number.isFinite(start) && Number.isFinite(end) && end > start && Number(period?.editMinutes) > 0;
+}
+
 function customDomainSetupOk(result: FulfillmentResult): boolean {
   const setup = result.metadata?.customDomainSetup as
     | { dnsTarget?: string; recordsInDoc?: boolean; connectPath?: string; domainVerified?: boolean; domainLive?: boolean }
@@ -1057,6 +1069,16 @@ export function runFulfillmentQualityChecklist(
         ? 'Custom domain DNS records and connect path are in the delivery pack; domain shown live only after the DNS check'
         : 'Website subscription must ship the DNS records and connect path for the client domain, and must not claim the domain is live before the DNS check',
     });
+    if (result.metadata?.subscriptionRenewal != null) {
+      const renewalOk = subscriptionRenewalOk(result);
+      items.push({
+        id: 'subscription_period_recorded',
+        passed: renewalOk,
+        message: renewalOk
+          ? 'Renewal kept the existing site and recorded the paid month with its edit allowance'
+          : 'Website subscription renewal must reuse the existing site and record the paid month (start, end, edit minutes)',
+      });
+    }
   }
 
   if (PDF_CATALOG_IDS.has(baseId)) {

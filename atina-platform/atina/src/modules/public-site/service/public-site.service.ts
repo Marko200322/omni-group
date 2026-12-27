@@ -30,6 +30,12 @@ import {
   resolveCustomDomainDnsTarget,
   type DnsResolver,
 } from '../lib/custom-domain';
+import {
+  applySubscriptionPayment,
+  parseSubscriptionState,
+  pickRenewalSite,
+  type SubscriptionPeriod,
+} from '../lib/subscription-periods';
 
 const contentGenerator = new DeliverableContentGeneratorService();
 
@@ -554,6 +560,52 @@ export class PublicSiteService {
     const site = await this.repo.findLiveSiteByCustomDomain(customDomainHostAliases(host));
     if (!site) throw new NotFoundError('Client public site');
     return this.mapClientSite(site);
+  }
+
+  /**
+   * Website subscription paid month by month (PayPal order / bank transfer): a new month renews the buyer's
+   * existing plan site — same slug, domain and pages — instead of building another one. Records the paid
+   * period with its edit allowance and republishes a site taken offline at a lapse. Null = no site to renew.
+   */
+  async renewSubscriptionSite(input: { userId: string; paymentId: string; deliverableId: string; paidAt?: Date }) {
+    const rows = await this.repo.listOwnerSubscriptionSites(input.userId);
+    const site = pickRenewalSite(rows, input);
+    if (!site?.project_id) return null;
+    const recorded = await this.recordSubscriptionPayment(site.project_id, input.paymentId, input.paidAt ?? new Date(), {
+      paymentId: site.order_payment_id,
+      start: new Date(site.created_at),
+    });
+    const republished = site.status !== 'published';
+    const row = republished ? ((await this.repo.setClientSiteStatusById(site.id, true)) ?? site) : site;
+    const pages = Array.isArray(row.pages) ? (row.pages as Array<{ slug?: unknown }>) : [];
+    return {
+      site: {
+        ...this.mapClientSite(row),
+        projectId: site.project_id,
+        deliverableId: site.deliverable_id ?? null,
+        pageSlugs: pages.map((p) => (typeof p.slug === 'string' ? p.slug : '')).filter(Boolean),
+      },
+      period: recorded.period,
+      paidThrough: recorded.state.paidThrough,
+      alreadyRecorded: recorded.alreadyRecorded,
+      republished,
+    };
+  }
+
+  /** Records one paid month on the site's project (idempotent per payment); also used for the first month. */
+  async recordSubscriptionPayment(
+    projectId: string,
+    paymentId: string,
+    paidAt: Date,
+    baseline?: { paymentId: string | null; start: Date },
+  ): Promise<{ period: SubscriptionPeriod; state: { paidThrough: string }; alreadyRecorded: boolean }> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const raw = await this.repo.getProjectSubscriptionState(projectId);
+      const next = applySubscriptionPayment(parseSubscriptionState(raw), { paymentId, paidAt, baseline });
+      if (next.alreadyRecorded) return next;
+      if (await this.repo.writeProjectSubscriptionState(projectId, raw, next.state)) return next;
+    }
+    throw new ConflictError('Website subscription period changed while recording a payment — retry');
   }
 
   async listMyShopOrders(userId: string, limit = 50) {
