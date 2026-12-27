@@ -720,8 +720,8 @@ export function persistPortalModulesArtifact(input: {
         onboardingTaskIds: entitlements?.onboardingTaskIds ?? [],
       },
       notes: quickThickness
-        ? 'Real entitlements: user_modules (notifications+billing+CRM view+tasks) + org billing + welcome notification + actionable onboarding tasks. Automations NOT CONNECTED. Task rows alone are not sufficient.'
-        : 'Real entitlements: user_modules rows + org billing access + welcome notification. Task rows alone are not sufficient.',
+        ? 'Enabled for your account: Notifications, Billing, CRM view and Tasks, plus billing access, a welcome notification and onboarding tasks. Automations are NOT CONNECTED yet.'
+        : 'Enabled for your account: the portal modules listed above, billing access and a welcome notification.',
     },
   });
 }

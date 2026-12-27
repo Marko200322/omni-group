@@ -31,6 +31,7 @@ import { getLeadDatabaseService } from '../../../integrations';
 import {
   CRM_PIPELINE_STAGES,
   buildDemoSampleLeads,
+  clientChannelDetail,
   isLiveHarvestOnKickoffEnabled,
   renderPipelineWorkspaceMarkdown,
   resolveLeadGenMode,
@@ -46,6 +47,9 @@ import {
   type LiveHuntOutcome,
 } from '../lib/lead-gen-analysis-hunt';
 import { listResolvedPackageIndustryProblems } from '../lib/package-industry-problems';
+import { clientModuleLabel, clientPackFor } from '../lib/client-document-pack';
+import { resolveIndustryDocumentSubstance } from '../lib/industry-document-substance';
+import { getDeliverable } from '../lib/deliverable-catalog';
 
 export type { ChannelConnectionStatus, LeadGenMode, OutreachChannelStatus };
 
@@ -167,6 +171,32 @@ export function resolveLeadGenChannelStatuses(): OutreachChannelStatus[] {
       detail: email ? 'Outbound email transport configured' : 'No email transport configured',
     },
   ];
+}
+
+const SLA_NOTE_LABELS: Record<string, string> = {
+  crmImportedLeads: 'CRM leads imported',
+  sampleLeadsSeeded: 'Sample CRM leads seeded (demo)',
+  liveLeadsGenerated: 'Live leads generated',
+  hotLeads: 'Qualified leads',
+  ragSeeded: 'Knowledge base seeded',
+  avatarConfigured: 'Video avatar configured',
+  sequenceTemplatesDelivered: 'Sequence templates delivered',
+  responseTemplatesDelivered: 'Response templates delivered',
+  monitoringDashboard: 'Monitoring dashboard delivered',
+};
+
+/** Handler extras carry operator detail (ids, env flags); the client pack shows only the readable status. */
+function renderSlaNotes(extras?: Record<string, unknown>): string {
+  if (!extras) return '';
+  const lines = Object.entries(SLA_NOTE_LABELS).flatMap(([key, label]) => {
+    const v = extras[key];
+    if (typeof v === 'boolean') return [`- ${label}: ${v ? 'yes' : 'no'}`];
+    if (typeof v === 'number') return [`- ${label}: ${v}`];
+    return [];
+  });
+  const note = typeof extras.note === 'string' ? extras.note.trim() : '';
+  if (note && !/\b[A-Z][A-Z0-9]+_[A-Z0-9_]+\b/.test(note)) lines.push(`- ${note}`);
+  return lines.length ? `\n## Notes\n${lines.join('\n')}\n` : '';
 }
 
 function resolvePack(industryCategory?: string | null): VerticalDeliveryPack {
@@ -755,7 +785,7 @@ export class ClientDeliverableBootstrapService {
       envMap,
       retryPolicy,
       onboardingChecklist,
-      modules: pack.coreModules,
+      modules: clientPackFor(pack).coreModules,
       webhookSecret: secret,
       sampleEvents: [
         {
@@ -783,7 +813,7 @@ export class ClientDeliverableBootstrapService {
           },
         },
       ],
-      testingChecklist: pack.qualityGates,
+      testingChecklist: clientPackFor(pack).qualityGates,
     };
   }
 
@@ -870,10 +900,11 @@ export class ClientDeliverableBootstrapService {
     clientName: string;
     sampleLeadsSeeded?: number;
   }): FulfillmentArtifact {
-    const { pack, stats, clientName } = input;
+    const { stats, clientName } = input;
+    const pack = clientPackFor(input.pack);
     const samples = input.sampleLeadsSeeded ?? stats.sampleLeadsSeeded ?? 0;
     const channelLines = (stats.channelStatuses ?? resolveLeadGenChannelStatuses())
-      .map((c) => `- ${c.channel}: **${c.status}** — ${c.detail}`)
+      .map((c) => `- ${c.channel}: **${c.status}** — ${clientChannelDetail(c)}`)
       .join('\n');
     const hunt = stats.hunt;
     const content = `# Lead Gen — Kickoff Pack
@@ -888,7 +919,7 @@ Mode: ${
           : 'Kickoff ops pack only (LinkedIn/Google Ads NOT CONNECTED)'
     }
 
-## Channel connection status (honest)
+## Channel connection status
 ${channelLines}
 
 ## Analysis → lead search
@@ -910,15 +941,13 @@ ${channelLines}
 - Pipeline workspace (CRM stages, sequence templates, weekly plan, channel board)
 - Outreach workspace in portal + actionable week-1 tasks
 - CRM pipeline seed for ${pack.displayName}
-- This kickoff report with channel honesty
+- This kickoff report with channel status
 - Onboarding ticket for first outreach week
 
 ## Next 30 days
 ${pack.workflowSteps.map((s, i) => `${i + 1}. ${s.step} (${s.moduleSlug})`).join('\n')}
 
-## Outreach hooks (planning — not auto-sent to LinkedIn/Ads)
-${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
-
+${pack.outreachHooks.length ? `## Outreach angles (planning — not auto-sent to LinkedIn/Ads)\n${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}\n` : ''}
 ## Connecting live channels
 1. Google Ads: grant our team access to your Google Ads account so spend and conversions sync into your portal
 2. LinkedIn Ads: grant access to your LinkedIn Campaign Manager account
@@ -1260,8 +1289,8 @@ ${pack.outreachHooks.map((h) => `- ${h}`).join('\n')}
       : resolveLeadGenChannelStatuses();
     const content = `# SLA & Onboarding Pack — ${input.clientName}
 
-Package: ${input.deliverableId}
-Industry: ${input.industryCategory ?? 'general'}
+Package: ${getDeliverable(input.deliverableId)?.name ?? input.deliverableId}
+Industry: ${input.industryCategory ? resolveIndustryDocumentSubstance(input.industryCategory).labelEn : 'General'}
 Generated: ${new Date().toISOString()}
 
 ## Service level
@@ -1273,7 +1302,7 @@ Generated: ${new Date().toISOString()}
 ${categories.map((c) => `- ${c}`).join('\n')}
 
 ## Modules activated
-${input.modulesActivated.map((m) => `- ${m}`).join('\n') || '- (pending activation)'}
+${Array.from(new Set(input.modulesActivated.map(clientModuleLabel).filter(Boolean))).map((m) => `- ${m}`).join('\n') || '- (pending activation)'}
 
 ## Onboarding checklist
 1. Open Deliveries in the client portal and download welcome + this SLA pack
@@ -1282,14 +1311,14 @@ ${input.modulesActivated.map((m) => `- ${m}`).join('\n') || '- (pending activati
 4. Review FAQ seed (if included) and mark gaps for week-1 call
 5. Do **not** assume LinkedIn or Google Ads are live unless marked CONNECTED below
 
-## Channel honesty (ads / enrichment)
-${channels.map((c) => `- ${c.channel}: **${c.status}** — ${c.detail}`).join('\n')}
+## Channel status (ads / lead sources)
+${channels.map((c) => `- ${c.channel}: **${c.status}** — ${clientChannelDetail(c)}`).join('\n')}
 
 ## What is NOT included
 - Unlimited engineering hours
 - Live LinkedIn/Google Ads campaign spend without connected APIs
 - Emergency weekend SLA (unless separately contracted)
-${input.extras ? `\n## Notes\n${JSON.stringify(input.extras, null, 2)}\n` : ''}
+${renderSlaNotes(input.extras)}
 `;
     return this.artifacts.saveText({
       userId: input.userId,
@@ -1308,18 +1337,18 @@ ${input.extras ? `\n## Notes\n${JSON.stringify(input.extras, null, 2)}\n` : ''}
     industryCategory?: string | null;
     pack?: VerticalDeliveryPack;
   }): FulfillmentArtifact {
-    const pack = input.pack ?? resolvePack(input.industryCategory);
+    const pack = clientPackFor(input.pack ?? resolvePack(input.industryCategory));
     const faqs = [
       ['How do I open a support ticket?', 'Use the portal Support / Tasks inbox. Priority retainers target 24h; dedicated targets 8h.'],
       ['What is included monthly?', 'Welcome pack, SLA queue, portal modules, and maintenance listed on your package card — not unlimited build hours.'],
       ['Can you change copy on my site?', 'Minor copy/config changes are in scope for support retainers; net-new features need a scoped package.'],
       ['Is LinkedIn outreach live?', 'Only if LinkedIn is marked CONNECTED in your kickoff pack. Otherwise we deliver planning hooks and CRM seed only.'],
-      ['Are LinkedIn Ads connected?', 'Only when LINKEDIN_ADS_ACCESS_TOKEN, LINKEDIN_ADS_ACCOUNT_ID, and MARKETING_ADS_LIVE_SYNC are set. Otherwise status is NOT CONNECTED (CONFIGURATION REQUIRED).'],
-      ['Are Google Ads connected?', 'Only when GOOGLE_ADS_* credentials and live sync are enabled. Otherwise status is NOT CONNECTED.'],
+      ['Are LinkedIn Ads connected?', 'Only after you grant access to your LinkedIn Campaign Manager account and live sync is switched on. Until then the status is NOT CONNECTED (CONFIGURATION REQUIRED).'],
+      ['Are Google Ads connected?', 'Only after you grant access to your Google Ads account and live sync is switched on. Until then the status is NOT CONNECTED.'],
       [`What is our ${pack.displayName} focus?`, pack.valueProp],
       ['Where are my deliverables?', 'Dashboard → Deliveries. Download PDFs and markdown packs from the payment fulfillment card.'],
       ['How do I escalate?', 'Reply on the kickoff ticket or email support; dedicated tier also notifies Slack when a webhook is configured.'],
-      ['Does AI avatar mean video?', 'Text/RAG assistant is seeded immediately. HeyGen/D-ID video requires those keys — otherwise avatarConfigured stays false.'],
+      ['Does AI avatar mean video?', 'The text assistant is seeded immediately. HeyGen/D-ID video needs a connected provider account; until then the avatar shows as not configured.'],
       ['How do I cancel or pause?', 'Billing panel → subscription controls. Access to delivered artifacts remains for prior months.'],
     ];
     const content = `# Support FAQ seed — ${input.clientName}
@@ -1419,7 +1448,7 @@ ${faqs.map(([q, a], i) => `## ${i + 1}. ${q}\n${a}`).join('\n\n')}
     configurationRequired: string[];
     kickoffTicketId?: string;
   }> {
-    const pack = resolvePack(input.industryCategory);
+    const pack = clientPackFor(resolvePack(input.industryCategory));
     // ai-memory must be entitled before remember(); otherwise non-admin clients
     // fail the plan check, the catch sets ragSeeded=false, and the pack still looked "done".
     const moduleSlugs = [...new Set([...input.moduleSlugs, 'ai-memory'])];
@@ -1502,7 +1531,7 @@ ${faqs.map(([q, a], i) => `## ${i + 1}. ${q}\n${a}`).join('\n\n')}
     const avatarReady = avatarProvision.configured;
     const configurationRequired: string[] = [];
     if (!isHeygenConfigured() && !isDidConfigured()) {
-      configurationRequired.push('HEYGEN_API_KEY or DID_API_KEY for video avatar sessions');
+      configurationRequired.push('HeyGen or D-ID account connection for video avatar sessions');
     }
     if (!avatarReady) {
       configurationRequired.push('Video avatar provider (HeyGen/D-ID) — CONFIGURATION REQUIRED');

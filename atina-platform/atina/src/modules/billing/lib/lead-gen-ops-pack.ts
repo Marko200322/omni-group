@@ -4,6 +4,7 @@
  * Never invents live leads — live_harvest only when a real adapter returned contacts.
  */
 import type { VerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
+import { clientPackFor } from './client-document-pack';
 
 export const CRM_PIPELINE_STAGES = ['lead', 'prospect', 'customer'] as const;
 
@@ -65,7 +66,8 @@ export function resolveLeadGenMode(input: {
 }
 
 /** Labeled DEMO CRM samples — industry-aware, index-stable (no shuffle). */
-export function buildDemoSampleLeads(pack: VerticalDeliveryPack, count = 8) {
+export function buildDemoSampleLeads(rawPack: VerticalDeliveryPack, count = 8) {
+  const pack = clientPackFor(rawPack);
   const hooks = pack.outreachHooks.length ? pack.outreachHooks : [`${pack.displayName} prospect`];
   const companies = [
     `${pack.displayName.split(' ')[0]} Partners`,
@@ -91,17 +93,22 @@ export function buildDemoSampleLeads(pack: VerticalDeliveryPack, count = 8) {
   }));
 }
 
-export function buildSequenceTemplates(pack: VerticalDeliveryPack): SequenceTemplate[] {
-  const hooks = pack.outreachHooks.length
-    ? pack.outreachHooks
-    : [`${pack.displayName} intro`, `${pack.displayName} follow-up`, `${pack.displayName} breakup`];
+export function buildSequenceTemplates(rawPack: VerticalDeliveryPack): SequenceTemplate[] {
+  const pack = clientPackFor(rawPack);
+  const niche = pack.displayName.toLowerCase();
+  const topics = (
+    pack.outreachHooks.length
+      ? pack.outreachHooks
+      : [`faster replies to ${niche} enquiries`, 'a simple follow-up routine for new leads', 'a cleaner sales pipeline']
+  ).map((h) => h.replace(/[.\s]+$/, '').replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase()));
+  const topic = (i: number) => topics[i] ?? topics[0]!;
   return [
     {
       id: 'seq_a',
       name: 'Cold intro',
       day: 0,
       subject: 'Quick idea for {{company}}',
-      body: hooks[0]!,
+      body: `Hi {{first_name}}, I work with ${niche} businesses like {{company}}. One idea worth 15 minutes: ${topic(0)}.`,
       cta: '15-min call this week?',
     },
     {
@@ -109,7 +116,7 @@ export function buildSequenceTemplates(pack: VerticalDeliveryPack): SequenceTemp
       name: 'Value follow-up',
       day: 3,
       subject: `Re: {{company}} / ${pack.displayName}`,
-      body: hooks[1] ?? hooks[0]!,
+      body: `Following up on my note. A short example of what this looks like in practice: ${topic(1)}.`,
       cta: 'Share one KPI you want to move.',
     },
     {
@@ -117,10 +124,32 @@ export function buildSequenceTemplates(pack: VerticalDeliveryPack): SequenceTemp
       name: 'Breakup',
       day: 8,
       subject: 'Should I close the loop?',
-      body: hooks[2] ?? hooks[0]!,
+      body: `Closing the loop for now. If ${topic(2)} becomes a priority next quarter, just reply "later".`,
       cta: 'Reply "later" or book a slot.',
     },
   ];
+}
+
+const LEAD_GEN_MODE_LABELS: Record<LeadGenMode, string> = {
+  live_harvest: 'Live lead search returned qualified contacts',
+  channels_ready: 'Channels connected, no qualified contacts yet',
+  kickoff_pack_only: 'Kickoff pack (lead and ad channels not connected yet)',
+};
+
+const CHANNEL_NAMES: Record<OutreachChannelStatus['channel'], string> = {
+  linkedin: 'LinkedIn Ads account',
+  google_ads: 'Google Ads account',
+  meta_ads: 'Meta Ads account',
+  apollo: 'Lead database',
+  email: 'Outbound email',
+};
+
+/** Client-facing channel detail; the raw detail names env vars for operators. */
+export function clientChannelDetail(c: OutreachChannelStatus): string {
+  const name = CHANNEL_NAMES[c.channel] ?? c.channel;
+  if (c.status === 'CONNECTED') return `${name} connected`;
+  if (/credentials present/i.test(c.detail)) return `${name} access granted; live sync not switched on yet`;
+  return `${name} not connected yet (CONFIGURATION REQUIRED)`;
 }
 
 export function buildWeeklyPlan(pack: VerticalDeliveryPack): WeeklyPlanWeek[] {
@@ -198,8 +227,9 @@ export function renderPipelineWorkspaceMarkdown(input: {
   /** Fixed clock for reproducible tests; defaults to now. */
   generatedAt?: string;
 }): string {
-  const { pack, clientName } = input;
-  const sequences = buildSequenceTemplates(pack);
+  const { clientName } = input;
+  const pack = clientPackFor(input.pack);
+  const sequences = buildSequenceTemplates(input.pack);
   const weekly = buildWeeklyPlan(pack);
   const channels = input.channelStatuses;
   const generatedAt = input.generatedAt ?? new Date().toISOString();
@@ -207,7 +237,7 @@ export function renderPipelineWorkspaceMarkdown(input: {
   return `# Lead Gen Pipeline Workspace — ${clientName}
 
 Vertical: ${pack.displayName}
-Mode: ${input.mode}
+Mode: ${LEAD_GEN_MODE_LABELS[input.mode]}
 Workspace: ${input.workspaceId ?? 'pending'}
 Generated: ${generatedAt}
 
@@ -236,7 +266,7 @@ Subject: ${sequences[2]!.subject}
 Body: ${sequences[2]!.body}
 CTA: ${sequences[2]!.cta}
 
-**Honesty:** Templates are for human/ops execution. LinkedIn/Google Ads sends stay blocked while channels are NOT CONNECTED.
+**Note:** Templates are sent by your team. LinkedIn/Google Ads sends stay blocked while channels are NOT CONNECTED.
 
 ## Weekly plan (ops-executable)
 ${weekly
@@ -249,9 +279,9 @@ ${weekly
 ## Channel status board
 | Channel | Status | Detail |
 |---------|--------|--------|
-${channels.map((c) => `| ${c.channel} | **${c.status}** | ${c.detail} |`).join('\n')}
+${channels.map((c) => `| ${c.channel} | **${c.status}** | ${clientChannelDetail(c)} |`).join('\n')}
 
-Live leads generated this kickoff: **${input.leadsGenerated}** (must stay 0 without a real harvest adapter).
+Live leads generated this kickoff: **${input.leadsGenerated}** (only contacts found through a connected lead source count).
 
 ## Workflow map
 ${pack.workflowSteps.map((s, i) => `${i + 1}. ${s.step} → \`${s.moduleSlug}\` (${s.action})`).join('\n')}

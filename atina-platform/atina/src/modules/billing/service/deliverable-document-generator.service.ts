@@ -14,6 +14,7 @@ import {
   type FulfillmentGenerationHints,
 } from '../lib/fulfillment-generation-hints';
 import { bindDocToOrder } from '../lib/order-identity';
+import { clientModuleLabel, clientPackFor } from '../lib/client-document-pack';
 import {
   AI_DOC_ACCEPTANCE_FLOOR,
   assessDocumentQuality,
@@ -52,7 +53,22 @@ type VerticalPack = ReturnType<typeof verticalPackForIndustry>;
  * Resolve either a vertical slug (e.g. healthcare-dental) or a category slug (healthcare).
  * Category-only inputs must NOT fall through to general_business.
  */
+const RETAINER_SCOPE: Record<string, string> = {
+  'support-priority':
+    'Care plan: a ticket queue answered within 24 hours, AI triage that resolves routine tickets from your knowledge base, a kickoff ticket, an FAQ and a monthly health check.',
+  'support-dedicated':
+    'Dedicated support: an 8-hour response queue, AI triage with human escalation, a kickoff session, monthly health checks and video meetings. Slack alerts are added once you connect a Slack webhook.',
+  'lead-gen-retainer':
+    'One-time outbound setup: CRM pipeline stages, outreach sequence templates, a weekly plan and a channel status board, with no monthly fee. Live lead sourcing and ad sync start once those lead and ad accounts are connected.',
+  'ai-support-retainer':
+    'Monthly AI support: a knowledge base seeded from your answers, a ticket queue with an AI problem-solver, and an FAQ. The HeyGen/D-ID video avatar is added once that provider account is connected.',
+};
+
 function verticalPackForIndustry(industryCategory?: string | null) {
+  return clientPackFor(resolveVerticalPackForIndustry(industryCategory));
+}
+
+function resolveVerticalPackForIndustry(industryCategory?: string | null) {
   const raw =
     industryCategory?.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-') || 'professional';
   const asVertical = resolveVerticalSlug(raw);
@@ -116,16 +132,16 @@ function fallbackAudit(
       {
         heading: 'Executive summary',
         body: [
-          `${clientName} operates in ${industryLabel} (${sub.categorySlug}). This audit evaluates stack readiness, security posture, conversion funnel integrity, and operational automation maturity against ${pack.displayName} peer benchmarks.`,
+          `${clientName} operates in ${industryLabel}. This audit evaluates stack readiness, security posture, conversion funnel integrity, and operational automation maturity against ${pack.displayName} peer benchmarks.`,
           '',
           `${industryLabel}-specific audit lenses:`,
           bullets(sub.auditLenses),
           '',
-          'Headline findings (deterministic baseline — refine with live discovery notes):',
+          'Headline findings (baseline before discovery — confirm each one in the kickoff):',
           bullets([
             `Focus: ${pack.valueProp}`,
             `Recommended core modules: ${modules}`,
-            `Top research lenses: ${focus.slice(0, 3).join('; ')}`,
+            `Focus areas: ${focus.slice(0, 3).join('; ')}`,
             `Industry terms in scope: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
             '90-day outcome target: portal live, CRM pipeline seeded, first automation closed-loop, measurable lead response SLA',
           ]),
@@ -150,7 +166,7 @@ function fallbackAudit(
             ...sub.auditLenses.slice(0, 2).map((l) => `${l} — evidence note`),
           ]),
           '',
-          `Quality gates used as acceptance bar:`,
+          'Acceptance steps for this engagement:',
           bullets(pack.qualityGates),
         ].join('\n'),
       },
@@ -178,7 +194,7 @@ function fallbackAudit(
           `For ${clientName} in ${industryLabel}, prioritize:`,
           bullets([
             `Modules: ${modules}`,
-            `Primary offers: ${pack.recommendedDeliverables.map((d) => `${d.name} (${offerPriceLabel(d.id, d.billing)})`).join('; ') || 'setup + audit follow-ons'}`,
+            `Optional follow-on packages: ${pack.recommendedDeliverables.map((d) => d.name).join('; ') || 'setup and workflow design'}`,
             `Keywords / positioning: ${pack.keywords.slice(0, 8).join(', ')}`,
             ...sub.integrationNotes.slice(0, 2),
           ]),
@@ -236,7 +252,7 @@ function fallbackAudit(
             '☐ Stack recommendations map to activated modules',
             '☐ 90-day roadmap has dated phases + milestones',
             '☐ ROI metrics owners assigned',
-            `☐ Outreach hooks validated: ${pack.outreachHooks.slice(0, 2).join(' | ')}`,
+            '☐ Positioning notes reviewed with the owner',
           ]),
         ].join('\n'),
       },
@@ -265,7 +281,7 @@ function fallbackAudit(
           bullets([
             `Positioning: ${pack.valueProp}`,
             `Keywords to own: ${pack.keywords.slice(0, 10).join(', ')}`,
-            `Outreach hooks: ${pack.outreachHooks.join('; ')}`,
+            ...(pack.outreachHooks.length ? [`Messages to test with prospects: ${pack.outreachHooks.join('; ')}`] : []),
             `Industry terms to keep in your copy: ${sub.distinctiveTokens.join(', ')}`,
           ]),
           '',
@@ -326,7 +342,7 @@ function fallbackWorkflow(clientName: string, pack: VerticalPack): StructuredDel
           `${industryLabel} workflow nuances:`,
           bullets(sub.workflowNuances),
           '',
-          'RACI (default): Responsible = module operator; Accountable = client admin; Consulted = Omni fulfillment; Informed = finance on paid events.',
+          'RACI (default): Responsible = module operator; Accountable = client admin; Consulted = Omni Group Tech delivery team; Informed = finance on paid events.',
         ].join('\n'),
       },
       ...stepSections.slice(0, 4),
@@ -507,18 +523,18 @@ function fallbackSetup(
     {
       heading: 'Kickoff scope & owners',
       body: [
-        `${clientName} — ${industry} (${sub.categorySlug}) — ${tier} setup tier.`,
+        `${clientName} — ${industry} — ${tier} setup tier.`,
         '',
         bullets([
           `Domain focus: ${sub.distinctiveTokens.slice(0, 4).join(', ')}`,
-          'Owners: client admin (access), Omni fulfillment (config), finance (payment confirm)',
+          'Owners: client admin (access), Omni Group Tech (configuration), finance (invoices)',
         ]),
         '',
         'Day 1 checklist:',
         bullets([
           '☐ Access list collected',
           '☐ Brand/legal name confirmed',
-          `☐ Industry category locked (${sub.categorySlug}) for vertical pack`,
+          `☐ Industry confirmed: ${industry}`,
           '☐ Success metric agreed (e.g. first paid delivery < 7 days)',
           ...sub.setupMilestones.slice(0, 2).map((m) => `☐ ${m}`),
         ]),
@@ -611,10 +627,9 @@ function fallbackSetup(
               '☐ Open issues listed with owners',
               '☐ DEMO CRM cleanup decision recorded',
               `☐ Setup milestones: ${sub.setupMilestones.join('; ')}`,
-              '☐ Upsell path noted (full onboarding / audit) only if requested',
             ]),
             '',
-            'Acceptance: hypercare calendar invite sent; no invented live metrics.',
+            'Acceptance: hypercare calendar invite sent; KPI snapshot uses real portal data only.',
           ].join('\n'),
         },
         {
@@ -623,7 +638,7 @@ function fallbackSetup(
             `Day-to-day runbook for ${clientName} operators in ${industry}:`,
             numbered([
               'Login → Notifications → Billing → Deliveries (download this PDF + markdown pack)',
-              'Confirm any bank-transfer payment from Admin only when reference matches',
+              'Check Billing for invoices and payment status before each month-end',
               'Open a support ticket with payment/order ID if fulfillment artifacts are missing',
               `Escalate ${industry} compliance questions using: ${sub.complianceChecklist.slice(0, 2).join('; ')}`,
               `Revisit discovery prompts when scope changes: ${sub.discoveryQuestions.slice(0, 2).join('; ')}`,
@@ -637,7 +652,7 @@ function fallbackSetup(
               `Integration notes for later packages: ${sub.integrationNotes.slice(0, 2).join('; ')}`,
             ]),
             '',
-            'Checklist: ☐ operators named ☐ escalation email known ☐ Deliveries download verified ☐ no invented lead counts',
+            'Checklist: ☐ operators named ☐ escalation email known ☐ Deliveries download verified',
           ].join('\n'),
         },
       ],
@@ -728,7 +743,7 @@ function fallbackSetup(
             '',
             `Milestones: M1 portal live · M2 CRM seeded · M3 automation dry-run · M4 training complete · ${sub.setupMilestones.map((m, i) => `M${i + 5} ${m}`).join(' · ')}.`,
             '',
-            'Day 30 acceptance: ☐ migration signed ☐ training done ☐ KPI baseline ☐ no invented metrics ☐ Deliveries pack verified',
+            'Day 30 acceptance: ☐ migration signed ☐ training done ☐ KPI baseline from real data ☐ Deliveries pack verified',
           ].join('\n'),
         },
         {
@@ -816,7 +831,7 @@ function fallbackSetup(
           ]),
           '',
           'Acceptance: production deploy manifest attached; restore drill date recorded; KPI owners named.',
-          'Checklist: ☐ runbook executable ☐ PENDING_* statuses honest ☐ rollback owner ☐ restore drill date',
+          'Checklist: ☐ runbook executable ☐ every PENDING step has an owner ☐ rollback owner ☐ restore drill date',
         ].join('\n'),
       },
       {
@@ -837,11 +852,11 @@ function fallbackSetup(
           '',
           `Discovery prompts to revisit: ${sub.discoveryQuestions.slice(0, 3).join('; ')}`,
           '',
-          'Day 90 acceptance: ☐ SLA report ☐ cost review ☐ backlog prioritized ☐ no invented uptime claims',
+          'Day 90 acceptance: ☐ SLA report ☐ cost review ☐ backlog prioritized ☐ uptime taken from monitoring data',
         ].join('\n'),
       },
       {
-        heading: 'Client-executable runbook & honesty',
+        heading: 'Client-executable runbook & scope',
         body: [
           `This custom deploy pack for ${clientName} is COMPLETE as a runbook — not a claim that Omni already configured DNS/SSL.`,
           '',
@@ -1224,16 +1239,20 @@ ${
       {
         heading: 'What is included',
         body: [
-          d?.description ?? 'Services per agreement.',
+          RETAINER_SCOPE[input.deliverableId] ?? 'Services per agreement.',
           '',
           `Industry framing (${pack.displayName}): ${pack.valueProp}`,
         ].join('\n'),
       },
       {
         heading: 'Modules activated',
-        body: bullets((d?.modules ?? pack.coreModules).length
-          ? (d?.modules ?? pack.coreModules)
-          : ['Standard support modules']),
+        body: bullets(
+          d?.modules?.length
+            ? Array.from(new Set(d.modules.map(clientModuleLabel).filter((m): m is string => Boolean(m))))
+            : pack.coreModules.length
+              ? pack.coreModules
+              : ['Standard support modules'],
+        ),
       },
       {
         heading: 'How to reach us',
@@ -1277,19 +1296,19 @@ ${
     ];
     if (input.deliverableId === 'lead-gen-retainer') {
       sections.splice(3, 0, {
-        heading: 'Channel honesty',
+        heading: 'Channel status',
         body: [
-          'LinkedIn Ads (LINKEDIN_ADS_*) and Google Ads stay NOT CONNECTED until API credentials and MARKETING_ADS_LIVE_SYNC are configured.',
-          'Kickoff still delivers CRM seed, outreach workspace, SLA pack, and a channel status report — never a fake live harvest.',
+          'LinkedIn Ads and Google Ads stay NOT CONNECTED until you grant access to those ad accounts and live sync is switched on.',
+          'Kickoff still delivers the CRM seed, outreach workspace, SLA pack and a channel status report. Lead counts appear only from connected sources.',
         ].join('\n'),
       });
     }
     if (input.deliverableId === 'ai-support-retainer') {
       sections.splice(3, 0, {
-        heading: 'Avatar honesty',
+        heading: 'Video avatar status',
         body: [
           'RAG knowledge seed and support modules activate immediately.',
-          'HeyGen/D-ID video avatar stays NOT CONNECTED until those keys are configured — setup JSON records avatarConfigured truthfully.',
+          'The HeyGen/D-ID video avatar stays NOT CONNECTED until that provider account is connected; the setup file shows whether the avatar is configured.',
         ].join('\n'),
       });
     }
@@ -1465,7 +1484,7 @@ ${
       {
         heading: 'What shipped',
         body: [
-          `${kind} for ${input.clientName} in ${industry} (${sub.categorySlug}).`,
+          `${kind} for ${input.clientName} in ${industry}.`,
           `Live URL (path): ${input.publicUrl}`,
           `Open in browser: ${input.absoluteUrl}`,
           input.pageCount ? `Pages generated: ${input.pageCount}` : 'Pages generated: see live site navigation',
@@ -1473,7 +1492,7 @@ ${
           '',
           `Positioning: ${pack.valueProp}`,
           `Industry terms in copy scope: ${sub.distinctiveTokens.join(', ')}`,
-          `Research lenses: ${pack.researchFocus.slice(0, 4).join('; ')}`,
+          `Focus areas: ${pack.researchFocus.slice(0, 4).join('; ')}`,
         ]
           .filter((line) => line !== null)
           .join('\n'),
@@ -1627,8 +1646,8 @@ ${
         'Discovery prompts for the first optimization call:',
         numbered(sub.discoveryQuestions.slice(0, 3)),
         '',
-        `Vertical focus: ${pack.researchFocus.slice(0, 3).join('; ')}.`,
-        'Upsell path (only if requested): custom domain, content refresh retainer, audit, or CRM sync when inbound is live.',
+        `Industry focus: ${pack.researchFocus.slice(0, 3).join('; ')}.`,
+        'Optional next steps: custom domain, content refresh, audit, or CRM sync once inbound leads arrive.',
       ].join('\n'),
     });
     sections.push({
@@ -1704,35 +1723,31 @@ ${
           body: [
             pack.valueProp,
             '',
-            `Prepared for ${input.clientName} in ${industry} (${sub.categorySlug}).`,
+            `Prepared for ${input.clientName} in ${industry}.`,
             `Domain focus: ${sub.distinctiveTokens.slice(0, 5).join(', ')}`,
             '',
             'Sales pains this pack addresses:',
             bullets(sub.salesPains.slice(0, 4)),
             '',
             'Milestone M1: align on primary offer + success KPI within kickoff week.',
-            'Checklist: ☐ primary offer named ☐ KPI owner ☐ kickoff week booked ☐ no invented live harvest',
+            'Checklist: ☐ primary offer named ☐ KPI owner ☐ kickoff week booked ☐ lead counts only from connected sources',
           ].join('\n'),
         },
         {
-          heading: 'Recommended products',
+          heading: 'Optional follow-on packages',
           body: [
             pack.recommendedDeliverables.length
-              ? pack.recommendedDeliverables
-                  .map((d) => `• ${d.name} (${offerPriceLabel(d.id, d.billing)})`)
-                  .join('\n')
-              : '• setup-full, audit, vertical-package (see catalog)',
-            '',
-            `Package quote reference (vertical): ${offerPriceLabel('vertical-package', 'monthly')}`,
+              ? pack.recommendedDeliverables.map((d) => `• ${d.name}`).join('\n')
+              : '• Full onboarding, Technical audit',
             '',
             'Sequencing guidance:',
             numbered([
               'Confirm portal entitlements + CRM DEMO seed (this pack)',
-              'Add setup-full / audit if migration or stack review is needed',
+              'Add Full onboarding or a Technical audit if migration or stack review is needed',
               'Keep LinkedIn/Google Ads NOT CONNECTED until API credentials exist',
             ]),
             '',
-            'Checklist: ☐ quote understood ☐ sequence agreed ☐ upsell path optional only',
+            'Checklist: ☐ sequence agreed ☐ follow-on packages are optional',
           ].join('\n'),
         },
         {
@@ -1775,11 +1790,11 @@ ${
             'Day 30 / Day 60 / Day 90: review KPI pack and backlog with client.',
             `Setup milestones: ${sub.setupMilestones.join('; ')}`,
             '',
-            'Checklist: ☐ Day-30 review ☐ Day-60 backlog ☐ Day-90 ROI ☐ channel honesty restated',
+            'Checklist: ☐ Day-30 review ☐ Day-60 backlog ☐ Day-90 ROI ☐ channel status reviewed',
           ].join('\n'),
         },
         {
-          heading: 'Kickoff runbook & channel honesty',
+          heading: 'Kickoff runbook & channel status',
           body: [
             `Day-to-day runbook for ${input.clientName} operators:`,
             numbered([
@@ -1794,7 +1809,7 @@ ${
             bullets([
               'LinkedIn Ads / Google Ads / Apollo remain NOT CONNECTED until APIs are wired',
               'Automation module entitled ≠ external automations connected',
-              'This vertical pack does not invent harvested lead counts',
+              'Lead counts appear only once a lead source is connected',
             ]),
             '',
             'Checklist: ☐ SLA pack verified ☐ FAQ seed reviewed ☐ operators named ☐ escalation email known',
