@@ -257,6 +257,10 @@ PAYPAL_CLIENT_SECRET=<Live Secret>
 PAYPAL_WEBHOOK_ID=<Webhook ID iz PayPal aplikacije>
 PAYPAL_MODE=live
 # PAYPAL_API_BASE_URL ne postavljati (samo lokalni mock; u produkciji se ignoriše)
+# Automatska mesečna naplata (PayPal Subscriptions, §6.6). Podrazumevano uključeno kad je PayPal uključen.
+PAYPAL_SUBSCRIPTIONS_ENABLED=true
+# Dani posle plaćenog perioda pre „lapse“ (npr. gašenje sajta) kad je pretplata otkazana ili suspendovana.
+PAYPAL_SUBSCRIPTION_GRACE_DAYS=7
 
 # Website subscription — klijentski domeni (vidi §7.1). Bez ovoga se koristi host iz WEB_APP_URL i njegova A adresa
 # iz DNS-a; IP upiši eksplicitno da DNS provera i uputstva klijentu ne zavise od DNS-a unutar kontejnera.
@@ -314,8 +318,12 @@ PayPal capture ID. Kupci iz Srbije ne vide PayPal (devizni propisi NBS) i plaća
    (tip „Merchant“). Client ID → `PAYPAL_CLIENT_ID`, Secret → `PAYPAL_CLIENT_SECRET`.
 3. **Webhook** u istoj aplikaciji (Live → Webhooks → Add Webhook):
    - URL: `https://api.omnigrouptech.com/api/v1/payments/paypal/webhook`
-   - Događaji: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`,
-     `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`
+   - Događaji (svih 15; prvih 7 su jednokratne porudžbine, ostalih 8 automatska naplata iz §6.6):
+     `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`,
+     `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`,
+     `BILLING.SUBSCRIPTION.ACTIVATED`, `BILLING.SUBSCRIPTION.CANCELLED`, `BILLING.SUBSCRIPTION.SUSPENDED`,
+     `BILLING.SUBSCRIPTION.EXPIRED`, `BILLING.SUBSCRIPTION.PAYMENT.FAILED`, `PAYMENT.SALE.COMPLETED`,
+     `PAYMENT.SALE.REFUNDED`, `PAYMENT.SALE.REVERSED`
    - Webhook ID → `PAYPAL_WEBHOOK_ID`. PayPal se nudi tek kad su postavljena **sva tri** (`PAYPAL_CLIENT_ID`,
      `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`): webhook potvrđuje uplatu i kad kupac zatvori tab posle plaćanja.
 4. `PAYPAL_MODE=live`. Za probu prvo isto u **Sandbox** sekciji (sandbox ključevi, `PAYPAL_MODE=sandbox`, sandbox
@@ -340,6 +348,37 @@ Trošak po isporučenom mesecu (Text Search Enterprise + jedan Place Details Ent
 2026-12): Local Growth ~4 + 1 poziv ≈ 0,17 USD, Local Growth Plus ~6 + 1 ≈ 0,24 USD. Google daje mesečni besplatni
 limit po SKU, pa su prvi stotine paketa praktično besplatni. Rezultat se kešira po uplati: ponovni pokušaj isporuke
 ne troši nove pozive.
+
+### 6.6 Automatska mesečna naplata (PayPal Subscriptions)
+
+Care plan (Care Basic / Plus / Pro) i SaaS planovi (Launch / Growth / Scale, mesečno ili godišnje, EUR ili USD) mogu
+da se obnavljaju automatski: kupac jednom odobri pretplatu u PayPal-u, a PayPal naplaćuje svaki period dok kupac ne
+otkaže u portalu (Billing → „Automatic renewals“) ili ti u `/admin` („PayPal subscriptions“). Svaka naplata je obična
+uplata: faktura sa „Način plaćanja: PayPal“, email, raspodela prihoda i isporuka tog perioda, isto kao jednokratna
+PayPal porudžbina ili IBAN. Jednokratna PayPal porudžbina po periodu i IBAN ostaju kao rezervni način.
+
+1. **Isti nalog, aplikacija i webhook** kao §6.4 — samo dodaj 8 događaja iz liste iznad (postojeći webhook,
+   „Edit“). Novi ključevi ne trebaju.
+2. **PayPal nalog:** Business, verifikovan. U *Account Settings → Payments → Payment preferences* (ili „Block
+   payments“) dozvoli prijem uplata u **EUR i USD** bez ručnog prihvatanja — inače PayPal svaku obnovu u drugoj
+   valuti drži kao „pending“ i pretplata ne prelazi u aktivno stanje. U aplikaciji (developer.paypal.com → app →
+   Features) mora biti uključeno **Subscriptions** (podrazumevano jeste za Live aplikacije; ako nije, uključi ga).
+3. **Proizvodi i planovi u PayPal-u** se prave sami pri prvoj kupovini (po jedan PayPal plan za svaku cenu).
+   Pre lansiranja ih možeš napraviti odjednom: `/admin` → „PayPal subscriptions“ → **Sync PayPal plans**. Cene se
+   čitaju iz kataloga (`CARE_PLAN_TIERS`, `SAAS_PRICE_BOOK`); kad se cena promeni, nova cena dobija novi PayPal plan
+   za nove kupce, postojeći pretplatnici ostaju na staroj dok ne otkažu i ponovo se ne pretplate.
+4. **Neuspela naplata:** PayPal sam pokušava ponovo; posle 3 neuspeha suspenduje pretplatu. Klijent dobija obaveštenje
+   u portalu, ti Telegram („PayPal pretplata“). Kad prođe plaćeni period + `PAYPAL_SUBSCRIPTION_GRACE_DAYS` (7) za
+   otkazanu ili suspendovanu pretplatu, Atina jednom pokrene „lapse“ za taj proizvod (SaaS plan prelazi u `canceled`;
+   proizvodi kao Website subscription tu gase sajt). Plaćanje posle toga ga vraća („reactivated“).
+5. Isključivanje bez deploy-a koda: `PAYPAL_SUBSCRIPTIONS_ENABLED=false` + restart `atina-api` — dugmad za
+   automatsku obnovu nestaju, postojeće pretplate se i dalje naplaćuju i obrađuju (webhook radi), a otkazivanje radi.
+6. Provera: `curl -fsS https://api.omnigrouptech.com/api/v1/payments/methods` — `paypal` ima `"subscriptions": true`
+   i listu `recurringPlans` (`care-plan`, `saas-plan`).
+
+Ako se jednom uključi Stripe: Stripe kartica pravi Stripe pretplatu za mesečne pakete, a njene obnove se beleže kao
+SaaS uplate bez nove isporuke. To nije ovaj mehanizam i Stripe je na lansiranju isključen; pre uključivanja Stripe-a
+to mora da se reši.
 
 ---
 
@@ -412,11 +451,11 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `062`) i admin nalog
+## 9. Migracije (kroz `063`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`062_client_site_custom_domains`**, ukupno 64 fajla
-(neki brojevi imaju po dve migracije). Poslednje četiri:
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`063_paypal_subscriptions`**, ukupno 65 fajlova
+(neki brojevi imaju po dve migracije). Poslednje:
 
 - `059_order_documents`: proforme i ugovori uz porudžbine (order form, ugovor o uslugama, partnerski ugovor) i
   njihov dnevnik prihvatanja / e-potpisa (vreme, IP, user agent, verzija šablona, SHA-256 PDF-a);
@@ -424,11 +463,13 @@ $C logs atina-api | grep "trust proxy"
 - `061_saas_launch_growth_reprice`: nove cene planova Launch (€39 / $45 mesečno) i Growth (€149 / $169) u `plan_prices`;
 - `062_client_site_custom_domains`: `client_public_sites.custom_domain_verified_at` i jedinstven indeks na domen
   (klijentski domeni za paket Website subscription, §7.1).
+- `063_paypal_subscriptions`: PayPal planovi po ceni (`paypal_billing_plans`) i pretplate sa automatskom naplatom
+  (`recurring_subscriptions`: stanje, plaćeno do, broj plaćenih perioda, neuspele naplate, otkaz, lapse).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 062_client_site_custom_domains, count = 64
+# Očekivano: max = 063_paypal_subscriptions, count = 65
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed
@@ -473,6 +514,11 @@ curl -sSI http://NOVI_IP:3000/health --max-time 5           # mora PASTI (port n
 - [ ] Ako je PayPal uključen (§6.4): probna kupovina iz stranog test naloga → „Pay with PayPal“ → plaćanje →
       povratak na `/dashboard/billing/paypal/success` („Payment received“) → faktura „Način plaćanja: PayPal“ i datum
       plaćanja; u PayPal-u (Webhooks → Event history) događaji imaju status 200. Vrati novac kroz PayPal posle probe.
+- [ ] Ako je automatska naplata uključena (§6.6): Billing → „Automatic renewals“ → Care plan → „Subscribe with
+      PayPal“ → odobri → `/dashboard/billing/paypal/subscription` („Automatic renewal is on“) → faktura za prvi mesec;
+      u `/admin` → „PayPal subscriptions“ stanje „Active“, „Paid through“ za mesec dana; u PayPal Event history
+      `BILLING.SUBSCRIPTION.ACTIVATED` i `PAYMENT.SALE.COMPLETED` sa 200. Zatim „Cancel automatic renewal“ u portalu
+      (stanje „Cancelled — active until …“) i vrati novac u PayPal-u.
 - [ ] Posle toga: Ultimatrix (`node scripts/test-ultimatrix.mjs`) i mystery shopper (OMNI-FACTORY F-04/F-05).
 
 Test kupovina pravi pravi zapis u bazi — označi je u adminu kao test ili koristi sopstveni nalog.

@@ -66,6 +66,16 @@ jest.mock('../../modules/payments/controller/payments.controller', () => ({
     kriptomanWebhook: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     syncKriptomanPayment: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
     confirmKriptomanPayment: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    createPayPalSubscription: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    confirmPayPalSubscription: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    listRecurringSubscriptions: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    cancelRecurringSubscription: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    adminListRecurringSubscriptions: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    adminSyncRecurringSubscription: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    adminCancelRecurringSubscription: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    adminListPayPalPlans: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    adminSyncPayPalPlans: (_req: express.Request, res: express.Response) => res.status(200).json({ success: true }),
+    sweepRecurringLapses: () => Promise.resolve(),
   })),
 }));
 
@@ -110,6 +120,10 @@ describe('Payments module route security', () => {
     ['POST', '/payments/paypal/deliverable-order'],
     ['POST', '/payments/wise/transfer'],
     ['POST', '/payments/wise/confirm/550e8400-e29b-41d4-a716-446655440000'],
+    ['POST', '/payments/paypal/subscriptions'],
+    ['POST', '/payments/paypal/subscriptions/confirm/I-ABC123DEF456'],
+    ['GET', '/payments/subscriptions'],
+    ['POST', '/payments/subscriptions/550e8400-e29b-41d4-a716-446655440000/cancel'],
   ] as const)('returns 401 for unauthenticated %s %s', async (method, path) => {
     authEnabled = false;
     const app = await buildApp();
@@ -179,6 +193,25 @@ describe('Payments module route security', () => {
   it('returns 400 for invalid deliverable-price id', async () => {
     const app = await buildApp();
     const res = await request(app).get('/payments/deliverable-price/AUDIT%20x');
+    expect(res.status).toBe(400);
+  });
+
+  it.each([
+    ['GET', '/payments/admin/subscriptions'],
+    ['POST', '/payments/admin/subscriptions/550e8400-e29b-41d4-a716-446655440000/sync'],
+    ['POST', '/payments/admin/subscriptions/550e8400-e29b-41d4-a716-446655440000/cancel'],
+    ['GET', '/payments/admin/paypal/plans'],
+    ['POST', '/payments/admin/paypal/plans/sync'],
+  ] as const)('returns 403 for non-admin %s %s', async (method, path) => {
+    adminEnabled = false;
+    const app = await buildApp();
+    const res = await request(app)[method.toLowerCase() as 'get' | 'post'](path);
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 400 for an invalid PayPal subscription id on confirm', async () => {
+    const app = await buildApp();
+    const res = await request(app).post('/payments/paypal/subscriptions/confirm/not%20valid');
     expect(res.status).toBe(400);
   });
 

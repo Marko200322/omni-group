@@ -2274,17 +2274,20 @@ export class PaymentsService {
       'payment_confirmed_notification'
     );
 
-    dispatchAutoFulfillment({
-      paymentId,
-      userId: rows[0].user_id,
-      purchaseType: 'platform_plan',
-      planSlug,
-      industryCategory: normalizePaymentIndustry(
-        typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
-      ),
-      clientName: resolveFulfillmentClientName(planClient),
-      clientEmail: planClient?.email ?? null,
-    });
+    // The plan's setup work is delivered with the first period; automatic renewals only extend access.
+    if (!subscription.renewal) {
+      dispatchAutoFulfillment({
+        paymentId,
+        userId: rows[0].user_id,
+        purchaseType: 'platform_plan',
+        planSlug,
+        industryCategory: normalizePaymentIndustry(
+          typeof metadata.industryCategory === 'string' ? metadata.industryCategory : null,
+        ),
+        clientName: resolveFulfillmentClientName(planClient),
+        clientEmail: planClient?.email ?? null,
+      });
+    }
     dispatchFactoryPhaseAutoEvaluate();
   }
 
@@ -2903,7 +2906,7 @@ export class PaymentsService {
     planId: string,
     billingCycle: 'monthly' | 'yearly',
     recurringSubscriptionId: string | null = null,
-  ): Promise<{ subscriptionId: string; periodStart: Date; periodEnd: Date }> {
+  ): Promise<{ subscriptionId: string; periodStart: Date; periodEnd: Date; renewal?: boolean }> {
     const now = new Date();
     const periodEnd = new Date(now);
     periodEnd.setMonth(periodEnd.getMonth() + (billingCycle === 'yearly' ? 12 : 1));
@@ -2916,7 +2919,7 @@ export class PaymentsService {
       if (localId) {
         await recurringRepo.extendLocalSubscription(client, localId, now, periodEnd);
         await this.db.updateUserPlanId(userId, planId, client);
-        return { subscriptionId: localId, periodStart: now, periodEnd };
+        return { subscriptionId: localId, periodStart: now, periodEnd, renewal: true };
       }
       const created = await this.db.insertActiveSubscriptionReturningId(client, {
         userId,

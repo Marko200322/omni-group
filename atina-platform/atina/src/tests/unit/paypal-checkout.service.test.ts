@@ -959,13 +959,14 @@ describe('PayPal checkout', () => {
       handle.mockRestore();
     });
 
-    it('a SaaS renewal extends the subscription row of the first period instead of adding one', async () => {
+    it('a SaaS renewal extends the subscription row of the first period and does not repeat the setup delivery', async () => {
       recurringRepoApi.getLocalSubscriptionId.mockResolvedValue({ rows: [{ local_subscription_id: 'sub-first' }] });
       const payment = pendingRenewal('rs-1');
       await service.confirmPendingPayment(payment.id, 'paypal-subscription', 'paypal');
       expect(payment.status).toBe('completed');
       expect(recurringRepoApi.extendLocalSubscription).toHaveBeenCalledWith(expect.anything(), 'sub-first', expect.any(Date), expect.any(Date));
       expect(recurringRepoApi.linkLocalSubscription).not.toHaveBeenCalled();
+      expect(fulfillmentApi.dispatchAfterPaymentConfirm).not.toHaveBeenCalled();
       expect(billingApi.createInvoice).toHaveBeenCalledWith(
         expect.objectContaining({
           subscriptionId: 'sub-first',
@@ -976,12 +977,13 @@ describe('PayPal checkout', () => {
       );
     });
 
-    it('the first SaaS period creates the subscription row and links it', async () => {
+    it('the first SaaS period creates the subscription row, links it and delivers the plan setup', async () => {
       recurringRepoApi.getLocalSubscriptionId.mockResolvedValue({ rows: [{ local_subscription_id: null }] });
       const payment = pendingRenewal('rs-2');
       await service.confirmPendingPayment(payment.id, 'paypal-subscription', 'paypal');
       expect(recurringRepoApi.linkLocalSubscription).toHaveBeenCalledWith(expect.anything(), 'rs-2', 'sub-1');
       expect(recurringRepoApi.extendLocalSubscription).not.toHaveBeenCalled();
+      expect(fulfillmentApi.dispatchAfterPaymentConfirm).toHaveBeenCalledWith(expect.objectContaining({ purchaseType: 'platform_plan', planSlug: 'pro' }));
     });
   });
 });
