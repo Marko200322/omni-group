@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { ASSISTANT_NAME } from '@/lib/brand';
+import { AiBadge, AiDisclosureNotice } from '@/components/platform/AiDisclosure';
 import { assistantAskLabel } from '@/lib/marketing-nav';
 import { hasAnalyticsConsent } from '@/lib/cookie-consent';
 import { useCookieBannerVisible } from '@/lib/use-cookie-banner-visible';
@@ -374,8 +375,8 @@ export function ClientAiAssistant({ userName }: Props) {
   const subtitle = error
     ? 'temporarily unavailable'
     : isClientPortal || audience === 'portal'
-      ? `${firstName ? `Hi ${firstName} · ` : ''}OMI · your workspace`
-      : 'OMI · Omni business assistant';
+      ? `${firstName ? `Hi ${firstName} · ` : ''}AI assistant · your workspace`
+      : 'AI assistant · not a human';
   const motionOff = reduceMotion ? { duration: 0 } : { type: 'spring' as const, damping: 26, stiffness: 320 };
 
   return (
@@ -401,6 +402,7 @@ export function ClientAiAssistant({ userName }: Props) {
         >
           <MessageCircle className="h-5 w-5 shrink-0 text-cyan-300" />
           <span className="text-sm font-semibold">{displayName}</span>
+          <AiBadge />
         </button>
       )}
 
@@ -426,7 +428,10 @@ export function ClientAiAssistant({ userName }: Props) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">{displayName}</p>
+                <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+                  {displayName}
+                  <AiBadge />
+                </p>
                 <p className="truncate text-xs text-slate-400">{subtitle}</p>
               </div>
               <button
@@ -473,6 +478,7 @@ export function ClientAiAssistant({ userName }: Props) {
               aria-live="polite"
               aria-relevant="additions"
             >
+              <AiDisclosureNotice>You can ask for a person at any time.</AiDisclosureNotice>
               {booting && messages.length === 0 && (
                 <p className="flex items-center gap-2 text-sm text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -673,7 +679,7 @@ export function ClientAiAssistant({ userName }: Props) {
                 </button>
               </div>
               <p className="mt-2 text-[11px] text-slate-500">
-                Human support stays available.{' '}
+                {displayName} is an AI assistant. Human support stays available.{' '}
                 <Link href={escalateHref} className="text-cyan-200/90 underline underline-offset-2 hover:text-white">
                   {isClientPortal ? 'Open Support' : 'Contact'}
                 </Link>

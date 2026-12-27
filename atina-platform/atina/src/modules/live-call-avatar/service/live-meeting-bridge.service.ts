@@ -12,6 +12,7 @@ import { LiveSessionOrchestratorService } from './live-session-orchestrator.serv
 import { LiveCallSessionsRepository } from '../repository/live-sessions.repository';
 import type { BookLiveMeetingDtoType } from '../dto/live-call.dto';
 import type { AgentType } from '../../video-meetings/avatar/avatar-agent.personas';
+import { aiAgentDisplayName } from '../../video-meetings/avatar/ai-disclosure';
 import { resolveLiveProvider } from '../providers/live-provider.registry';
 import {
   MEETING_WEEKLY_LIMIT_MESSAGE,
@@ -116,7 +117,7 @@ export class LiveMeetingBridgeService {
       try {
         const bot = await createRecallBot({
           meetingUrl,
-          botName: agentProfile.agentName || 'Mila',
+          botName: aiAgentDisplayName(agentProfile.agentName || 'Mila'),
           webhookUrl: config.liveCallAvatar.recallWebhookUrl || undefined,
           metadata: {
             liveSessionId: liveSession.sessionId,
@@ -142,12 +143,13 @@ export class LiveMeetingBridgeService {
           toName: user.name,
           meetingType,
           topic: dto.topic,
-          agentName: agentProfile.agentName,
+          agentName: aiAgentDisplayName(agentProfile.agentName),
           agentAvatarUrl: agentProfile.agentAvatarUrl,
           provider,
           meetingUrl,
           scheduledAt: scheduledAt.toISOString(),
           durationMinutes: duration,
+          aiAgent: true,
         }),
         'live_avatar_scheduled',
       );

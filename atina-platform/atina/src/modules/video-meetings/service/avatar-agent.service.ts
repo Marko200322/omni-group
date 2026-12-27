@@ -14,6 +14,7 @@ import {
 } from '../avatar/avatar-agent.personas';
 import { getAvatarAgent, getAvatarAgentAsync, listAvatarAgentsAsync } from '../avatar/avatar-agent.config';
 import type { AvatarAgentDefinition } from '../avatar/avatar-agent.roster';
+import { AI_DISCLOSURE_NOTICE, discloseAiInGreeting } from '../avatar/ai-disclosure';
 import {
   avatarMediaCapabilities,
   runConversationTurn,
@@ -88,7 +89,7 @@ function withSiteAssistantIdentity(agent: AvatarAgentDefinition): AvatarAgentDef
   return {
     ...agent,
     name: SITE_ASSISTANT_NAME,
-    title: 'Omni Group assistant',
+    title: 'Omni Group AI assistant',
     greeting: DEFAULT_SUPPORT_GREETING,
   };
 }
@@ -137,6 +138,8 @@ function presentAgent(
     },
     agentType,
     rosterSource: rosterSource ?? (useAiAggregatorForAvatars() ? 'aggregator' : 'system'),
+    isAi: true as const,
+    aiDisclosure: AI_DISCLOSURE_NOTICE,
   };
 }
 
@@ -253,7 +256,7 @@ export class AvatarAgentService {
   }
 
   private resolveGreeting(agent: AvatarAgentDefinition, agentType: AgentType): string {
-    if (agent.greeting.trim()) return agent.greeting.trim();
+    if (agent.greeting.trim()) return discloseAiInGreeting(agent.greeting, agent.name);
     return agentType === 'support' ? DEFAULT_SUPPORT_GREETING : DEFAULT_SALES_GREETING;
   }
 
@@ -331,7 +334,7 @@ export class AvatarAgentService {
     const agent = {
       ...base,
       name: SITE_ASSISTANT_NAME,
-      title: 'Omni Group assistant',
+      title: 'Omni Group AI assistant',
       persona: PUBLIC_SITE_PERSONA,
       greeting: DEFAULT_PUBLIC_GREETING,
     };
@@ -426,7 +429,7 @@ export class AvatarAgentService {
     const agent = {
       ...base,
       name: SITE_ASSISTANT_NAME,
-      title: 'Omni Group assistant',
+      title: 'Omni Group AI assistant',
       persona: PUBLIC_SITE_PERSONA,
       greeting: DEFAULT_PUBLIC_GREETING,
     };

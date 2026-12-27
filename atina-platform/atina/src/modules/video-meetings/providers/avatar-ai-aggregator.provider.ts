@@ -3,6 +3,7 @@ import { getAiClient } from '../../../integrations';
 import type { AgentType } from '../avatar/avatar-agent.personas';
 import type { AvatarAgentDefinition } from '../avatar/avatar-agent.roster';
 import { resolveAvatarPhotoUrl } from '../avatar/avatar-asset-url';
+import { discloseAiInGreeting, mentionsAi, withAiDisclosure } from '../avatar/ai-disclosure';
 import { generateAgentReply, type ChatAudience } from '../providers/avatar-ai-chat.provider';
 import {
   avatarVideoCapable,
@@ -277,12 +278,16 @@ export async function runConversationTurn(input: {
   allowAi?: boolean;
   maxTokens?: number;
 }): Promise<AggregatorTurnResult> {
+  input = { ...input, agent: withAiDisclosure(input.agent) };
   // Budget fail-closed / Luna ceiling: skip aggregator paid path and use local (guarded) reply.
   if (input.allowAi === false || input.budgetCeiling === 'none' || input.budgetCeiling === 'luna') {
     return conversationTurnLocal(input);
   }
   if (input.audience !== 'public') {
-    const fromAgg = await conversationTurnViaAggregator(input);
+    let fromAgg = await conversationTurnViaAggregator(input);
+    if (fromAgg && input.mode === 'greeting' && !mentionsAi(fromAgg.text)) {
+      fromAgg = { ...fromAgg, text: discloseAiInGreeting(fromAgg.text), mediaSource: 'none' };
+    }
     if (fromAgg) {
       if (fromAgg.mediaSource === 'none') {
         const media = await renderAgentSpeech({

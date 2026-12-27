@@ -4,6 +4,10 @@ import { csrfFetch } from '@/lib/csrf-fetch';
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mic, PhoneOff, Radio, UserRound, Video } from 'lucide-react';
+import { AiBadge, AiDisclosureNotice } from '@/components/platform/AiDisclosure';
+import { aiAgentLabel } from '@/lib/ai-disclosure';
+
+const AI_AGENT = aiAgentLabel('Mila');
 
 type LiveStatus = {
   enabled?: boolean;
@@ -92,7 +96,7 @@ export function LiveCallPanel({ disabled, agentType = 'support' }: Props) {
       }
       setSession(json.data);
       setMessages(json.data.greeting ? [{ role: 'assistant', text: json.data.greeting }] : []);
-      setSuccess('Live avatar session started — Mila is ready.');
+      setSuccess(`Live avatar session started — ${AI_AGENT} is ready.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start live session.');
     } finally {
@@ -227,12 +231,19 @@ export function LiveCallPanel({ disabled, agentType = 'support' }: Props) {
           <Radio className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base font-semibold text-white">Live call avatar — Mila</h3>
+          <h3 className="flex items-center gap-2 font-display text-base font-semibold text-white">
+            Live call avatar — Mila
+            <AiBadge />
+          </h3>
           <p className="mt-1 text-sm text-slate-400">
             Real-time talking avatar for Zoom & Google Meet (Recall.ai). Separate from the text assistant.
             One live avatar conversation per account each week, up to {status.maxDurationMinutes ?? 30} minutes.
             Avatar time is paid on our side.
           </p>
+          <AiDisclosureNotice className="mt-3">
+            Mila joins calls as &ldquo;Mila (AI assistant)&rdquo; and introduces herself as an AI. Use Human handoff
+            to reach a person.
+          </AiDisclosureNotice>
           {status?.providers && (
             <p className="mt-2 text-xs text-slate-500">
               Providers:{' '}
@@ -313,7 +324,7 @@ export function LiveCallPanel({ disabled, agentType = 'support' }: Props) {
                   key={`${m.role}-${i}`}
                   className={`text-sm ${m.role === 'user' ? 'text-slate-300' : 'text-cyan-100'}`}
                 >
-                  <span className="font-medium">{m.role === 'user' ? 'You' : 'Mila'}:</span> {m.text}
+                  <span className="font-medium">{m.role === 'user' ? 'You' : AI_AGENT}:</span> {m.text}
                 </p>
               ))}
             </div>
@@ -326,7 +337,7 @@ export function LiveCallPanel({ disabled, agentType = 'support' }: Props) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && void sendTurn()}
-                placeholder="Say something to Mila…"
+                placeholder="Say something to Mila (AI)…"
                 disabled={disabled || loading}
                 className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
               />

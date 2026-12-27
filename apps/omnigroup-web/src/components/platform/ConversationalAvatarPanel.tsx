@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Mic, Send, UserCircle2, Volume2, Users } from 'lucide-react';
+import { AiBadge, AiDisclosureNotice } from '@/components/platform/AiDisclosure';
+import { aiAgentLabel } from '@/lib/ai-disclosure';
 
 export type AgentType = 'support' | 'sales';
 
@@ -107,8 +109,11 @@ function AvatarScene({
         />
       )}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 to-transparent p-4">
-        <p className="font-medium text-white">{agent?.name ?? 'Agent'}</p>
-        <p className="text-xs text-slate-300">{agent?.title ?? ''}</p>
+        <p className="flex items-center gap-1.5 font-medium text-white">
+          {agent?.name ?? 'Assistant'}
+          <AiBadge />
+        </p>
+        <p className="text-xs text-slate-300">{agent?.title ? `${agent.title} · AI assistant` : 'AI assistant'}</p>
       </div>
     </div>
   );
@@ -276,16 +281,17 @@ export function ConversationalAvatarPanel({ agentType, disabled }: Props) {
     }
   }, [agentType, disabled, input, loading, playResponse, sessionId]);
 
-  const label = agentType === 'support' ? 'Support team' : 'Sales team';
+  const label = agentType === 'support' ? 'AI support assistants' : 'AI sales assistants';
 
   if (pickerMode) {
     return (
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
         <motion.div className="flex items-center gap-2 text-sm text-slate-400">
           <Users className="h-4 w-4" />
-          Choose {label.toLowerCase()}
+          Choose one of our {label}
           {roster.length > 0 ? ` (${roster.length} available)` : ''}
         </motion.div>
+        <AiDisclosureNotice>Each assistant below is an AI avatar. You can ask for a person at any time.</AiDisclosureNotice>
         {booting && roster.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading team…
@@ -294,7 +300,7 @@ export function ConversationalAvatarPanel({ agentType, disabled }: Props) {
           <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-6 text-center">
             <UserCircle2 className="mx-auto h-8 w-8 text-slate-500" />
             <p className="mt-3 text-sm text-slate-300">
-              Our {label.toLowerCase()} is currently offline.
+              Our {label} are currently offline.
             </p>
             <p className="mt-1 text-sm text-slate-500">
               {agentType === 'support'
@@ -337,7 +343,10 @@ export function ConversationalAvatarPanel({ agentType, disabled }: Props) {
                   )}
                 </div>
                 <div className="p-3">
-                  <p className="font-medium text-white">{a.name}</p>
+                  <p className="flex items-center gap-1.5 font-medium text-white">
+                    {a.name}
+                    <AiBadge />
+                  </p>
                   <p className="mt-0.5 text-xs text-slate-400">{a.title}</p>
                 </div>
               </button>
@@ -353,7 +362,7 @@ export function ConversationalAvatarPanel({ agentType, disabled }: Props) {
     <div className="space-y-4">
       <div className="flex justify-end">
         <button type="button" onClick={resetToPicker} className="btn-glass text-xs">
-          Change agent ({roster.length} on team)
+          Change assistant ({roster.length} available)
         </button>
       </div>
       <div className="flex flex-col gap-4 lg:flex-row">
@@ -368,8 +377,9 @@ export function ConversationalAvatarPanel({ agentType, disabled }: Props) {
 
         <div className="flex min-h-[320px] flex-1 flex-col rounded-2xl border border-white/10 bg-white/[0.02]">
           <div className="border-b border-white/5 px-4 py-3 text-sm text-slate-400">
-            Chat with {agent?.name ?? 'avatar'} · {label}
+            Chat with {aiAgentLabel(agent?.name)} · {label}
           </div>
+          <AiDisclosureNotice className="mx-4 mt-3" />
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
             {booting && (
               <p className="flex items-center gap-2 text-sm text-slate-500">
@@ -404,7 +414,7 @@ export function ConversationalAvatarPanel({ agentType, disabled }: Props) {
             {loading && (
               <p className="text-xs text-slate-500">
                 <Mic className="mr-1 inline h-3 w-3" />
-                {agent?.name ?? 'Agent'} is thinking...
+                {aiAgentLabel(agent?.name)} is thinking...
               </p>
             )}
           </div>

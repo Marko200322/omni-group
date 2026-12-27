@@ -4,6 +4,7 @@ import { resolveAvatarPhotoUrl } from '../../video-meetings/avatar/avatar-asset-
 import { getAvatarAgentAsync } from '../../video-meetings/avatar/avatar-agent.config';
 import { generateAgentReply } from '../../video-meetings/providers/avatar-ai-chat.provider';
 import type { AgentType } from '../../video-meetings/avatar/avatar-agent.personas';
+import { AI_DISCLOSURE_NOTICE, aiAgentDisplayName, withAiDisclosure } from '../../video-meetings/avatar/ai-disclosure';
 import { LiveCallSessionsRepository } from '../repository/live-sessions.repository';
 import {
   listLiveProviderStatus,
@@ -68,7 +69,7 @@ export class LiveSessionOrchestratorService {
   async startSession(userId: string, dto: StartLiveCallSessionDtoType) {
     this.assertEnabled();
     const agentType = dto.agentType as AgentType;
-    const agent = await getAvatarAgentAsync(agentType, dto.agentId ?? 'mila');
+    const agent = withAiDisclosure(await getAvatarAgentAsync(agentType, dto.agentId ?? 'mila'));
     const provider = resolveLiveProvider(dto.liveProvider);
     await this.assertFreeLiveAvatar(userId, provider.id);
     const photoUrl = resolveAvatarPhotoUrl(agent.avatarUrl, agent.photoUrl);
@@ -77,7 +78,7 @@ export class LiveSessionOrchestratorService {
     try {
       credentials = await provider.createSession({
         agentId: agent.id,
-        agentName: agent.name,
+        agentName: aiAgentDisplayName(agent.name),
         photoUrl,
         voiceId: agent.voiceId,
         heygenAvatarId: agent.heygenAvatarId,
@@ -92,7 +93,7 @@ export class LiveSessionOrchestratorService {
       if (provider.id !== 'stub' && config.liveCallAvatar.allowStub) {
         credentials = await resolveLiveProvider('stub').createSession({
           agentId: agent.id,
-          agentName: agent.name,
+          agentName: aiAgentDisplayName(agent.name),
           photoUrl,
           voiceId: agent.voiceId,
           greeting: agent.greeting,
@@ -142,6 +143,9 @@ export class LiveSessionOrchestratorService {
         title: agent.title,
         avatarUrl: agent.avatarUrl,
         backgroundUrl: agent.backgroundUrl,
+        displayName: aiAgentDisplayName(agent.name),
+        isAi: true as const,
+        aiDisclosure: AI_DISCLOSURE_NOTICE,
       },
       greeting: agent.greeting,
       clientConfig: credentials.clientConfig,
@@ -166,7 +170,7 @@ export class LiveSessionOrchestratorService {
     const payload = parsePayload(session.provider_payload);
     const provider = resolveLiveProvider(session.live_provider as LiveAvatarProviderId);
     const agentType = session.agent_type as AgentType;
-    const agent = await getAvatarAgentAsync(agentType, session.agent_id);
+    const agent = withAiDisclosure(await getAvatarAgentAsync(agentType, session.agent_id));
 
     const started = Date.now();
     const historyRows = await this.repo.listTurns(sessionId, 20);
