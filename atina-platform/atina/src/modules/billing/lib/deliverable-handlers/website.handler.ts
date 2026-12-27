@@ -1,5 +1,6 @@
 import { config } from '../../../../config';
 import { getDeliverable } from '../deliverable-catalog';
+import { resolveBaseDeliverableId } from '../industry-package-id';
 import {
   DeliverableContentGeneratorService,
   isPlaceholderBrand,
@@ -24,13 +25,27 @@ import {
   mergeServiceCompanion,
 } from './commercial-companion';
 import type { DeliverableFulfillmentHandler, FulfillmentContext, FulfillmentResult } from './types';
-import { resolveCustomDomainDnsTarget } from '../../../public-site/lib/custom-domain';
+import {
+  resolveCustomDomainDnsTarget,
+  type CustomDomainDnsTarget,
+} from '../../../public-site/lib/custom-domain';
+import type { PublicSiteService } from '../../../public-site/service/public-site.service';
+import { ClientDeliverableBootstrapService } from '../../service/client-deliverable-bootstrap.service';
 
 const CUSTOM_DOMAIN_CONNECT_PATH = '/dashboard/deliveries';
+const SUBSCRIPTION_SLA_HOURS = 24;
+const SUBSCRIPTION_RESPONSE_LINE = 'Response target: 24 hours for edit requests (up to 1 hour of edits per month)';
 
 const content = new DeliverableContentGeneratorService();
 const docs = new DeliverableDocumentGeneratorService();
 const factory = new ProductFactoryService();
+const bootstrap = new ClientDeliverableBootstrapService();
+
+let publicSites: Promise<PublicSiteService> | null = null;
+function publicSiteService(): Promise<PublicSiteService> {
+  publicSites ??= import('../../../public-site/service/public-site.service').then((m) => new m.PublicSiteService());
+  return publicSites;
+}
 
 const OMNI_CHROME_HTML_RE =
   /ask\s*omi\b|powered by omni|omni group tech(?!\s+intake)|omnigrouptech\.com\/(login|pricing|products|register)\b/i;
@@ -124,6 +139,10 @@ export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
   ids: ['landing', 'website-business', 'website-ecommerce', 'website-subscription'] as const,
 
   async fulfill(ctx: FulfillmentContext): Promise<FulfillmentResult> {
+    if (resolveBaseDeliverableId(ctx.deliverableId) === 'website-subscription') {
+      const renewal = await subscriptionRenewalDeps.renew(ctx);
+      if (renewal) return fulfillWebsiteSubscriptionRenewal(ctx, renewal);
+    }
     const deliverable = getDeliverable(ctx.deliverableId)!;
     const pack = verticalContext(ctx.industryCategory);
     const brandTitle = resolveClientBrandName({
@@ -310,12 +329,192 @@ export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
     }
     if (!substanceFailed && isSubscription) {
       const companion = await attachServiceAndCommercialCompanion(ctx, result, {
-        slaHours: 24,
-        responseTargetLine: 'Response target: 24 hours for edit requests (up to 1 hour of edits per month)',
+        slaHours: SUBSCRIPTION_SLA_HOURS,
+        responseTargetLine: SUBSCRIPTION_RESPONSE_LINE,
       });
       result = mergeServiceCompanion(result, companion);
+    }
+    if (isSubscription && result.projectId) {
+      const firstMonth = await subscriptionRenewalDeps.recordFirstMonth(ctx, result.projectId);
+      if (firstMonth) result.metadata = { ...result.metadata, subscriptionPeriod: firstMonth };
     }
 
     return result;
   },
 };
+
+export type WebsiteSubscriptionRenewal = NonNullable<Awaited<ReturnType<PublicSiteService['renewSubscriptionSite']>>>;
+
+type SubscriptionPeriodMeta = {
+  periodNumber: number;
+  periodStart: string;
+  periodEnd: string;
+  editMinutes: number;
+  paymentId: string;
+};
+
+export type WebsiteSubscriptionRenewalDeps = {
+  renew: (ctx: FulfillmentContext) => Promise<WebsiteSubscriptionRenewal | null>;
+  recordFirstMonth: (ctx: FulfillmentContext, projectId: string) => Promise<SubscriptionPeriodMeta | null>;
+  probe: (absoluteUrl: string) => ReturnType<typeof assertSiteLive>;
+  dnsTarget: () => Promise<CustomDomainDnsTarget>;
+  openEditTicket: (
+    ctx: FulfillmentContext,
+    renewal: WebsiteSubscriptionRenewal,
+    siteUrl: string,
+  ) => Promise<string | undefined>;
+};
+
+export const subscriptionRenewalDeps: WebsiteSubscriptionRenewalDeps = {
+  renew: async (ctx) =>
+    (await publicSiteService()).renewSubscriptionSite({
+      userId: ctx.userId,
+      paymentId: ctx.paymentId,
+      deliverableId: ctx.deliverableId,
+    }),
+  recordFirstMonth: async (ctx, projectId) => {
+    try {
+      const { period } = await (await publicSiteService()).recordSubscriptionPayment(projectId, ctx.paymentId, new Date());
+      return {
+        periodNumber: period.periodNumber,
+        periodStart: period.start,
+        periodEnd: period.end,
+        editMinutes: period.editMinutes,
+        paymentId: period.paymentId,
+      };
+    } catch (err) {
+      logger.warn('Website subscription first month not recorded', {
+        paymentId: ctx.paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    }
+  },
+  probe: assertSiteLive,
+  dnsTarget: () => resolveCustomDomainDnsTarget(),
+  openEditTicket: (ctx, renewal, siteUrl) =>
+    bootstrap.openMonthlyEditTicket({
+      userId: ctx.userId,
+      clientName: renewal.site.title,
+      deliverableId: ctx.deliverableId,
+      siteUrl,
+      periodNumber: renewal.period.periodNumber,
+      periodStart: renewal.period.start,
+      periodEnd: renewal.period.end,
+      editMinutes: renewal.period.editMinutes,
+      slaHours: SUBSCRIPTION_SLA_HOURS,
+    }),
+};
+
+/**
+ * Months 2+ of a website subscription paid by order / bank transfer: the same site stays online (slug,
+ * pages, domain untouched), the paid month and its edit allowance are recorded, and the client gets that
+ * month's edit ticket plus a delivery pack confirming the period. No site or project is created.
+ */
+export async function fulfillWebsiteSubscriptionRenewal(
+  ctx: FulfillmentContext,
+  renewal: WebsiteSubscriptionRenewal,
+  deps: WebsiteSubscriptionRenewalDeps = subscriptionRenewalDeps,
+): Promise<FulfillmentResult> {
+  const { site, period } = renewal;
+  const abs = absoluteSiteUrl(site.publicUrl);
+  const live = await deps.probe(abs);
+  if (!live.ok) {
+    throw new Error(`Renewed site not reachable (http=${live.status}, bytes=${live.bytes}): ${abs}`);
+  }
+  if (live.omniChrome || isPlaceholderBrand(site.title)) {
+    throw new Error(`Renewed site rejected: Omni chrome / placeholder brand detected (title=${live.detectedTitle || site.title})`);
+  }
+
+  const pageCount = site.pageSlugs.length || (Array.isArray(site.pages) ? site.pages.length : 0);
+  const connectedDomain = site.customDomainVerified ? site.customDomain : null;
+  const dnsTarget = await deps.dnsTarget();
+  const doc = await docs.generateSiteDeliveryPack({
+    deliverableId: 'website-subscription',
+    clientName: site.title,
+    industryCategory: ctx.industryCategory,
+    publicUrl: site.publicUrl,
+    absoluteUrl: abs,
+    pageCount,
+    catalogCount: null,
+    generationHints: ctx.generationHints,
+    customDomain: { dnsTarget, connectPath: CUSTOM_DOMAIN_CONNECT_PATH },
+    subscriptionPeriod: {
+      periodNumber: period.periodNumber,
+      periodStart: period.start,
+      periodEnd: period.end,
+      editMinutes: period.editMinutes,
+      connectedDomain,
+    },
+  });
+  const pdf = await persistDeliverablePdf({
+    ctx,
+    doc,
+    artifactType: 'site_delivery_pack',
+    filename: `website-subscription-month-${period.periodNumber}.pdf`,
+  });
+  const md = await persistMarkdownBundle({ ctx, doc: pdf.doc, artifactType: 'site_delivery_pack_md' });
+  const docMeta = buildDocumentQualityMetadata(pdf.doc, ctx, {
+    pdfBytes: pdf.pdfBytes,
+    pdfPageCount: pdf.pdfPageCount,
+  });
+  const substanceFailed = docMeta.documentSubstanceOk === false;
+  const kickoffTicketId = await deps.openEditTicket(ctx, renewal, connectedDomain ? `https://${connectedDomain}` : abs);
+
+  let result: FulfillmentResult = {
+    projectId: site.projectId,
+    publicUrl: site.publicUrl,
+    artifacts: [pdf.artifact, md],
+    status: substanceFailed ? 'partial' : 'completed',
+    metadata: {
+      ...docMeta,
+      ...(substanceFailed ? { reason: 'document_substance_below_threshold' } : {}),
+      kickoffTicketId,
+      pageCount,
+      pageSlugs: site.pageSlugs,
+      siteContentOk: pageCount >= 5,
+      siteTitle: site.title,
+      brandTitle: site.title,
+      claimsFullMerchantStore: false,
+      customDomainSetup: {
+        dnsTarget: dnsTarget.hostname,
+        dnsIpv4: dnsTarget.ipv4,
+        recordsInDoc: true,
+        connectPath: CUSTOM_DOMAIN_CONNECT_PATH,
+        domainVerified: Boolean(connectedDomain),
+        domainLive: Boolean(connectedDomain),
+      },
+      subscriptionRenewal: {
+        siteId: site.id,
+        siteSlug: site.slug,
+        siteReused: true,
+        republished: renewal.republished,
+        paidThrough: renewal.paidThrough,
+      },
+      subscriptionPeriod: {
+        periodNumber: period.periodNumber,
+        periodStart: period.start,
+        periodEnd: period.end,
+        editMinutes: period.editMinutes,
+        paymentId: period.paymentId,
+      },
+      liveProbe: {
+        url: abs,
+        status: live.status,
+        bytes: live.bytes,
+        ok: true,
+        detectedTitle: live.detectedTitle,
+        omniChrome: live.omniChrome,
+        snippet: live.snippet,
+      },
+    },
+  };
+  if (!substanceFailed) {
+    const companion = await attachServiceAndCommercialCompanion(ctx, result, {
+      slaHours: SUBSCRIPTION_SLA_HOURS,
+      responseTargetLine: SUBSCRIPTION_RESPONSE_LINE,
+    });
+    result = mergeServiceCompanion(result, companion);
+  }
+  return result;
+}

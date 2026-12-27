@@ -436,6 +436,10 @@ biti otvoreni (već jesu, §3).
 - **Plan istekao / otkazan**: sajt skini sa mreže (i domen prestaje da radi):
   `PATCH /api/v1/public-site/admin/client-sites/<slug>/publish` sa `{"publish":false}`. Naplata je i dalje jedna
   porudžbina po periodu (kartica = Stripe pretplata; PayPal/IBAN = nova uplata svakog meseca, bez automatskog podsetnika).
+- **Sledeći meseci**: nova mesečna uplata istog kupca produžava **postojeći** sajt (isti slug, domen i strane; skinut
+  sajt se vraća na mrežu). Plaćeni period i 1 h izmena se upisuju u `product_factory_projects.metadata.subscription`,
+  klijent dobija tiket „Monthly edits — month N“ i PDF sa periodom. Novi sajt se pravi samo ako kupac još nema sajt
+  na ovom planu.
 
 ---
 

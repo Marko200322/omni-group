@@ -1284,6 +1284,53 @@ ${pack.outreachHooks.length ? `## Outreach angles (planning — not auto-sent to
     }
   }
 
+  /** Website subscription: one ticket per paid month for that month's edit requests. */
+  async openMonthlyEditTicket(input: {
+    userId: string;
+    clientName: string;
+    deliverableId: string;
+    siteUrl: string;
+    periodNumber: number;
+    periodStart: string;
+    periodEnd: string;
+    editMinutes: number;
+    slaHours: number;
+  }): Promise<string | undefined> {
+    const from = input.periodStart.slice(0, 10);
+    const to = input.periodEnd.slice(0, 10);
+    try {
+      const task = await this.tasks.createTask(
+        input.userId,
+        {
+          type: 'support_ticket',
+          name: `Monthly edits — month ${input.periodNumber} (${from} to ${to})`,
+          description: [
+            `Thank you ${input.clientName}, your website plan is paid from ${from} to ${to}.`,
+            `This month includes up to ${input.editMinutes} minutes of edits to ${input.siteUrl}.`,
+            'Reply here with the texts, prices, opening hours or photos to change.',
+            `Response target: ${input.slaHours} hours. Unused time does not carry over.`,
+          ].join(' '),
+          payload: {
+            deliverableId: input.deliverableId,
+            slaHours: input.slaHours,
+            category: 'monthly_edits',
+            periodNumber: input.periodNumber,
+            periodStart: input.periodStart,
+            periodEnd: input.periodEnd,
+            editMinutes: input.editMinutes,
+            status: 'open',
+            automated: true,
+            clientVisible: true,
+          },
+        },
+        { enforcePlanLimit: false },
+      );
+      return (task as { id?: string })?.id;
+    } catch {
+      return undefined;
+    }
+  }
+
   saveSlaOnboardingPack(input: {
     userId: string;
     paymentId: string;

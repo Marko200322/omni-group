@@ -20,6 +20,11 @@ export type ClientPublicSiteRow = {
   deliverable_id?: string | null;
 };
 
+export type ClientSubscriptionSiteRow = ClientPublicSiteRow & {
+  order_payment_id: string | null;
+  subscription: unknown;
+};
+
 export class PublicSiteRepository {
   async listPublishedSolutions(input: {
     page: number;
@@ -227,6 +232,39 @@ export class PublicSiteRepository {
       [ownerUserId],
     );
     return rows;
+  }
+
+  async listOwnerSubscriptionSites(ownerUserId: string): Promise<ClientSubscriptionSiteRow[]> {
+    const { rows } = await query<ClientSubscriptionSiteRow>(
+      `SELECT s.*, p.deliverable_id, p.metadata->>'paymentId' AS order_payment_id,
+              p.metadata->'subscription' AS subscription
+       FROM client_public_sites s
+       JOIN product_factory_projects p ON p.id = s.project_id
+       WHERE s.owner_user_id = $1`,
+      [ownerUserId],
+    );
+    return rows;
+  }
+
+  async getProjectSubscriptionState(projectId: string): Promise<unknown> {
+    const { rows } = await query<{ subscription: unknown }>(
+      `SELECT metadata->'subscription' AS subscription FROM product_factory_projects WHERE id = $1`,
+      [projectId],
+    );
+    return rows[0]?.subscription ?? null;
+  }
+
+  /** Compare-and-set: false when another payment changed the periods since `previous` was read. */
+  async writeProjectSubscriptionState(projectId: string, previous: unknown, next: unknown): Promise<boolean> {
+    const { rows } = await query<{ id: string }>(
+      `UPDATE product_factory_projects
+       SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{subscription}', $3::jsonb, true),
+           updated_at = NOW()
+       WHERE id = $1 AND (metadata->'subscription') IS NOT DISTINCT FROM $2::jsonb
+       RETURNING id`,
+      [projectId, previous == null ? null : JSON.stringify(previous), JSON.stringify(next)],
+    );
+    return rows.length > 0;
   }
 
   async getOwnedClientSite(slug: string, ownerUserId: string): Promise<ClientPublicSiteRow | null> {

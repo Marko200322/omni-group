@@ -238,6 +238,7 @@ export const KNOWN_CHECKLIST_IDS = new Set([
   'content_pack_fresh_topics',
   'custom_domain_setup',
   'a11y_measured',
+  'subscription_period_recorded',
 ]);
 
 export function auditOmnitrixPackage(pkg: OmnitrixPackage): OmnitrixAuditRow {

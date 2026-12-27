@@ -1634,6 +1634,14 @@ ${
     generationHints?: FulfillmentGenerationHints;
     /** website-subscription: where the client's domain must point and where they connect it. */
     customDomain?: { dnsTarget: { hostname: string; ipv4: string[] }; connectPath: string };
+    /** website-subscription months 2+: the paid month this pack confirms (same site, renewed). */
+    subscriptionPeriod?: {
+      periodNumber: number;
+      periodStart: string;
+      periodEnd: string;
+      editMinutes: number;
+      connectedDomain?: string | null;
+    };
   }): Promise<StructuredDeliverableDoc> {
     const d = getDeliverable(input.deliverableId);
     const pack = verticalPackForIndustry(input.industryCategory);
@@ -1781,6 +1789,30 @@ ${
           'EXTERNAL CONFIGURATION REQUIRED: Stripe LIVE keys and client Stripe Connect / own merchant account are not wired by this package.',
           '',
           'Ops checklist: ☐ place test bank-transfer order ☐ confirm CRM contact ☐ verify stock decrement ☐ record tax/shipping defaults',
+        ].join('\n'),
+      });
+    }
+    if (isSubscription && input.subscriptionPeriod) {
+      const period = input.subscriptionPeriod;
+      const from = period.periodStart.slice(0, 10);
+      const to = period.periodEnd.slice(0, 10);
+      sections.push({
+        heading: 'This paid month',
+        body: [
+          `Month ${period.periodNumber} of your website plan for ${input.clientName} is paid from ${from} to ${to}.`,
+          'Your site keeps the same address, pages and domain settings; nothing was rebuilt or replaced.',
+          '',
+          bullets([
+            `Site: ${input.absoluteUrl}`,
+            period.connectedDomain
+              ? `Your domain: https://${period.connectedDomain} (connected, HTTPS on)`
+              : 'Your domain: not connected yet (see "Connect your domain")',
+            `Edits this month: up to ${period.editMinutes} minutes, requested in this month's edit ticket in portal Tasks`,
+            'Response target for edit requests: 24 hours',
+          ]),
+          '',
+          `Checklist: ☐ site opens ☐ domain opens over HTTPS ☐ edit requests for ${from} to ${to} sent in the ticket`,
+          'Acceptance: the site stays online through the paid month and requested edits are done within the edit time.',
         ].join('\n'),
       });
     }
