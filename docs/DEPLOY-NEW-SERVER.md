@@ -462,7 +462,7 @@ $C logs atina-api | grep "trust proxy"
 - `060_paypal_webhook_events`: dnevnik primljenih PayPal webhook-ova (svaki događaj se obradi tačno jednom);
 - `061_saas_launch_growth_reprice`: nove cene planova Launch (€39 / $45 mesečno) i Growth (€149 / $169) u `plan_prices`;
 - `062_client_site_custom_domains`: `client_public_sites.custom_domain_verified_at` i jedinstven indeks na domen
-  (klijentski domeni za paket Website subscription, §7.1).
+  (klijentski domeni za paket Website subscription, §7.1);
 - `063_paypal_subscriptions`: PayPal planovi po ceni (`paypal_billing_plans`) i pretplate sa automatskom naplatom
   (`recurring_subscriptions`: stanje, plaćeno do, broj plaćenih perioda, neuspele naplate, otkaz, lapse).
 
