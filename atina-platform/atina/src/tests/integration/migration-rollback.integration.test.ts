@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { Client } from 'pg';
 import { config } from '../../config';
-import { MIGRATIONS_DIR, listUpVersions, rollbackMigrations, DOWN_MIGRATIONS_DIR } from '../../database/migration-rollback';
+import { MIGRATIONS_DIR, listUpVersions, rollbackMigrations } from '../../database/migration-rollback';
 
 const SCRATCH_DB = `atina_rollback_it_${process.pid}`;
 
@@ -105,13 +105,25 @@ describe('migration rollback (real Postgres)', () => {
     expect(await schemaSnapshot(db)).toEqual(schemaLatest);
   });
 
-  it('063 down refuses while PayPal subscriptions exist', async () => {
-    await db.query('CREATE TABLE IF NOT EXISTS recurring_subscriptions (id INT)');
-    await db.query('INSERT INTO recurring_subscriptions VALUES (1)');
-    const sql = fs.readFileSync(path.join(DOWN_MIGRATIONS_DIR, '063_paypal_subscriptions.down.sql'), 'utf-8');
-    await expect(db.query(sql)).rejects.toThrow('recurring_subscriptions is not empty');
+  it('063 down refuses while PayPal subscriptions exist and leaves the database untouched', async () => {
+    const { rows: users } = await db.query(
+      `INSERT INTO users (email, password_hash, name) VALUES ('renewal@example.com', 'x', 'Renewal') RETURNING id`
+    );
+    await db.query(
+      `INSERT INTO recurring_subscriptions (user_id, plan_key, variant, amount, currency, status)
+       VALUES ($1, 'care-plan', 'basic', 49, 'EUR', 'active')`,
+      [users[0].id]
+    );
+    await expect(rollbackMigrations(db, { target: { to: '062_client_site_custom_domains' } })).rejects.toThrow(
+      /Rollback of 063_paypal_subscriptions failed and was undone: recurring_subscriptions is not empty/
+    );
+    const versions = async () => (await db.query('SELECT version FROM schema_migrations')).rows.map((r) => r.version);
+    expect(await versions()).toContain('063_paypal_subscriptions');
+    expect((await db.query('SELECT COUNT(*)::int AS n FROM recurring_subscriptions')).rows[0].n).toBe(1);
+
     await db.query('DELETE FROM recurring_subscriptions');
-    await db.query(sql);
+    await rollbackMigrations(db, { target: { to: '062_client_site_custom_domains' } });
+    expect(await versions()).not.toContain('063_paypal_subscriptions');
     const { rows } = await db.query(`SELECT to_regclass('public.recurring_subscriptions') AS t`);
     expect(rows[0].t).toBeNull();
   });

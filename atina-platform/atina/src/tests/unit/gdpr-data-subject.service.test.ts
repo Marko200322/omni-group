@@ -52,7 +52,7 @@ function defaultHandler(overrides: { user?: Record<string, unknown> | null; bloc
     if (text.includes("'active subscription' AS kind")) {
       const b = overrides.blockers ?? {};
       return {
-        rows: ['active subscription', 'payment in progress', 'published client site', 'workspace with other members'].map(
+        rows: ['active subscription', 'PayPal automatic renewal', 'payment in progress', 'published client site', 'workspace with other members'].map(
           (kind) => ({ kind, n: b[kind] ?? '0' })
         ),
       };
@@ -135,10 +135,12 @@ describe('GdprDataSubjectService.eraseUser', () => {
   });
 
   it('refuses while a subscription is active or money is in flight', async () => {
-    db.handler = defaultHandler({ blockers: { 'active subscription': '1', 'payment in progress': '2' } });
+    db.handler = defaultHandler({
+      blockers: { 'active subscription': '1', 'PayPal automatic renewal': '1', 'payment in progress': '2' },
+    });
     await expect(new GdprDataSubjectService().eraseUser(USER_ID, opts)).rejects.toMatchObject({
       statusCode: 409,
-      message: 'Resolve before erasure: active subscription (1), payment in progress (2)',
+      message: 'Resolve before erasure: active subscription (1), PayPal automatic renewal (1), payment in progress (2)',
     });
     expect(db.txCalls).toEqual([]);
   });

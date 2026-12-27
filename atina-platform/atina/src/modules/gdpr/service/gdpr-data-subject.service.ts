@@ -32,6 +32,7 @@ export const RETAINED_TABLES = [
   'invoices',
   'payments',
   'subscriptions',
+  'recurring_subscriptions',
   'revenue_allocations',
   'order_documents',
   'order_document_events',
@@ -173,6 +174,9 @@ export class GdprDataSubjectService {
     const { rows } = await query<{ n: string; kind: string }>(
       `SELECT 'active subscription' AS kind, COUNT(*)::text AS n FROM subscriptions
          WHERE user_id = $1 AND status IN ('trialing', 'active', 'past_due', 'unpaid', 'paused')
+       UNION ALL
+       SELECT 'PayPal automatic renewal', COUNT(*)::text FROM recurring_subscriptions
+         WHERE user_id = $1 AND status IN ('approval_pending', 'active', 'suspended')
        UNION ALL
        SELECT 'payment in progress', COUNT(*)::text FROM payments
          WHERE user_id = $1 AND status IN ('pending', 'processing')

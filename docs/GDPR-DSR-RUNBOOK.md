@@ -94,7 +94,8 @@ sopstvenog naloga. Prvo napravi izvoz (§2) ako ga klijent želi — posle brisa
 
 | Blokada | Šta uraditi |
 | --- | --- |
-| `active subscription` | otkaži pretplatu (PayPal: portal/admin „Cancel automatic renewal“; SaaS plan u `/admin`) i sačekaj kraj plaćenog perioda ili dogovori prekid |
+| `active subscription` | SaaS plan je aktivan: otkaži ga u `/admin` i sačekaj kraj plaćenog perioda ili dogovori prekid |
+| `PayPal automatic renewal` | PayPal i dalje naplaćuje: `/admin` → „PayPal subscriptions“ → otkaži (ili klijent u portalu „Cancel automatic renewal“) |
 | `payment in progress` | potvrdi ili odbij uplatu na čekanju (`/admin` → uplate; `POST /api/v1/payments/reject/<paymentId>`) |
 | `published client site` | skini sajt: `POST /api/v1/public-site/admin/client-sites/<slug>/publish` sa `{"publish": false}` |
 | `workspace with other members` | drugi članovi radnog prostora prvo izlaze ili se prostor prenosi; tek onda brisanje |
@@ -107,7 +108,8 @@ sopstvenog naloga. Prvo napravi izvoz (§2) ako ga klijent želi — posle brisa
 - **Odvezuje se** (zapis ostaje, bez veze sa osobom): logovi, audit događaji, outbound poruke, compliance zapisi.
 - **Nalog:** email `erased+<id>@erased.invalid`, ime „Erased user“, telefon/firma/PIB/adresa/IP prazni, nasumična
   lozinka, `is_active = false`. Radni prostor: „Erased workspace“, status `closed`.
-- **Čuva se nepromenjeno:** `invoices`, `payments`, `subscriptions`, `revenue_allocations` (računovodstvo, do 10 godina
+- **Čuva se nepromenjeno:** `invoices`, `payments`, `subscriptions`, `recurring_subscriptions`, `revenue_allocations`
+  (računovodstvo, do 10 godina
   posle kraja poslovne godine), `order_documents` i `order_document_events` (ugovori i dnevnik prihvatanja — dokaz u
   slučaju spora), `b2b_terms_acceptances`, `deliverable_fulfillment_jobs` (dokaz isporuke), `gdpr_requests` (dokaz da
   je zahtev obrađen). Fakture i ugovori imaju sopstveni snimak podataka kupca (`billing_details`, `render_input`), pa
