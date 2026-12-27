@@ -17,6 +17,7 @@ import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
 import { isRegulatedIndustryCategory } from '@/lib/regulated-founding-partner';
 import { getClientOffer, getPublicCatalogStats, listClientOffers } from '@/lib/public-catalog';
 import { formatEur, getIndustryCategory, SUPPORT_PLAN_MIN_MONTHLY_EUR } from '@/lib/category-pricing';
+import { industryFromPricingQuery } from '@/lib/industry-buyer-catalog';
 import { countryOptions } from '@/lib/b2b-buyer';
 import { COUNTRY_PRICE_GROUPS, getCountryPriceGroup } from '@/lib/country-pricing';
 import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
@@ -45,6 +46,11 @@ export default function PricingPage() {
 
   const categoryMeta = industryCategory ? getIndustryCategory(industryCategory) : null;
   const catalogStats = getPublicCatalogStats();
+
+  useEffect(() => {
+    const fromQuery = industryFromPricingQuery(new URLSearchParams(window.location.search).get('industry'));
+    if (fromQuery) setIndustryCategory(fromQuery);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
