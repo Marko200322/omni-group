@@ -50,7 +50,7 @@ import { listResolvedPackageIndustryProblems } from '../lib/package-industry-pro
 import { clientModuleLabel, clientPackFor } from '../lib/client-document-pack';
 import { resolveIndustryDocumentSubstance } from '../lib/industry-document-substance';
 import { getDeliverable } from '../lib/deliverable-catalog';
-import { CARE_PLAN_TIERS, STANDALONE_CARE_TIER_ID } from '../lib/package-maintenance-tiers';
+import { CARE_PLAN_TIERS, STANDALONE_CARE_TIER_ID, type MaintenanceTierId } from '../lib/package-maintenance-tiers';
 
 export type { ChannelConnectionStatus, LeadGenMode, OutreachChannelStatus };
 
@@ -200,10 +200,10 @@ function renderSlaNotes(extras?: Record<string, unknown>): string {
   return lines.length ? `\n## Notes\n${lines.join('\n')}\n` : '';
 }
 
-/** The Care plan package delivers the standalone Care tier; the pack lists exactly what that tier covers. */
-function renderCarePlanScope(deliverableId: string): string {
+/** The pack lists exactly what the paid Care tier covers (the standalone tier when the order names none). */
+function renderCarePlanScope(deliverableId: string, tierId: MaintenanceTierId = STANDALONE_CARE_TIER_ID): string {
   if (deliverableId !== 'support-priority') return '';
-  const tier = CARE_PLAN_TIERS[STANDALONE_CARE_TIER_ID];
+  const tier = CARE_PLAN_TIERS[tierId];
   return [
     `## Care plan scope (${tier.label})`,
     ...tier.includes.map((line) => `- ${line}`),
@@ -1177,13 +1177,15 @@ ${pack.outreachHooks.length ? `## Outreach angles (planning — not auto-sent to
     deliverableId: 'support-priority' | 'support-dedicated';
     industryCategory?: string | null;
     paymentId?: string;
+    /** Response target of the paid Care tier; defaults to the package's own target. */
+    slaHours?: number;
   }): Promise<{
     modulesActivated: string[];
     slaHours: number;
     kickoffTicketId?: string;
     ticketCategories: string[];
   }> {
-    const slaHours = input.deliverableId === 'support-dedicated' ? 8 : 24;
+    const slaHours = input.slaHours ?? (input.deliverableId === 'support-dedicated' ? 8 : 24);
     const slugs =
       input.deliverableId === 'support-dedicated'
         ? ['notifications', 'support-avatar', 'video-meetings', 'ai-rag']
@@ -1294,6 +1296,8 @@ ${pack.outreachHooks.length ? `## Outreach angles (planning — not auto-sent to
     industryCategory?: string | null;
     channelStatuses?: OutreachChannelStatus[];
     extras?: Record<string, unknown>;
+    /** Care plan (`support-priority`): the paid tier whose scope the pack lists. */
+    careTierId?: MaintenanceTierId;
   }): FulfillmentArtifact {
     const categories = input.ticketCategories?.length
       ? input.ticketCategories
@@ -1328,7 +1332,7 @@ ${Array.from(new Set(input.modulesActivated.map(clientModuleLabel).filter(Boolea
 ## Channel status (ads / lead sources)
 ${channels.map((c) => `- ${c.channel}: **${c.status}** — ${clientChannelDetail(c)}`).join('\n')}
 
-${renderCarePlanScope(input.deliverableId)}## What is NOT included
+${renderCarePlanScope(input.deliverableId, input.careTierId)}## What is NOT included
 - Unlimited engineering hours
 - Live LinkedIn/Google Ads campaign spend without connected APIs
 - Emergency weekend SLA (unless separately contracted)

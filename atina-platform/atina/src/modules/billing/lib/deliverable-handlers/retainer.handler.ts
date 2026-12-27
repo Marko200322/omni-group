@@ -4,6 +4,7 @@ import { AutonomyOrchestratorService } from '../../../autonomy-loop/service/auto
 import { ProductFactoryService } from '../../../product-factory/service/product-factory.service';
 import { getDeliverable } from '../deliverable-catalog';
 import { carePlanScope } from '../package-maintenance-tiers';
+import { loadPaidCareTierId } from '../care-plan-tier';
 import {
   buildDocumentQualityMetadata,
   persistDeliverablePdf,
@@ -79,6 +80,8 @@ export const retainerFulfillmentHandler: DeliverableFulfillmentHandler = {
     } | null = null;
     let kickoffTicketId: string | undefined;
 
+    const carePlan = ctx.deliverableId === 'support-priority' ? carePlanScope(await loadPaidCareTierId(ctx.paymentId)) : null;
+
     if (ctx.deliverableId === 'support-priority' || ctx.deliverableId === 'support-dedicated') {
       supportAutomation = await bootstrap.bootstrapAutomatedSupport({
         userId: ctx.userId,
@@ -86,6 +89,7 @@ export const retainerFulfillmentHandler: DeliverableFulfillmentHandler = {
         deliverableId: ctx.deliverableId,
         industryCategory: ctx.industryCategory,
         paymentId: ctx.paymentId,
+        ...(carePlan ? { slaHours: carePlan.slaHours } : {}),
       });
       modulesActivated = supportAutomation.modulesActivated;
       kickoffTicketId = supportAutomation.kickoffTicketId;
@@ -105,6 +109,7 @@ export const retainerFulfillmentHandler: DeliverableFulfillmentHandler = {
           ticketCategories: supportAutomation.ticketCategories,
           kickoffTicketId,
           industryCategory: ctx.industryCategory,
+          ...(carePlan ? { careTierId: carePlan.tierId } : {}),
         }),
         bootstrap.saveSupportFaqSeed({
           userId: ctx.userId,
@@ -298,7 +303,7 @@ export const retainerFulfillmentHandler: DeliverableFulfillmentHandler = {
         lastMonthlyLeadGenAt:
           ctx.deliverableId === 'lead-gen-retainer' ? new Date().toISOString() : undefined,
         supportAutomation,
-        carePlan: ctx.deliverableId === 'support-priority' ? carePlanScope() : undefined,
+        carePlan: carePlan ?? undefined,
         aiSupportSetup: aiSupportSetup ?? undefined,
         kickoffTicketId: resolvedTicketId ?? null,
         clientName: ctx.clientName,

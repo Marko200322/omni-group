@@ -8,7 +8,12 @@
  * Prices are read from the catalogs at checkout; a catalog change applies to new subscribers.
  */
 import { applyCountryPriceIndex, getCountryPriceIndex } from '../../billing/lib/country-pricing';
-import { getIndustryCategory, type PlanSlug } from '../../billing/lib/category-pricing';
+import {
+  applyPackagePriceFloor,
+  getIndustryCategory,
+  isGlobalPricePackage,
+  type PlanSlug,
+} from '../../billing/lib/category-pricing';
 import { getDeliverable } from '../../billing/lib/deliverable-catalog';
 import { resolvePricedPackageId } from '../../billing/lib/industry-priced-package';
 import { getPackageAnchorEur } from '../../billing/lib/package-delivery-spec';
@@ -147,7 +152,8 @@ export function monthlyDeliverablePlan(input: {
   const listPrice = (p: RecurringPriceInput) => {
     const anchor = getPackageAnchorEur(resolvePricedPackageId(deliverableId, p.industryCategory));
     if (anchor <= 0) throw new RecurringPlanError(`No catalog price for ${deliverableId}`);
-    return applyCountryPriceIndex(anchor, p.buyerCountry);
+    if (isGlobalPricePackage(deliverableId)) return anchor;
+    return applyPackagePriceFloor(deliverableId, applyCountryPriceIndex(anchor, p.buyerCountry));
   };
   return {
     key: input.key,
@@ -176,7 +182,7 @@ export function monthlyDeliverablePlan(input: {
         billing: 'monthly',
         listPriceEur: amount,
         chargeEur: amount,
-        countryPriceIndex: getCountryPriceIndex(p.buyerCountry),
+        countryPriceIndex: isGlobalPricePackage(deliverableId) ? 1 : getCountryPriceIndex(p.buyerCountry),
         ...(p.industryCategory ? { industryCategory: p.industryCategory } : {}),
       };
     },

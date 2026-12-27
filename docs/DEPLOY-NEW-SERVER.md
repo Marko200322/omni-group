@@ -365,6 +365,8 @@ ili IBAN. Jednokratna PayPal porudžbina po periodu i IBAN ostaju kao rezervni n
 - **Care uz jednokratni paket:** Care nivo izabran uz paket se ne naplaćuje uz porudžbinu. Posle plaćanja klijent
   dobija obaveštenje, a u Billing-u dugme „Start monthly payment with PayPal“ za taj paket (jedna pretplata po
   porudžbini); svaki plaćeni mesec pokreće Care isporuku. Ako je paket plaćen Stripe-om, Stripe već naplaćuje Care.
+- **Care isporuka po nivou:** Care isporuka (i ponovno pokretanje iz `/admin`) čita plaćeni nivo iz uplate — Basic,
+  Plus ili Pro određuje vreme odgovora support reda, SLA paket i opseg u QA proveri; uplata bez nivoa dobija Plus.
 - SaaS obnova produžava isti red u `subscriptions` i ne ponavlja jednokratni setup paket plana.
 
 1. **Isti nalog, aplikacija i webhook** kao §6.4 — samo dodaj 8 događaja iz liste iznad (postojeći webhook,

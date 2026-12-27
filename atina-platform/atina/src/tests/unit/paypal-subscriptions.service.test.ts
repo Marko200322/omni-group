@@ -9,6 +9,7 @@ import { CARE_PLAN_TIERS } from '../../modules/billing/lib/package-maintenance-t
 import { getPackageAnchorEur } from '../../modules/billing/lib/package-delivery-spec';
 import { resolvePricedPackageId } from '../../modules/billing/lib/industry-priced-package';
 import { getCheckoutPlanPrice } from '../../modules/billing/lib/saas-price-book';
+import { SUPPORT_PLAN_MIN_MONTHLY_EUR } from '../../modules/billing/lib/category-pricing';
 import {
   RECURRING_PLANS,
   findRecurringPlanForDeliverable,
@@ -354,6 +355,18 @@ describe('PayPal subscriptions', () => {
         const anchor = getPackageAnchorEur(resolvePricedPackageId(id, 'legal'));
         expect(anchor).toBeGreaterThan(0);
         expect(found.plan.price({ variant: 'standard', interval: 'MONTH', currency: 'EUR', buyerCountry: null, industryCategory: 'legal' }).amount).toBe(anchor);
+      }
+    });
+
+    it('monthly packages renew at the checkout price: global packages stay flat, support plans keep their floor', () => {
+      const flat = monthlyDeliverablePlan({ key: 'flat-monthly', deliverableId: 'support-priority', industry: 'optional' });
+      const anchor = getPackageAnchorEur('support-priority');
+      for (const buyerCountry of [null, 'IN', 'CH']) {
+        expect(flat.price({ variant: 'standard', interval: 'MONTH', currency: 'EUR', buyerCountry, industryCategory: null }).amount).toBe(anchor);
+      }
+      const floored = monthlyDeliverablePlan({ key: 'floored-monthly', deliverableId: 'ai-support-retainer', industry: 'optional' });
+      for (const buyerCountry of [null, 'IN', 'PK']) {
+        expect(floored.price({ variant: 'standard', interval: 'MONTH', currency: 'EUR', buyerCountry, industryCategory: null }).amount).toBeGreaterThanOrEqual(SUPPORT_PLAN_MIN_MONTHLY_EUR);
       }
     });
   });
