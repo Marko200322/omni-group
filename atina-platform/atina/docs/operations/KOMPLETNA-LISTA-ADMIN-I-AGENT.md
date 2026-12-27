@@ -41,7 +41,7 @@ Dok: [`docs/AVATAR-MEDIA-STACK.md`](../../../docs/AVATAR-MEDIA-STACK.md) · Setu
 - [ ] **Meet:** `SUPPORT_GOOGLE_MEET_URL` + `SALES_GOOGLE_MEET_URL`
 - [ ] (Opciono) Zoom: `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`
 - [ ] (Opciono) Cartesia: `CARTESIA_API_KEY`, `CARTESIA_VOICE_ID`
-- [ ] (Opciono) Live Portrait fallback: `APEX_LIVE_PORTRAIT_*`
+- [ ] (Opciono) Live Portrait fallback: `LIVE_PORTRAIT_*`
 - [ ] Provera: `GET /video-meetings/avatar/media-stack` + dashboard `#support` / `#sales`
 
 ## A0c — Prodavnica resursa (admin korpa + auto-nabavka)

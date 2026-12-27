@@ -18,7 +18,6 @@ const MODULE_LABELS: Record<string, string | null> = {
   'client-hunter': 'Lead sourcing',
   titanis: 'Lead sourcing',
   scraper: 'Market research',
-  'proxy-rotation': null,
   craftor: 'Proposal and content drafting',
   validator: 'Quality checks',
   'template-engine': 'Document templates',

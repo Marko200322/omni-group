@@ -50,7 +50,6 @@ This document satisfies **Phase 1** of the Master AI Engineering Orchestration: 
 | `docker-compose.atina.yml` | Nest + Postgres + Redis |
 | `infra/k8s/`, `infra/observability/` | Future / deferred (PHASE=v2, not K8s prod) |
 | `sve/` | PDF blueprints / Master Spec references |
-| `sistem_naplate/` | Billing domain notes (legacy folder name) |
 
 ---
 
@@ -114,7 +113,6 @@ Each row is a `*.module.ts` under `atina-platform/atina/src/modules/`:
 | ai-memory | Recall / remember |
 | ai-rag | RAG chunks |
 | alert-system | System alerts |
-| apex-predator | Apex predator providers |
 | api-gateway | Gateway facade |
 | atina-system | Bridge to Nest/system concepts |
 | audit-log | Audit events |
@@ -130,7 +128,6 @@ Each row is a `*.module.ts` under `atina-platform/atina/src/modules/`:
 | crm | Contacts |
 | cursor-agent | Cursor agent runs |
 | deal-offer | Deal offers |
-| digital-signature | Signatures |
 | dominus360 | Dominus360 runner |
 | follow-up | Follow-up |
 | follow-up-automation | Automated follow-up |
@@ -146,12 +143,10 @@ Each row is a `*.module.ts` under `atina-platform/atina/src/modules/`:
 | omnigame | Omnigame |
 | omnitube | Omnitube |
 | outreach | Outreach campaigns |
-| package-pricing | Package pricing |
 | payments | Stripe, manual, Wise, PayPal, Kriptoman, webhooks |
 | phase-launch | Phase launch gates |
 | problem-hunter | Problem Hunter signals |
 | product-factory | Internal product factory |
-| proxy-rotation | Proxy rotation |
 | public-site | Client public sites |
 | recommendation | Recommendations |
 | resource-management | Resources |
@@ -162,7 +157,6 @@ Each row is a `*.module.ts` under `atina-platform/atina/src/modules/`:
 | sistem-naplate | Legacy billing naming |
 | subscriptions | Subscriptions |
 | tasks | Tasks |
-| template-engine | Templates |
 | titan-master | Titan master |
 | titan-monitor | Titan monitor |
 | titan-score | Titan score |
@@ -212,7 +206,7 @@ ORM: raw SQL + repositories in Atina Node (not TypeORM on prod API). Nest uses T
 
 | Flow | Components |
 |------|------------|
-| Catalog / packages | `billing`, `package-pricing`, package-industry data |
+| Catalog / packages | `billing`, package-industry data |
 | Checkout | Stripe test, manual IBAN, deliverable checkout BFF |
 | Webhooks | Stripe (`/payments/stripe/webhook`), Kriptoman, Wise paths |
 | Fulfillment | `deliverable-fulfillment` service, jobs, artifacts, QA approve |

@@ -1,12 +1,11 @@
 <#
 .SYNOPSIS
-  `requirements.txt` doslednost preko 3 Python lokacija (root + sistem_naplate + tools/youtube-pipeline) (informativan, opciono pre-PR sa `-FailOnWarn`). Talas 101: **prvi audit Python sloja** — paralela Talas 79 + 94 + 96 + 98 (Node `package.json` + scripts + dev-deps + lock); pre Talas 101 sva 4 sloja `package.json` audit-a su pokrivala samo Node pakete, dok je Python kod (root forge/atina/astra + sistem_naplate + tools/youtube-pipeline) ostao bez automatizovanog skenera za pinning convention, shared dependency version drift, i pytest.ini presence. Hub: `scripts/README.md`.
+  `requirements.txt` doslednost preko 2 Python lokacije (root + tools/youtube-pipeline; legacy `sistem_naplate/` uklonjen) (informativan, opciono pre-PR sa `-FailOnWarn`). Talas 101: **prvi audit Python sloja** — paralela Talas 79 + 94 + 96 + 98 (Node `package.json` + scripts + dev-deps + lock); pre Talas 101 sva 4 sloja `package.json` audit-a su pokrivala samo Node pakete, dok je Python kod (root forge/atina/astra + sistem_naplate + tools/youtube-pipeline) ostao bez automatizovanog skenera za pinning convention, shared dependency version drift, i pytest.ini presence. Hub: `scripts/README.md`.
 
 .DESCRIPTION
-  Iz korena repoa skenira **3 Python lokacije** i validira **7 strukturalnih invarijanti** za Python pakete:
+  Iz korena repoa skenira **2 Python lokacije** i validira **7 strukturalnih invarijanti** za Python pakete:
 
   - **Root** (`requirements.txt`) — Python `forge` / `atina` / `astra` stack (Flask + Gunicorn + fpdf2 + requests + pytest); povezan sa `pytest.ini` u korenu i `tests/` direktorijum.
-  - **`sistem_naplate/`** (`requirements.txt`) — Standalone billing skripte (fpdf2 + requests).
   - **`tools/youtube-pipeline/`** (`requirements.txt`) — Celery worker za YouTube pipeline (celery + redis + moviepy + ffmpeg-python + Pillow + numpy + tqdm).
 
   **7 strukturalnih invarijanti:**
@@ -53,7 +52,7 @@
   # Strogi rezim: exit 1 ako bilo koji invariant fail-uje.
 
 .EXAMPLE
-  .\scripts\check-python-package-consistency.ps1 -PythonRoots @('.', 'sistem_naplate')
+  .\scripts\check-python-package-consistency.ps1 -PythonRoots @('.', 'tools/youtube-pipeline')
   # Custom subset za testiranje (samo 2 paketa).
 
 .NOTES
@@ -72,7 +71,6 @@ param(
   [int]$MaxOutput = 200,
   [string[]]$PythonRoots = @(
     '.',
-    'sistem_naplate',
     'tools/youtube-pipeline'
   )
 )

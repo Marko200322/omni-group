@@ -16,9 +16,6 @@ jest.mock('../../../../modules/forge/service/forge.service', () => ({
 jest.mock('../../../../modules/titan-master/service/titan-master.service', () => ({
   TitanMasterService: jest.fn().mockImplementation(() => ({})),
 }));
-jest.mock('../../../../modules/apex-predator/service/apex-predator.service', () => ({
-  ApexPredatorService: jest.fn().mockImplementation(() => ({})),
-}));
 jest.mock('../../../../modules/dominus360/service/dominus360.service', () => ({
   Dominus360Service: jest.fn().mockImplementation(() => ({})),
 }));
@@ -34,9 +31,6 @@ jest.mock('../../../../modules/titanis/service/titanis.service', () => ({
 jest.mock('../../../../modules/follow-up-automation/service/follow-up-automation.service', () => ({
   FollowUpAutomationService: jest.fn().mockImplementation(() => ({})),
 }));
-jest.mock('../../../../modules/proxy-rotation/service/proxy-rotation.service', () => ({
-  ProxyRotationService: jest.fn().mockImplementation(() => ({})),
-}));
 
 import { EcosystemRunExecutor } from '../../../../modules/shared/ecosystem-run.executor';
 
@@ -48,7 +42,8 @@ describe('EcosystemRunExecutor', () => {
     expect(ex.supports('outreach')).toBe(true);
     expect(ex.supports('titanis')).toBe(true);
     expect(ex.supports('follow-up-automation')).toBe(true);
-    expect(ex.supports('proxy-rotation')).toBe(true);
+    expect(ex.supports('proxy-rotation')).toBe(false);
+    expect(ex.supports('apex-predator')).toBe(false);
     expect(ex.supports('forge')).toBe(true);
     expect(ex.supports('unknown-module')).toBe(false);
   });

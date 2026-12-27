@@ -47,7 +47,7 @@ export class FollowUpRepository {
   updateAfterRun(systemId: string, revenueDelta: number, mode: string, intensity: number, touchpointsDelta: number) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $2,
+       SET estimated_revenue = estimated_revenue + $2,
            efficiency_score = LEAST(100, efficiency_score + 1.1),
            metrics = metrics
              || jsonb_build_object(

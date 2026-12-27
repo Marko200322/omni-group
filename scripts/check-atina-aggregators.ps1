@@ -40,7 +40,6 @@ $groups = @(
   @{ Label = '5. Comms (email/SMS)'; Keys = @('COMMS_URL', 'COMMS_KEY') },
   @{ Label = '6. Infra'; Keys = @('INFRASTRUCTURE_URL', 'INFRASTRUCTURE_KEY') },
   @{ Label = '7. Storage'; Keys = @('STORAGE_URL', 'STORAGE_KEY') },
-  @{ Label = '8. Captcha'; Keys = @('CAPTCHA_URL', 'CAPTCHA_KEY') },
   @{ Label = '9. Domain'; Keys = @('DOMAIN_URL', 'DOMAIN_KEY') },
   @{ Label = '10. Web3 storage'; Keys = @('WEB3_STORAGE_URL', 'WEB3_STORAGE_KEY') }
 )
@@ -55,7 +54,6 @@ $platformExtras = @(
   @{ Key = 'YOUTUBE_PIPELINE_URL'; Hint = 'tools/youtube-pipeline HTTP /run' },
   @{ Key = 'PIPELINE_HTTP_PORT'; Hint = 'youtube-pipeline port (default 8090)' },
   @{ Key = 'ELEVENLABS_API_KEY'; Hint = 'voice (optional)' },
-  @{ Key = 'APEX_SUICIDE_SWITCH_ARMED'; Hint = 'apex-predator soft kill' },
   @{ Key = 'SMTP_ENABLED'; Hint = 'email (ili COMMS agregator)' },
   @{ Key = 'JWT_SECRET'; Hint = 'auth (obavezno u prod)' },
   @{ Key = 'DB_PASSWORD'; Hint = 'Postgres' }

@@ -23,7 +23,7 @@ module.exports = {
   // craftor, resource-management, scraper (mock axios, query, addJob; fake setImmediate setTimeout for bulk),
   // automation (mock setInterval/setTimeout; scheduler tick; executeWorkflow via bind for default context),
   // recommendation, dominus360, titanis (mock TitanisRepository for service + HTTP),
-  // omnitube, omnigame, apex-predator (admin risk-grid), ai-memory, titan-master (admin overview),
+  // omnitube, omnigame, ai-memory, titan-master (admin overview),
   // titanix (mock TitanixRepository + queue.addJob; controller + DTO + HTTP), queue/queue.ts (mock Bull),
   // CoreEngine (full: prod/dev config, SIGINT/SIGTERM, feature flags, shutdown w/o server); ModuleRegistry.resetForTests.
   collectCoverageFrom: [
@@ -64,7 +64,6 @@ module.exports = {
     '!src/modules/public-site/**',
     '!src/modules/product-factory/**',
     '!src/modules/shared/hunting-readiness.service.ts',
-    '!src/modules/apex-predator/providers/**',
     // Wave 4 (2026-06): 17-package fulfillment pipeline — E2E + smoke; dedicated unit wave pending.
     '!src/modules/billing/service/deliverable-fulfillment.service.ts',
     '!src/modules/billing/service/deliverable-fulfillment-read.service.ts',

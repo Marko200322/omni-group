@@ -139,8 +139,8 @@ Apply-Secret -Key 'SALES_GOOGLE_MEET_URL' -Value (Pick-First @($SalesMeetUrl, $s
 Apply-Secret -Key 'ZOOM_ACCOUNT_ID' -Value $secrets['zoomAccountId']
 Apply-Secret -Key 'ZOOM_CLIENT_ID' -Value $secrets['zoomClientId']
 Apply-Secret -Key 'ZOOM_CLIENT_SECRET' -Value $secrets['zoomClientSecret']
-Apply-Secret -Key 'APEX_LIVE_PORTRAIT_API_URL' -Value $secrets['apexLivePortraitApiUrl']
-Apply-Secret -Key 'APEX_LIVE_PORTRAIT_API_KEY' -Value $secrets['apexLivePortraitApiKey']
+Apply-Secret -Key 'LIVE_PORTRAIT_API_URL' -Value (Pick-First @($secrets['livePortraitApiUrl'], $secrets['apexLivePortraitApiUrl']))
+Apply-Secret -Key 'LIVE_PORTRAIT_API_KEY' -Value (Pick-First @($secrets['livePortraitApiKey'], $secrets['apexLivePortraitApiKey']))
 Apply-Secret -Key 'HEYGEN_API_KEY' -Value $secrets['heygenApiKey']
 Apply-Secret -Key 'DID_API_KEY' -Value $secrets['didApiKey']
 Apply-Secret -Key 'CARTESIA_API_KEY' -Value $secrets['cartesiaApiKey']
@@ -165,7 +165,7 @@ $missing = @()
 if ([string]::IsNullOrWhiteSpace($m['SUPPORT_GOOGLE_MEET_URL'])) { $missing += 'SUPPORT_GOOGLE_MEET_URL' }
 if ([string]::IsNullOrWhiteSpace($m['SALES_GOOGLE_MEET_URL'])) { $missing += 'SALES_GOOGLE_MEET_URL' }
 if ([string]::IsNullOrWhiteSpace($m['ZOOM_ACCOUNT_ID'])) { $missing += 'ZOOM_*' }
-if ([string]::IsNullOrWhiteSpace($m['APEX_LIVE_PORTRAIT_API_URL'])) { $missing += 'APEX_LIVE_PORTRAIT_*' }
+if ([string]::IsNullOrWhiteSpace($m['LIVE_PORTRAIT_API_URL'])) { $missing += 'LIVE_PORTRAIT_*' }
 if ([string]::IsNullOrWhiteSpace($m['HEYGEN_API_KEY']) -and [string]::IsNullOrWhiteSpace($m['DID_API_KEY'])) {
   $missing += 'HEYGEN_API_KEY ili DID_API_KEY (ultra-realističan video)'
 }

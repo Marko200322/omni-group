@@ -110,8 +110,7 @@
         "specifyBody": "json",
         "jsonBody": "={\n  \"api_key\": \"{{$env.TAVILY_API_KEY}}\",\n  \"query\": \"looking for custom client portal OR \\\"B2B API integrations\\\" OR \\\"turnkey SaaS\\\" OR \\\"alternative to\\\" CRM automation site:reddit.com OR site:news.ycombinator.com\",\n  \"search_depth\": \"basic\",\n  \"include_answer\": false,\n  \"max_results\": 8\n}",
         "options": {
-          "timeout": 30000,
-          "proxy": "={{($env.PROXY_ENABLED || 'false').toLowerCase() === 'true' ? ($env.HTTPS_PROXY || $env.HTTP_PROXY || '') : ''}}"
+          "timeout": 30000
         }
       },
       "id": "http-tavily",
@@ -206,21 +205,21 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst min = Number(item.delayMin || 240);\nconst max = Number(item.delayMax || 1080);\nconst delaySec = Math.floor(min + Math.random() * (Math.max(max, min) - min + 1));\nreturn [{ json: { ...item, humanDelaySec: delaySec, humanDelayMinutes: Math.round(delaySec / 60) } }];"
+        "jsCode": "const item = $input.first().json;\nconst min = Number(item.delayMin || 240);\nconst max = Number(item.delayMax || 1080);\nconst delaySec = Math.floor(min + Math.random() * (Math.max(max, min) - min + 1));\nreturn [{ json: { ...item, pacingDelaySec: delaySec, pacingDelayMinutes: Math.round(delaySec / 60) } }];"
       },
       "id": "code-delay",
-      "name": "Compute Human Delay",
+      "name": "Compute Send Pacing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [1600, 220]
     },
     {
       "parameters": {
-        "amount": "={{$json.humanDelaySec}}",
+        "amount": "={{$json.pacingDelaySec}}",
         "unit": "seconds"
       },
-      "id": "wait-human",
-      "name": "Humanized Wait 4–18m",
+      "id": "wait-send-pacing",
+      "name": "Send Pacing Wait 4–18m",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [1820, 220],
@@ -265,7 +264,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const prev = $('Compute Human Delay').item.json;\nconst resp = $input.first().json;\nlet agent1 = null;\nlet parseError = null;\ntry {\n  const content = resp.choices?.[0]?.message?.content || resp.message?.content || '';\n  agent1 = JSON.parse(content);\n} catch (e) {\n  parseError = String(e.message || e);\n}\nconst score = Number(agent1?.relevanceScore || 0);\nconst discard = Boolean(agent1?.discard) || score < 7 || !agent1;\nconst pkgId = agent1?.checkoutPackageId || agent1?.recommendedPackageId || null;\nconst checkoutUrl = pkgId ? `${String(prev.checkoutBase).replace(/\\/$/,'')}?package=${encodeURIComponent(pkgId)}` : null;\nreturn [{\n  json: {\n    ...prev,\n    agent1,\n    agent1ParseError: parseError,\n    passScout: !discard && !parseError,\n    platformCheckoutUrl: checkoutUrl\n  }\n}];"
+        "jsCode": "const prev = $('Compute Send Pacing').item.json;\nconst resp = $input.first().json;\nlet agent1 = null;\nlet parseError = null;\ntry {\n  const content = resp.choices?.[0]?.message?.content || resp.message?.content || '';\n  agent1 = JSON.parse(content);\n} catch (e) {\n  parseError = String(e.message || e);\n}\nconst score = Number(agent1?.relevanceScore || 0);\nconst discard = Boolean(agent1?.discard) || score < 7 || !agent1;\nconst pkgId = agent1?.checkoutPackageId || agent1?.recommendedPackageId || null;\nconst checkoutUrl = pkgId ? `${String(prev.checkoutBase).replace(/\\/$/,'')}?package=${encodeURIComponent(pkgId)}` : null;\nreturn [{\n  json: {\n    ...prev,\n    agent1,\n    agent1ParseError: parseError,\n    passScout: !discard && !parseError,\n    platformCheckoutUrl: checkoutUrl\n  }\n}];"
       },
       "id": "code-parse-a1",
       "name": "Parse Agent 1 + Score Gate",
@@ -450,7 +449,7 @@
     },
     {
       "parameters": {
-        "content": "## Omni Double-Agent Outreach\n1. Cron → Tavily discovery\n2. Live catalog from Atina `/api/v1/billing/deliverables`\n3. PII strip → human delay\n4. Agent1 Scout → Agent2 Supervisor\n5. Deterministic guardrail (factuality)\n6. Dispatch ONLY if `OUTREACH_ENABLED=true` (default: draft/audit)\n\n**Secrets:** use n8n Credentials + `$env.*` only.\n**Payments:** checkout links only from `CHECKOUT_BASE_URL?package=<id>`.",
+        "content": "## Omni Double-Agent Outreach\n1. Cron → Tavily discovery\n2. Live catalog from Atina `/api/v1/billing/deliverables`\n3. PII strip → send pacing (one lead every 4–18 min, a normal sending rate)\n4. Agent1 Scout → Agent2 Supervisor\n5. Deterministic guardrail (factuality)\n6. Dispatch ONLY if `OUTREACH_ENABLED=true` (default: draft/audit)\n\n**Secrets:** use n8n Credentials + `$env.*` only.\n**Payments:** checkout links only from `CHECKOUT_BASE_URL?package=<id>`.",
         "height": 340,
         "width": 420
       },
@@ -484,12 +483,12 @@
       ]
     },
     "One Lead at a Time": {
-      "main": [[{ "node": "Compute Human Delay", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Compute Send Pacing", "type": "main", "index": 0 }]]
     },
-    "Compute Human Delay": {
-      "main": [[{ "node": "Humanized Wait 4–18m", "type": "main", "index": 0 }]]
+    "Compute Send Pacing": {
+      "main": [[{ "node": "Send Pacing Wait 4–18m", "type": "main", "index": 0 }]]
     },
-    "Humanized Wait 4–18m": {
+    "Send Pacing Wait 4–18m": {
       "main": [[{ "node": "Agent 1 Scout (OpenAI)", "type": "main", "index": 0 }]]
     },
     "Agent 1 Scout (OpenAI)": {

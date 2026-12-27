@@ -1,5 +1,5 @@
 /**
- * Security, proxy, env schema, and PII sanitization for the outreach engine.
+ * Security, env schema, and PII sanitization for the outreach engine.
  */
 import { z } from 'zod';
 import type { RawLead, SanitizedLead } from './types.js';
@@ -38,14 +38,6 @@ export const EnvSchema = z.object({
   AGENT1_MODEL: z.string().default('gpt-4o-mini'),
   AGENT2_MODEL: z.string().default('gpt-4o'),
 
-  HTTP_PROXY: z.string().optional(),
-  HTTPS_PROXY: z.string().optional(),
-  SOCKS_PROXY: z.string().optional(),
-  PROXY_ENABLED: z
-    .string()
-    .default('false')
-    .transform((v) => v.toLowerCase() === 'true'),
-
   CRON_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(120).default(20),
   DELAY_MIN_SECONDS: z.coerce.number().int().min(60).default(240),
   DELAY_MAX_SECONDS: z.coerce.number().int().min(120).default(1080),
@@ -82,28 +74,6 @@ export function loadSecurityEnv(
     throw new Error('DISPATCH_WEBHOOK_URL required when OUTREACH_MODE=webhook');
   }
   return env;
-}
-
-export type ProxyConfig = {
-  enabled: boolean;
-  httpProxy?: string;
-  httpsProxy?: string;
-  socksProxy?: string;
-};
-
-export function resolveProxyConfig(env: SecurityEnv): ProxyConfig {
-  return {
-    enabled: env.PROXY_ENABLED,
-    httpProxy: env.HTTP_PROXY,
-    httpsProxy: env.HTTPS_PROXY,
-    socksProxy: env.SOCKS_PROXY,
-  };
-}
-
-/** Fetch init extras for undici/node-fetch style callers (document only — wire in n8n HTTP Proxy field). */
-export function proxyHeadersNote(proxy: ProxyConfig): string {
-  if (!proxy.enabled) return 'Proxy disabled — direct egress.';
-  return `Proxy enabled. Configure n8n HTTP Request node proxy URL from HTTP_PROXY/HTTPS_PROXY/SOCKS_PROXY. Never log proxy credentials.`;
 }
 
 const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;

@@ -563,7 +563,7 @@ export default function AdminClient({
           {(overview?.modules?.slice(0, 3) ?? [
             { name: 'Onboarding chain', slug: 'onboarding' },
             { name: 'Forge health', slug: 'forge' },
-            { name: 'Proxy rotation', slug: 'proxy' },
+            { name: 'Client Hunter', slug: 'client-hunter' },
           ]).map((mod, i) => (
             <GlassCard key={mod.slug ?? mod.name} delay={0.45 + i * 0.05}>
               <p className="text-xs uppercase tracking-wider text-slate-500">Module</p>

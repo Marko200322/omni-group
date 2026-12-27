@@ -1,7 +1,11 @@
 /**
  * Global job board & freelance platform catalog for Client Hunter scraping.
  * Each entry: seed URL, region, primary locale, platform kind.
+ *
+ * LinkedIn Jobs, Upwork and Fiverr stay off unless SCRAPE_RESTRICTED_PLATFORMS_ENABLED=true:
+ * their terms forbid scraping and there is no robots.txt check. Legal review is required before enabling.
  */
+import { isScrapeTargetAllowed } from '../../../utils/restricted-scrape-targets';
 
 export type JobBoardKind = 'job_board' | 'freelance' | 'government' | 'aggregator' | 'application_portal';
 
@@ -122,6 +126,10 @@ export const JOB_BOARD_PLATFORMS: JobBoardPlatform[] = [
   { slug: 'workable', name: 'Workable', seedUrl: 'https://jobs.workable.com/', region: 'GLOBAL', locale: 'en', kind: 'application_portal', priority: 62, enabled: true },
 ];
 
+export function isJobBoardEnabled(platform: Pick<JobBoardPlatform, 'enabled' | 'seedUrl'>): boolean {
+  return platform.enabled && isScrapeTargetAllowed(platform.seedUrl);
+}
+
 export function listJobBoardPlatforms(filter?: {
   region?: string;
   locale?: string;
@@ -132,7 +140,7 @@ export function listJobBoardPlatforms(filter?: {
   enabledOnly?: boolean;
   limit?: number;
 }): JobBoardPlatform[] {
-  let list = JOB_BOARD_PLATFORMS.filter((p) => (filter?.enabledOnly !== false ? p.enabled : true));
+  let list = JOB_BOARD_PLATFORMS.filter((p) => (filter?.enabledOnly !== false ? isJobBoardEnabled(p) : true));
   if (filter?.region) {
     const r = filter.region.toUpperCase();
     list = list.filter((p) => p.region === r || p.region === 'GLOBAL');
@@ -163,9 +171,10 @@ export function jobBoardSeedUrlMap(slugs?: string[]): Record<string, string> {
 export function countJobBoardPlatforms(): { total: number; byLocale: Record<string, number>; byKind: Record<string, number> } {
   const byLocale: Record<string, number> = {};
   const byKind: Record<string, number> = {};
-  for (const p of JOB_BOARD_PLATFORMS.filter((x) => x.enabled)) {
+  const enabled = JOB_BOARD_PLATFORMS.filter(isJobBoardEnabled);
+  for (const p of enabled) {
     byLocale[p.locale] = (byLocale[p.locale] ?? 0) + 1;
     byKind[p.kind] = (byKind[p.kind] ?? 0) + 1;
   }
-  return { total: JOB_BOARD_PLATFORMS.filter((x) => x.enabled).length, byLocale, byKind };
+  return { total: enabled.length, byLocale, byKind };
 }

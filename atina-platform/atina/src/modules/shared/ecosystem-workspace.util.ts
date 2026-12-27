@@ -6,7 +6,6 @@ export const HUNTING_ECOSYSTEM_SLUGS = [
   'outreach',
   'titanis',
   'follow-up-automation',
-  'proxy-rotation',
   'craftor',
 ] as const;
 
@@ -21,7 +20,6 @@ const DEFAULT_WORKSPACES: Record<
   outreach: { name: 'Omni Outreach', config: { channel_focus: 'email' } },
   titanis: { name: 'Omni Titanis', config: { outreach_channel: 'email' } },
   'follow-up-automation': { name: 'Omni Follow-up', config: { follow_up_strategy: 'balanced' } },
-  'proxy-rotation': { name: 'Omni Proxy Pool', config: { rotation_mode: 'warm' } },
   craftor: { name: 'Omni Craftor', config: { platform: 'upwork', niche: 'general' } },
 };
 

@@ -57,7 +57,7 @@ Dashboard → **Podrška** (`/dashboard#support`): klijent zakazuje poziv; ti ka
 | Glas (TTS) | `SUPPORT_AGENT_VOICE_ID` + `ELEVENLABS_API_KEY` | ElevenLabs voice ID |
 | AI razumevanje | `AI_URL` + `AI_KEY` | Bez toga radi fallback odgovori |
 | **Avatar tim + govor + animacija** | **`AI_URL` + `AI_KEY`** + `AVATAR_USE_AI_AGGREGATOR=true` | Agregator generiše tim i renderuje speech/video — vidi `atina-platform/atina/docs/operations/ai-aggregator-avatars-api.md` |
-| Animacija lica (lanac) | `AVATAR_VIDEO_PROVIDER_CHAIN` + `HEYGEN_API_KEY` / `DID_API_KEY` / `APEX_LIVE_PORTRAIT_*` | Redosled: HeyGen → D-ID → Live Portrait — vidi [`AVATAR-MEDIA-STACK.md`](../../../docs/AVATAR-MEDIA-STACK.md) |
+| Animacija lica (lanac) | `AVATAR_VIDEO_PROVIDER_CHAIN` + `HEYGEN_API_KEY` / `DID_API_KEY` / `LIVE_PORTRAIT_*` | Redosled: HeyGen → D-ID → Live Portrait — vidi [`AVATAR-MEDIA-STACK.md`](../../../docs/AVATAR-MEDIA-STACK.md) |
 | Glas (lanac) | `AVATAR_TTS_PROVIDER_CHAIN` + `ELEVENLABS_*` / `CARTESIA_*` | ElevenLabs → Cartesia |
 | Memorija klijenta | `AVATAR_CLIENT_MEMORY_ENABLED=true` | Lokalno + AI agregator (Pinecone/Qdrant na gateway-u kasnije) |
 | Javni URL portreta | `AVATAR_PUBLIC_BASE_URL`, `WEB_APP_URL` | Servira `/avatars/portraits/*.svg` sa web app-a |
@@ -144,10 +144,9 @@ Override celog tima: `SUPPORT_AGENTS_JSON` / `SALES_AGENTS_JSON` (JSON niz sa `i
 
 ---
 
-### 8. Captcha · Domain · Web3 storage
+### 8. Domain · Web3 storage
 | Blok | URL | KEY |
 |------|-----|-----|
-| Captcha | `CAPTCHA_URL` | `CAPTCHA_KEY` |
 | Domain | `DOMAIN_URL` | `DOMAIN_KEY` |
 | Web3 storage | `WEB3_STORAGE_URL` | `WEB3_STORAGE_KEY` |
 
@@ -193,15 +192,13 @@ Host/port već imaju default (`smtp.gmail.com:587`).
 
 ---
 
-### 12. Apex Predator (media — van agregatora)
+### 12. Live Portrait (avatar video fallback — van agregatora)
 | Prikupljaš | Upis u `.env` |
 |------------|---------------|
-| Flux API URL | `APEX_FLUX_API_URL` |
-| Flux API key | `APEX_FLUX_API_KEY` |
-| Live Portrait URL | `APEX_LIVE_PORTRAIT_API_URL` |
-| Live Portrait key | `APEX_LIVE_PORTRAIT_API_KEY` |
+| Live Portrait URL | `LIVE_PORTRAIT_API_URL` |
+| Live Portrait key | `LIVE_PORTRAIT_API_KEY` |
 
-`APEX_SUICIDE_SWITCH_ARMED` drži **`false`**.
+Stari nazivi `APEX_LIVE_PORTRAIT_*` i dalje rade.
 
 ---
 
@@ -276,9 +273,9 @@ OPCIONO
 [ ] FINANCE_URL (ako koristiš finance proxy)
 [ ] PAYPAL_* / WISE_*
 [ ] INFRASTRUCTURE_*
-[ ] CAPTCHA_* / DOMAIN_* / WEB3_*
+[ ] DOMAIN_* / WEB3_*
 [ ] ELEVENLABS + YOUTUBE_* + pipeline servis
-[ ] APEX_FLUX_* + APEX_LIVE_PORTRAIT_*
+[ ] LIVE_PORTRAIT_*
 [ ] STEAM_WEB_API_KEY
 
 WEB (apps/omnigroup-web/.env.local)

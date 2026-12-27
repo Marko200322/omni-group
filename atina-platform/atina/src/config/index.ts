@@ -214,10 +214,6 @@ export const config = {
       url: optional('STORAGE_URL', ''),
       key: optional('STORAGE_KEY', ''),
     },
-    captcha: {
-      url: optional('CAPTCHA_URL', ''),
-      key: optional('CAPTCHA_KEY', ''),
-    },
     domain: {
       url: optional('DOMAIN_URL', ''),
       key: optional('DOMAIN_KEY', ''),
@@ -282,14 +278,6 @@ export const config = {
     maxRetryAttempts: optionalNumber('DELIVERABLE_FULFILLMENT_MAX_RETRY_ATTEMPTS', 3),
     maxChecklistRetries: optionalNumber('DELIVERABLE_FULFILLMENT_MAX_CHECKLIST_RETRIES', 3),
     memoryNamespace: optional('DELIVERABLE_FULFILLMENT_MEMORY_NAMESPACE', 'fulfillment'),
-  },
-  apex: {
-    maxSimBatchProfiles: optionalNumber('APEX_MAX_SIM_BATCH_PROFILES', 1000),
-    suicideSwitchArmed: optionalBool('APEX_SUICIDE_SWITCH_ARMED', false),
-    fluxUrl: optional('APEX_FLUX_API_URL', ''),
-    fluxKey: optional('APEX_FLUX_API_KEY', ''),
-    livePortraitUrl: optional('APEX_LIVE_PORTRAIT_API_URL', ''),
-    livePortraitKey: optional('APEX_LIVE_PORTRAIT_API_KEY', ''),
   },
   steam: {
     webApiKey: optional('STEAM_WEB_API_KEY', ''),
@@ -500,6 +488,9 @@ export const config = {
       cartesiaApiKey: optional('CARTESIA_API_KEY', ''),
       cartesiaVoiceId: optional('CARTESIA_VOICE_ID', ''),
       cartesiaModelId: optional('CARTESIA_MODEL_ID', 'sonic-2'),
+      /** APEX_LIVE_PORTRAIT_* is the legacy name, still read so existing deployments keep working. */
+      livePortraitUrl: envFirst('LIVE_PORTRAIT_API_URL', 'APEX_LIVE_PORTRAIT_API_URL'),
+      livePortraitKey: envFirst('LIVE_PORTRAIT_API_KEY', 'APEX_LIVE_PORTRAIT_API_KEY'),
     },
   },
   rateLimit: {
@@ -706,6 +697,11 @@ export const config = {
      * Default false — hunts skip aggregator platforms unless this is explicitly true.
      */
     scrapeAggregatorsEnabled: optionalBool('HUNT_SCRAPE_AGGREGATORS_ENABLED', false),
+    /**
+     * LinkedIn, Upwork and Fiverr forbid automated scraping in their terms, and no robots.txt check exists.
+     * LEGAL REVIEW REQUIRED before setting this to true; it unblocks those hosts for every scraper path.
+     */
+    restrictedPlatformsEnabled: optionalBool('SCRAPE_RESTRICTED_PLATFORMS_ENABLED', false),
     /** Rank public job postings by heat score before persisting hot_clients (no send). */
     hotRankEnabled: optionalBool('HUNT_HOT_RANK_ENABLED', false),
     /** Max postings per platform when HUNT_HOT_RANK_ENABLED (0 = no limit). */

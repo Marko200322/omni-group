@@ -15,7 +15,6 @@ const REQUIRED_SLUGS = [
   'subscriptions',
   'payments',
   'tasks',
-  'template-engine',
   'titan-score',
   'validator',
   'deal-offer',
@@ -23,7 +22,6 @@ const REQUIRED_SLUGS = [
   'follow-up-automation',
   'client-hunter',
   'lead-scoring',
-  'proxy-rotation',
   'outreach',
   'contracts',
   'notifications',
@@ -31,11 +29,8 @@ const REQUIRED_SLUGS = [
   'titan-master',
   'dominus360',
   'craftor',
-  'package-pricing',
-  'digital-signature',
   'omnitube',
   'omnigame',
-  'apex-predator',
   'titanis',
   'titanix',
   'atina-system',
@@ -90,6 +85,14 @@ describe('CoreEngine full stack integration', () => {
     const slugs = new Set((res.body.modules as { slug: string }[]).map((m) => m.slug));
     for (const slug of REQUIRED_SLUGS) {
       expect(slugs.has(slug)).toBe(true);
+    }
+  });
+
+  it('does not mount removed modules', async () => {
+    const res = await request(engine.getApp()).get('/api/v1');
+    const slugs = new Set((res.body.modules as { slug: string }[]).map((m) => m.slug));
+    for (const slug of ['apex-predator', 'proxy-rotation', 'template-engine', 'digital-signature', 'package-pricing']) {
+      expect(slugs.has(slug)).toBe(false);
     }
   });
 

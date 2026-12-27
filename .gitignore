@@ -23,6 +23,11 @@ coverage/
 atina-platform/atina/data/
 atina-platform/atina/logs/
 sistem_naplate/pdfs/*.pdf
+sistem_naplate/config.py
+# Database dumps never belong in git (VPS backup script writes backups/postgres/; atina writes atina-platform/atina/backups/).
+backups/
+*.dump
+*.sql.gz
 # Lokalni snapshot izlazi iz read-only audit suite-a (audit-npm-monorepo.ps1, scan-todo-markers.ps1, ...)
 # Skripte i runbook-i upućuju na docs/* za commit-able nalaze; tmp/ ostaje lokalno (npr. JSON / CSV za dashboard).
 tmp/

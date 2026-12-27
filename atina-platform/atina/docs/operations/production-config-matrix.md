@@ -112,12 +112,11 @@ Safe defaults policy:
 | `FINANCE_URL` / `FINANCE_KEY` | Conditional | Yes | empty | PayPal/Wise via finance service when set; else direct provider env. |
 | `COMMS_URL` / `COMMS_KEY` | Conditional | Yes | empty | Outreach/follow-up dispatch when set. |
 | `SCRAPER_URL` / `SCRAPER_KEY` | Conditional | Yes | empty | Client-hunter / titanis scrape. |
-| `CAPTCHA_URL` / `CAPTCHA_KEY` | Conditional | Yes | empty | Captcha aggregator. |
 | `DOMAIN_URL` / `DOMAIN_KEY` | Conditional | Yes | empty | Domain registrar aggregator. |
 | `WEB3_STORAGE_URL` / `WEB3_STORAGE_KEY` | Conditional | Yes | empty | Web3 storage aggregator. |
 | `YOUTUBE_PIPELINE_URL` | Conditional | No | empty | HTTP `POST /run` on `tools/youtube-pipeline` (`PIPELINE_HTTP_PORT`, default 8090). |
 | `ELEVENLABS_API_KEY` | Conditional | Yes | empty | OmniTube voice when pipeline uses ElevenLabs. |
-| `APEX_SUICIDE_SWITCH_ARMED` | No | No | `false` | Apex-predator soft kill switch; keep `false` unless ops approves. |
+| `SCRAPE_RESTRICTED_PLATFORMS_ENABLED` | No | No | `false` | Unblocks scraping of LinkedIn, Upwork and Fiverr. Their terms forbid it and there is no robots.txt check: legal review required before `true`. |
 
 Infra secrets (DB, JWT, Redis) remain in `config/env-aggregator.json` for local dev — not committed.
 

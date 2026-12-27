@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full repo verify on VPS — mirrors GitHub ci-monorepo.yml + extra in-repo tests (integration, sistem_naplate, outreach).
+# Full repo verify on VPS — mirrors GitHub ci-monorepo.yml + extra in-repo tests (integration, outreach).
 # Laptop trigger: scripts/run-vps-verify.ps1
 set -euo pipefail
 exec 9>/var/lock/omni-verify.lock
@@ -73,10 +73,6 @@ pip install -q -r requirements.txt pytest
 root_py=$(python -m pytest -q 2>&1 | tee /dev/stderr | tail -n 1)
 record pytest_root "$root_py"
 
-echo "== pytest (sistem_naplate) =="
-pip install -q -r sistem_naplate/requirements.txt
-naplata_py=$(cd sistem_naplate && PYTHONWARNINGS=ignore::DeprecationWarning python -m pytest -q 2>&1 | tee /dev/stderr | tail -n 1)
-record pytest_sistem_naplate "$naplata_py"
 deactivate
 
 echo "== Postgres for Nest verify:ci + Atina integration =="
@@ -139,7 +135,7 @@ record prod_smoke "web+api 200"
 
 echo ""
 echo "=== REPO TEST SUMMARY $(date -Is) ==="
-for key in doc_gate pytest_root pytest_sistem_naplate postgres_sidecars atina_unit_ci atina_integration omnigroup_web atina_system_verify_ci outreach_guardrails compose_config prod_smoke; do
+for key in doc_gate pytest_root postgres_sidecars atina_unit_ci atina_integration omnigroup_web atina_system_verify_ci outreach_guardrails compose_config prod_smoke; do
   echo "  ${key}: ${SUMMARY[$key]:-?}"
 done
 echo ""

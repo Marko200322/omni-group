@@ -2,6 +2,7 @@ import { config } from '../../../config';
 import { getScraperClient, getStorageClient } from '../../../integrations';
 import type { CraftorNiche, CraftorV7Mode } from '../craftor.constants';
 import { scrapeWithAxios } from '../../scraper/service/scraper-engine';
+import { isScrapeTargetAllowed } from '../../../utils/restricted-scrape-targets';
 import { deployCraftorArtifactLocal } from './craftor-deploy';
 import { MODE_YIELDS, type ModeYield } from './craftor-mode-yields';
 
@@ -21,6 +22,7 @@ function defaultHuntUrl(niche: CraftorNiche, platform: string): string {
 }
 
 async function scrapeForHunting(url: string): Promise<Record<string, unknown> | null> {
+  if (!isScrapeTargetAllowed(url)) return null;
   const scraper = getScraperClient();
   if (scraper.isConfigured()) {
     return scraper.scrape({ url, extractLinks: true, javascript: true });

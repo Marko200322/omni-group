@@ -149,11 +149,6 @@
 ### A.15 Agregatori i legacy spoljni servisi (vidi `atina-platform/atina/.env`)
 | Variable | Required | Konzumira |
 |----------|----------|-----------|
-| `FIVESIM_API_TOKEN` | NE (samo ako koristiš 5sim) | scraper / OTP services |
-| `FIVESIM_DEPRECATED_API_KEY` | NE | legacy |
-| `CAPTCHA_2_API_KEY` | NE | scraper captcha solver |
-| `WEBSHARE_API_KEY` | NE | proxy pool |
-| `PROXY_ASOCKS_API_KEY` | NE | alt proxy |
 | `OWNER_CONTACT_EMAIL` | NE | mailto u app |
 
 ---
