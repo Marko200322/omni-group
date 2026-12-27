@@ -17,6 +17,7 @@ import {
 } from './industry-package-id';
 import { getMaintenanceTiersForPackage, type MaintenanceTier } from './package-maintenance-tiers';
 import { getIndustryCompetitiveBonusIncludes } from './industry-competitive-includes';
+import { isLocalGrowthDeliverable } from './local-growth/local-growth-plans';
 
 /** Hard floor for package×industry problem coverage (OmniTrix + fulfillment gate). */
 export const MIN_PROBLEMS_COVERED = 5;
@@ -397,6 +398,34 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
     ],
     businessOutcome: 'Measured WCAG 2.2 AA audit with a prioritized fix list, manual test checklist and accessibility statement draft',
   },
+  'local-growth': {
+    primaryProblemTemplate:
+      'Nearby customers searching Google for {industry} services find competitors first because the local profile is thin and quiet',
+    secondaryProblems: [
+      'Google Business Profile has gaps: description, categories, services or hours',
+      'No fresh Google Business Profile posts for months',
+      'Review count trails the businesses customers compare it with on Google',
+      'Reviews go unanswered on the Google profile',
+      'Nobody checks where the business shows up on Google Maps for its main search phrases',
+      'Website lacks local business markup, a clear phone number or a map link',
+    ],
+    businessOutcome:
+      'A measured local snapshot, ready-to-publish profile posts and review replies every paid month, with month-over-month tracking',
+  },
+  'local-growth-plus': {
+    primaryProblemTemplate:
+      '{industry} businesses in crowded local markets lose Google Maps visibility to nearby rivals with stronger profiles and more reviews',
+    secondaryProblems: [
+      'Competing places outrank the business on Google Maps for the main search phrase',
+      'No view of how nearby competitors compare on rating and review count',
+      'Google Business Profile posting is irregular',
+      'Website has no dedicated pages for each service in the city',
+      'Reviews go unanswered on the Google profile',
+      'Local search positions are never tracked month to month',
+    ],
+    businessOutcome:
+      'Monthly local snapshot with competitor benchmark, 8 profile posts and 2 local service page drafts per paid month',
+  },
 };
 
 export type PackageIndustryContext = {
@@ -516,7 +545,9 @@ export function getPackageIndustryContext(
     .slice(0, 6);
 
   const billing = deliverable.billing;
-  const maintenanceIncludedInPrice = billing === 'monthly' || billing === 'yearly';
+  // Local Growth is a marketing retainer: no site maintenance is included and no Care plan is offered with it.
+  const localGrowth = isLocalGrowthDeliverable(baseId);
+  const maintenanceIncludedInPrice = (billing === 'monthly' || billing === 'yearly') && !localGrowth;
 
   const industrySolutionPitch = applyIndustryLabel(profile.valuePropTemplate, label);
 
@@ -534,7 +565,7 @@ export function getPackageIndustryContext(
     industryPainPoints,
     recommendedForIndustry: recommended,
     maintenanceIncludedInPrice,
-    optionalMaintenanceTiers: maintenanceIncludedInPrice
+    optionalMaintenanceTiers: maintenanceIncludedInPrice || localGrowth
       ? null
       : getMaintenanceTiersForPackage(baseId, billing),
     competitiveBonusIncludes: getIndustryCompetitiveBonusIncludes(

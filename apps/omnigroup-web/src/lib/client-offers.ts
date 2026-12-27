@@ -307,6 +307,39 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     youGet: ['WCAG 2.2 AA checks on up to 20 pages', 'Browser test with colour contrast on up to 3 key pages', 'Prioritized fix list with WCAG criteria', 'Manual test checklist', 'Accessibility statement draft', 'Issues CSV + measurements JSON'],
     notIncluded: ['Manual expert or screen reader testing', 'Fixing the site or CMS', 'Legal advice or certificate', 'Ongoing monitoring'],
   },
+  'local-growth': {
+    promise: 'More calls and visits from Google Search and Maps — a measured local pack every month.',
+    summary:
+      'Monthly SERVICE + DOCS: Google profile snapshot, Google Maps positions for 3 local phrases, website local check, 4 ready-to-publish profile posts and review reply drafts. Month one adds a profile optimization sheet and review request kit.',
+    readMore:
+      'Each paid month is measured from Google’s public listing data and delivered as its own pack, compared with the month before. You publish the posts and ask for reviews; we do not log into your Google profile and nobody can guarantee rankings. The next pack is prepared when the next month is paid.',
+    when: 'Usually within 1–2 days of each monthly payment',
+    youGet: [
+      'Google profile snapshot',
+      'Google Maps positions for 3 phrases',
+      'Website local-signal check',
+      '4 profile posts a month',
+      'Review reply drafts',
+      'Profile optimization sheet + review request kit (month one)',
+    ],
+    notIncluded: ['Posting to your Google profile for you', 'Sending review requests', 'Guaranteed rankings', 'Paid ads'],
+  },
+  'local-growth-plus': {
+    promise: 'Local Growth for crowded markets — competitor benchmark, 8 posts and 2 service pages every month.',
+    summary:
+      'Monthly SERVICE + DOCS: everything in Local Growth, plus Google Maps positions for 5 phrases, 8 profile posts, a top-3 competitor benchmark and 2 local service page drafts per month. 24-hour response target.',
+    readMore:
+      'Built for local businesses competing with several nearby rivals. Each paid month is measured from Google’s public listing data and compared with the month before. You publish the posts and pages; we do not log into your Google profile and nobody can guarantee rankings.',
+    when: 'Usually within 1–2 days of each monthly payment',
+    youGet: [
+      'Everything in Local Growth',
+      'Google Maps positions for 5 phrases',
+      '8 profile posts a month',
+      'Top-3 competitor benchmark',
+      '2 local service page drafts a month',
+    ],
+    notIncluded: ['Posting to your Google profile for you', 'Publishing pages on your website', 'Guaranteed rankings', 'Paid ads'],
+  },
   'custom-software': {
     promise: 'Software starter kit — scaffold + tests, not a finished custom product.',
     summary: 'Isolated Node API + SPA starter with test gate and handoff PDF.',

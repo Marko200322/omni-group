@@ -8,6 +8,7 @@ import {
   parseAccessibilityAuditBffInput,
   type AccessibilityAuditCheckoutInput,
 } from '@/lib/accessibility-audit-intake';
+import { parseLocalGrowthBffInput, type LocalGrowthCheckoutInput } from '@/lib/local-growth-intake';
 
 /** Validated package-checkout body forwarded to Atina (same for IBAN, Stripe and PayPal). */
 export type DeliverableCheckoutPayload = {
@@ -17,7 +18,8 @@ export type DeliverableCheckoutPayload = {
   comboParts?: string[];
 } & BuyerBillingInput &
   SeoAuditCheckoutInput &
-  AccessibilityAuditCheckoutInput;
+  AccessibilityAuditCheckoutInput &
+  LocalGrowthCheckoutInput;
 
 /** Returns the Atina payload, or a 400 response naming the field the form must fix. */
 export function parseDeliverableCheckoutBody(body: Record<string, unknown>): DeliverableCheckoutPayload | NextResponse {
@@ -61,6 +63,16 @@ export function parseDeliverableCheckoutBody(body: Record<string, unknown>): Del
     );
   }
 
+  let localGrowth: LocalGrowthCheckoutInput;
+  try {
+    localGrowth = parseLocalGrowthBffInput(body);
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: checkoutInputErrorCode(error, 'local_growth_intake_invalid') },
+      { status: 400 },
+    );
+  }
+
   return {
     deliverableId,
     ...(industryCategory ? { industryCategory } : {}),
@@ -71,6 +83,7 @@ export function parseDeliverableCheckoutBody(body: Record<string, unknown>): Del
     ...buyer,
     ...seoAudit,
     ...accessibilityAudit,
+    ...localGrowth,
   };
 }
 

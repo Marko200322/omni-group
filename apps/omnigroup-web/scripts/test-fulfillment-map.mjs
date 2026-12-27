@@ -35,6 +35,7 @@ const bundle = readRepo('atina-platform/atina/src/modules/billing/lib/deliverabl
 const marketing = readRepo(
   'atina-platform/atina/src/modules/billing/lib/deliverable-handlers/marketing-retainer.handler.ts',
 );
+const localGrowth = readRepo('atina-platform/atina/src/modules/billing/lib/local-growth/local-growth-plans.ts');
 
 assert(payments.includes('handleDeliverableStripeCheckoutCompleted'), 'Webhook handler must exist');
 assert(payments.includes("session.payment_status !== 'paid'"), 'Webhook must ignore unpaid success redirects');
@@ -48,7 +49,7 @@ const accessibility = readRepo(
   'atina-platform/atina/src/modules/billing/lib/deliverable-handlers/accessibility-audit.handler.ts',
 );
 
-const handlers = [registry, setup, website, consulting, retainer, growth, custom, bundle, marketing, accessibility].join('\n');
+const handlers = [registry, setup, website, consulting, retainer, growth, custom, bundle, marketing, accessibility, localGrowth].join('\n');
 const ids = [...catalog.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
 assert(ids.length >= 23, `Expected 23 catalog IDs, found ${ids.length}`);
 assert(registry.includes('marketingRetainerFulfillmentHandler'), 'Registry must wire marketing-retainer handler');

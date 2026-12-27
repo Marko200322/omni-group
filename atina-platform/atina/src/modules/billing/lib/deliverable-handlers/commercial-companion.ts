@@ -22,6 +22,8 @@ export const SERVICE_COMPANION_IDS = new Set([
   'seo-audit',
   'email-marketing',
   'reputation-management',
+  'local-growth',
+  'local-growth-plus',
   // High-ticket hosted sites: live URL alone is not enough for list price (F-14).
   'website-business',
   'website-ecommerce',

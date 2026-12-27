@@ -34,6 +34,11 @@ import {
 import type { ContentPackWritten } from '../lib/content-pack-writer';
 import { buildAccessibilityAuditDoc } from '../lib/accessibility-audit/a11y-audit-report';
 import type { AccessibilityAuditMeasurement } from '../lib/accessibility-audit/a11y-audit-measurement';
+import {
+  buildLocalGrowthReport,
+  type LocalGrowthReport,
+  type LocalGrowthReportInput,
+} from '../lib/local-growth/local-growth-report';
 
 export type StructuredDeliverableDoc = {
   title: string;
@@ -2666,5 +2671,19 @@ ${
       { clientName: input.clientName },
       input.generationHints,
     );
+  }
+
+  /** Local Growth month pack: measured Google data plus ready-to-publish content, bound to the order. */
+  generateLocalGrowthMonthPack(
+    input: LocalGrowthReportInput & { generationHints?: FulfillmentGenerationHints },
+  ): LocalGrowthReport {
+    const report = buildLocalGrowthReport({
+      ...input,
+      orderRef: input.orderRef ?? input.generationHints?.orderIdentity?.shortRef ?? null,
+    });
+    return {
+      ...report,
+      doc: this.finishDoc(report.doc, { clientName: input.clientName }, input.generationHints),
+    };
   }
 }

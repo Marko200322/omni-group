@@ -894,6 +894,62 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     leanCheckout: true,
     fullCheckout: true,
   },
+  {
+    deliverableId: 'local-growth',
+    description:
+      'Monthly local visibility plan — SERVICE + DOCS, one pack per paid month: measured Google profile snapshot, Google Maps positions for up to 3 local search phrases, website local-signal check, 4 ready-to-publish Google Business Profile posts and reply drafts for your newest reviews. Month one adds a profile optimization sheet and a review request kit; from month two each pack compares against the previous month. You publish posts and send review requests yourself — we do not log into your Google profile and do not guarantee rankings.',
+    descriptionSr:
+      'Mesečni plan lokalne vidljivosti — USLUGA + DOKUMENTI, jedan paket po plaćenom mesecu: izmeren snimak Google profila, pozicije na Google mapama za do 3 lokalne fraze, provera lokalnih signala sajta, 4 gotove objave za Google Business Profile i nacrti odgovora na najnovije recenzije. Prvi mesec dodaje list za optimizaciju profila i komplet za traženje recenzija. Objave i zahteve za recenzije šaljete vi; ne pristupamo vašem Google profilu i ne garantujemo pozicije.',
+    includes: [
+      'Measured Google profile snapshot each month: rating, review count, hours, phone, website link and photos',
+      'Google Maps positions for up to 3 local search phrases in your city',
+      'Website local-signal check: local business markup, phone and address, map and review links',
+      '4 ready-to-publish Google Business Profile posts each month',
+      'Reply drafts for your newest Google reviews',
+      'Month one: profile optimization sheet (description, categories, services) and review request kit with your review link',
+      'Month-over-month comparison from the second paid month',
+      'Kickoff ticket, 48-hour response target and SLA pack',
+    ],
+    excludes: [
+      'Logging into or editing your Google Business Profile for you',
+      'Sending review requests to your customers',
+      'Guaranteed rankings or review counts',
+      'Google Ads or paid campaigns',
+      'Removing or disputing existing reviews',
+      'Automatic monthly renewal — each month is paid as a separate order',
+    ],
+    anchorByPhase: { M6: 149 },
+    minCheckoutPhase: 'M6',
+    leanCheckout: true,
+    fullCheckout: true,
+  },
+  {
+    deliverableId: 'local-growth-plus',
+    description:
+      'Monthly local visibility plan for competitive markets — everything in Local Growth plus Google Maps positions for up to 5 local search phrases, 8 Google Business Profile posts a month, a benchmark against the top 3 competing places for your main phrase and 2 local service page drafts for your website each month, with a 24-hour response target. You publish posts and pages yourself — we do not log into your Google profile and do not guarantee rankings.',
+    descriptionSr:
+      'Mesečni plan lokalne vidljivosti za konkurentna tržišta — sve iz Local Growth plus pozicije na Google mapama za do 5 lokalnih fraza, 8 objava za Google Business Profile mesečno, poređenje sa 3 vodeća konkurenta za glavnu frazu i 2 nacrta lokalnih stranica usluga za vaš sajt svakog meseca, uz cilj odgovora od 24 sata. Objave i stranice objavljujete vi; ne pristupamo vašem Google profilu i ne garantujemo pozicije.',
+    includes: [
+      'Everything in Local Growth',
+      'Google Maps positions for up to 5 local search phrases in your city',
+      '8 ready-to-publish Google Business Profile posts each month',
+      'Benchmark against the top 3 competing places for your main phrase: rating, review count, website',
+      '2 local service page drafts for your website each month',
+      'Kickoff ticket, 24-hour response target and SLA pack',
+    ],
+    excludes: [
+      'Logging into or editing your Google Business Profile for you',
+      'Publishing pages on your website for you',
+      'Sending review requests to your customers',
+      'Guaranteed rankings or review counts',
+      'Google Ads or paid campaigns',
+      'Automatic monthly renewal — each month is paid as a separate order',
+    ],
+    anchorByPhase: { M6: 299 },
+    minCheckoutPhase: 'M6',
+    leanCheckout: true,
+    fullCheckout: true,
+  },
 ];
 
 const BY_ID = new Map(PACKAGE_DELIVERY_SPECS.map((s) => [s.deliverableId, s]));

@@ -213,6 +213,22 @@ export const DOC_SUBSTANCE_THRESHOLDS: Record<string, DocumentSubstanceThreshold
     minPdfBytes: 4000,
     minPdfPages: 2,
   },
+  'local-growth': {
+    minSections: 8,
+    minTotalChars: 4500,
+    minSectionChars: 140,
+    minChecklistHits: 2,
+    minPdfBytes: 5000,
+    minPdfPages: 3,
+  },
+  'local-growth-plus': {
+    minSections: 10,
+    minTotalChars: 6500,
+    minSectionChars: 140,
+    minChecklistHits: 2,
+    minPdfBytes: 6000,
+    minPdfPages: 4,
+  },
   landing: {
     minSections: 8,
     minTotalChars: 3600,

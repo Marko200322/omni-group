@@ -24,6 +24,9 @@ const REGULATED_CLAIMS = /\bPHI\b|HIPAA|GDPR|\bleaks?\b|tax advice|legal advice/
  * Support, integration, hosting and custom packages. They address the audience-phrased platform
  * problems, not the customer-winning lists that also feed the landing pages.
  */
+const LOCAL_GROWTH_IDS = ['local-growth', 'local-growth-plus'];
+/** Local Growth works on the Google profile, Maps positions and Google reviews of a local business. */
+const LOCAL_PROBLEM = /google|local|nearby|near me|in the area|down the street|reviews?\b/i;
 const PLATFORM_PACKAGES = new Set([
   'support-priority',
   'support-dedicated',
@@ -102,7 +105,11 @@ describe('industry-buyer-pains', () => {
     for (const [, pains] of allLists) {
       for (const p of pains) {
         if (/reviews?\b/i.test(p.text) && !/review to share|written review/i.test(p.text)) {
-          expect(p.packages).toEqual(['reputation-management']);
+          expect(p.packages.filter((id) => !LOCAL_GROWTH_IDS.includes(id))).toEqual(['reputation-management']);
+        }
+        if (p.packages.some((id) => LOCAL_GROWTH_IDS.includes(id))) {
+          expect(p.packages).toEqual(expect.arrayContaining(LOCAL_GROWTH_IDS));
+          expect(p.text).toMatch(LOCAL_PROBLEM);
         }
         if (p.packages.includes('website-ecommerce')) {
           expect(p.text).toMatch(/shop|store|online orders/i);
@@ -118,6 +125,12 @@ describe('industry-buyer-pains', () => {
     expect(industryBuyerPainsForPackage('home_services', 'landing')).not.toContain(
       'Competitors show up first in local Google results',
     );
+    expect(industryBuyerPainsForPackage('home_services', 'local-growth')).toEqual([
+      'Fewer recent Google reviews than competitors, so searchers call them first',
+      'Competitors show up first in local Google results',
+      'Your Google Business Profile shows outdated hours, photos or services',
+    ]);
+    expect(industryBuyerPainsForPackage('ai_data', 'local-growth')).toEqual([]);
   });
 
   it('keeps the web industry-pains.json mirror identical', () => {

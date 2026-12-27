@@ -39,6 +39,7 @@ import { applyCountryPriceIndex, getCountryPriceGroup } from '@/lib/country-pric
 import { B2bBuyerFields, useB2bBuyerForm } from '@/components/platform/B2bBuyerFields';
 import { buildSeoAuditPayload, needsSeoAuditIntake, SEO_MAX_COMPETITORS } from '@/lib/seo-audit-intake';
 import { buildAccessibilityAuditPayload, needsAccessibilityAuditIntake } from '@/lib/accessibility-audit-intake';
+import { buildLocalGrowthPayload, LOCAL_GROWTH_MAX_PHRASES, needsLocalGrowthIntake } from '@/lib/local-growth-intake';
 import {
   NO_CHECKOUT_METHODS,
   PAYPAL_COUNTRY_NOTE,
@@ -139,6 +140,10 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const [seoSiteText, setSeoSiteText] = useState('');
   const [seoCompetitorText, setSeoCompetitorText] = useState('');
   const [a11ySiteText, setA11ySiteText] = useState('');
+  const [localBusinessText, setLocalBusinessText] = useState('');
+  const [localCityText, setLocalCityText] = useState('');
+  const [localSiteText, setLocalSiteText] = useState('');
+  const [localPhraseText, setLocalPhraseText] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -191,6 +196,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   const seoIntakeNeeded = needsSeoAuditIntake(deliverableId, isCombo ? comboParts : null);
   // A combo with the SEO audit tests the same site, so its URL field is enough.
   const a11yIntakeNeeded = needsAccessibilityAuditIntake(deliverableId, isCombo ? comboParts : null) && !seoIntakeNeeded;
+  const localGrowthIntakeNeeded = needsLocalGrowthIntake(deliverableId);
   // A combo is priced as the sum of its parts' industry SKUs, so it needs 2–5 parts and an industry.
   const comboPricing = useMemo(() => {
     if (!isCombo) return null;
@@ -318,6 +324,15 @@ export function DeliverableQuotePanel({ disabled }: Props) {
       }
       accessibilityAudit = a11y.payload;
     }
+    let localGrowth = {};
+    if (localGrowthIntakeNeeded) {
+      const local = buildLocalGrowthPayload(localBusinessText, localCityText, localSiteText, localPhraseText);
+      if (!local.ok) {
+        setError(local.error);
+        return;
+      }
+      localGrowth = local.payload;
+    }
     const comboBody = comboPricing
       ? { comboParts: comboPricing.partBaseIds, industryCategory: comboPricing.industrySlug }
       : {};
@@ -335,6 +350,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           ...buyer,
           ...seoAudit,
           ...accessibilityAudit,
+          ...localGrowth,
         }),
       });
       const json = (await res.json()) as {
@@ -390,6 +406,11 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     seoCompetitorText,
     a11yIntakeNeeded,
     a11ySiteText,
+    localGrowthIntakeNeeded,
+    localBusinessText,
+    localCityText,
+    localSiteText,
+    localPhraseText,
   ]);
 
   const markSent = useCallback(async () => {
@@ -627,6 +648,72 @@ export function DeliverableQuotePanel({ disabled }: Props) {
           <p className="text-xs text-slate-500">
             After payment we check up to 20 public pages of this site against WCAG 2.2 AA and run a browser test on key
             pages. Pages behind a login are not tested.
+          </p>
+        </div>
+      )}
+
+      {localGrowthIntakeNeeded && (
+        <div className="space-y-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm">
+          <label className="block">
+            <span className="text-slate-400">Business name as shown on Google (required)</span>
+            <input
+              type="text"
+              autoComplete="organization"
+              className={CHECKOUT_SELECT_CLASS}
+              placeholder="Your business name"
+              value={localBusinessText}
+              onChange={(e) => setLocalBusinessText(e.target.value)}
+              disabled={disabled || loading}
+              maxLength={120}
+              data-testid="local-business-name"
+            />
+          </label>
+          <label className="block">
+            <span className="text-slate-400">City or area where your customers are (required)</span>
+            <input
+              type="text"
+              autoComplete="address-level2"
+              className={CHECKOUT_SELECT_CLASS}
+              placeholder="Berlin"
+              value={localCityText}
+              onChange={(e) => setLocalCityText(e.target.value)}
+              disabled={disabled || loading}
+              maxLength={80}
+              data-testid="local-city"
+            />
+          </label>
+          <label className="block">
+            <span className="text-slate-400">Website (optional)</span>
+            <input
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              className={CHECKOUT_SELECT_CLASS}
+              placeholder="https://yourcompany.com"
+              value={localSiteText}
+              onChange={(e) => setLocalSiteText(e.target.value)}
+              disabled={disabled || loading}
+              maxLength={300}
+              data-testid="local-site-url"
+            />
+          </label>
+          <label className="block">
+            <span className="text-slate-400">
+              Phrases customers search for (optional, up to {LOCAL_GROWTH_MAX_PHRASES}, one per line)
+            </span>
+            <textarea
+              className={`${CHECKOUT_SELECT_CLASS} min-h-[4.5rem]`}
+              placeholder={'emergency plumber\nboiler repair'}
+              value={localPhraseText}
+              onChange={(e) => setLocalPhraseText(e.target.value)}
+              disabled={disabled || loading}
+              data-testid="local-search-phrases"
+            />
+          </label>
+          <p className="text-xs text-slate-500">
+            After each monthly payment we look up your Google profile and check where you appear on Google Maps for these
+            phrases in your city. Without phrases we use the most common searches for your industry. You publish the posts
+            and ask for reviews; we never log into your Google profile.
           </p>
         </div>
       )}

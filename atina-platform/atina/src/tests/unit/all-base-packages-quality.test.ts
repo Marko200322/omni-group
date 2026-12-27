@@ -19,6 +19,8 @@ import {
   assessGeneratedSiteQuality,
 } from '../../modules/billing/service/deliverable-content-generator.service';
 import { sampleAccessibilityMeasurement } from '../fixtures/accessibility-measurement';
+import { LOCAL_GROWTH_PLANS } from '../../modules/billing/lib/local-growth/local-growth-plans';
+import { sampleLocalGrowthMeasurement } from '../fixtures/local-growth-sample';
 
 type Row = {
   id: string;
@@ -211,6 +213,20 @@ describe('all base packages — local quality matrix', () => {
           generationHints: hints,
         });
         return docs.buildContentPackDoc({ clientName: client, industryCategory: industry, pack, generationHints: hints });
+      }
+      case 'local-growth':
+      case 'local-growth-plus': {
+        const report = docs.generateLocalGrowthMonthPack({
+          clientName: client,
+          industryLabel: 'Marketing',
+          industryCategory: industry,
+          plan: LOCAL_GROWTH_PLANS[id],
+          measurement: sampleLocalGrowthMeasurement(id, client, industry),
+          monthNumber: 1,
+          previous: null,
+          generationHints: hints,
+        });
+        return { doc: report.doc };
       }
       default:
         throw new Error(`Unhandled package id: ${id}`);

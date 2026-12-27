@@ -14,6 +14,7 @@ import { marketingRetainerFulfillmentHandler } from './marketing-retainer.handle
 import { customComboFulfillmentHandler } from './custom-combo.handler';
 import { contentPackHandler } from './content-pack.handler';
 import { accessibilityAuditFulfillmentHandler } from './accessibility-audit.handler';
+import { localGrowthFulfillmentHandler } from './local-growth.handler';
 
 const HANDLERS: DeliverableFulfillmentHandler[] = [
   websiteFulfillmentHandler,
@@ -28,6 +29,7 @@ const HANDLERS: DeliverableFulfillmentHandler[] = [
   customComboFulfillmentHandler,
   contentPackHandler,
   accessibilityAuditFulfillmentHandler,
+  localGrowthFulfillmentHandler,
 ];
 
 const BY_ID = new Map<string, DeliverableFulfillmentHandler>();

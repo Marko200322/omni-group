@@ -32,6 +32,13 @@ import type { SeoAuditIntake } from '../../billing/lib/seo-audit/seo-audit-measu
 import { SeoUrlError } from '../../billing/lib/seo-audit/seo-url-guard';
 import { resolveAccessibilityCheckoutIntake } from '../../billing/lib/accessibility-audit/a11y-audit-intake';
 import type { AccessibilityAuditIntake } from '../../billing/lib/accessibility-audit/a11y-audit-measurement';
+import {
+  LocalGrowthIntakeError,
+  loadPreviousLocalGrowthIntake,
+  resolveLocalGrowthCheckoutIntake,
+  type LocalGrowthIntake,
+} from '../../billing/lib/local-growth/local-growth-intake';
+import { isLocalGrowthDeliverable } from '../../billing/lib/local-growth/local-growth-plans';
 import { deliverableInvoiceLineItems } from '../../billing/lib/invoice-line-items';
 import { resolveCheckoutIndustry } from '../../billing/lib/checkout-industry';
 import {
@@ -431,6 +438,22 @@ function accessibilityIntakeOrThrow(
   }
 }
 
+async function localGrowthIntakeOrThrow(
+  userId: string,
+  deliverableId: string,
+  input: Pick<DeliverableCheckoutInput, 'localBusinessName' | 'localCity' | 'localSiteUrl' | 'localSearchPhrases'>,
+): Promise<LocalGrowthIntake | null> {
+  if (!isLocalGrowthDeliverable(deliverableId)) return null;
+  const previous =
+    input.localBusinessName?.trim() || input.localCity?.trim() ? null : await loadPreviousLocalGrowthIntake(userId);
+  try {
+    return resolveLocalGrowthCheckoutIntake({ deliverableId, ...input }, previous);
+  } catch (err) {
+    if (err instanceof LocalGrowthIntakeError) throw new ValidationError(err.message);
+    throw err;
+  }
+}
+
 function normalizePaymentIndustry(raw?: string | null): string | null {
   const trimmed = typeof raw === 'string' ? raw.trim() : '';
   return trimmed.length > 0 ? trimmed : null;
@@ -617,6 +640,10 @@ export type DeliverableCheckoutInput = {
   seoSiteUrl?: string;
   seoCompetitorUrls?: string[];
   accessibilitySiteUrl?: string;
+  localBusinessName?: string;
+  localCity?: string;
+  localSiteUrl?: string;
+  localSearchPhrases?: string[];
 } & BuyerBillingInput;
 
 /** N3-E1: Stripe may send `subscription` as an id string or an expanded object; DB queries need the id. */
@@ -2436,6 +2463,7 @@ export class PaymentsService {
     }
     const seoAudit = seoAuditIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
     const accessibilityAudit = accessibilityIntakeOrThrow(deliverable.id, priceMeta.comboPartBaseIds, input);
+    const localGrowth = await localGrowthIntakeOrThrow(userId, deliverable.id, input);
     const priced = await this.resolveDeliverableCheckoutPrice(priceMeta.listPriceEur);
     // Industry SKUs (`base__industry`) lock industry into the id — prefer that over body.
     const { industryCategory, lockedIndustry } = requireCheckoutIndustry(
@@ -2468,6 +2496,7 @@ export class PaymentsService {
         : {}),
       ...(seoAudit ? { seoAudit } : {}),
       ...(accessibilityAudit ? { accessibilityAudit } : {}),
+      ...(localGrowth ? { localGrowth } : {}),
       ...buyerMeta,
     };
 

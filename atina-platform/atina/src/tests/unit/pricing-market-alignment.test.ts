@@ -112,12 +112,27 @@ describe('repriced catalog (Feb 2027 launch)', () => {
     expect(monthly).toEqual([
       'ai-support-retainer',
       'content-pack',
+      'local-growth',
+      'local-growth-plus',
       'support-dedicated',
       'support-priority',
       'vertical-package',
       'website-subscription',
     ]);
     expect(getDeliverable('support-priority')?.name).toBe('Care plan');
+  });
+
+  it('Local Growth plans are €149 / €299 a month in every industry, country-indexed at checkout', () => {
+    for (const [id, eur] of [['local-growth', 149], ['local-growth-plus', 299]] as const) {
+      expect(getAcceptanceContract(id)?.billing).toBe('monthly');
+      const prices = new Set(
+        listFullPackageCatalog()
+          .filter((d) => d.baseDeliverableId === id)
+          .map((d) => getPackageAnchorEur(d.id)),
+      );
+      expect([...prices]).toEqual([eur]);
+      expect(applyCountryPriceIndex(eur, 'RS')).toBeLessThan(eur);
+    }
   });
 
   it('SaaS Launch and Growth are repriced; Scale is unchanged; card and checkout match', () => {

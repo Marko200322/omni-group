@@ -524,6 +524,20 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
     billing: 'one_time',
     criteria: [...COMMERCIAL_BASE, CR.pdf, CR.docSubstance, CR.a11yMeasured, CR.serviceCompanion],
   },
+  'local-growth': {
+    deliverableId: 'local-growth',
+    name: 'Local Growth',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'local-growth')!.description,
+    billing: 'monthly',
+    criteria: [...COMMERCIAL_BASE, CR.pdf, CR.docSubstance, CR.slaPack, CR.kickoffTicket, CR.serviceCompanion],
+  },
+  'local-growth-plus': {
+    deliverableId: 'local-growth-plus',
+    name: 'Local Growth Plus',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'local-growth-plus')!.description,
+    billing: 'monthly',
+    criteria: [...COMMERCIAL_BASE, CR.pdf, CR.docSubstance, CR.slaPack, CR.kickoffTicket, CR.serviceCompanion],
+  },
 };
 
 export function getAcceptanceContract(deliverableId: string): DeliverableAcceptanceContract | null {

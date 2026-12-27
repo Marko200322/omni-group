@@ -271,6 +271,28 @@ const ROWS: DeliveryHonesty[] = [
     prePurchaseWarning:
       'Automated checks cover only part of WCAG; not a manual expert audit, legal opinion or certificate. Site fixes are not included.',
   },
+  {
+    deliverableId: 'local-growth',
+    automationLevel: 'AUTOMATED',
+    humanIntervention:
+      'None for the monthly pack: Google profile and Maps positions are measured from Google Places, website signals are crawled, posts and reply drafts are generated. You publish posts and ask for reviews yourself.',
+    nameMatchesScope: true,
+    publicNameNote: 'SERVICE + DOCS — measured monthly pack; we do not log into or post to your Google profile.',
+    label: 'SERVICE + DOCS · monthly local visibility pack',
+    prePurchaseWarning:
+      'Each month is paid and delivered separately (no automatic renewal). We do not post to your Google profile or send review requests for you, and rankings are not guaranteed.',
+  },
+  {
+    deliverableId: 'local-growth-plus',
+    automationLevel: 'AUTOMATED',
+    humanIntervention:
+      'None for the monthly pack: Google profile, Maps positions and competitor benchmark are measured from Google Places; posts, reply drafts and service page drafts are generated. You publish them yourself.',
+    nameMatchesScope: true,
+    publicNameNote: 'SERVICE + DOCS — measured monthly pack with competitor benchmark; we do not post or publish for you.',
+    label: 'SERVICE + DOCS · monthly local visibility pack + competitor benchmark',
+    prePurchaseWarning:
+      'Each month is paid and delivered separately (no automatic renewal). We do not post to your Google profile or publish pages for you, and rankings are not guaranteed.',
+  },
 ];
 
 const BY_ID = new Map(ROWS.map((row) => [row.deliverableId, row]));

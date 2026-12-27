@@ -327,6 +327,20 @@ Direktni `PAYPAL_*` ključevi imaju prednost nad FINANCE agregatorom. Valuta: EU
 planove u USD. Founding promo kupon važi samo za Stripe, pa PayPal naplaćuje listnu cenu plana. Povraćaj novca radiš
 u PayPal-u; webhook `PAYMENT.CAPTURE.REFUNDED` označi uplatu kao vraćenu, a isporuku ostavi tebi da odlučiš.
 
+### 6.5 Google Places API (Local Growth paketi)
+
+`local-growth` i `local-growth-plus` svaki plaćeni mesec mere Google profil klijenta i pozicije na Google Maps
+preko **Places API (New)**. Bez ključa paket se ne isporučuje: merenje je „not measured“ i QA checklist zadrži paket.
+
+1. Google Cloud Console → APIs & Services → Library → **Places API (New)** → Enable (na projektu sa billing nalogom).
+2. Credentials → Create credentials → API key. Ograniči ključ na **Places API (New)** i na javnu IP adresu servera.
+3. U `atina-platform/atina/.env.docker.prod`: `GOOGLE_PLACES_API_KEY=<ključ>`, pa restartuj `atina-api` (§12).
+
+Trošak po isporučenom mesecu (Text Search Enterprise + jedan Place Details Enterprise + Atmosphere, cenovnik
+2026-12): Local Growth ~4 + 1 poziv ≈ 0,17 USD, Local Growth Plus ~6 + 1 ≈ 0,24 USD. Google daje mesečni besplatni
+limit po SKU, pa su prvi stotine paketa praktično besplatni. Rezultat se kešira po uplati: ponovni pokušaj isporuke
+ne troši nove pozive.
+
 ---
 
 ## 7. DNS (Spaceship)
