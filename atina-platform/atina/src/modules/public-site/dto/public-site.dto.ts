@@ -63,6 +63,34 @@ export const ClientSiteShopOrderDto = z
   })
   .strict();
 
+export const SetCustomDomainDto = z
+  .object({
+    domain: z.string().trim().min(3).max(253),
+  })
+  .strict();
+
+export const CustomDomainParamDto = z.object({
+  domain: z.string().trim().min(3).max(253),
+});
+
+/** Caddy on-demand TLS appends `?domain=<sni host>`. */
+export const CustomDomainAllowedQueryDto = z.object({
+  domain: z.string().trim().min(1).max(253),
+});
+
+export const ClientSitePageParamDto = z.object({
+  slug: z.string().min(1).max(128),
+  pageSlug: z.string().min(1).max(64),
+});
+
+/** Staff edit of one page (website-subscription monthly edits). */
+export const AdminUpdateClientSitePageDto = z
+  .object({
+    title: z.string().trim().min(1).max(255).optional(),
+    body: z.string().max(20000),
+  })
+  .strict();
+
 export type ListSolutionsQueryDtoType = z.infer<typeof ListSolutionsQueryDto>;
 export type CreateClientSiteDtoType = z.infer<typeof CreateClientSiteDto>;
 export type ClientSiteShopOrderDtoType = z.infer<typeof ClientSiteShopOrderDto>;

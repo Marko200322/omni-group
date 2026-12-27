@@ -236,6 +236,7 @@ export const KNOWN_CHECKLIST_IDS = new Set([
   'content_pack_items',
   'content_pack_files',
   'content_pack_fresh_topics',
+  'custom_domain_setup',
 ]);
 
 export function auditOmnitrixPackage(pkg: OmnitrixPackage): OmnitrixAuditRow {
@@ -316,7 +317,7 @@ export function scoreUltrMatrix(pkg: OmnitrixPackage, audit: OmnitrixAuditRow): 
     else if (!adsConfigRequired || !rejectsSimulatedHarvest) honestyBase = Math.max(0, honestyBase - 15);
   }
   const honesty = Math.min(100, honestyBase);
-  const isSite = ['landing', 'website-business', 'website-ecommerce', 'white-label-setup', 'bundle-portal-presence', 'bundle-sales-launch'].includes(
+  const isSite = ['landing', 'website-business', 'website-ecommerce', 'white-label-setup', 'bundle-portal-presence', 'bundle-sales-launch', 'website-subscription'].includes(
     pkg.deliverableId,
   );
   const designReadiness = isSite ? 55 : 40; // baseline until live design probes enrich score

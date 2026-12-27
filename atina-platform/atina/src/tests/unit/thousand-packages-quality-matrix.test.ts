@@ -120,9 +120,12 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
       case 'website-business':
       case 'website-ecommerce':
       case 'bundle-portal-presence':
-      case 'bundle-sales-launch': {
+      case 'bundle-sales-launch':
+      case 'website-subscription': {
         const siteId =
-          baseId === 'website-business' || baseId === 'website-ecommerce' ? baseId : 'landing';
+          baseId === 'website-business' || baseId === 'website-ecommerce' || baseId === 'website-subscription'
+            ? baseId
+            : 'landing';
         const pages = await sites.generateWebsitePages({
           deliverableId: siteId,
           title: client,
@@ -139,6 +142,14 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
           pageCount: pages.length,
           catalogCount: siteId === 'website-ecommerce' ? 8 : null,
           generationHints: hints,
+          ...(siteId === 'website-subscription'
+            ? {
+                customDomain: {
+                  dnsTarget: { hostname: 'example.test', ipv4: ['203.0.113.10'] },
+                  connectPath: '/dashboard/deliveries',
+                },
+              }
+            : {}),
         });
         return { kind: 'site' as const, doc, pages, siteId, order };
       }

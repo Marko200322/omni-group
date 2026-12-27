@@ -30,6 +30,7 @@ const PACKAGE_LABELS_DE: Record<string, string> = {
   'seo-audit': 'SEO- & KI-Sichtbarkeits-Audit',
   'email-marketing': 'E-Mail- & SMS-Flows (Einrichtung)',
   'reputation-management': 'Bewertungen & Reputation (Einrichtung)',
+  'website-subscription': 'Website im Abo (mit eigener Domain)',
 };
 
 const RULES: Array<{ re: RegExp; packages: string[] }> = [

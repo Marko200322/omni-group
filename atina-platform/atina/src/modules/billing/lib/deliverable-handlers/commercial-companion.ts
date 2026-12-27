@@ -25,6 +25,7 @@ export const SERVICE_COMPANION_IDS = new Set([
   // High-ticket hosted sites: live URL alone is not enough for list price (F-14).
   'website-business',
   'website-ecommerce',
+  'website-subscription',
 ]);
 
 export type CommercialCompanionAttach = {
@@ -86,7 +87,7 @@ ${input.kickoffTicketId ? `\n### Kickoff ticket\n- Ticket id: \`${input.kickoffT
 export async function attachServiceAndCommercialCompanion(
   ctx: FulfillmentContext,
   base: FulfillmentResult,
-  opts?: { invoiceNumber?: string | null },
+  opts?: { invoiceNumber?: string | null; slaHours?: number; responseTargetLine?: string },
 ): Promise<CommercialCompanionAttach> {
   let projectId = base.projectId;
   if (!projectId?.trim()) {
@@ -123,7 +124,7 @@ export async function attachServiceAndCommercialCompanion(
       userId: ctx.userId,
       clientName: ctx.clientName,
       deliverableId: ctx.deliverableId,
-      slaHours: 48,
+      slaHours: opts?.slaHours ?? 48,
       industryCategory: ctx.industryCategory,
     }));
 
@@ -167,7 +168,7 @@ export async function attachServiceAndCommercialCompanion(
       ? `Kickoff support ticket ${kickoffTicketId} (portal Tasks)`
       : 'Kickoff support ticket queued in portal Tasks',
     'Human follow-up against the kickoff ticket (service, not PDF theater)',
-    'Response target: 48 business hours for consulting kickoff',
+    opts?.responseTargetLine ?? 'Response target: 48 business hours for consulting kickoff',
   ];
 
   const companionArtifact = persistTextArtifact({

@@ -160,6 +160,11 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
     description:
       'Jeden bezahlten Monat: 4 Blogartikel (ab 500 Wörtern), 8 Social-Media-Beiträge, 4 Beiträge für Ihr Google-Unternehmensprofil und ein Redaktionsplan für 4 Wochen – Entwürfe auf Englisch, die Sie prüfen und selbst veröffentlichen. Monatlich kündbar.',
   },
+  'website-subscription': {
+    title: 'Website im Abo (mit eigener Domain)',
+    description:
+      'Monatlicher Plan ohne Einrichtungsgebühr: Unternehmenswebsite mit 5+ Seiten unter Ihrer Marke, Hosting mit HTTPS, Ihre eigene Domain angebunden (wir prüfen die DNS-Einträge und stellen das Zertifikat aus; noch keine Domain? Wir registrieren eine auf Ihr Unternehmen, Jahresgebühr inklusive, solange der Plan läuft) und kleine Änderungen bis 1 Stunde pro Monat mit 24-Stunden-Reaktionsziel. Monatlich kündbar.',
+  },
 };
 
 export function deBillingLabel(billing: string): string {

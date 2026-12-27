@@ -104,6 +104,8 @@ export type ClientPublicSite = {
   pages: ClientSitePage[];
   status: string;
   publicUrl: string;
+  customDomain?: string | null;
+  customDomainVerified?: boolean;
 };
 
 export function fetchSolutionsList(query?: { page?: number; limit?: number; q?: string; category?: string }) {
@@ -162,4 +164,9 @@ export function fallbackSolutionFromIndex(slug: string): SolutionDetail | null {
 
 export const fetchClientSite = cache((slug: string) =>
   fetchPublic<ClientPublicSite>(`/client-sites/${encodeURIComponent(slug)}`),
+);
+
+/** Site served on a client's own (verified) domain — see app/client-domain. */
+export const fetchClientSiteByDomain = cache((host: string) =>
+  fetchPublic<ClientPublicSite>(`/custom-domains/${encodeURIComponent(host)}/site`),
 );

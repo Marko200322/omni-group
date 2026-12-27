@@ -24,6 +24,9 @@ import {
   mergeServiceCompanion,
 } from './commercial-companion';
 import type { DeliverableFulfillmentHandler, FulfillmentContext, FulfillmentResult } from './types';
+import { resolveCustomDomainDnsTarget } from '../../../public-site/lib/custom-domain';
+
+const CUSTOM_DOMAIN_CONNECT_PATH = '/dashboard/deliveries';
 
 const content = new DeliverableContentGeneratorService();
 const docs = new DeliverableDocumentGeneratorService();
@@ -118,7 +121,7 @@ async function assertSiteLive(absoluteUrl: string): Promise<{
 }
 
 export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
-  ids: ['landing', 'website-business', 'website-ecommerce'] as const,
+  ids: ['landing', 'website-business', 'website-ecommerce', 'website-subscription'] as const,
 
   async fulfill(ctx: FulfillmentContext): Promise<FulfillmentResult> {
     const deliverable = getDeliverable(ctx.deliverableId)!;
@@ -211,6 +214,9 @@ export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
       }
     }
 
+    const isSubscription = ctx.deliverableId === 'website-subscription';
+    const dnsTarget = isSubscription ? await resolveCustomDomainDnsTarget() : null;
+
     const doc = await docs.generateSiteDeliveryPack({
       deliverableId: ctx.deliverableId,
       clientName: brandTitle,
@@ -220,6 +226,9 @@ export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
       pageCount,
       catalogCount,
       generationHints: ctx.generationHints,
+      ...(dnsTarget
+        ? { customDomain: { dnsTarget, connectPath: CUSTOM_DOMAIN_CONNECT_PATH } }
+        : {}),
     });
     const pdf = await persistDeliverablePdf({
       ctx,
@@ -266,6 +275,18 @@ export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
             ? 'Complete sellable storefront: industry catalog, cart, inventory, tax/shipping settings, bank-transfer orders; Stripe TEST when platform keys configured. EXTERNAL CONFIGURATION REQUIRED for Stripe LIVE / Connect.'
             : undefined,
         claimsFullMerchantStore: false,
+        ...(dnsTarget
+          ? {
+              customDomainSetup: {
+                dnsTarget: dnsTarget.hostname,
+                dnsIpv4: dnsTarget.ipv4,
+                recordsInDoc: true,
+                connectPath: CUSTOM_DOMAIN_CONNECT_PATH,
+                domainVerified: false,
+                domainLive: false,
+              },
+            }
+          : {}),
         liveProbe: {
           url: abs,
           status: live.status,
@@ -285,6 +306,13 @@ export const websiteFulfillmentHandler: DeliverableFulfillmentHandler = {
       (ctx.deliverableId === 'website-business' || ctx.deliverableId === 'website-ecommerce')
     ) {
       const companion = await attachServiceAndCommercialCompanion(ctx, result);
+      result = mergeServiceCompanion(result, companion);
+    }
+    if (!substanceFailed && isSubscription) {
+      const companion = await attachServiceAndCommercialCompanion(ctx, result, {
+        slaHours: 24,
+        responseTargetLine: 'Response target: 24 hours for edit requests (up to 1 hour of edits per month)',
+      });
       result = mergeServiceCompanion(result, companion);
     }
 

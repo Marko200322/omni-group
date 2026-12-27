@@ -15,6 +15,9 @@ export type ClientPublicSiteRow = {
   published_at: Date | null;
   created_at: Date;
   updated_at: Date;
+  custom_domain_verified_at?: Date | null;
+  /** Joined from product_factory_projects where a query selects it. */
+  deliverable_id?: string | null;
 };
 
 export class PublicSiteRepository {
@@ -200,14 +203,104 @@ export class PublicSiteRepository {
 
   async listByOwner(ownerUserId: string, limit = 20): Promise<ClientPublicSiteRow[]> {
     const { rows } = await query<ClientPublicSiteRow>(
-      `SELECT id, owner_user_id, project_id, slug, title, tagline, site_type, status, published_at, created_at, updated_at
-       FROM client_public_sites
-       WHERE owner_user_id = $1
-       ORDER BY updated_at DESC
+      `SELECT s.id, s.owner_user_id, s.project_id, s.slug, s.title, s.tagline, s.site_type, s.status,
+              s.published_at, s.created_at, s.updated_at, s.custom_domain, s.custom_domain_verified_at,
+              p.deliverable_id
+       FROM client_public_sites s
+       LEFT JOIN product_factory_projects p ON p.id = s.project_id
+       WHERE s.owner_user_id = $1
+       ORDER BY s.updated_at DESC
        LIMIT $2`,
       [ownerUserId, limit],
     );
     return rows;
+  }
+
+  async listOwnerSitesWithOrder(
+    ownerUserId: string,
+  ): Promise<Array<ClientPublicSiteRow & { order_payment_id: string | null }>> {
+    const { rows } = await query<ClientPublicSiteRow & { order_payment_id: string | null }>(
+      `SELECT s.*, p.deliverable_id, p.metadata->>'paymentId' AS order_payment_id
+       FROM client_public_sites s
+       JOIN product_factory_projects p ON p.id = s.project_id
+       WHERE s.owner_user_id = $1`,
+      [ownerUserId],
+    );
+    return rows;
+  }
+
+  async getOwnedClientSite(slug: string, ownerUserId: string): Promise<ClientPublicSiteRow | null> {
+    const { rows } = await query<ClientPublicSiteRow>(
+      `SELECT s.*, p.deliverable_id
+       FROM client_public_sites s
+       LEFT JOIN product_factory_projects p ON p.id = s.project_id
+       WHERE s.slug = $1 AND s.owner_user_id = $2
+       LIMIT 1`,
+      [slug, ownerUserId],
+    );
+    return rows[0] ?? null;
+  }
+
+  /** Changing the domain always clears verification; a new DNS check is required. */
+  async setCustomDomain(siteId: string, domain: string | null): Promise<ClientPublicSiteRow | null> {
+    const { rows } = await query<ClientPublicSiteRow>(
+      `UPDATE client_public_sites
+       SET custom_domain = $2, custom_domain_verified_at = NULL, updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [siteId, domain],
+    );
+    return rows[0] ?? null;
+  }
+
+  async markCustomDomainVerified(siteId: string, domain: string): Promise<ClientPublicSiteRow | null> {
+    const { rows } = await query<ClientPublicSiteRow>(
+      `UPDATE client_public_sites
+       SET custom_domain_verified_at = NOW(), updated_at = NOW()
+       WHERE id = $1 AND LOWER(custom_domain) = $2
+       RETURNING *`,
+      [siteId, domain],
+    );
+    return rows[0] ?? null;
+  }
+
+  async getClientSiteBySlug(slug: string): Promise<ClientPublicSiteRow | null> {
+    const { rows } = await query<ClientPublicSiteRow>(`SELECT * FROM client_public_sites WHERE slug = $1 LIMIT 1`, [
+      slug,
+    ]);
+    return rows[0] ?? null;
+  }
+
+  async setClientSiteStatusById(siteId: string, publish: boolean): Promise<ClientPublicSiteRow | null> {
+    const { rows } = await query<ClientPublicSiteRow>(
+      `UPDATE client_public_sites
+       SET status = $2, published_at = CASE WHEN $2 = 'published' THEN COALESCE(published_at, NOW()) ELSE NULL END, updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [siteId, publish ? 'published' : 'draft'],
+    );
+    return rows[0] ?? null;
+  }
+
+  async replaceClientSitePages(siteId: string, pages: unknown[]): Promise<ClientPublicSiteRow | null> {
+    const { rows } = await query<ClientPublicSiteRow>(
+      `UPDATE client_public_sites SET pages = $2::jsonb, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [siteId, JSON.stringify(pages)],
+    );
+    return rows[0] ?? null;
+  }
+
+  async findLiveSiteByCustomDomain(hosts: string[]): Promise<ClientPublicSiteRow | null> {
+    if (!hosts.length) return null;
+    const { rows } = await query<ClientPublicSiteRow>(
+      `SELECT * FROM client_public_sites
+       WHERE LOWER(custom_domain) = ANY($1::text[])
+         AND custom_domain_verified_at IS NOT NULL
+         AND status = 'published'
+       LIMIT 1`,
+      [hosts],
+    );
+    return rows[0] ?? null;
   }
 
   async createShopOrder(input: {

@@ -42,6 +42,7 @@ const WEBSITE_IDS = new Set([
   'website-ecommerce',
   'bundle-portal-presence',
   'bundle-sales-launch',
+  'website-subscription',
 ]);
 
 /** Packages that must ship a live URL (incl. white-label landing). */
@@ -74,6 +75,7 @@ const PDF_CATALOG_IDS = new Set([
   'custom-scoped',
   'custom-combo',
   'content-pack',
+  'website-subscription',
 ]);
 
 /** Consulting / doc / site-handoff packs with minimum PDF+markdown body floors. */
@@ -97,6 +99,7 @@ const DOC_SUBSTANCE_IDS = new Set([
   'email-marketing',
   'reputation-management',
   'content-pack',
+  'website-subscription',
 ]);
 
 const OMNI_CHROME_HTML_RE =
@@ -383,6 +386,14 @@ function omniChromeDetected(result: FulfillmentResult): boolean {
   return false;
 }
 
+function customDomainSetupOk(result: FulfillmentResult): boolean {
+  const setup = result.metadata?.customDomainSetup as
+    | { dnsTarget?: string; recordsInDoc?: boolean; connectPath?: string; domainVerified?: boolean; domainLive?: boolean }
+    | undefined;
+  if (!setup?.dnsTarget?.trim() || !setup.connectPath?.trim() || setup.recordsInDoc !== true) return false;
+  return setup.domainLive !== true || setup.domainVerified === true;
+}
+
 function ecommerceHonestyOk(result: FulfillmentResult): boolean {
   if (result.metadata?.claimsFullMerchantStore === true) return false;
   const scope = String(result.metadata?.ecommerceScope ?? '').toLowerCase();
@@ -538,7 +549,7 @@ export function runFulfillmentQualityChecklist(
           : 'website-ecommerce must disclose Stripe Connect/LIVE as CONFIGURATION REQUIRED (not claim live Connect)',
       });
     }
-    if (baseId === 'website-business') {
+    if (baseId === 'website-business' || baseId === 'website-subscription') {
       items.push({
         id: 'business_site_project',
         passed: Boolean(result.projectId?.trim()),
@@ -946,6 +957,25 @@ export function runFulfillmentQualityChecklist(
       message: fresh
         ? 'No article title repeats an earlier month'
         : 'Article topics repeat an earlier month — the template topics are used up; configure the AI writer or write this month by hand',
+    });
+  }
+
+  if (baseId === 'website-subscription') {
+    const ticketOk = kickoffTicketOk(result);
+    items.push({
+      id: 'kickoff_ticket',
+      passed: ticketOk,
+      message: ticketOk
+        ? `Kickoff ticket persisted (${String(result.metadata?.kickoffTicketId)}) — monthly edits go through it`
+        : 'Website subscription requires a persisted kickoff ticket for the monthly edit requests',
+    });
+    const domainOk = customDomainSetupOk(result);
+    items.push({
+      id: 'custom_domain_setup',
+      passed: domainOk,
+      message: domainOk
+        ? 'Custom domain DNS records and connect path are in the delivery pack; domain shown live only after the DNS check'
+        : 'Website subscription must ship the DNS records and connect path for the client domain, and must not claim the domain is live before the DNS check',
     });
   }
 

@@ -154,6 +154,11 @@ const CR = {
     label: 'No article title repeated from an earlier month',
     required: true,
   },
+  customDomainSetup: {
+    id: 'custom_domain_setup',
+    label: 'Custom domain DNS records and connect path delivered (domain not claimed live before the DNS check)',
+    required: true,
+  },
 };
 
 const COMMERCIAL_BASE = [CR.status, CR.invoiceLinked, CR.productOrService] as const;
@@ -486,6 +491,25 @@ const CONTRACTS: Record<string, DeliverableAcceptanceContract> = {
       CR.contentPackItems,
       CR.contentPackFiles,
       CR.contentPackFresh,
+    ],
+  },
+  'website-subscription': {
+    deliverableId: 'website-subscription',
+    name: 'Website subscription',
+    description: DELIVERABLE_CATALOG.find((d) => d.id === 'website-subscription')!.description,
+    billing: 'monthly',
+    criteria: [
+      ...COMMERCIAL_BASE,
+      CR.publicUrl,
+      CR.liveProbe,
+      CR.noOmniChrome,
+      CR.businessProject,
+      CR.businessPages,
+      CR.pdf,
+      CR.docSubstance,
+      CR.kickoffTicket,
+      CR.serviceCompanion,
+      CR.customDomainSetup,
     ],
   },
 };

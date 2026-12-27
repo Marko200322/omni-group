@@ -290,6 +290,16 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'Agency content retainers cost more than a small business can justify',
     ],
   },
+  'website-subscription': {
+    primary: 'Business needs a professional website but cannot justify a large upfront build',
+    secondary: [
+      'The current site lives on a borrowed address instead of your own domain',
+      'Visitors cannot find services, prices or how to contact you',
+      'Nobody owns hosting, security updates or the yearly domain renewal',
+      'Small text and price changes wait weeks because there is no one to ask',
+      'The site looks dated next to competitors',
+    ],
+  },
 };
 
 /** Primary + up to 6 secondaries for offer cards (5–7 problems shown). */
