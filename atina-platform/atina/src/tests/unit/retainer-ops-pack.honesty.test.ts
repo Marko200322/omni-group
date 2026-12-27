@@ -32,7 +32,7 @@ describe('retainer / support / lead-gen ops pack honesty', () => {
       if (id === 'lead-gen-retainer') {
         expect(blob).toMatch(/CONFIGURATION REQUIRED|NOT CONNECTED/i);
         expect(blob).toMatch(/sequence|pipeline workspace|weekly plan/i);
-        expect(blob).toMatch(/Invented Titanis/i);
+        expect(blob).toMatch(/Invented lead counts/i);
       }
       if (id === 'ai-support-retainer') {
         expect(blob).toMatch(/CONFIGURATION REQUIRED/i);

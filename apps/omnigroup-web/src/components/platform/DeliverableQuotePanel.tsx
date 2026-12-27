@@ -22,7 +22,7 @@ import {
   type DeliverableIntroPromoPublic,
   type DeliverablePriceQuote,
 } from '@/lib/deliverable-intro-promo-public';
-import { parseIndustryPackageId } from '@/lib/thousand-package-catalog';
+import { buildIndustryPackageId, parseIndustryPackageId } from '@/lib/thousand-package-catalog';
 import {
   COMBO_MAX_PARTS,
   COMBO_MIN_PARTS,
@@ -201,11 +201,17 @@ export function DeliverableQuotePanel({ disabled }: Props) {
   // Expert packages and Care are priced for the buyer's company country (same rule as checkout).
   const buyerCountry = normalizeCountryCode(b2bBuyer.buyer.country);
   const countryGroup = getCountryPriceGroup(buyerCountry);
+  // A base package bought for a chosen industry costs the same as that industry SKU (same rule as checkout).
+  const industrySku =
+    !isCombo && industryCategory && !parseIndustryPackageId(deliverableId)
+      ? getDeliverable(buildIndustryPackageId(deliverableId, industryCategory))
+      : undefined;
+  const pricedDeliverable = industrySku?.anchorEur && industrySku.anchorEur > 0 ? industrySku : deliverable;
   const localListPriceEur = isCombo
     ? (comboPricing?.lineItems.reduce((sum, l) => sum + applyCountryPriceIndex(l.listPriceEur, buyerCountry), 0) ?? 0)
     : applyCountryPriceIndex(
-        deliverable?.anchorEur && deliverable.anchorEur > 0
-          ? deliverable.anchorEur
+        pricedDeliverable?.anchorEur && pricedDeliverable.anchorEur > 0
+          ? pricedDeliverable.anchorEur
           : getPublicListPriceEur(parseIndustryPackageId(deliverableId)?.baseId ?? deliverableId),
         buyerCountry,
       );
@@ -231,7 +237,9 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     (async () => {
       const quote = await fetchDeliverablePriceQuote(
         deliverableId,
-        isCombo ? { comboParts: comboPartList.split(','), industryCategory: comboIndustry } : undefined,
+        isCombo
+          ? { comboParts: comboPartList.split(','), industryCategory: comboIndustry }
+          : { industryCategory: industryCategory || null },
         buyerCountry,
       );
       if (!cancelled) setServerPrice(quote);
@@ -239,7 +247,7 @@ export function DeliverableQuotePanel({ disabled }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [deliverableId, isCombo, comboQuoteKey, buyerCountry]);
+  }, [deliverableId, isCombo, comboQuoteKey, industryCategory, buyerCountry]);
 
   useEffect(() => {
     setCheckout(null);

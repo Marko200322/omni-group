@@ -153,23 +153,23 @@ const ROWS: DeliveryHonesty[] = [
     deliverableId: 'lead-gen-retainer',
     automationLevel: 'AUTOMATED',
     humanIntervention:
-      'None for the COMPLETE ops pack (PDF, CRM, sequences, weekly plan, channel status). Ads/Apollo/LinkedIn are CONFIGURATION REQUIRED / NOT CONNECTED until user keys. Titanis leads_generated stays 0; simulated harvest cannot PASS.',
+      'None for the setup kit (PDF, CRM, sequences, weekly plan, channel status). LinkedIn, Google Ads and Apollo are CONFIGURATION REQUIRED and stay not connected until you add your own accounts; until then the report shows zero leads, never invented contacts.',
     nameMatchesScope: true,
-    publicNameNote: 'Does not guarantee qualified meetings. Channels are not HYBRID incomplete product.',
-    label: 'Ops pack COMPLETE · ads/Apollo CONFIGURATION REQUIRED',
+    publicNameNote: 'Does not guarantee qualified meetings.',
+    label: 'Setup kit complete · ads/Apollo CONFIGURATION REQUIRED',
     prePurchaseWarning:
-      'Ops pack ships COMPLETE. LinkedIn/Google Ads/Apollo stay NOT CONNECTED until credentials — CONFIGURATION REQUIRED (external). Without keys, Titanis leads_generated=0 and simulated harvest cannot PASS. No guaranteed meetings.',
+      'The setup kit is complete on delivery. LinkedIn, Google Ads and Apollo stay not connected until you connect your own accounts (CONFIGURATION REQUIRED); until then the report shows zero leads. No guaranteed meetings.',
   },
   {
     deliverableId: 'ai-support-retainer',
     automationLevel: 'AUTOMATED',
     humanIntervention:
-      'None for the COMPLETE AI ops pack (inbox, RAG seed, FAQ, ticket queue). HeyGen/D-ID video avatar is CONFIGURATION REQUIRED / NOT CONNECTED until user keys.',
+      'None for the support pack (inbox, knowledge base, FAQ, ticket queue). The HeyGen/D-ID video avatar is CONFIGURATION REQUIRED and stays off until you connect your own account.',
     nameMatchesScope: true,
     publicNameNote: '',
-    label: 'Ops pack COMPLETE · HeyGen/D-ID CONFIGURATION REQUIRED',
+    label: 'Support pack complete · video avatar CONFIGURATION REQUIRED',
     prePurchaseWarning:
-      'Ops pack ships COMPLETE at the same price without HeyGen/D-ID. Video avatar stays NOT CONNECTED until keys exist — CONFIGURATION REQUIRED (external).',
+      'The full support pack is delivered at the same price without a video avatar. The avatar stays off until you connect your own HeyGen or D-ID account (CONFIGURATION REQUIRED).',
   },
   {
     deliverableId: 'custom-software',

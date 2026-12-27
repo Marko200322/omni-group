@@ -565,7 +565,7 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     excludes: [
       'Video avatar (CONFIGURATION REQUIRED — AI-support retainer + HeyGen/D-ID keys)',
       'Outbound lead hunting in lean mode',
-      'Live LinkedIn/Google Ads API (CONFIGURATION REQUIRED — LINKEDIN_ADS_* / GOOGLE_ADS_* + live sync for CONNECTED)',
+      'Live LinkedIn or Google Ads sync before you connect your own ad accounts (CONFIGURATION REQUIRED)',
     ],
     anchorByPhase: { M2: 249, M4: 249, M6: 349 },
     minCheckoutPhase: 'M2',
@@ -582,23 +582,22 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'lead-gen-retainer',
     description:
-      'One-time outbound setup kit COMPLETE after payment (no monthly fee while live harvest/sending is not connected): deterministic CRM stages, sequence templates, weekly plan, channel board (same industry ? same structure), honest CONNECTED / NOT CONNECTED. Ads sync: LINKEDIN_ADS_* / GOOGLE_ADS_* + MARKETING_ADS_LIVE_SYNC. Live harvest: APOLLO_API_KEY + LEAD_DATABASE_ENABLED + LEAD_DATABASE_ROLLOUT_PHASE=F4 + LEAD_LIVE_HARVEST_ON_KICKOFF — else leads_generated=0; Titanis never invents; simulated harvest cannot PASS.',
+      'One-time outbound setup, delivered after payment with no monthly fee: CRM pipeline stages, email sequence templates, a weekly outreach plan and a channel board built for your industry. Each channel (LinkedIn, Google Ads, Apollo) is shown as connected or not connected. Ad sync and contact research start only after you connect your own accounts; until then the kit contains no lead lists.',
     descriptionSr:
-      'Jednokratni outbound setup kit COMPLETE nakon plaćanja (bez mesečne naplate dok harvest/slanje nisu povezani): deterministicki CRM stage-ovi, sequence šabloni, nedeljni plan, channel board (ista industrija ? ista struktura), pošten CONNECTED / NOT CONNECTED. Ads sync: LINKEDIN_ADS_* / GOOGLE_ADS_* + MARKETING_ADS_LIVE_SYNC. Live harvest: APOLLO_API_KEY + LEAD_DATABASE_ENABLED + LEAD_DATABASE_ROLLOUT_PHASE=F4 + LEAD_LIVE_HARVEST_ON_KICKOFF — inace leads_generated=0; Titanis ne izmišlja; simulirani harvest ne može PASS.',
+      'Jednokratno podešavanje outbound prodaje, isporučeno nakon plaćanja, bez mesečne naplate: faze CRM toka, šabloni imejl sekvenci, nedeljni plan kontakata i tabla kanala prilagođeni vašoj delatnosti. Za svaki kanal (LinkedIn, Google Ads, Apollo) vidite da li je povezan. Sinhronizacija oglasa i pretraga kontakata počinju tek kada povežete svoje naloge; do tada paket ne sadrži liste kontakata.',
     includes: [
       'Welcome PDF',
-      'Honest channel status board (CONNECTED / NOT CONNECTED · ads/Apollo CONFIGURATION REQUIRED)',
-      'Deterministic pipeline workspace: CRM stages, sequence templates, weekly plan (industry-aware, reproducible)',
-      'CRM and outreach workspace + actionable portal tasks + kickoff ticket',
-      'Kickoff report (live harvest only when LEAD_LIVE_HARVEST_ON_KICKOFF + enrichment returns contacts; else leads_generated=0)',
+      'Channel status board: LinkedIn, Google Ads and Apollo shown as connected or not connected',
+      'Pipeline workspace: CRM stages, sequence templates and a weekly plan for your industry',
+      'CRM and outreach workspace with portal tasks and a kickoff ticket',
+      'Kickoff report (lists real contacts only once your prospecting accounts are connected; until then it shows zero leads)',
       'SLA & onboarding pack',
       'Workspace project visible in portal',
     ],
     excludes: [
       'Guaranteed qualified meetings',
-      'LinkedIn/Google Ads/Apollo live harvest without API credentials (CONFIGURATION REQUIRED — LINKEDIN_ADS_* / GOOGLE_ADS_* / Apollo keys + LEAD_* flags)',
-      'Invented Titanis lead counts / simulated harvest / Math.random theater as fulfillment PASS',
-      'Works fully in lean prod (scraper/outbound off)',
+      'LinkedIn, Google Ads or Apollo prospecting before you connect your own accounts (CONFIGURATION REQUIRED)',
+      'Invented lead counts or simulated lead lists — reports only count real contacts',
       'Monthly managed outbound (offered separately once channels are connected)',
     ],
     anchorByPhase: { M6: 690 },
@@ -606,13 +605,13 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     phaseUnlocks: [
       {
         fromPhase: 'M5',
-        includes: ['Autonomy micro-campaign suggestions in the kickoff report'],
-        includesSr: ['Autonomy micro-kampanje u kickoff izveštaju'],
+        includes: ['Small campaign suggestions in the kickoff report'],
+        includesSr: ['Predlozi malih kampanja u kickoff izveštaju'],
       },
       {
         fromPhase: 'M6',
-        includes: ['Apollo-enriched lead batches when F4 is live (CONFIGURATION REQUIRED — Apollo keys)'],
-        includesSr: ['Apollo lead batch-evi kad je F4 aktivan (CONFIGURATION REQUIRED — Apollo ključevi)'],
+        includes: ['Apollo contact batches once your Apollo account is connected (CONFIGURATION REQUIRED)'],
+        includesSr: ['Apollo liste kontakata kada povežete svoj Apollo nalog (CONFIGURATION REQUIRED)'],
       },
     ],
     leanCheckout: true,
@@ -621,28 +620,28 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
   {
     deliverableId: 'ai-support-retainer',
     description:
-      'Monthly AI support ops pack COMPLETE after payment: setup PDF, RAG knowledge seed, SLA/onboarding pack, workspace project. HeyGen/D-ID video avatar: CONFIGURATION REQUIRED / NOT CONNECTED until user keys.',
+      'Monthly AI support for your customers: a knowledge base built from your FAQ, a ticket queue where AI drafts the first reply, a support inbox and an onboarding pack. A video avatar is optional and needs your own HeyGen or D-ID account (CONFIGURATION REQUIRED).',
     descriptionSr:
-      'Mesecni AI support ops paket COMPLETE nakon placanja: setup PDF, RAG seed, SLA/onboarding paket, workspace projekat. HeyGen/D-ID video avatar: CONFIGURATION REQUIRED / NOT CONNECTED dok nema kljuceva.',
+      'Mesečna AI podrška za vaše klijente: baza znanja napravljena od vaših čestih pitanja, red tiketa u kome AI piše prvi odgovor, inbox za podršku i paket za uvođenje. Video avatar je opcioni i traži vaš HeyGen ili D-ID nalog (CONFIGURATION REQUIRED).',
     includes: [
       'Welcome PDF',
-      'AI knowledge base starter + FAQ seed',
+      'Knowledge base starter built from your FAQ',
       'SLA & onboarding pack + kickoff ticket + ticket queue',
+      'AI first reply on support tickets, with concrete next steps',
       'Workspace project visible in portal',
-      'AI assistant, video meetings, and support inbox modules',
-      'Support assistant setup pack (honest avatarConfigured / CONFIGURATION REQUIRED / NOT CONNECTED)',
-      'AI support maintenance & knowledge updates included monthly',
+      'AI assistant, video meetings and support inbox modules',
+      'Setup report that states whether the video avatar is connected',
     ],
     excludes: [
-      'Ultra-realistic video avatar without HeyGen/D-ID keys (CONFIGURATION REQUIRED — external)',
+      'Realistic video avatar without your own HeyGen or D-ID account (CONFIGURATION REQUIRED)',
     ],
     anchorByPhase: { M3: 279, M4: 279, M5: 279, M6: 349 },
     minCheckoutPhase: 'M3',
     phaseUnlocks: [
       {
         fromPhase: 'M6',
-        includes: ['HeyGen/D-ID video avatar render when keys configured (CONFIGURATION REQUIRED)'],
-        includesSr: ['HeyGen/D-ID video avatar kad su ključevi podešeni (CONFIGURATION REQUIRED)'],
+        includes: ['Video avatar replies once your HeyGen or D-ID account is connected (CONFIGURATION REQUIRED)'],
+        includesSr: ['Video avatar odgovori kada povežete svoj HeyGen ili D-ID nalog (CONFIGURATION REQUIRED)'],
       },
     ],
     leanCheckout: true,

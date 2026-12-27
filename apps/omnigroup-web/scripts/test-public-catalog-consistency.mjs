@@ -232,4 +232,38 @@ const atinaCategory = readRepo('atina-platform/atina/src/modules/billing/lib/cat
 assert(capOf(read('src/lib/category-pricing.ts')) === 'MIN=0.8,MAX=1.2', 'web industry multiplier cap must be 0.8–1.2');
 assert(capOf(atinaCategory) === 'MIN=0.8,MAX=1.2', 'Atina industry multiplier cap must be 0.8–1.2');
 
+const INTERNAL_COPY = /LINKEDIN_ADS|GOOGLE_ADS_|LEAD_[A-Z_]+|APOLLO_API_KEY|MARKETING_ADS|Titanis|Math\.random|leads_generated|PRODUCT\/SERVICE|\bPASS\b/;
+const webSpec = read('src/lib/package-delivery-spec.ts');
+const atinaSpec = readRepo('atina-platform/atina/src/modules/billing/lib/package-delivery-spec.ts');
+const webCatalog = read('src/lib/deliverable-catalog.ts');
+const atinaCatalog = readRepo('atina-platform/atina/src/modules/billing/lib/base-deliverable-catalog.ts');
+function specBlock(src, id) {
+  const start = src.indexOf(`deliverableId: '${id}',`);
+  return start < 0 ? '' : src.slice(start, src.indexOf('anchorByPhase', start));
+}
+function catalogLine(src, id) {
+  return src.split('\n').find((l) => l.includes(`{ id: '${id}',`)) ?? '';
+}
+for (const id of ['lead-gen-retainer', 'ai-support-retainer', 'support-priority']) {
+  const block = specBlock(webSpec, id);
+  if (id !== 'support-priority') {
+    assert(block && block === specBlock(atinaSpec, id), `${id} card text must be identical in web and Atina package-delivery-spec`);
+  }
+  assert(catalogLine(webCatalog, id) === catalogLine(atinaCatalog, id), `${id} catalog entry must match between web and Atina`);
+  for (const text of [block, catalogLine(webCatalog, id)]) {
+    assert(!INTERNAL_COPY.test(text), `${id} client-facing copy must not expose internal flags or tool names`);
+    assert(!/ \? /.test(text), `${id} client-facing copy has a broken character ("?" instead of an arrow or dash)`);
+  }
+}
+assert(/povežete|mesečn/.test(specBlock(webSpec, 'lead-gen-retainer')), 'Serbian lead-gen card text must keep diacritics');
+assert(catalogLine(webCatalog, 'support-priority').includes('€29') && catalogLine(webCatalog, 'support-priority').includes('€99'), 'Care plan description must list all tiers');
+for (const id of ['lead-gen-retainer', 'ai-support-retainer']) {
+  const offer = offers.slice(offers.indexOf(`'${id}': {`), offers.indexOf('},', offers.indexOf(`'${id}': {`)));
+  assert(offer && !INTERNAL_COPY.test(offer), `${id} offer card must not expose internal flags or tool names`);
+}
+
+assert(
+  quotePanel.includes('{ industryCategory: industryCategory || null }') && quotePanel.includes('buildIndustryPackageId(deliverableId, industryCategory)'),
+  'Quote panel must price a base package with a chosen industry as that industry SKU, like checkout',
+);
 console.log('test-public-catalog-consistency: ok');
