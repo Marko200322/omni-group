@@ -34,6 +34,7 @@ Sales & marketing: sales-enablement (sales deck + materials), vertical-package (
 AI & custom software: ai-support-retainer (monthly AI-powered support retainer), custom-software (bespoke software delivery).
 Bundles: bundle-portal-presence (portal + website presence combo), bundle-sales-launch (sales enablement + landing combo), bundle-ops-clarity (operations clarity bundle).
 SEO: seo-audit (SEO + AI visibility audit, one-time).
+Accessibility: accessibility-audit (automated WCAG 2.2 AA audit of up to 20 pages with a browser contrast test, fix list and accessibility statement draft, one-time; not a manual expert audit, legal opinion or certificate).
 Total: 23 packages. All packages produce a PDF deliverable plus a Markdown companion file delivered to the client portal.`,
 
   // Chunk 1 — How delivery works

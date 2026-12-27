@@ -300,6 +300,17 @@ export const PACKAGE_PROBLEM_SPECS_WEB: Record<string, WebPackageProblemSpec> = 
       'The site looks dated next to competitors',
     ],
   },
+  'accessibility-audit': {
+    primary: 'Nobody knows where the website fails WCAG, while the European Accessibility Act and ADA complaints raise the stakes',
+    secondary: [
+      'Images and buttons have no text for screen reader users',
+      'Text contrast too low to read on phones or for low-vision visitors',
+      'Contact and booking forms have fields without labels',
+      'Pages block zooming or break at large text sizes',
+      'No accessibility statement on the site',
+      'Nobody knows which fixes matter most or what to tell the web developer',
+    ],
+  },
 };
 
 /** Primary + up to 6 secondaries for offer cards (5–7 problems shown). */

@@ -856,6 +856,34 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     leanCheckout: true,
     fullCheckout: true,
   },
+  {
+    deliverableId: 'accessibility-audit',
+    description:
+      'SERVICE + DOCS: you give your website at checkout; we check up to 20 of its pages against WCAG 2.2 AA (page language, titles, image text alternatives, link and button names, form labels, headings, zoom blocking, captions tracks, skip links), run a Lighthouse/axe browser test on up to 3 key pages (adds colour contrast, ARIA and tap target size), and deliver a dated PDF with the measured results, a prioritized fix list, a manual test checklist and an accessibility statement draft for the European Accessibility Act (one-time). Automated tests find only part of WCAG barriers; this is not a manual expert audit, legal opinion or certificate.',
+    descriptionSr:
+      'USLUGA + DOKUMENTI: pri porudžbini unosite adresu sajta; proveravamo do 20 stranica prema WCAG 2.2 AA (jezik stranice, naslovi, alternativni tekst slika, nazivi linkova i dugmadi, oznake formi, naslovi H1–H6, blokiran zum, titlovi, skip linkovi), pokrećemo Lighthouse/axe test u pregledaču na do 3 ključne stranice (kontrast boja, ARIA, veličina dugmadi) i isporučujemo PDF sa izmerenim rezultatima i datumom, listom ispravki po prioritetu, checklistom za ručno testiranje i nacrtom izjave o pristupačnosti za European Accessibility Act (jednokratno). Automatski testovi pokrivaju samo deo WCAG zahteva; ovo nije ručni ekspertski audit, pravno mišljenje ni sertifikat.',
+    includes: [
+      'Crawl of up to 20 pages with HTML checks against WCAG 2.2 A/AA on every page',
+      'Lighthouse accessibility test (axe-core) in a real browser on up to 3 key pages, incl. colour contrast',
+      'Prioritized fix list: WCAG criterion, who is affected, where it fails and how to fix it',
+      'Manual test checklist for what automated tests cannot decide (keyboard, focus, screen reader, zoom)',
+      'Accessibility statement draft based on the findings (European Accessibility Act / BFSG)',
+      '4-week remediation plan and re-test baseline',
+      'Issues CSV + raw measurements JSON',
+      'Kickoff ticket + service companion',
+    ],
+    excludes: [
+      'Manual expert testing with screen readers or assistive technology',
+      'Fixing the site, theme or CMS (your developer or a separate order)',
+      'Legal advice, conformity certificate or guarantee of compliance',
+      'Pages behind a login, native mobile apps and PDF documents',
+      'Ongoing monitoring or monthly re-tests',
+    ],
+    anchorByPhase: { M6: 490 },
+    minCheckoutPhase: 'M6',
+    leanCheckout: true,
+    fullCheckout: true,
+  },
 ];
 
 const BY_ID = new Map(PACKAGE_DELIVERY_SPECS.map((s) => [s.deliverableId, s]));

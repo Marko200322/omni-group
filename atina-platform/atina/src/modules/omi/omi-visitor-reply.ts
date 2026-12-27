@@ -223,6 +223,11 @@ const SKU_BLURB: Record<string, L> = {
     sr: 'poslovni sajt na vašem domenu uz mesečnu pretplatu: hosting, HTTPS i sitne izmene uključeni, bez troška na startu, otkaz bilo kog meseca',
     de: 'Unternehmenswebsite auf Ihrer eigenen Domain zum Monatspreis: Hosting, HTTPS und kleine Änderungen inklusive, keine Einrichtungsgebühr, monatlich kündbar',
   },
+  'accessibility-audit': {
+    en: 'one-time accessibility audit: automated WCAG 2.2 AA checks of up to 20 pages, a browser test for contrast, a prioritized fix list and an accessibility statement draft (not a legal certificate)',
+    sr: 'jednokratni audit pristupačnosti: automatska WCAG 2.2 AA provera do 20 stranica, test kontrasta u pregledaču, lista ispravki po prioritetu i nacrt izjave o pristupačnosti (nije pravni sertifikat)',
+    de: 'einmaliges Barrierefreiheits-Audit: automatische WCAG-2.2-AA-Prüfung von bis zu 20 Seiten, Kontrasttest im Browser, priorisierte Mängelliste und Entwurf einer Erklärung zur Barrierefreiheit (kein Rechtszertifikat)',
+  },
 };
 
 const CONCEPT_TEXT: Record<OmiProblemConcept, L> = {
@@ -238,6 +243,7 @@ const CONCEPT_TEXT: Record<OmiProblemConcept, L> = {
   DEMAND_UNSPECIFIED: { en: 'more customers (channel not yet clear)', sr: 'više klijenata (kanal još nije jasan)', de: 'mehr Kunden (Kanal noch unklar)' },
   PROCESS_ERRORS_OR_CHURN: { en: 'errors or lost customers in the process', sr: 'greške ili gubitak klijenata u procesu', de: 'Fehler oder Kundenverluste im Ablauf' },
   WEAK_REPUTATION: { en: 'weak online reviews', sr: 'slabe recenzije na internetu', de: 'schwache Online-Bewertungen' },
+  WEBSITE_ACCESSIBILITY: { en: 'website accessibility (WCAG)', sr: 'pristupačnost sajta (WCAG)', de: 'Barrierefreiheit der Website (WCAG)' },
 };
 
 function nameFor(id: string, lang: OmiReplyLanguage, fallback: string): string {

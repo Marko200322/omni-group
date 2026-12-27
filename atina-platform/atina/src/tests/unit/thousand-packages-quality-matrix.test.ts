@@ -35,6 +35,7 @@ import {
   DeliverableContentGeneratorService,
   assessGeneratedSiteQuality,
 } from '../../modules/billing/service/deliverable-content-generator.service';
+import { sampleAccessibilityMeasurement } from '../fixtures/accessibility-measurement';
 
 const SHARD_INDEX = Math.max(0, Number(process.env.SHARD_INDEX ?? '0') || 0);
 const SHARD_COUNT = Math.max(1, Number(process.env.SHARD_COUNT ?? '1') || 1);
@@ -102,6 +103,8 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
         return { kind: 'doc' as const, doc: await docs.generateEmailMarketingPack({ clientName: client, industryCategory: industry, generationHints: hints }), order };
       case 'reputation-management':
         return { kind: 'doc' as const, doc: await docs.generateReputationManagementPack({ clientName: client, industryCategory: industry, generationHints: hints }), order };
+      case 'accessibility-audit':
+        return { kind: 'doc' as const, doc: await docs.generateAccessibilityAuditReport({ clientName: client, industryCategory: industry, measurement: sampleAccessibilityMeasurement(), generationHints: hints }), order };
       case 'support-priority':
       case 'support-dedicated':
       case 'lead-gen-retainer':

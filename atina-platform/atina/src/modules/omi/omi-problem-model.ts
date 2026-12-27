@@ -16,7 +16,8 @@ export type OmiProblemConcept =
   | 'BILLING_SCATTERED'
   | 'DEMAND_UNSPECIFIED'
   | 'PROCESS_ERRORS_OR_CHURN'
-  | 'WEAK_REPUTATION';
+  | 'WEAK_REPUTATION'
+  | 'WEBSITE_ACCESSIBILITY';
 
 export type OmiCapability =
   | 'integration'
@@ -34,7 +35,8 @@ export type OmiCapability =
   | 'demand_discovery'
   | 'reputation_ops'
   | 'seo_ops'
-  | 'email_ops';
+  | 'email_ops'
+  | 'accessibility_ops';
 
 export type OmiProblemClassification = {
   concepts: OmiProblemConcept[];
@@ -55,6 +57,7 @@ export const CONCEPT_LABEL: Record<OmiProblemConcept, string> = {
   DEMAND_UNSPECIFIED: 'need for demand, conversion, or follow-up — not specified which',
   PROCESS_ERRORS_OR_CHURN: 'errors or customer loss in the current process',
   WEAK_REPUTATION: 'weak reviews / reputation online',
+  WEBSITE_ACCESSIBILITY: 'website accessibility / WCAG compliance',
 };
 
 export const CONCEPT_CAPABILITIES: Record<OmiProblemConcept, OmiCapability[]> = {
@@ -70,6 +73,7 @@ export const CONCEPT_CAPABILITIES: Record<OmiProblemConcept, OmiCapability[]> = 
   DEMAND_UNSPECIFIED: ['demand_discovery'],
   PROCESS_ERRORS_OR_CHURN: ['workflow_automation', 'process_automation'],
   WEAK_REPUTATION: ['reputation_ops'],
+  WEBSITE_ACCESSIBILITY: ['accessibility_ops'],
 };
 
 /** Catalog SKUs only — capabilities they actually cover. Bundles are broad, not specialists. */
@@ -96,6 +100,7 @@ export const SKU_CAPABILITIES: Record<string, OmiCapability[]> = {
   'seo-audit': ['seo_ops', 'public_web', 'conversion_investigation'],
   'email-marketing': ['email_ops', 'lead_followup', 'demand_discovery'],
   'website-subscription': ['public_web'],
+  'accessibility-audit': ['accessibility_ops'],
 };
 
 const GENERIC_BUNDLES = new Set([
@@ -226,6 +231,13 @@ export function classifyOmiProblems(message: string): OmiProblemClassification {
   ) {
     add('WEAK_REPUTATION');
   }
+  if (
+    /\b(accessib\w*|wcag|a11y|barrierefrei\w*|bfsg|european accessibility act|ada (complian\w*|lawsuits?)|screen ?readers?|pristupacn\w*)\b/.test(
+      n,
+    )
+  ) {
+    add('WEBSITE_ACCESSIBILITY');
+  }
 
   const capabilities: OmiCapability[] = [];
   for (const concept of concepts) {
@@ -312,6 +324,9 @@ export function scoreOmiPackage(
   if (overlap.includes('reputation_ops') && classified.concepts.includes('WEAK_REPUTATION')) {
     score += 32;
   }
+  if (overlap.includes('accessibility_ops') && classified.concepts.includes('WEBSITE_ACCESSIBILITY')) {
+    score += 32;
+  }
   if (classified.concepts.includes('MISSED_INQUIRIES') && sku.id === 'setup-quick') {
     score -= 14;
   }
@@ -342,6 +357,7 @@ export function scoreOmiPackage(
       'reputation_ops',
       'seo_ops',
       'email_ops',
+      'accessibility_ops',
     ].includes(cap),
   );
   if (GENERIC_BUNDLES.has(sku.id) && specialistExists) score -= 22;

@@ -260,6 +260,17 @@ const ROWS: DeliveryHonesty[] = [
     prePurchaseWarning:
       'Your domain goes live after you set the DNS records shown in the portal and the check passes (usually minutes to a few hours).',
   },
+  {
+    deliverableId: 'accessibility-audit',
+    automationLevel: 'AUTOMATED',
+    humanIntervention:
+      'None for the measured audit PDF + service companion. Fixing the site and manual expert testing are not included.',
+    nameMatchesScope: true,
+    publicNameNote: 'SERVICE + DOCS — automated WCAG 2.2 AA checks, browser contrast test, fix list and statement draft.',
+    label: 'SERVICE + DOCS · accessibility audit',
+    prePurchaseWarning:
+      'Automated checks cover only part of WCAG; not a manual expert audit, legal opinion or certificate. Site fixes are not included.',
+  },
 ];
 
 const BY_ID = new Map(ROWS.map((row) => [row.deliverableId, row]));

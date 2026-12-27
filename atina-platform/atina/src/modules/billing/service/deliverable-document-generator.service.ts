@@ -32,6 +32,8 @@ import {
   type ContentPost,
 } from '../lib/content-pack';
 import type { ContentPackWritten } from '../lib/content-pack-writer';
+import { buildAccessibilityAuditDoc } from '../lib/accessibility-audit/a11y-audit-report';
+import type { AccessibilityAuditMeasurement } from '../lib/accessibility-audit/a11y-audit-measurement';
 
 export type StructuredDeliverableDoc = {
   title: string;
@@ -2039,6 +2041,26 @@ ${
         },
       ],
       },
+      { clientName: input.clientName },
+      input.generationHints,
+    );
+  }
+
+  /** Built only from a real measurement: there is no template version, so nothing is claimed that was not tested. */
+  async generateAccessibilityAuditReport(input: {
+    clientName: string;
+    industryCategory?: string | null;
+    measurement: AccessibilityAuditMeasurement;
+    generationHints?: FulfillmentGenerationHints;
+  }): Promise<StructuredDeliverableDoc> {
+    const industry = getIndustryCategory(input.industryCategory ?? '');
+    return this.finishDoc(
+      buildAccessibilityAuditDoc({
+        clientName: input.clientName,
+        industryLabel: industry?.name ?? null,
+        industrySlug: industry?.slug ?? input.industryCategory ?? null,
+        measurement: input.measurement,
+      }),
       { clientName: input.clientName },
       input.generationHints,
     );

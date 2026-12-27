@@ -4,7 +4,12 @@ import { sendSuccess, sendCreated, paginate } from '../../../utils/response';
 import { headerFirst } from '../../../utils/http-headers';
 import { clientRequestMeta } from '../../../utils/client-request-meta';
 import { z } from 'zod';
-import { PaymentHistoryQueryDto, buyerCheckoutShape, seoAuditIntakeShape } from '../dto/payments.dto';
+import {
+  PaymentHistoryQueryDto,
+  accessibilityIntakeShape,
+  buyerCheckoutShape,
+  seoAuditIntakeShape,
+} from '../dto/payments.dto';
 
 const DeliverableCheckoutDto = z
   .object({
@@ -28,6 +33,7 @@ const DeliverableCheckoutDto = z
       .optional(),
     ...buyerCheckoutShape,
     ...seoAuditIntakeShape,
+    ...accessibilityIntakeShape,
   })
   .strict();
 

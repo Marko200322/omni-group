@@ -470,7 +470,8 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
     deliverableId === 'audit' ||
     deliverableId === 'workflow-design' ||
     deliverableId === 'sales-enablement' ||
-    deliverableId === 'seo-audit'
+    deliverableId === 'seo-audit' ||
+    deliverableId === 'accessibility-audit'
   ) {
     return {
       ...base,
@@ -490,6 +491,21 @@ function mockPassingResult(deliverableId: string): FulfillmentResult {
                 performanceStatus: 'measured',
                 performanceSource: 'lighthouse_local',
                 measuredAt: '2026-12-26T10:00:00.000Z',
+              },
+            }
+          : {}),
+        ...(deliverableId === 'accessibility-audit'
+          ? {
+              accessibilityMeasurement: {
+                siteUrl: 'https://client.example/',
+                measuredAt: '2026-12-26T10:00:00.000Z',
+                pagesChecked: 12,
+                browserTestsMeasured: 3,
+                browserTestsAttempted: 3,
+                lowestScore: 81,
+                issues: 9,
+                highIssues: 2,
+                cached: false,
               },
             }
           : {}),

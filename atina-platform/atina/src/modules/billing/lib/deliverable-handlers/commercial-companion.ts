@@ -26,6 +26,7 @@ export const SERVICE_COMPANION_IDS = new Set([
   'website-business',
   'website-ecommerce',
   'website-subscription',
+  'accessibility-audit',
 ]);
 
 export type CommercialCompanionAttach = {

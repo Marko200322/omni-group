@@ -13,6 +13,7 @@ import { bundleFulfillmentHandler } from './bundle.handler';
 import { marketingRetainerFulfillmentHandler } from './marketing-retainer.handler';
 import { customComboFulfillmentHandler } from './custom-combo.handler';
 import { contentPackHandler } from './content-pack.handler';
+import { accessibilityAuditFulfillmentHandler } from './accessibility-audit.handler';
 
 const HANDLERS: DeliverableFulfillmentHandler[] = [
   websiteFulfillmentHandler,
@@ -26,6 +27,7 @@ const HANDLERS: DeliverableFulfillmentHandler[] = [
   marketingRetainerFulfillmentHandler,
   customComboFulfillmentHandler,
   contentPackHandler,
+  accessibilityAuditFulfillmentHandler,
 ];
 
 const BY_ID = new Map<string, DeliverableFulfillmentHandler>();
