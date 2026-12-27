@@ -9,10 +9,10 @@ const monthly = (id: string) =>
 
 describe('maintenance tiers for industry SKUs', () => {
   it.each([
-    ['website-ecommerce__retail', 'website-ecommerce', [29, 59, 99]],
-    ['setup-custom__healthcare', 'setup-custom', [29, 59, 99]],
-    ['landing__automotive', 'landing', [29, 59, 99]],
-    ['seo-audit__retail', 'seo-audit', [29, 59, 99]],
+    ['website-ecommerce__retail', 'website-ecommerce', [250, 450, 750]],
+    ['setup-custom__healthcare', 'setup-custom', [250, 450, 750]],
+    ['landing__automotive', 'landing', [250, 450, 750]],
+    ['seo-audit__retail', 'seo-audit', [250, 450, 750]],
   ])('%s is priced like its base %s', (sku, base, expected) => {
     expect(getDeliverable(sku)?.id).toBe(sku);
     expect(monthly(sku)).toEqual(expected);
@@ -20,6 +20,6 @@ describe('maintenance tiers for industry SKUs', () => {
   });
 
   it('checkout resolves the base-priced tier for an industry SKU', () => {
-    expect(resolveOptionalMaintenanceTier('website-ecommerce__retail', 'one_time', 'premium')?.monthlyEur).toBe(99);
+    expect(resolveOptionalMaintenanceTier('website-ecommerce__retail', 'one_time', 'premium')?.monthlyEur).toBe(750);
   });
 });

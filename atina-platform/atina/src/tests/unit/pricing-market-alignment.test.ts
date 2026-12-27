@@ -13,9 +13,15 @@ import {
 import { getDeliverable, listBaseDeliverables, listFullPackageCatalog } from '../../modules/billing/lib/deliverable-catalog';
 import { getPackageAnchorEur } from '../../modules/billing/lib/package-delivery-spec';
 import {
+  CARE_PLAN_MIN_MONTHLY_EUR,
+  CARE_PLAN_TIERS,
+  carePlanScope,
   getMaintenanceTiersForPackage,
+  listCarePlanTiers,
   resolveOptionalMaintenanceTier,
 } from '../../modules/billing/lib/package-maintenance-tiers';
+import { MAINTENANCE_CATALOG_NOTE_EN } from '../../modules/billing/lib/package-catalog-copy';
+import { calculateDeliverableQuote } from '../../modules/billing/lib/dynamic-pricing.engine';
 import { getCheckoutPlanPrice } from '../../modules/billing/lib/saas-price-book';
 import { getAcceptanceContract } from '../../modules/billing/lib/deliverable-acceptance-contract';
 import { selectPitchPackages } from '../../modules/client-hunter/lib/package-pitch';
@@ -50,7 +56,7 @@ describe('industry price multiplier cap', () => {
         .filter((d) => d.baseDeliverableId === 'support-priority')
         .map((d) => getPackageAnchorEur(d.id)),
     );
-    expect([...prices]).toEqual([59]);
+    expect([...prices]).toEqual([450]);
   });
 });
 
@@ -148,21 +154,79 @@ describe('repriced catalog (Feb 2027 launch)', () => {
 });
 
 describe('Care plan add-on tiers', () => {
-  it('offers Care Basic €29, Care Plus €59 and Care Pro €99 on any one-time package', () => {
+  it('offers Care Basic €250, Care Plus €450 and Care Pro €750 on any one-time package', () => {
     for (const id of ['landing', 'website-ecommerce__healthcare', 'custom-software']) {
       const tiers = getMaintenanceTiersForPackage(id, 'one_time');
-      expect(tiers?.map((t) => [t.label, t.monthlyEur])).toEqual([
-        ['Care Basic', 29],
-        ['Care Plus', 59],
-        ['Care Pro', 99],
+      expect(tiers?.map((t) => [t.label, t.monthlyEur, t.slaHours, t.changeHoursPerMonth])).toEqual([
+        ['Care Basic', 250, 48, 2],
+        ['Care Plus', 450, 24, 5],
+        ['Care Pro', 750, 8, 10],
       ]);
     }
   });
 
-  it('applies the buyer country index to Care tiers', () => {
-    expect(getMaintenanceTiersForPackage('landing', 'one_time', 'RS')?.map((t) => t.monthlyEur)).toEqual([13, 27, 45]);
-    expect(resolveOptionalMaintenanceTier('landing', 'one_time', 'premium', 'ES')?.monthlyEur).toBe(69);
-    expect(resolveOptionalMaintenanceTier('landing', 'one_time', 'premium', 'DE')?.monthlyEur).toBe(99);
+  it('keeps every tier at or above the €250 owner floor in every country', () => {
+    expect(CARE_PLAN_MIN_MONTHLY_EUR).toBe(250);
+    for (const country of ['DE', 'GB', 'US', 'ES', 'HR', 'PL', 'RS', 'BA', 'ME', 'MK', 'AL', 'XK', null]) {
+      const tiers = getMaintenanceTiersForPackage('landing', 'one_time', country);
+      expect(tiers?.map((t) => t.monthlyEur)).toEqual([250, 450, 750]);
+      expect(resolveOptionalMaintenanceTier('landing__legal', 'one_time', 'essential', country)?.monthlyEur).toBe(250);
+    }
+  });
+
+  it('lists what each tier covers on its own, with more hours and a faster target per step', () => {
+    const [basic, plus, pro] = listCarePlanTiers();
+    expect(basic.changeHoursPerMonth).toBeLessThan(plus.changeHoursPerMonth);
+    expect(plus.changeHoursPerMonth).toBeLessThan(pro.changeHoursPerMonth);
+    expect(basic.slaHours).toBeGreaterThan(plus.slaHours);
+    expect(plus.slaHours).toBeGreaterThan(pro.slaHours);
+    for (const t of [basic, plus, pro]) {
+      const text = t.includes.join(' | ');
+      expect(text).toMatch(new RegExp(`Up to ${t.changeHoursPerMonth} hours of changes`));
+      expect(text).toMatch(/Uptime monitoring/);
+      expect(text).toMatch(/Daily backups/);
+      expect(text).not.toMatch(/Everything in|unlimited|guarantee|24\/7/i);
+    }
+    expect(plus.includes.join(' ')).toMatch(/Quarterly SEO \+ AI visibility check/);
+    expect(pro.includes.join(' ')).toMatch(/Monthly SEO \+ AI visibility check/);
+  });
+
+  it('returns copies, so callers cannot change the catalog tiers', () => {
+    const tiers = getMaintenanceTiersForPackage('landing', 'one_time')!;
+    tiers[0].monthlyEur = 1;
+    tiers[0].includes.push('x');
+    expect(CARE_PLAN_TIERS.essential.monthlyEur).toBe(250);
+    expect(CARE_PLAN_TIERS.essential.includes).not.toContain('x');
+  });
+
+  it('sells the standalone Care plan package as Care Plus at the same price', () => {
+    expect(getPackageAnchorEur('support-priority')).toBe(CARE_PLAN_TIERS.professional.monthlyEur);
+    expect(getDeliverable('support-priority')?.anchorEur).toBe(CARE_PLAN_TIERS.professional.monthlyEur);
+    expect(carePlanScope()).toEqual({ tierId: 'professional', label: 'Care Plus', monthlyEur: 450, slaHours: 24, changeHoursPerMonth: 5 });
+  });
+
+  it('upsell copy and catalog description quote the current tiers', () => {
+    for (const text of [MAINTENANCE_CATALOG_NOTE_EN, getDeliverable('support-priority')!.description]) {
+      for (const t of listCarePlanTiers()) expect(text).toContain(`${t.label} €${t.monthlyEur}`);
+      expect(text).not.toMatch(/€(?:29|59|99)\b/);
+    }
+  });
+
+  it('ignores the global anchor multiplier and the industry quote factors', () => {
+    const prev = process.env.ANCHOR_MULTIPLIER;
+    process.env.ANCHOR_MULTIPLIER = '0.5';
+    try {
+      expect(getPackageAnchorEur('support-priority')).toBe(450);
+      expect(getPackageAnchorEur('support-priority__nonprofit')).toBe(450);
+      expect(getPackageAnchorEur('landing')).toBe(288);
+    } finally {
+      if (prev === undefined) delete process.env.ANCHOR_MULTIPLIER;
+      else process.env.ANCHOR_MULTIPLIER = prev;
+    }
+    for (const industryCategory of ['nonprofit', 'healthcare', 'legal', null]) {
+      const q = calculateDeliverableQuote({ deliverableId: 'support-priority', industryCategory, paymentProvider: 'manual' });
+      expect(q.subtotalEur).toBe(450);
+    }
   });
 
   it('does not sell Care on top of monthly subscriptions', () => {

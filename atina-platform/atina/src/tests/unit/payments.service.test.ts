@@ -1879,7 +1879,7 @@ describe('PaymentsService', () => {
       }
     });
 
-    it('createDeliverableManualCheckout charges an RS company the country-indexed price and Care tier', async () => {
+    it('createDeliverableManualCheckout charges an RS company the country-indexed package price and the flat Care tier', async () => {
       mockQuery.mockResolvedValue({ rows: [{ id: 'pay-rs', email: 'ana@cacak.rs', name: 'Ana', n: '50' }], rowCount: 1 } as never);
       const listEur = getPackageAnchorEur('landing__retail');
       const out = await service.createDeliverableManualCheckout('u1', {
@@ -1901,9 +1901,31 @@ describe('PaymentsService', () => {
         countryPriceIndex: 0.45,
         buyerCountry: 'RS',
         maintenanceTierId: 'professional',
-        maintenanceMonthlyEur: 27,
+        maintenanceMonthlyEur: 450,
         maintenanceLabel: 'Care Plus',
       });
+    });
+
+    it('charges the Care plan package €450 in every country, with no intro discount', async () => {
+      for (const buyerCountry of ['DE', 'ES', 'RS', 'BA']) {
+        mockQuery.mockReset();
+        mockQuery.mockResolvedValue({ rows: [{ id: `pay-care-${buyerCountry}`, email: 'a@b.test', name: 'A', n: '0' }], rowCount: 1 } as never);
+        const out = await service.createDeliverableManualCheckout('u1', {
+          deliverableId: 'support-priority__nonprofit',
+          buyerCompany: 'Care Buyer Ltd',
+          buyerCountry,
+          acceptB2bTerms: true,
+        });
+        const insertCall = mockQuery.mock.calls.find((c) => String(c[0]).includes('INSERT INTO payments'));
+        const meta = JSON.parse(String((insertCall?.[1] as unknown[]).at(-1))) as Record<string, unknown>;
+        expect(out).toMatchObject({ amount: 450, currency: 'EUR' });
+        expect(meta).toMatchObject({ listPriceEur: 450, chargeEur: 450, countryPriceIndex: 1, introPromo: '0' });
+      }
+      mockQuery.mockResolvedValue({ rows: [{ n: '0' }], rowCount: 1 } as never);
+      const quote = await service.getDeliverablePriceQuote('support-priority', { buyerCountry: 'RS' });
+      expect(quote).toMatchObject({ listPriceEur: 450, chargeEur: 450, countryPriceIndex: 1, introApplied: false });
+      const pkg = await service.getDeliverablePriceQuote('landing', { buyerCountry: 'DE' });
+      expect(pkg.introApplied).toBe(true);
     });
 
     it('createDeliverableManualCheckout charges DE/UK/US companies the list price', async () => {

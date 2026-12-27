@@ -1,6 +1,7 @@
 import { runFulfillmentQualityChecklist } from '../../modules/billing/lib/fulfillment-quality-checklist';
 import { getAcceptanceContract } from '../../modules/billing/lib/deliverable-acceptance-contract';
 import { getPackageDeliverySpec } from '../../modules/billing/lib/package-delivery-spec';
+import { carePlanScope } from '../../modules/billing/lib/package-maintenance-tiers';
 import { withCommercialDeliveryProof } from './helpers/commercial-delivery-proof';
 
 describe('retainer / support / lead-gen ops pack honesty', () => {
@@ -56,6 +57,7 @@ describe('retainer / support / lead-gen ops pack honesty', () => {
         ],
         metadata: {
           supportAutomation: { slaHours: id === 'support-dedicated' ? 8 : 24, modulesActivated: ['notifications'] },
+          carePlan: id === 'support-priority' ? carePlanScope() : undefined,
           modulesActivated: ['notifications', 'support-avatar'],
           kickoffTicketId: 'ticket-1',
         },
@@ -63,8 +65,38 @@ describe('retainer / support / lead-gen ops pack honesty', () => {
       );
       expect(checklist.items.find((i) => i.id === 'support_faq')?.passed).toBe(true);
       expect(checklist.items.find((i) => i.id === 'sla_pack')?.passed).toBe(true);
+      expect(checklist.items.some((i) => i.id === 'care_plan_scope')).toBe(id === 'support-priority');
       expect(checklist.passed).toBe(true);
     }
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['priced under the €250 floor', { ...carePlanScope(), monthlyEur: 59 }],
+    ['without change hours', { ...carePlanScope(), changeHoursPerMonth: 0 }],
+    ['with a response target the queue does not use', { ...carePlanScope(), slaHours: 8 }],
+  ])('Care plan fails QA when its tier scope is %s', (_label, carePlan) => {
+    const checklist = runFulfillmentQualityChecklist(
+      'support-priority',
+      withCommercialDeliveryProof({
+        status: 'completed',
+        projectId: 'proj-s',
+        artifacts: [
+          { type: 'pdf', filename: 'support-priority-welcome.pdf', storagePath: '/p' },
+          { type: 'sla_onboarding_pack', filename: 'support-priority-sla-onboarding.md', storagePath: '/s' },
+          { type: 'support_faq_seed', filename: 'support-faq-seed.md', storagePath: '/f' },
+          { type: 'health_check', filename: 'support-priority-health-check.pdf', storagePath: '/hc' },
+        ],
+        metadata: {
+          supportAutomation: { slaHours: 24, modulesActivated: ['notifications'] },
+          carePlan,
+          modulesActivated: ['notifications', 'support-avatar'],
+          kickoffTicketId: 'ticket-1',
+        },
+      }),
+    );
+    expect(checklist.items.find((i) => i.id === 'care_plan_scope')?.passed).toBe(false);
+    expect(checklist.passed).toBe(false);
   });
 
   it('ai-support passes with KB + CONFIGURATION REQUIRED when avatar off', () => {
