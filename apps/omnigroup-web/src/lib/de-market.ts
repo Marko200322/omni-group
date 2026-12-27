@@ -155,6 +155,11 @@ export const DE_PACKAGE_COPY: Record<string, DePackageCopy> = {
     description:
       'Wählen Sie 2–5 einmalige Leistungen für Ihre Branche; die Kasse berechnet die Summe der Listenpreise der jeweiligen Branchen-SKUs – ohne erfundenen Bundle-Rabatt.',
   },
+  'content-pack': {
+    title: 'Monatliches Content-Paket',
+    description:
+      'Jeden bezahlten Monat: 4 Blogartikel (ab 500 Wörtern), 8 Social-Media-Beiträge, 4 Beiträge für Ihr Google-Unternehmensprofil und ein Redaktionsplan für 4 Wochen – Entwürfe auf Englisch, die Sie prüfen und selbst veröffentlichen. Monatlich kündbar.',
+  },
 };
 
 export function deBillingLabel(billing: string): string {

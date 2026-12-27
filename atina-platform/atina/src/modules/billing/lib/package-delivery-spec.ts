@@ -803,6 +803,33 @@ export const PACKAGE_DELIVERY_SPECS: PackageDeliverySpec[] = [
     leanCheckout: true,
     fullCheckout: true,
   },
+  {
+    deliverableId: 'content-pack',
+    description:
+      'Monthly content pack, cancel any month: every paid month (one PayPal order or bank transfer) delivers 4 blog articles of 500+ words with title, meta description and URL slug, 8 social media posts, 4 Google Business Profile posts and a 4-week posting calendar. English drafts written with AI assistance and tailored to your industry; you review and publish them — we do not post to your website, social accounts or Google profile.',
+    descriptionSr:
+      'Mesečni paket sadržaja, otkaz bilo kog meseca: svaki plaćeni mesec (jedna PayPal narudžbina ili uplata na račun) donosi 4 blog članka od 500+ reči sa naslovom, meta opisom i URL slug-om, 8 objava za društvene mreže, 4 Google Business Profile objave i kalendar objava za 4 nedelje. Nacrti na engleskom, pisani uz pomoć AI-ja i prilagođeni vašoj delatnosti; vi ih pregledate i objavljujete — mi ne objavljujemo na vašem sajtu, mrežama ni Google profilu.',
+    includes: [
+      '4 blog articles per month (500+ words each, title, meta description, URL slug)',
+      '8 social media posts (LinkedIn/Facebook and Instagram versions) linked to the articles',
+      '4 Google Business Profile posts',
+      '4-week posting calendar with suggested dates',
+      'PDF + Markdown files per article + posts CSV you can import into a scheduler',
+      'New topics every month — previous months are not repeated',
+      'Monthly ticket in your portal for questions about that month’s pack',
+    ],
+    excludes: [
+      'Publishing to your website, social accounts or Google Business Profile',
+      'Images, video or graphic design',
+      'Languages other than English',
+      'Guaranteed search rankings, traffic or leads',
+      'Automatic card charging — each month is paid separately (PayPal order or bank transfer)',
+    ],
+    anchorByPhase: { M6: 249 },
+    minCheckoutPhase: 'M6',
+    leanCheckout: true,
+    fullCheckout: true,
+  },
 ];
 
 const BY_ID = new Map(PACKAGE_DELIVERY_SPECS.map((s) => [s.deliverableId, s]));

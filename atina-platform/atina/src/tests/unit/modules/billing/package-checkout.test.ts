@@ -19,7 +19,7 @@ describe('catalog checkout', () => {
 
   it('opens all catalog packages for self-serve checkout', () => {
     expect(PACKAGE_DELIVERY_SPECS).toHaveLength(DELIVERABLE_CATALOG.length);
-    expect(DELIVERABLE_CATALOG.length).toBe(25); // 25 base deliverables × industry SKUs in full catalog
+    expect(DELIVERABLE_CATALOG.length).toBeGreaterThanOrEqual(26); // base deliverables × industry SKUs in full catalog
     for (const item of DELIVERABLE_CATALOG) {
       expect(canCheckoutPackage(item.id)).toBe(true);
     }

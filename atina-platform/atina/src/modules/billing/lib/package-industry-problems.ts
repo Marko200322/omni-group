@@ -359,6 +359,20 @@ export const PACKAGE_PROBLEM_SPECS: Record<string, PackageProblemSpec> = {
     ],
     businessOutcome: 'Review funnel design with response templates, GBP audit, and monthly growth tracking',
   },
+  'content-pack': {
+    primaryProblemTemplate:
+      '{industry} businesses go quiet online because nobody has time to write blog posts, social posts and Google updates',
+    secondaryProblems: [
+      'No time to write blog articles every week',
+      'Social media pages go weeks without a new post',
+      'Google Business Profile shows no recent updates',
+      'Common customer questions are not answered anywhere on the website',
+      'Posting happens ad hoc, with no plan for the month',
+      'Agency content retainers cost more than a small business can justify',
+    ],
+    businessOutcome:
+      'Four articles, eight social posts and four Google Business Profile posts each paid month, ready to review and publish',
+  },
 };
 
 export type PackageIndustryContext = {

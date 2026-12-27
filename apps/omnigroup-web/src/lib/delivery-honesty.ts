@@ -238,6 +238,17 @@ const ROWS: DeliveryHonesty[] = [
     prePurchaseWarning:
       'Automated review requests require Google Business / Yelp API keys — CONFIGURATION REQUIRED. Templates + monitoring plan delivered automatically.',
   },
+  {
+    deliverableId: 'content-pack',
+    automationLevel: 'SEMI_AUTOMATED',
+    humanIntervention:
+      'Articles, posts and the calendar are written automatically after each monthly payment and checked before release. The client reviews and publishes them; we do not post to their website or accounts.',
+    nameMatchesScope: true,
+    publicNameNote: 'Monthly drafts to review and publish — not a managed posting service.',
+    label: 'Monthly content · articles, social and Google posts',
+    prePurchaseWarning:
+      'Drafts in English for you to review and publish. Each month is a separate payment; nothing is posted for you.',
+  },
 ];
 
 const BY_ID = new Map(ROWS.map((row) => [row.deliverableId, row]));

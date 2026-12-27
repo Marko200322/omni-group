@@ -17,6 +17,12 @@ import { MIN_PROBLEMS_COVERED } from './package-industry-problems';
 import { isPlaceholderBrand } from '../service/deliverable-content-generator.service';
 import { scanArtifactsForClientHygiene } from './client-text-hygiene';
 import type { FulfillmentResult } from './deliverable-handlers/types';
+import {
+  CONTENT_PACK_ARTICLES,
+  CONTENT_PACK_GBP_POSTS,
+  CONTENT_PACK_MIN_ARTICLE_WORDS,
+  CONTENT_PACK_SOCIAL_POSTS,
+} from './content-pack';
 
 export type ChecklistItemResult = {
   id: string;
@@ -67,6 +73,7 @@ const PDF_CATALOG_IDS = new Set([
   'reputation-management',
   'custom-scoped',
   'custom-combo',
+  'content-pack',
 ]);
 
 /** Consulting / doc / site-handoff packs with minimum PDF+markdown body floors. */
@@ -89,6 +96,7 @@ const DOC_SUBSTANCE_IDS = new Set([
   'seo-audit',
   'email-marketing',
   'reputation-management',
+  'content-pack',
 ]);
 
 const OMNI_CHROME_HTML_RE =
@@ -192,12 +200,45 @@ function productOrServicePresent(baseId: string, result: FulfillmentResult): boo
   if (SERVICE_COMPANION_IDS.has(baseId)) {
     return serviceCompanionOk(result);
   }
+  if (baseId === 'content-pack') {
+    return contentPackFilesOk(result) && Boolean(result.projectId?.trim()) && kickoffTicketOk(result);
+  }
   return (
     Boolean(result.publicUrl?.trim()) ||
     Boolean(result.projectId?.trim()) ||
     kickoffTicketOk(result) ||
     modulesOk(result)
   );
+}
+
+type ContentPackMeta = {
+  articleCount?: number;
+  socialPostCount?: number;
+  gbpPostCount?: number;
+  minArticleWords?: number;
+  freshTopics?: boolean;
+};
+
+function contentPackMeta(result: FulfillmentResult): ContentPackMeta | undefined {
+  return result.metadata?.contentPack as ContentPackMeta | undefined;
+}
+
+function contentPackItemsOk(result: FulfillmentResult): boolean {
+  const meta = contentPackMeta(result);
+  return (
+    meta?.articleCount === CONTENT_PACK_ARTICLES &&
+    meta.socialPostCount === CONTENT_PACK_SOCIAL_POSTS &&
+    meta.gbpPostCount === CONTENT_PACK_GBP_POSTS &&
+    Number(meta.minArticleWords ?? 0) >= CONTENT_PACK_MIN_ARTICLE_WORDS
+  );
+}
+
+/** The articles and posts are the product; the PDF only collects them. */
+function contentPackFilesOk(result: FulfillmentResult): boolean {
+  const articles = result.artifacts.filter((a) => a.type === 'content_pack_article' && a.filename.endsWith('.md'));
+  const posts = result.artifacts.some((a) => a.type === 'content_pack_posts' && a.filename.endsWith('.csv'));
+  const calendar = result.artifacts.some((a) => a.type === 'content_pack_calendar' && a.filename.endsWith('.csv'));
+  return articles.length === CONTENT_PACK_ARTICLES && posts && calendar;
 }
 
 function modulesOk(result: FulfillmentResult): boolean {
@@ -869,6 +910,42 @@ export function runFulfillmentQualityChecklist(
       message: ticketOk
         ? `Kickoff ticket persisted (${String(result.metadata?.kickoffTicketId)})`
         : `${baseId} setup requires a persisted kickoff ticket — docs alone are not a service queue`,
+    });
+  }
+
+  if (baseId === 'content-pack') {
+    const ticketOk = kickoffTicketOk(result);
+    items.push({
+      id: 'kickoff_ticket',
+      passed: ticketOk,
+      message: ticketOk
+        ? `Monthly ticket persisted (${String(result.metadata?.kickoffTicketId)})`
+        : 'Content pack requires a persisted ticket for questions about the month',
+    });
+    const meta = contentPackMeta(result);
+    const itemsOk = contentPackItemsOk(result);
+    items.push({
+      id: 'content_pack_items',
+      passed: itemsOk,
+      message: itemsOk
+        ? `Month delivered: ${meta?.articleCount} articles (shortest ${meta?.minArticleWords} words), ${meta?.socialPostCount} social posts, ${meta?.gbpPostCount} Google Business Profile posts`
+        : `Content pack must deliver ${CONTENT_PACK_ARTICLES} articles of ${CONTENT_PACK_MIN_ARTICLE_WORDS}+ words, ${CONTENT_PACK_SOCIAL_POSTS} social and ${CONTENT_PACK_GBP_POSTS} Google posts — got articles=${meta?.articleCount ?? 0}, shortest=${meta?.minArticleWords ?? 0}, social=${meta?.socialPostCount ?? 0}, google=${meta?.gbpPostCount ?? 0}`,
+    });
+    const filesOk = contentPackFilesOk(result);
+    items.push({
+      id: 'content_pack_files',
+      passed: filesOk,
+      message: filesOk
+        ? 'Per-article Markdown files, posts CSV and calendar CSV delivered'
+        : `Content pack requires ${CONTENT_PACK_ARTICLES} article Markdown files plus posts and calendar CSV`,
+    });
+    const fresh = meta?.freshTopics === true;
+    items.push({
+      id: 'content_pack_fresh_topics',
+      passed: fresh,
+      message: fresh
+        ? 'No article title repeats an earlier month'
+        : 'Article topics repeat an earlier month — the template topics are used up; configure the AI writer or write this month by hand',
     });
   }
 

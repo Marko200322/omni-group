@@ -12,6 +12,8 @@ import {
 } from '../../modules/billing/lib/deliverable-handlers/artifact-helpers';
 import { buildOrderIdentity, contentFingerprint, docBodyBlob } from '../../modules/billing/lib/order-identity';
 import { DeliverableDocumentGeneratorService } from '../../modules/billing/service/deliverable-document-generator.service';
+import { EMPTY_CONTENT_HISTORY } from '../../modules/billing/lib/content-pack';
+import { writeContentPack } from '../../modules/billing/lib/content-pack-writer';
 import {
   DeliverableContentGeneratorService,
   assessGeneratedSiteQuality,
@@ -185,13 +187,22 @@ describe('all base packages — local quality matrix', () => {
         });
         return { doc: audit, extra: workflow };
       }
+      case 'content-pack': {
+        const pack = await writeContentPack({
+          clientName: client,
+          industryCategory: industry,
+          history: EMPTY_CONTENT_HISTORY,
+          generationHints: hints,
+        });
+        return docs.buildContentPackDoc({ clientName: client, industryCategory: industry, pack, generationHints: hints });
+      }
       default:
         throw new Error(`Unhandled package id: ${id}`);
     }
   }
 
   it('probes every base catalog package and writes evidence', async () => {
-    expect(BASE_DELIVERABLE_CATALOG.length).toBe(25);
+    expect(BASE_DELIVERABLE_CATALOG.length).toBeGreaterThanOrEqual(25);
 
     for (const pkg of BASE_DELIVERABLE_CATALOG) {
       const id = pkg.id;

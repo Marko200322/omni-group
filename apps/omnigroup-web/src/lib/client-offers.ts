@@ -296,6 +296,16 @@ export const CLIENT_OFFER_COPY: Record<string, ClientOfferCopy> = {
     youGet: ['Isolated starter project', 'Test gate metadata', 'Handoff PDF'],
     notIncluded: ['Unlimited features', 'Full product build', 'App store deploy'],
   },
+  'content-pack': {
+    promise: 'A month of blog, social and Google posts written for your industry — you review and publish.',
+    summary:
+      'Each paid month: 4 blog articles (500+ words), 8 social posts, 4 Google Business Profile posts and a 4-week posting calendar. Cancel any month.',
+    readMore:
+      'English drafts written with AI assistance and tailored to your industry and customers; topics are not repeated from earlier months. You get a PDF, a Markdown file per article and a CSV of every post with suggested dates. We do not post for you, and each month is paid separately (PayPal order or bank transfer) — no automatic card charges.',
+    when: 'Usually within 2 business days of each monthly payment',
+    youGet: ['4 blog articles with title, meta description and URL slug', '8 social media posts', '4 Google Business Profile posts', '4-week posting calendar', 'PDF + Markdown files + posts CSV'],
+    notIncluded: ['Publishing to your website or accounts', 'Images or video', 'Languages other than English', 'Guaranteed rankings or traffic'],
+  },
 };
 
 export type { OfferSaleStatus };

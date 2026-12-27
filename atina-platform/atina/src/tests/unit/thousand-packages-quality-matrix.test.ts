@@ -29,6 +29,8 @@ import {
 import { resolveBaseDeliverableId } from '../../modules/billing/lib/industry-package-id';
 import { buildOrderIdentity, docBodyBlob } from '../../modules/billing/lib/order-identity';
 import { DeliverableDocumentGeneratorService } from '../../modules/billing/service/deliverable-document-generator.service';
+import { EMPTY_CONTENT_HISTORY } from '../../modules/billing/lib/content-pack';
+import { writeContentPack } from '../../modules/billing/lib/content-pack-writer';
 import {
   DeliverableContentGeneratorService,
   assessGeneratedSiteQuality,
@@ -150,6 +152,19 @@ describe(`thousand packages quality matrix shard ${SHARD_INDEX}/${SHARD_COUNT}`,
           }),
           order,
         };
+      case 'content-pack': {
+        const pack = await writeContentPack({
+          clientName: client,
+          industryCategory: industry,
+          history: EMPTY_CONTENT_HISTORY,
+          generationHints: hints,
+        });
+        return {
+          kind: 'doc' as const,
+          doc: docs.buildContentPackDoc({ clientName: client, industryCategory: industry, pack, generationHints: hints }),
+          order,
+        };
+      }
       default:
         throw new Error(`unhandled base ${baseId}`);
     }
