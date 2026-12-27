@@ -1,6 +1,5 @@
 import { getAiClient } from '../../../integrations';
 import { getDeliverable } from '../lib/deliverable-catalog';
-import { getPackageAnchorEur } from '../lib/package-delivery-spec';
 import { resolveVerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import { getIndustryCategory } from '../lib/category-pricing';
 import {
@@ -24,22 +23,6 @@ import {
   resolveIndustryDocumentSubstance,
   type IndustryDocumentSubstance,
 } from '../lib/industry-document-substance';
-
-const BILLING_LABELS: Record<string, string> = {
-  one_time: 'one-time',
-  monthly: 'per month',
-  yearly: 'per year',
-};
-
-/**
- * Client documents quote the checkout list price — the amount the client is actually invoiced —
- * not the internal market quote (calculateDeliverableQuote), which checkout never charges.
- */
-function offerPriceLabel(deliverableId: string, billing: string): string {
-  const price = getPackageAnchorEur(deliverableId);
-  const cadence = BILLING_LABELS[billing] ?? billing.replace(/_/g, '-');
-  return price > 0 ? `€${price} ${cadence}` : cadence;
-}
 
 export type StructuredDeliverableDoc = {
   title: string;
@@ -883,96 +866,163 @@ function fallbackSetup(
   };
 }
 
+/**
+ * Kit for the buyer's own sales team selling the buyer's offer to its customers in the industry.
+ * Never pitch our packages, prices, or fulfillment flow here — the client is the seller.
+ */
 function fallbackSales(clientName: string, pack: VerticalPack): StructuredDeliverableDoc {
   const sub = substanceForPack(pack);
   const industryLabel = sub.labelEn || pack.displayName;
+  const genericKeywords = new Set(['smb', 'local business', 'automation', 'workflow', 'portal']);
+  const keywords = pack.keywords.filter(
+    (k) => !k.includes('_') && !genericKeywords.has(k.trim().toLowerCase()),
+  );
+  // Lowercase only a leading capitalised word so acronyms (SLA, PHI, RFI) survive mid-sentence.
+  const inSentence = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
+  const firstPain = sub.salesPains[0];
+  const firstKpi = inSentence(sub.kpiSet[0] ?? 'the outcome the prospect cares about most');
   return {
     title: 'Sales Enablement Pack',
     subtitle: `${clientName} — ${industryLabel}`,
     sections: [
       {
-        heading: 'Demo script (15 minutes)',
+        heading: 'How to use this kit',
         body: [
-          `Audience: ${industryLabel} buyers for ${clientName}.`,
-          '',
-          `Open on ${industryLabel} pains:`,
-          bullets(sub.salesPains),
-          '',
-          numbered([
-            `0:00–2:00 — Open on pain: ${sub.salesPains[0]}`,
-            `2:00–5:00 — Value prop: ${pack.valueProp}`,
-            '5:00–9:00 — Live path: portal → pricing → payment reference → deliverable unlock',
-            '9:00–12:00 — Show CRM stage + automation handoff',
-            '12:00–15:00 — Close: next step = paid package + kickoff date',
+          `This kit is for the ${clientName} sales team selling ${clientName}'s own ${industryLabel} services to its customers.`,
+          'Fill the merge fields once, then reuse them across calls and emails:',
+          bullets([
+            '{{offer}} — the service or package you are proposing',
+            '{{price}} — your price or price range, from your own rate card',
+            '{{outcome}} — the result the customer buys (in their words)',
+            '{{proof}} — a real, verifiable example, reference, or before/after you are allowed to share',
+            '{{onboarding_time}} — your realistic time from signature to first delivery',
+            `{{pain}} — the problem the prospect confirmed, e.g. ${sub.salesPains.slice(0, 2).map((p) => `"${p}"`).join(' or ')}`,
+            '{{name}}, {{company}}, {{date}}, {{blocker}} — prospect details per conversation',
           ]),
           '',
-          'Talk track hooks:',
-          bullets(pack.outreachHooks),
+          `Domain language ${industryLabel} buyers expect you to use correctly: ${sub.distinctiveTokens.join(', ')}.`,
+          ...(keywords.length ? [`Search and positioning terms: ${keywords.join(', ')}.`] : []),
           '',
-          `Domain language to use: ${sub.distinctiveTokens.join(', ')}`,
+          'Checklist: ☐ merge fields filled ☐ rate card current ☐ proof points approved for external use ☐ script rehearsed once out loud',
+        ].join('\n'),
+      },
+      {
+        heading: 'Demo script (15 minutes)',
+        body: [
+          `Use for a first meeting, product demo, or consultation where a rep from ${clientName} presents {{offer}} to a prospect (${industryLabel}). One goal: agree a concrete next step.`,
+          '',
+          numbered([
+            '0:00–2:00 — Agenda and permission: "In 15 minutes I want to understand where you are today, show how we handle it, and agree whether a next step makes sense."',
+            `2:00–5:00 — Their situation: ask 2–3 discovery questions (see next section). Listen for issues common in ${industryLabel}, for example: ${sub.salesPains.join('; ')}.`,
+            `5:00–9:00 — Show, don't tell: walk through how ${clientName} delivers {{offer}} step by step, using the prospect's own example. Tie each step to {{outcome}}.`,
+            '9:00–12:00 — Proof and fit: share {{proof}}, state what is included and what is not, and how long onboarding takes ({{onboarding_time}}).',
+            '12:00–15:00 — Next step: confirm the decision process, who else must be involved, and book the follow-up or proposal review with a date.',
+          ]),
+          '',
+          'Rules for the rep:',
+          bullets([
+            'Talk less than half the time; summarise what you heard before presenting.',
+            'Only mention problems the prospect confirms — not every prospect has them.',
+            'Never quote results you cannot back up; describe how you will measure them instead.',
+          ]),
         ].join('\n'),
       },
       {
         heading: 'Discovery questions & objection handling',
         body: [
-          `${industryLabel} discovery:`,
+          `${industryLabel} discovery (adapt wording to the prospect's role):`,
           bullets([
             ...sub.discoveryQuestions,
-            `Which of these matters most: ${pack.researchFocus.slice(0, 3).join('; ')}?`,
+            firstPain
+              ? `Probe a common issue — "${firstPain}": does this apply to you, and what have you tried so far?`
+              : 'What is the biggest operational headache you want solved this quarter?',
+            'Who else is involved in choosing a provider, and what would they need to see?',
+            'What would make this a clear success 90 days from now?',
+            'Is there a budget or timing constraint we should plan around?',
           ]),
           '',
-          'Objections:',
+          'Objection handling (acknowledge → ask → answer):',
           bullets([
-            '“We already have a CRM” → We deliver finished workflows + portal, not another login to ignore',
-            '“Too expensive” → Anchor to hours saved + faster cash collection; show package ROI checklist',
-            '“Need custom” → Path: setup-full → integration → custom-software milestones',
-            '“No time” → Quick setup Day-1 checklist; we drive first go-live',
-            ...sub.operationalRisks.slice(0, 2).map((r) => `“We are fine” → Counter with risk: ${r}`),
+            '"It\'s too expensive" → Ask what they are comparing against. Break {{price}} down against the cost of the problem in their own numbers; offer a smaller first scope only if you genuinely provide one.',
+            '"We already have someone / do it in-house" → Ask what works and what doesn\'t. Position {{offer}} where the current setup falls short, not as a full replacement.',
+            '"Now isn\'t a good time" → Ask what is driving the timing. Agree a date to revisit and what should change by then.',
+            '"We need to think about it" → Ask which part is unclear or who else must weigh in; offer a short follow-up with that person.',
+            `"How do I know it will work for us?" → Share {{proof}} from comparable ${industryLabel} work and explain how you will track ${firstKpi} from day one.`,
+            ...sub.operationalRisks
+              .slice(0, 2)
+              .map(
+                (r) =>
+                  `"We're fine as we are" → If relevant to your offer, ask whether they have run into: ${inSentence(r)}. Let them size the impact.`,
+              ),
           ]),
         ].join('\n'),
       },
       {
         heading: 'FAQ & offer map',
         body: [
-          pack.recommendedDeliverables.length
-            ? pack.recommendedDeliverables
-                .map((d) => `Q: What is ${d.name}?\nA: From ${offerPriceLabel(d.id, d.billing)}.`)
-                .join('\n\n')
-            : 'Map packages from catalog: audit, setup, sales-enablement, retainers.',
+          `Questions ${industryLabel} prospects commonly ask ${clientName}. Fill the answers with your real terms before the first call.`,
           '',
-          `Positioning keywords: ${pack.keywords.join(', ')}`,
+          `Q: How much does it cost?\nA: "Our pricing for {{offer}} is {{price}}." State what is included, how billing works (one-off, monthly, per project), and what would change the price.`,
           '',
-          `${industryLabel} compliance talking points:`,
+          'Q: How long until we see something?\nA: "Onboarding takes {{onboarding_time}}." List the first milestone the customer will see and what you need from them to hit it.',
+          '',
+          `Q: How do you handle our data and ${industryLabel} compliance?\nA: Answer only with what ${clientName} actually does. Points ${industryLabel} buyers typically check:`,
           bullets(sub.complianceChecklist.slice(0, 3)),
+          '',
+          `Q: What results can we expect?\nA: Do not promise numbers. Agree a baseline and the metric you will report on together, e.g. ${sub.kpiSet.slice(0, 3).join('; ')}.`,
+          '',
+          'Q: What if it does not work out?\nA: Explain your real contract terms: notice period, cancellation, and what happens to their data.',
+          '',
+          'Offer map (fill in per tier):',
+          bullets([
+            'Entry option: {{offer}} for {{price}} — who it fits, what is included',
+            'Core option: {{offer}} for {{price}} — the one most customers choose',
+            'Extended option: {{offer}} for {{price}} — for larger or more complex needs',
+          ]),
         ].join('\n'),
       },
       {
         heading: 'Email templates',
         body: [
-          'Template A — Intro after demo:',
-          `"Hi {{name}}, following our walkthrough for ${clientName} (${industryLabel}): portal + payment + delivery path is ready to activate. Proposed kickoff: {{date}}. Reply YES to lock the slot."`,
+          'Template A — Follow-up after the call:',
+          `"Hi {{name}}, thanks for walking me through how {{company}} works today. You mentioned {{pain}} — here is how ${clientName} would handle it with {{offer}}: {{outcome}}. Proposed next step: {{date}} to review a written proposal. Does that work?"`,
           '',
           'Template B — Nudge (Day 3):',
-          `"Quick check — still blocked on {{blocker}}? We can start with Quick Setup and expand after first win on ${sub.kpiSet[0]}."`,
+          '"Hi {{name}}, just checking in — is {{blocker}} still the main thing holding this up? If it helps, I can send a one-page summary for anyone else who needs to weigh in."',
           '',
-          'Template C — Close (Week 1):',
-          `"Sharing the go-live checklist and ROI acceptance items for ${industryLabel}. If we start Monday, Milestone M1 is Friday (${sub.setupMilestones[0]})."`,
+          'Template C — Proposal / close (Week 1):',
+          `"Hi {{name}}, attached is the proposal for {{offer}} at {{price}}, with what is included, onboarding timeline ({{onboarding_time}}) and how we will track ${firstKpi}. If you are happy to proceed, reply to confirm and we will schedule kickoff for {{date}}."`,
+          '',
+          'Template D — Re-engage (Day 30):\n"Hi {{name}}, we spoke last month about {{pain}}. Has anything changed on your side? Happy to pick it up whenever timing suits {{company}}."',
+          '',
+          'Checklist: ☐ every merge field replaced ☐ one clear ask per email ☐ no claims you cannot prove ☐ opt-out respected for marketing email',
         ].join('\n'),
       },
       {
         heading: 'Closing checklist & KPIs',
         body: [
+          `Before asking any ${industryLabel} prospect to sign:`,
           bullets([
-            '☐ Pain confirmed + success metric written',
-            '☐ Package selected with price on record',
-            '☐ Kickoff date booked',
-            '☐ Payment path explained',
-            '☐ Champion + economic buyer identified',
-            ...pack.qualityGates.map((g) => `☐ ${g}`),
-            ...sub.setupMilestones.map((m) => `☐ ${m}`),
+            '☐ Problem confirmed in the prospect\'s own words and written down',
+            '☐ Success metric and baseline agreed',
+            '☐ Decision-maker and everyone who signs off identified',
+            '☐ Scope, {{price}}, and payment terms stated in writing',
+            '☐ Onboarding timeline and first milestone agreed',
+            '☐ Data handling / compliance questions answered',
+            '☐ Start date proposed and next meeting booked',
           ]),
           '',
-          `${industryLabel} sales KPIs: demo→paid conversion, days-to-close, attach rate of setup/audit; plus:`,
+          `Team KPIs for the ${clientName} sales team (track weekly):`,
+          bullets([
+            'Conversations booked and held',
+            'Discovery-to-proposal rate',
+            'Proposal-to-signed rate',
+            'Average days from first call to signature',
+            'Average deal value',
+            'Follow-up sent within one business day',
+          ]),
+          '',
+          `Customer outcome KPIs common in ${industryLabel} — agree which apply with each new customer:`,
           bullets(sub.kpiSet),
         ].join('\n'),
       },
@@ -1329,9 +1379,27 @@ ${
     generationHints?: FulfillmentGenerationHints;
   }): Promise<StructuredDeliverableDoc> {
     const pack = verticalPackForIndustry(input.industryCategory);
+    const sub = substanceForPack(pack);
+    const industry = sub.labelEn || pack.displayName;
     return this.aiDoc(
-      `Sales enablement lead. Sections: Demo script, Discovery & objections, FAQ/offers, Email templates, Closing checklist & KPIs.`,
-      { clientName: input.clientName, hooks: pack.outreachHooks, niche: pack.displayName, pack },
+      `Sales enablement lead writing a sales kit for the client's OWN sales team. The client (clientName) is the seller: its reps sell the client's own services to the client's customers in the given industry. Sections: Demo script (15 minutes), Discovery questions & objection handling, FAQ & offer map, Email templates, Closing checklist & KPIs.
+- FAQ = questions the client's prospects in this industry ask (pricing model, onboarding time, data/privacy/compliance, results). Answer as guidance or merge fields such as {{offer}}, {{price}}, {{onboarding_time}}, {{proof}}; keep {{name}}, {{date}}, {{blocker}} in email templates.
+- Do not mention or price the vendor who produced this kit, its packages, portal, payment flow, or internal process. Never invent prices, statistics, case studies, or guaranteed results.
+- Use industrySubstance (sales pains, discovery questions, risks, KPIs, compliance points) as industry context the reps must be fluent in, framed as topics to confirm with each prospect.`,
+      {
+        clientName: input.clientName,
+        industry,
+        audience: `${input.clientName} sales reps selling to ${industry} customers`,
+        industrySubstance: {
+          salesPains: sub.salesPains,
+          discoveryQuestions: sub.discoveryQuestions,
+          operationalRisks: sub.operationalRisks,
+          kpiSet: sub.kpiSet,
+          complianceChecklist: sub.complianceChecklist,
+          domainTerms: sub.distinctiveTokens,
+        },
+        keywords: pack.keywords,
+      },
       fallbackSales(input.clientName, pack),
       input.generationHints,
     );
