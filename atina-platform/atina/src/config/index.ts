@@ -9,41 +9,10 @@ import {
   DEFAULT_PAYMENT_REFERENCE_PREFIX,
   launchEnvWarnings,
 } from './launch-env';
+import { assertProductionSecrets } from './production-secrets';
 
 if (process.env.NODE_ENV === 'production') {
-  const jwt = process.env.JWT_SECRET?.trim();
-  if (!jwt || jwt.length < 32) {
-    throw new Error(
-      'JWT_SECRET must be set and at least 32 characters when NODE_ENV=production.'
-    );
-  }
-  if (jwt === 'change-me-in-production') {
-    throw new Error('JWT_SECRET must not use the default placeholder in production.');
-  }
-  const refresh = process.env.JWT_REFRESH_SECRET?.trim();
-  if (!refresh || refresh.length < 32) {
-    throw new Error(
-      'JWT_REFRESH_SECRET must be set and at least 32 characters when NODE_ENV=production.'
-    );
-  }
-  const dbPass = process.env.DB_PASSWORD?.trim();
-  if (!dbPass || dbPass === 'atina_password') {
-    throw new Error(
-      'DB_PASSWORD must be set and must not use the development default when NODE_ENV=production.'
-    );
-  }
-  const adminPass = process.env.ADMIN_PASSWORD?.trim();
-  if (!adminPass || adminPass === 'Admin@123456') {
-    throw new Error(
-      'ADMIN_PASSWORD must be set and must not use the development default when NODE_ENV=production.'
-    );
-  }
-  const redisPass = process.env.REDIS_PASSWORD?.trim();
-  if (!redisPass) {
-    throw new Error(
-      'REDIS_PASSWORD must be set when NODE_ENV=production (Redis auth is required in docker-compose.prod).'
-    );
-  }
+  assertProductionSecrets(process.env);
   if (!process.env.FACTORY_PHASE?.trim()) {
     // Without it the phase is inferred (autonomy+scraper off → M0/M1), so checkout prices
     // silently diverge from the web build (NEXT_PUBLIC_FACTORY_PHASE, default M6).

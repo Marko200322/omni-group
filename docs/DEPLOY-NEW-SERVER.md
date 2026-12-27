@@ -275,6 +275,34 @@ AUTONOMY_ENABLED=false
 
 `TRUST_PROXY` ne treba postavljati — podrazumevana vrednost (`loopback, linklocal, uniquelocal`) je tačna za ovaj compose.
 
+### 6.2.1 Zaštita pri pokretanju — API odbija podrazumevane tajne
+
+Sa `NODE_ENV=production` Atina API (i `migrate` / `seed`, jer čitaju isti config) **neće da se pokrene** i u logu
+ispisuje koji ključ ne valja — vrednost se nikad ne štampa:
+
+```
+Refusing to start with NODE_ENV=production: insecure secrets.
+  - ADMIN_PASSWORD: uses a default/example value committed in the repository
+```
+
+Odbija se ako je bilo koja od ovih pet promenljivih prazna ili ima vrednost koja postoji u repozitorijumu:
+`JWT_SECRET`, `JWT_REFRESH_SECRET`, `DB_PASSWORD`, `ADMIN_PASSWORD`, `REDIS_PASSWORD`.
+
+- „Vrednost iz repozitorijuma“ = podrazumevana vrednost u kodu, `config/env-aggregator.json`, svi `*.env*.example`
+  fajlovi, compose fajlovi, CI (`.github/workflows`) i verify skripte — npr. `Admin@123456`, `atina_password`,
+  `atina`, `ci-compose-placeholder`, `ci-jwt-secret-at-least-32-characters-long`, sve `change-me-…` / `change-this-…`
+  vrednosti. Spisak je u `atina-platform/atina/src/config/production-secrets.ts`; test pada ako neko doda novu
+  podrazumevanu tajnu u repo, a ne doda je na spisak.
+- Ista provera važi za sve ključeve: lozinka baze ne sme da bude ni podrazumevana admin lozinka, i obrnuto.
+- `JWT_SECRET` i `JWT_REFRESH_SECRET` moraju imati najmanje 32 znaka.
+- Posle konekcije na bazu API proverava i **admin naloge u bazi**: ako neki admin još ima lozinku `Admin@123456` ili
+  `change-me-strong-admin-password` (npr. seed je pušten pre nego što je `ADMIN_PASSWORD` promenjen), API odbija start i
+  ispisuje email tog naloga. Rešenje: jaka `ADMIN_PASSWORD` u `atina-platform/atina/.env.docker.prod`, pa
+  `$C --profile setup run --rm seed` (vraća admin lozinku na vrednost iz env-a, §9), pa ponovo `up`.
+
+Svaku tajnu generiši posebno (`openssl rand -base64 48 | tr -d '\n=/+'`, gore). Ako `atina-api` posle deploy-a stalno
+pada i restartuje se, prvo pogledaj `$C logs --tail=30 atina-api`.
+
 ### 6.3 Web `apps/omnigroup-web/.env.production` (ključne stavke)
 
 ```dotenv
@@ -493,7 +521,8 @@ $C --profile setup run --rm seed
 ```
 
 `seed` upisuje planove, module i **admin nalog** iz `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Pokreni ga **samo prvi put**:
-ponovni seed vraća admin lozinku na vrednost iz env-a.
+ponovni seed vraća admin lozinku na vrednost iz env-a. Sa podrazumevanom `ADMIN_PASSWORD` seed (kao i API) odbija da
+se pokrene — vidi §6.2.1.
 
 **Admin email mora biti validan** (npr. `admin@atina.io`) — `admin@localhost` pada na API validaciji. U produkciji admin
 mora da prođe **2FA enrollment** (`/two-factor-setup`) pre punog pristupa.
@@ -600,6 +629,9 @@ $C ps && curl -fsS https://api.omnigrouptech.com/health
 osvežava, pa bi bez njega stara slika preskočila nove migracije. Zapiši koje su migracije nove u ovom deploy-u
 (`git diff --name-only "$(cat backups/last-good-sha)" HEAD -- atina-platform/atina/src/database/migrations/`) — to je
 spisak za rollback u §13.
+
+Ako `migrate` ili `atina-api` (ne dostiže `healthy`) ispiše „Refusing to start with NODE_ENV=production“, neka tajna
+ili admin lozinka je još podrazumevana — popravi po §6.2.1 i ponovi korak koji je pao.
 
 ---
 
