@@ -48,7 +48,7 @@ describe('workflow chain phase lock', () => {
   it('never lets a chain step run below the module HTTP phase', () => {
     const phases = workflowModuleMinPhases();
     expect(phases.forge).toBe('v3');
-    expect(phases['apex-predator']).toBe('v3');
+    expect(phases['template-engine']).toBe('v2');
     expect(phases['titan-master']).toBe('v3');
     expect(phases.craftor).toBe('v3');
     expect(phases['integration-hub']).toBe('v3');
@@ -58,7 +58,7 @@ describe('workflow chain phase lock', () => {
 
   it.each([
     ['forge', 'execute'],
-    ['apex-predator', 'run'],
+    ['craftor', 'run'],
   ])('force=true cannot run a %s step at launch phase v2', async (moduleSlug, action) => {
     chainWith([{ step: `Run ${moduleSlug}`, moduleSlug, action, config: {} }]);
     dbPhase('v2');

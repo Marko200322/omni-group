@@ -15,7 +15,6 @@ export const MODULE_PHASE_REGISTRY: Record<string, Phase> = {
   support: 'v1',
   subscriptions: 'v1',
   crm: 'v1',
-  'template-engine': 'v2',
   validator: 'v2',
   'deal-offer': 'v2',
   'follow-up': 'v2',
@@ -34,8 +33,6 @@ export const MODULE_PHASE_REGISTRY: Record<string, Phase> = {
   scraper: 'v2',
   notifications: 'v1',
   admin: 'v1',
-  'package-pricing': 'v2',
-  'digital-signature': 'v2',
   'titan-monitor': 'v1',
   'phase-launch': 'v1',
   'resource-management': 'v2',
@@ -81,12 +78,9 @@ export const MODULE_PHASE_REGISTRY: Record<string, Phase> = {
   craftor: 'v3',
   omnitube: 'v3',
   omnigame: 'v3',
-  'apex-predator': 'v3',
   'atina-system': 'v3',
   'sistem-naplate': 'v3',
   forge: 'v3',
-  /** Čeka pravnu proveru (rotacija IP adresa za scraping). */
-  'proxy-rotation': 'v3',
   /** Evidencija čvorova za horizontalno skaliranje; produkcija je jedan server. */
   scaling: 'v5',
 };

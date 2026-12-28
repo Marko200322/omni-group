@@ -20,7 +20,6 @@ const LAUNCH_WRITE_MODULES = [
   'problem-hunter',
   'outreach',
   'deal-offer',
-  'digital-signature',
   'marketing',
   'marketing-growth',
   'monitoring',
@@ -48,15 +47,23 @@ const LOCKED_AT_LAUNCH = [
   'craftor',
   'omnitube',
   'omnigame',
-  'apex-predator',
   'atina-system',
   'sistem-naplate',
   'forge',
-  'proxy-rotation',
   'scaling',
 ];
 
-const PHANTOM_SLUGS = ['edge-swarm', 'pdf-legal-alignment', 'dominus-swarm-batch-125k', 'vision-full'];
+const PHANTOM_SLUGS = [
+  'edge-swarm',
+  'pdf-legal-alignment',
+  'dominus-swarm-batch-125k',
+  'vision-full',
+  'apex-predator',
+  'proxy-rotation',
+  'template-engine',
+  'digital-signature',
+  'package-pricing',
+];
 
 describe('MODULE_PHASE_REGISTRY', () => {
   it('launches at v2, matching docker-compose.prod.yml', () => {

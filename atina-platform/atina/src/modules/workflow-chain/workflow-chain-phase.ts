@@ -6,6 +6,8 @@ import { getModulePhaseRequirements } from '../phase-launch/middleware/phase-act
  * module's HTTP phase. These modules are additionally held higher inside chains.
  */
 export const WORKFLOW_STRICTER_PHASES: Readonly<Record<string, Phase>> = {
+  /** Ecosystem step only; the HTTP module is no longer mounted. */
+  'template-engine': 'v2',
   'integration-hub': 'v3',
   'api-gateway': 'v4',
   'self-healing': 'v4',
