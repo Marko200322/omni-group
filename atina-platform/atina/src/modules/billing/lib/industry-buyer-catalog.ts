@@ -81,10 +81,16 @@ export function isRegulatedHonestIndustry(slug: string): boolean {
   );
 }
 
+/** `/pricing?industry=` value (legacy or hyphenated slug) → buyer-visible category, or null if unknown. */
+export function industryFromPricingQuery(raw: string | null | undefined): string | null {
+  const slug = resolveCanonicalIndustrySlug(raw);
+  return slug ? getIndustryCategory(slug)?.slug ?? null : null;
+}
+
 /** Path/query redirects for Next.js — legacy category slugs → canonical. */
 export function industryCategoryRedirectPaths(): { source: string; destination: string }[] {
   return Object.entries(INDUSTRY_CANONICAL_SLUG).map(([legacy, canonical]) => ({
     source: `/pricing/industry/${legacy}`,
-    destination: `/pricing/industry/${canonical.replace(/_/g, '-')}`,
+    destination: `/pricing?industry=${canonical}`,
   }));
 }

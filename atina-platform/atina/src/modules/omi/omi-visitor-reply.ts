@@ -490,17 +490,17 @@ export function formatOmiGreeting(lang: OmiReplyLanguage, cyrillic = false): str
 
 function greeting(lang: OmiReplyLanguage): string {
   return {
-    en: "Hi, I'm Omi from Omni Group. Tell me about your business and what you need — or ask me directly about packages, prices, payment or delivery.",
-    sr: 'Zdravo, ja sam Omi iz Omni Group. Recite mi čime se bavite i šta vam treba — ili me direktno pitajte za pakete, cene, plaćanje ili isporuku.',
-    de: 'Guten Tag, ich bin Omi von Omni Group. Erzählen Sie mir kurz von Ihrem Unternehmen und Ihrem Bedarf — oder fragen Sie mich direkt nach Paketen, Preisen, Zahlung oder Lieferung.',
+    en: "Hi, I'm Omi, Omni Group's AI assistant (not a human). Tell me about your business and what you need — or ask me directly about packages, prices, payment or delivery.",
+    sr: 'Zdravo, ja sam Omi, AI asistent Omni Group-a (nisam čovek). Recite mi čime se bavite i šta vam treba — ili me direktno pitajte za pakete, cene, plaćanje ili isporuku.',
+    de: 'Guten Tag, ich bin Omi, der KI-Assistent von Omni Group (kein Mensch). Erzählen Sie mir kurz von Ihrem Unternehmen und Ihrem Bedarf — oder fragen Sie mich direkt nach Paketen, Preisen, Zahlung oder Lieferung.',
   }[lang];
 }
 
 function offTopic(lang: OmiReplyLanguage): string {
   return {
-    en: "That's outside what I can help with — I'm Omi, Omni Group's assistant for websites, client portals, automation and support packages. Tell me about your business and I'll suggest a package with its price, or ask about payment, delivery or invoices. For anything else: /contact.",
-    sr: 'To je van onoga u čemu mogu da pomognem — ja sam Omi, asistent Omni Group-a za sajtove, klijentske portale, automatizaciju i podršku. Recite mi čime se bavite i predložiću paket sa cenom, ili pitajte za plaćanje, isporuku ili fakture. Za sve ostalo: /contact.',
-    de: 'Dabei kann ich leider nicht helfen — ich bin Omi, der Assistent von Omni Group für Websites, Kundenportale, Automatisierung und Support-Pakete. Erzählen Sie mir von Ihrem Unternehmen, dann schlage ich Ihnen ein Paket mit Preis vor, oder fragen Sie nach Zahlung, Lieferung oder Rechnungen. Für alles andere: /contact.',
+    en: "That's outside what I can help with — I'm Omi, Omni Group's AI assistant for websites, client portals, automation and support packages. Tell me about your business and I'll suggest a package with its price, or ask about payment, delivery or invoices. For anything else: /contact.",
+    sr: 'To je van onoga u čemu mogu da pomognem — ja sam Omi, AI asistent Omni Group-a za sajtove, klijentske portale, automatizaciju i podršku. Recite mi čime se bavite i predložiću paket sa cenom, ili pitajte za plaćanje, isporuku ili fakture. Za sve ostalo: /contact.',
+    de: 'Dabei kann ich leider nicht helfen — ich bin Omi, der KI-Assistent von Omni Group für Websites, Kundenportale, Automatisierung und Support-Pakete. Erzählen Sie mir von Ihrem Unternehmen, dann schlage ich Ihnen ein Paket mit Preis vor, oder fragen Sie nach Zahlung, Lieferung oder Rechnungen. Für alles andere: /contact.',
   }[lang];
 }
 

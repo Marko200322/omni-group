@@ -104,6 +104,8 @@ describe('VideoMeetingsModule HTTP routes', () => {
         capabilities: { chat: true, voice: false, video: false, ai: false, aggregator: false },
         agentType: 'support',
         rosterSource: 'system',
+        isAi: true,
+        aiDisclosure: 'You are talking to an AI assistant, not a human.',
       }],
     });
     getMethodsSpy = jest.spyOn(VideoMeetingsService.prototype, 'getMethods').mockReturnValue({

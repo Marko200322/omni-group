@@ -44,7 +44,7 @@ describe('phase activation middleware', () => {
     expect(bySlug.get('titan-score')).toMatchObject({ requiredPhase: 'v3', unlocked: false });
   });
 
-  it('at v6 every MODULE_MIN_PHASE module is unlocked (incl. client-hunter, lead-scoring, proxy-rotation)', () => {
+  it('at v6 every MODULE_MIN_PHASE module is unlocked (incl. client-hunter, lead-scoring)', () => {
     const requirements = getModulePhaseRequirements();
     const status = getModulePhaseGatingStatus('v6');
     const bySlug = new Map(status.map((row) => [row.moduleSlug, row]));

@@ -9,6 +9,7 @@ import 'express-async-errors';
 import { moduleRegistry } from './ModuleRegistry';
 import { testConnection } from '../database/connection';
 import { testRedisConnection } from '../queue/redis-health';
+import { assertNoDefaultAdminPassword } from '../database/default-admin-password-guard';
 import { config } from '../config';
 import logger from '../utils/logger';
 import { firstCommaSegment, headerFirst } from '../utils/http-headers';
@@ -122,6 +123,9 @@ export class CoreEngine {
     const dbOk = await testConnection();
     if (!dbOk) {
       throw new Error('Database connection failed. Cannot start server.');
+    }
+    if (config.app.isProd) {
+      await assertNoDefaultAdminPassword();
     }
 
     // Register all modules

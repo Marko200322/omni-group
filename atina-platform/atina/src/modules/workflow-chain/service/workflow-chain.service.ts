@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError } from '../../../utils/errors';
+import { AppError, NotFoundError, ValidationError } from '../../../utils/errors';
 import { WorkflowChainRepository } from '../repository/workflow-chain.repository';
 import { WorkflowChainPersistence } from '../repository/workflow-chain.persistence';
 import { SelfHealingService } from '../../self-healing/service/self-healing.service';
@@ -15,6 +15,22 @@ import { assertValidQueueScrapeUrl } from '../../scraper/queue-scrape-url';
 import { config } from '../../../config';
 import { getEcosystemRunExecutor } from '../../shared/ecosystem-run.executor';
 import { ensureEcosystemWorkspace, mergeWorkflowHuntingInput } from '../../shared/ecosystem-workspace.util';
+import { PHASE_LOCKED_CODE, workflowModuleMinPhases } from '../workflow-chain-phase';
+import { parsePhase } from '../../../core/phase-env';
+
+export type WorkflowPhaseLockedStep = { index: number; step: string; moduleSlug: string; requiredPhase: string };
+
+export type WorkflowPreflightResult = {
+  workflowId: string;
+  workflowName: string;
+  status: string;
+  currentPhase: string;
+  totalSteps: number;
+  valid: boolean;
+  issues: Array<Record<string, unknown>>;
+  warnings: Array<Record<string, unknown>>;
+  phaseLocked?: WorkflowPhaseLockedStep[];
+};
 
 export class WorkflowChainService {
   private readonly repo = new WorkflowChainRepository();
@@ -53,7 +69,7 @@ export class WorkflowChainService {
     gdpr: ['create', 'process', 'list'],
     'ai-memory': ['remember', 'recall'],
     recommendation: ['next-actions'],
-    'phase-launch': ['get', 'set'],
+    'phase-launch': ['get'],
     kpi: ['dashboard'],
     'titan-monitor': ['snapshot'],
     subscriptions: ['current'],
@@ -84,34 +100,7 @@ export class WorkflowChainService {
     v5: 5,
     v6: 6,
   };
-  private readonly moduleMinPhase: Record<string, string> = {
-    'titan-master': 'v1',
-    dominus360: 'v1',
-    craftor: 'v1',
-    omnitube: 'v2',
-    omnigame: 'v2',
-    titanis: 'v3',
-    'atina-system': 'v3',
-    'sistem-naplate': 'v3',
-    forge: 'v3',
-    'integration-hub': 'v3',
-    'api-gateway': 'v4',
-    'self-healing': 'v4',
-    'backup-recovery': 'v4',
-    'load-balancer': 'v5',
-    'system-updater': 'v5',
-    'ai-memory': 'v6',
-    recommendation: 'v6',
-    'client-hunter': 'v2',
-    'lead-scoring': 'v2',
-    'titan-score': 'v3',
-    outreach: 'v2',
-    'deal-offer': 'v2',
-    'follow-up': 'v2',
-    'follow-up-automation': 'v2',
-    'template-engine': 'v2',
-    validator: 'v2',
-  };
+  private readonly moduleMinPhase: Record<string, string> = workflowModuleMinPhases();
   private readonly atinaWorkflowActions: Record<string, Set<string>> = {
     'atina-system': new Set([
       'insight-pass',
@@ -583,6 +572,18 @@ export class WorkflowChainService {
     await new Promise<void>((resolve) => setTimeout(resolve, ms));
   }
 
+  /** DB phase (phase-launch syncs env PHASE into it on boot); never looser than the HTTP guard. */
+  private async readEffectivePhase(): Promise<string> {
+    try {
+      const { rows } = await this.db.execute<{ config: Record<string, unknown> }>(
+        `SELECT config FROM modules WHERE slug = 'phase-launch-control' LIMIT 1`
+      );
+      return parsePhase(String(rows[0]?.config?.current_phase ?? '')) ?? 'v1';
+    } catch {
+      return 'v1';
+    }
+  }
+
   private isPhaseAllowed(currentPhase: string, requiredPhase: string): boolean {
     const current = this.phaseOrder[currentPhase] ?? 1;
     const required = this.phaseOrder[requiredPhase] ?? 1;
@@ -692,17 +693,7 @@ export class WorkflowChainService {
     const steps = tpl.steps;
     const issues: Array<Record<string, unknown>> = [];
     const warnings: Array<Record<string, unknown>> = [];
-    let currentPhase = 'v1';
-    try {
-      const { rows } = await this.db.execute<{ config: Record<string, unknown> }>(
-        `SELECT config FROM modules WHERE slug = 'phase-launch-control' LIMIT 1`
-      );
-      if (rows[0]?.config?.current_phase) {
-        currentPhase = String(rows[0].config.current_phase);
-      }
-    } catch {
-      currentPhase = 'v1';
-    }
+    const currentPhase = await this.readEffectivePhase();
 
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i];
@@ -1003,7 +994,7 @@ export class WorkflowChainService {
     };
   }
 
-  async validate(userId: string, workflowId: string) {
+  async validate(userId: string, workflowId: string): Promise<WorkflowPreflightResult> {
     const chain = (await this.get(userId, workflowId)) as Record<string, unknown>;
     const steps = Array.isArray(chain.chain_definition)
       ? (chain.chain_definition as Array<Record<string, unknown>>)
@@ -1011,17 +1002,8 @@ export class WorkflowChainService {
 
     const issues: Array<Record<string, unknown>> = [];
     const warnings: Array<Record<string, unknown>> = [];
-    let currentPhase = 'v1';
-    try {
-      const { rows } = await this.db.execute<{ config: Record<string, unknown> }>(
-        `SELECT config FROM modules WHERE slug = 'phase-launch-control' LIMIT 1`
-      );
-      if (rows[0]?.config?.current_phase) {
-        currentPhase = String(rows[0].config.current_phase);
-      }
-    } catch {
-      currentPhase = 'v1';
-    }
+    const phaseLocked: WorkflowPhaseLockedStep[] = [];
+    const currentPhase = await this.readEffectivePhase();
 
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i];
@@ -1069,6 +1051,7 @@ export class WorkflowChainService {
           step: stepName,
           reason: `Module '${moduleSlug}' requires at least phase '${minPhase}', current is '${currentPhase}'`,
         });
+        phaseLocked.push({ index: i, step: stepName, moduleSlug, requiredPhase: minPhase });
       }
       if (
         moduleSlug === 'integration-hub' &&
@@ -1174,6 +1157,7 @@ export class WorkflowChainService {
       valid: issues.length === 0,
       issues,
       warnings,
+      phaseLocked,
     };
   }
 
@@ -1185,6 +1169,15 @@ export class WorkflowChainService {
         workflowId: id,
         issues: preflight.issues,
       });
+    }
+    const phaseLocked = preflight.phaseLocked ?? [];
+    if (phaseLocked.length > 0) {
+      throw new AppError(
+        `Workflow chain uses modules locked at phase '${preflight.currentPhase}'; force cannot override the phase lock`,
+        403,
+        PHASE_LOCKED_CODE,
+        { workflowId: id, currentPhase: preflight.currentPhase, steps: phaseLocked }
+      );
     }
     if (force && !preflight.valid) {
       await this.db.execute(
@@ -1679,10 +1672,7 @@ export class WorkflowChainService {
           if (action === 'get') {
             output = (await this.phaseLaunchService.getCurrentPhase()) as Record<string, unknown>;
           } else if (action === 'set') {
-            output = (await this.phaseLaunchService.setCurrentPhase({
-              phase: String(cfg.phase ?? 'v1') as 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'v6',
-              notes: String(cfg.notes ?? `Updated by workflow ${id}`),
-            })) as Record<string, unknown>;
+            output = { skipped: true, reason: 'Phase changes go through the admin phase-launch API, not workflow chains' };
           } else {
             output = { skipped: true, reason: `Unsupported phase-launch action '${action}'` };
           }

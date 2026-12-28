@@ -59,10 +59,12 @@ const nextConfig = {
       { source: '/industries/:slug', destination: '/solutions/:slug', permanent: true },
       { source: '/packages', destination: '/products', permanent: true },
       { source: '/packages/:path*', destination: '/products', permanent: true },
-      { source: '/pricing/industry/legal', destination: '/pricing/industry/legal-services', permanent: true },
-      { source: '/pricing/industry/finance', destination: '/pricing/industry/finance-accounting', permanent: true },
-      { source: '/pricing/industry/education', destination: '/pricing/industry/education-training', permanent: true },
-      { source: '/pricing/industry/real-estate', destination: '/pricing/industry/real-estate-services', permanent: true },
+      // Legacy industry slugs → canonical category (INDUSTRY_CANONICAL_SLUG); /pricing reads ?industry=.
+      { source: '/pricing/industry/legal', destination: '/pricing?industry=legal_services', permanent: true },
+      { source: '/pricing/industry/finance', destination: '/pricing?industry=finance_accounting', permanent: true },
+      { source: '/pricing/industry/education', destination: '/pricing?industry=education_training', permanent: true },
+      { source: '/pricing/industry/real-estate', destination: '/pricing?industry=real_estate_services', permanent: true },
+      { source: '/pricing/industry/:slug', destination: '/pricing?industry=:slug', permanent: true },
     ];
   },
   webpack(config, { dev }) {

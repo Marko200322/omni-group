@@ -109,11 +109,11 @@ Step '7/8 Phase boot + PDF legal (unit tests)' {
   Pop-Location
 }
 
-Step '8/8 Phase manifest v6 includes edge-swarm + pdf-legal' {
-  $manifest = Join-Path $root 'atina-platform\atina\src\core\phase-boot-manifest.ts'
-  if (-not (Select-String -Path $manifest -Pattern 'edge-swarm' -Quiet)) { throw 'manifest missing edge-swarm' }
-  if (-not (Select-String -Path $manifest -Pattern 'pdf-legal-alignment' -Quiet)) { throw 'manifest missing pdf-legal' }
-  if (-not (Select-String -Path $manifest -Pattern '125_000' -Quiet)) { throw 'manifest missing 125k cap' }
+Step '8/8 Phase manifest follows module registry (no phantom slugs)' {
+  Push-Location (Join-Path $root 'atina-platform\atina')
+  npm test -- --testPathPattern="phase-boot-manifest|module-phase-registry" --silent 2>&1 | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'phase manifest / registry tests failed' }
+  Pop-Location
 }
 
 Write-Host ''
