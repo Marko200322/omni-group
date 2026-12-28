@@ -106,3 +106,4 @@ them has no down script; older migrations roll back only through a backup restor
 - `061` down puts Launch/Growth back to the `041` prices (€79/€249, $89/$279); charged payments are unchanged.
 - `062` down drops `custom_domain_verified_at` and the unique domain index; domains stay, DNS checks must be redone.
 - `063` down (PayPal subscriptions) refuses while `recurring_subscriptions` has rows.
+- `064` down moves `estimated_revenue` back into `revenue_generated` and drops the column.
