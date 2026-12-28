@@ -215,7 +215,6 @@ const sections: DocSection[] = [
       'atina-platform/atina/docs/operations/LOGGING-NOTES.md',
       'atina-platform/atina/docs/operations/db-backup-restore-runbook.md',
       'atina-platform/atina/docs/operations/db-rollback-drill-runbook.md',
-      'atina-platform/atina/docs/operations/digital-signature-wiring-checklist.md',
       'atina-platform/atina/docs/operations/monitoring-alert-channel-policy.md',
       'atina-platform/atina/docs/operations/NIVO-1-GATE.md',
       'atina-platform/atina/docs/operations/NIVO-3-G-ALIGNMENT.md',

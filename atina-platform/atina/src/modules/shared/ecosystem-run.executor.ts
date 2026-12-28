@@ -1,5 +1,4 @@
 import { config } from '../../config';
-import { ApexPredatorService } from '../apex-predator/service/apex-predator.service';
 import { ClientHunterService } from '../client-hunter/service/client-hunter.service';
 import { CraftorService } from '../craftor/service/craftor.service';
 import { Dominus360Service } from '../dominus360/service/dominus360.service';
@@ -7,7 +6,6 @@ import { FollowUpAutomationService } from '../follow-up-automation/service/follo
 import { ForgeService } from '../forge/service/forge.service';
 import { LeadScoringService } from '../lead-scoring/service/lead-scoring.service';
 import { OutreachService } from '../outreach/service/outreach.service';
-import { ProxyRotationService } from '../proxy-rotation/service/proxy-rotation.service';
 import { TitanMasterService } from '../titan-master/service/titan-master.service';
 import { TitanisService } from '../titanis/service/titanis.service';
 
@@ -38,13 +36,11 @@ const HUNTING_SLUGS = new Set([
   'craftor',
   'forge',
   'titan-master',
-  'apex-predator',
   'dominus360',
   'lead-scoring',
   'outreach',
   'titanis',
   'follow-up-automation',
-  'proxy-rotation',
 ]);
 
 function resolveOutreachMode(action: string): 'send' | 'sequence' | 'ab-test' {
@@ -62,11 +58,6 @@ function resolveFollowUpMode(action: string): 'schedule' | 'escalate' | 'digest'
   return action === 'sequence' ? 'schedule' : 'schedule';
 }
 
-function resolveProxyMode(action: string): 'rotate' | 'health' | 'register-pool' {
-  if (action === 'rotate' || action === 'health' || action === 'register-pool') return action;
-  return 'rotate';
-}
-
 function resolveTitanisMode(action: string): 'lead-hunt' | 'follow-up' | 'close' {
   if (action === 'lead-hunt' || action === 'follow-up' || action === 'close') return action;
   return 'lead-hunt';
@@ -82,13 +73,11 @@ export class EcosystemRunExecutor {
   private readonly craftor = new CraftorService();
   private readonly forge = new ForgeService();
   private readonly titanMaster = new TitanMasterService();
-  private readonly apex = new ApexPredatorService();
   private readonly dominus = new Dominus360Service();
   private readonly leadScoring = new LeadScoringService();
   private readonly outreach = new OutreachService();
   private readonly titanis = new TitanisService();
   private readonly followUpAutomation = new FollowUpAutomationService();
-  private readonly proxyRotation = new ProxyRotationService();
 
   isRealExecutionEnabled(): boolean {
     return config.autonomy.realEcosystemRuns;
@@ -150,15 +139,6 @@ export class EcosystemRunExecutor {
       return { executed: true, delivery: 'real', moduleSlug, result: row };
     }
 
-    if (moduleSlug === 'proxy-rotation') {
-      const row = await this.proxyRotation.run(systemId, userId, {
-        mode: resolveProxyMode(action),
-        intensity,
-        revenueEstimate,
-      });
-      return { executed: true, delivery: 'real', moduleSlug, result: row };
-    }
-
     if (moduleSlug === 'craftor') {
       const mode = CRAFTOR_ACTION_TO_MODE[action] ?? 'hunting';
       const row = await this.craftor.run(systemId, userId, {
@@ -183,22 +163,6 @@ export class EcosystemRunExecutor {
       const row = await this.titanMaster.run(systemId, userId, {
         mode: mode as 'expand' | 'optimize' | 'stabilize',
         input: (cfg.input as Record<string, unknown>) ?? { chainId: params.chainId },
-      });
-      return { executed: true, delivery: 'real', moduleSlug, result: row };
-    }
-
-    if (moduleSlug === 'apex-predator') {
-      const mode =
-        action === 'upsell'
-          ? 'upsell'
-          : action === 'retention'
-            ? 'retention'
-            : action === 'risk-shield'
-              ? 'risk-shield'
-              : 'outreach';
-      const row = await this.apex.run(systemId, userId, {
-        mode: mode as 'outreach' | 'upsell' | 'retention' | 'risk-shield',
-        intensity,
       });
       return { executed: true, delivery: 'real', moduleSlug, result: row };
     }

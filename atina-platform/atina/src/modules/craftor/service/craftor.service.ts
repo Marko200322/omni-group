@@ -36,7 +36,7 @@ export class CraftorService {
   getCatalog() {
     return {
       version: CRAFTOR_VERSION,
-      vision: 'Universal AI operating layer for freelance platforms',
+      vision: 'Proposal drafting and lead tracking for our own freelance clients',
       platforms: [...CRAFTOR_PLATFORMS],
       niches: CRAFTOR_NICHES.map((id) => ({
         id,
@@ -45,13 +45,6 @@ export class CraftorService {
       agents: [...CRAFTOR_AGENTS],
       modes: [...CRAFTOR_V7_MODES],
       workflow: [...CRAFTOR_WORKFLOW_STAGES],
-      security: {
-        proxyRotation: true,
-        sessionIsolation: true,
-        fingerprintManagement: true,
-        rateLimiting: true,
-        browserProfileIsolation: true,
-      },
     };
   }
 
@@ -102,7 +95,7 @@ export class CraftorService {
       });
       aiProposal = rec?.recommendations ?? null;
       if (v7Mode === 'humanization') {
-        humanizationNote = 'AI humanization layer applied via aggregator';
+        humanizationNote = 'AI rewrite of proposal wording via aggregator';
       }
     }
 
@@ -123,18 +116,11 @@ export class CraftorService {
       jobs_scored: yield_.jobsScored ?? 0,
       deals_closed: yield_.deals ?? 0,
       memory_entries: yield_.memoryEntries ?? 0,
-      humanization_delay_ms: yield_.humanizationDelayMs,
       job_score: jobScore,
       conversion_probability: conversionProbability,
       delivery_source: yield_.delivery_source,
       scrape_preview: yield_.scrape_preview ?? null,
       artifact_uri: yield_.artifact_uri ?? null,
-      anti_detection: {
-        level: metrics.anti_detection_level ?? 'medium',
-        score: metrics.anti_detection_score ?? 85,
-        proxy_rotation: true,
-        session_isolated: true,
-      },
       workflow_stage: yield_.workflowStage,
       sofra_tax: tax,
       ai_proposal_lines: aiProposal,

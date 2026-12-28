@@ -213,7 +213,6 @@ export const CATEGORY_DELIVERY_PROFILES: Record<string, CategoryDeliveryProfile>
     ],
     baseKeywords: ['digital marketing', 'SEO', 'PPC', 'growth marketing'],
     workflowSteps: [
-      { step: 'Proxy warm-up', moduleSlug: 'proxy-rotation', action: 'rotate' },
       { step: 'Client hunt', moduleSlug: 'client-hunter', action: 'hunt' },
       { step: 'Lead scoring', moduleSlug: 'lead-scoring', action: 'score' },
       { step: 'Outreach', moduleSlug: 'outreach', action: 'sequence' },

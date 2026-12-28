@@ -72,7 +72,6 @@ const VERTICALS = [
 const TEMPLATES = [
   { key: 'nurture-loop', label: 'Nurture Loop (recommended)' },
   { key: 'client-acquisition-pipeline', label: 'Client Acquisition' },
-  { key: 'lead-proxy-acquisition-pipeline', label: 'Proxy + Hunt' },
 ];
 
 const statusColor: Record<string, string> = {

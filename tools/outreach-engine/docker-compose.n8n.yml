@@ -37,17 +37,11 @@ services:
       - DISPATCH_WEBHOOK_URL=${DISPATCH_WEBHOOK_URL:-}
       - AGENT1_MODEL=${AGENT1_MODEL:-gpt-4o-mini}
       - AGENT2_MODEL=${AGENT2_MODEL:-gpt-4o}
-      - HTTP_PROXY=${HTTP_PROXY:-}
-      - HTTPS_PROXY=${HTTPS_PROXY:-}
-      - SOCKS_PROXY=${SOCKS_PROXY:-}
-      - PROXY_ENABLED=${PROXY_ENABLED:-false}
       - DELAY_MIN_SECONDS=${DELAY_MIN_SECONDS:-240}
       - DELAY_MAX_SECONDS=${DELAY_MAX_SECONDS:-1080}
     volumes:
       - n8n_data:/home/node/.n8n
       - ./data:/home/node/outreach-data
-    # Optional: route container egress via residential proxy sidecar
-    # network_mode / extra_hosts as needed for your proxy vendor
 
 volumes:
   n8n_data:

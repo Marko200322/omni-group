@@ -47,7 +47,7 @@ export class SistemNaplateRepository {
   updateAfterRun(systemId: string, mode: string, batchSize: number, processedRecords: number, estimatedRevenue: number) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $5,
+       SET estimated_revenue = estimated_revenue + $5,
            efficiency_score = LEAST(100, efficiency_score + 1.9),
            metrics = metrics
              || jsonb_build_object(

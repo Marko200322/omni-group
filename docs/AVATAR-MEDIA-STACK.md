@@ -8,7 +8,7 @@ Platforma bira **prvi konfigurisani** provajder iz lanca u `.env`. Kako dodaješ
 |------|------------------------|-----|
 | **Mozak** | OpenRouter / custom AI gateway | `AI_URL`, `AI_KEY` |
 | **Glas** | ElevenLabs → Cartesia | `AVATAR_TTS_PROVIDER_CHAIN`, `ELEVENLABS_*`, `CARTESIA_*` |
-| **Video** | HeyGen → D-ID → Live Portrait | `AVATAR_VIDEO_PROVIDER_CHAIN`, `HEYGEN_API_KEY`, `DID_API_KEY`, `APEX_LIVE_PORTRAIT_*` |
+| **Video** | HeyGen → D-ID → Live Portrait | `AVATAR_VIDEO_PROVIDER_CHAIN`, `HEYGEN_API_KEY`, `DID_API_KEY`, `LIVE_PORTRAIT_*` |
 | **Memorija** | PostgreSQL logs + AI aggregator (Pinecone/Qdrant na gateway-u) | `AVATAR_CLIENT_MEMORY_ENABLED` |
 
 ## Preporuka iz mejla (faze)

@@ -59,7 +59,7 @@ export class DealOfferRepository {
   ) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $2,
+       SET estimated_revenue = estimated_revenue + $2,
            efficiency_score = LEAST(100, efficiency_score + 0.9),
            config = config || jsonb_build_object('deal_mode', $3::text),
            metrics = metrics

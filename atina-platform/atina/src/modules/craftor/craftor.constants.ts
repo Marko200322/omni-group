@@ -70,6 +70,3 @@ export const NICHE_COMMUNICATION_STYLE: Record<CraftorNiche, string> = {
   'ai-specialist': 'innovation-focused',
   'virtual-assistant': 'operations-focused',
 };
-
-export const ANTI_DETECTION_LEVELS = ['low', 'medium', 'high'] as const;
-export type AntiDetectionLevel = (typeof ANTI_DETECTION_LEVELS)[number];

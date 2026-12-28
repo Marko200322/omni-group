@@ -37,7 +37,6 @@ export class WorkflowChainService {
     craftor: ['*'],
     omnitube: ['*'],
     omnigame: ['*'],
-    'apex-predator': ['*'],
     titanis: ['*'],
     'atina-system': ['*'],
     'sistem-naplate': ['*'],
@@ -70,11 +69,8 @@ export class WorkflowChainService {
     'client-hunter': ['*'],
     'lead-scoring': ['*'],
     'titan-score': ['*'],
-    'proxy-rotation': ['*'],
     outreach: ['*'],
     'deal-offer': ['*'],
-    'digital-signature': ['*'],
-    'package-pricing': ['*'],
     'follow-up': ['*'],
     'follow-up-automation': ['*'],
     'template-engine': ['*'],
@@ -94,7 +90,6 @@ export class WorkflowChainService {
     craftor: 'v1',
     omnitube: 'v2',
     omnigame: 'v2',
-    'apex-predator': 'v3',
     titanis: 'v3',
     'atina-system': 'v3',
     'sistem-naplate': 'v3',
@@ -110,11 +105,8 @@ export class WorkflowChainService {
     'client-hunter': 'v2',
     'lead-scoring': 'v2',
     'titan-score': 'v3',
-    'proxy-rotation': 'v2',
     outreach: 'v2',
     'deal-offer': 'v2',
-    'digital-signature': 'v2',
-    'package-pricing': 'v2',
     'follow-up': 'v2',
     'follow-up-automation': 'v2',
     'template-engine': 'v2',
@@ -207,12 +199,11 @@ export class WorkflowChainService {
     },
     'ecosystem-hunt-to-conversion': {
       name: 'Ecosystem Hunt To Conversion',
-      description: 'Runs lead hunt -> sales close -> retention shield across Craftor, Titanis, and Apex Predator.',
+      description: 'Runs lead hunt -> sales close across Craftor and Titanis.',
       minPhase: 'v3',
       steps: [
         { step: 'Craftor hunting cycle', moduleSlug: 'craftor', action: 'hunting', config: { revenueEstimate: 80 } },
         { step: 'Titanis close cycle', moduleSlug: 'titanis', action: 'close', config: { revenueEstimate: 180 } },
-        { step: 'Apex retention shield', moduleSlug: 'apex-predator', action: 'risk-shield', config: { revenueEstimate: 140 } },
         { step: 'Track ecosystem conversion event', moduleSlug: 'analytics', action: 'track', config: { eventName: 'workflow_template_ecosystem_hunt_to_conversion_completed' } },
       ],
     },
@@ -229,11 +220,10 @@ export class WorkflowChainService {
     },
     'risk-to-recovery-loop': {
       name: 'Risk To Recovery Loop',
-      description: 'Runs Dominus risk scan, applies Apex shield, and records resilience actions.',
+      description: 'Runs Dominus risk scan and records resilience actions.',
       minPhase: 'v3',
       steps: [
         { step: 'Dominus risk scan', moduleSlug: 'dominus360', action: 'risk-scan', config: { revenueEstimate: 70 } },
-        { step: 'Apex risk shield', moduleSlug: 'apex-predator', action: 'risk-shield', config: { revenueEstimate: 130 } },
         { step: 'Compliance record', moduleSlug: 'compliance', action: 'record', config: { framework: 'ISO27001', controlKey: 'A.16.1', status: 'pass' } },
         { step: 'Track recovery event', moduleSlug: 'analytics', action: 'track', config: { eventName: 'workflow_template_risk_to_recovery_loop_completed' } },
       ],
@@ -420,15 +410,14 @@ export class WorkflowChainService {
       ],
     },
     'lead-proxy-acquisition-pipeline': {
-      name: 'Lead Proxy Acquisition Pipeline',
-      description: 'Proxy rotation → Client Hunter → Lead Scoring → CRM contact → analytics (delivery stack only).',
+      name: 'Lead Acquisition Pipeline (legacy key)',
+      description: 'Client Hunter → Lead Scoring → CRM contact → analytics. Kept under its old key for saved chains.',
       minPhase: 'v2',
       steps: [
-        { step: 'Proxy rotation warm-up', moduleSlug: 'proxy-rotation', action: 'rotate', config: { revenueEstimate: 55 } },
         { step: 'Client Hunter hunt', moduleSlug: 'client-hunter', action: 'hunt', config: { revenueEstimate: 88 } },
         { step: 'Lead scoring pass', moduleSlug: 'lead-scoring', action: 'score', config: { revenueEstimate: 72 } },
-        { step: 'Create CRM contact', moduleSlug: 'crm', action: 'create-contact', config: { firstName: 'Proxy Lead', source: 'lead-proxy-acquisition-pipeline' } },
-        { step: 'Track proxy acquisition event', moduleSlug: 'analytics', action: 'track', config: { eventName: 'workflow_template_lead_proxy_acquisition_pipeline_completed' } },
+        { step: 'Create CRM contact', moduleSlug: 'crm', action: 'create-contact', config: { firstName: 'Lead', source: 'lead-proxy-acquisition-pipeline' } },
+        { step: 'Track lead acquisition event', moduleSlug: 'analytics', action: 'track', config: { eventName: 'workflow_template_lead_proxy_acquisition_pipeline_completed' } },
       ],
     },
     'atina-forge-crm-handoff': {
@@ -1289,7 +1278,6 @@ export class WorkflowChainService {
           moduleSlug === 'craftor' ||
           moduleSlug === 'omnitube' ||
           moduleSlug === 'omnigame' ||
-          moduleSlug === 'apex-predator' ||
           moduleSlug === 'titanis' ||
           moduleSlug === 'atina-system' ||
           moduleSlug === 'sistem-naplate' ||
@@ -1297,13 +1285,10 @@ export class WorkflowChainService {
           moduleSlug === 'client-hunter' ||
           moduleSlug === 'lead-scoring' ||
           moduleSlug === 'titan-score' ||
-          moduleSlug === 'proxy-rotation' ||
           moduleSlug === 'outreach' ||
           moduleSlug === 'follow-up' ||
           moduleSlug === 'follow-up-automation' ||
           moduleSlug === 'deal-offer' ||
-          moduleSlug === 'digital-signature' ||
-          moduleSlug === 'package-pricing' ||
           moduleSlug === 'template-engine' ||
           moduleSlug === 'validator'
         ) {
@@ -1355,7 +1340,7 @@ export class WorkflowChainService {
               );
               await this.db.execute(
                 `UPDATE ecosystem_systems
-                 SET revenue_generated = revenue_generated + $2,
+                 SET estimated_revenue = estimated_revenue + $2,
                      efficiency_score = LEAST(100, efficiency_score + 1.1),
                      last_run_at = NOW(),
                      updated_at = NOW()

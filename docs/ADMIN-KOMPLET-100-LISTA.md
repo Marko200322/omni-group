@@ -71,10 +71,10 @@ Detalj po modulu: [`VLASNIK-SAKUPLJANJE-KLJUCEVA.md`](./VLASNIK-SAKUPLJANJE-KLJU
 - [ ] `YOUTUBE_PIPELINE_URL` (ako vrtiš pipeline servis) + `YOUTUBE_*` po potrebi
 - [ ] `ELEVENLABS_API_KEY` (support avatar / TTS)
 - [ ] **Premium avatari** — vidi **§1.1 F** ispod i [`AVATAR-MEDIA-STACK.md`](./AVATAR-MEDIA-STACK.md)
-- [ ] `APEX_FLUX_*` + `APEX_LIVE_PORTRAIT_*` (fallback video u lancu)
+- [ ] `LIVE_PORTRAIT_*` (fallback video u lancu)
 - [ ] `STEAM_WEB_API_KEY` (OmniGame)
 - [ ] `CRAFTOR_*` po `.env.example` ako koristiš live deploy
-- [ ] `CAPTCHA_*`, `DOMAIN_*`, `WEB3_*` ako su u tvom planu
+- [ ] `DOMAIN_*`, `WEB3_*` ako su u tvom planu
 - [ ] `PAYPAL_*`, `WISE_*` ako uključuješ alternativna plaćanja
 - [ ] Support/video: `SUPPORT_*`, `ZOOM_*`, `SUPPORT_GOOGLE_MEET_URL`, `SALES_GOOGLE_MEET_URL` po [`VLASNIK-SAKUPLJANJE-KLJUCEVA.md`](./VLASNIK-SAKUPLJANJE-KLJUCEVA.md) §2b
 
@@ -100,7 +100,7 @@ Dok: [`AVATAR-MEDIA-STACK.md`](./AVATAR-MEDIA-STACK.md)
 
 - [ ] **HeyGen** — `HEYGEN_API_KEY` ([heygen.com](https://heygen.com)) — najbolji talking photo
 - [ ] **D-ID** — `DID_API_KEY` ([d-id.com](https://d-id.com)) — brži start sa slikom URL-a
-- [ ] **Live Portrait** (fallback) — `APEX_LIVE_PORTRAIT_API_URL` + `APEX_LIVE_PORTRAIT_API_KEY`
+- [ ] **Live Portrait** (fallback) — `LIVE_PORTRAIT_API_URL` + `LIVE_PORTRAIT_API_KEY`
 
 **Alternativni glas (opciono):**
 

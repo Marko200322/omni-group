@@ -53,7 +53,7 @@ export class TitanMasterRepository {
   updateAfterRun(systemId: string, projectedGain: number) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $2,
+       SET estimated_revenue = estimated_revenue + $2,
            efficiency_score = LEAST(100, efficiency_score + 2.5),
            metrics = jsonb_set(
              COALESCE(metrics, '{}'::jsonb),
@@ -70,7 +70,7 @@ export class TitanMasterRepository {
   getAdminOverview() {
     return query(
       `SELECT COUNT(*)::int AS systems,
-              COALESCE(SUM(revenue_generated), 0)::numeric AS revenue,
+              COALESCE(SUM(estimated_revenue), 0)::numeric AS estimated_revenue,
               COALESCE(AVG(efficiency_score), 0)::numeric AS avg_efficiency
        FROM ecosystem_systems
        WHERE system_slug = 'titan-master'`

@@ -93,7 +93,7 @@ If a client ticket references any of the above, the correct response is: "This i
   // Chunk 6 — Intro promo and pricing
   `Omni Group introductory promotion and pricing policy:
 Intro promo: The first 50 clients receive a 15% discount on their first purchase. This is tracked automatically by the platform. Once 50 introductory clients have been onboarded, the promo ends and full list prices apply to all subsequent clients.
-Current promo status: tracked in platform; the /api/v1/package-pricing endpoint returns whether the intro price is active for the requesting user.
+Current promo status: tracked in platform; GET /api/v1/payments/deliverable-intro-promo returns whether the intro price is still available.
 Full list prices: see the public package catalogue at /packages or the pricing page on the Omni Group website.
 Pricing is in EUR. Invoices are issued in EUR. Bank transfer must be in EUR to the IBAN on the invoice.
 Bundle discount: bundles (bundle-portal-presence, bundle-sales-launch, bundle-ops-clarity) are already priced below the sum of individual packages — no additional bundle discount applies on top of the intro promo.

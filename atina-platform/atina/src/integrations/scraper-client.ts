@@ -4,6 +4,7 @@ import { scrapeWithApify } from './apify-direct';
 import { isAggregatorGatewayProvider, isApifyProvider } from './provider-detect';
 import type { ScraperJobPayload } from './scrape-types';
 import { scrapeWithAxiosDirect } from './scrape-direct';
+import { isScrapeTargetAllowed } from '../utils/restricted-scrape-targets';
 
 async function scrapeDirectFallback(payload: ScraperJobPayload): Promise<Record<string, unknown> | null> {
   if (!config.features.scraper || !config.features.scraperDirectFallbackEnabled) return null;
@@ -26,6 +27,7 @@ export class ScraperClient extends AggregatorHttpClient {
   }
 
   async scrape(payload: ScraperJobPayload): Promise<Record<string, unknown> | null> {
+    if (!isScrapeTargetAllowed(payload.url)) return null;
     if (!this.isConfigured()) {
       return scrapeDirectFallback(payload);
     }

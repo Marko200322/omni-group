@@ -27,12 +27,12 @@ U `atina-platform/atina/.env` popuni **URL + KEY** za svaki agregator koji koris
 |---|------|----------------|
 | 1 | `AI_URL` / `AI_KEY` | Craftor, lead-scoring, OmniTube AI, validator enrich |
 | 2 | `BUSINESS_AND_DEV_*` | integration-hub / Nango sync |
-| 3 | `SCRAPER_*` | client-hunter, proxy-rotation |
+| 3 | `SCRAPER_*` | client-hunter |
 | 4 | `FINANCE_*` + Stripe polja | Plaćanja (Stripe live) |
 | 5 | `COMMS_*` | outreach, follow-up, deal-offer notify |
 | 6 | `INFRASTRUCTURE_*` | Ops / deploy agregator (opciono) |
 | 7 | `STORAGE_*` | backup, upload (opciono) |
-| 8–10 | `CAPTCHA_*`, `DOMAIN_*`, `WEB3_*` | Kad modul traži te servise |
+| 9–10 | `DOMAIN_*`, `WEB3_*` | Kad modul traži te servise |
 
 ### 2. Platform polja (već delimično)
 
@@ -40,7 +40,6 @@ U `atina-platform/atina/.env` popuni **URL + KEY** za svaki agregator koji koris
 |-------|-----------|
 | `PHASE` | `v1` lokalno; `v2+` kad testiraš gating |
 | `YOUTUBE_PIPELINE_URL` | npr. `http://127.0.0.1:8090` ako podigneš `tools/youtube-pipeline` |
-| `APEX_SUICIDE_SWITCH_ARMED` | drži `false` |
 
 ### 3. Provera (bez ispisa tajni)
 

@@ -47,7 +47,7 @@ export class TitanisRepository {
   updateAfterRun(systemId: string, revenueDelta: number, mode: string, leadsDelta: number) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $2,
+       SET estimated_revenue = estimated_revenue + $2,
            efficiency_score = LEAST(100, efficiency_score + 2.1),
            metrics = metrics
              || jsonb_build_object('last_mode', $3::text, 'last_leads', $4::int),

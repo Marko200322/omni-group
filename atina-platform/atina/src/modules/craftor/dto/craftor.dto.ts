@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  ANTI_DETECTION_LEVELS,
   CRAFTOR_LEGACY_MODES,
   CRAFTOR_NICHES,
   CRAFTOR_PLATFORMS,
@@ -15,7 +14,6 @@ export const CraftorPlatformSchema = z.enum(CRAFTOR_PLATFORMS);
 export const CraftorRunModeSchema = z.enum(CRAFTOR_RUN_MODES);
 export const CraftorV7ModeSchema = z.enum(CRAFTOR_V7_MODES);
 export const CraftorLegacyModeSchema = z.enum(CRAFTOR_LEGACY_MODES);
-export const AntiDetectionLevelSchema = z.enum(ANTI_DETECTION_LEVELS);
 
 export const CreateCraftorDto = z
   .object({
@@ -24,7 +22,6 @@ export const CreateCraftorDto = z
     leadTarget: z.number().min(1).max(100000).default(100),
     niche: CraftorNicheSchema.default('developer'),
     platforms: z.array(CraftorPlatformSchema).min(1).max(4).default(['upwork']),
-    antiDetectionLevel: AntiDetectionLevelSchema.default('medium'),
   })
   .strict();
 

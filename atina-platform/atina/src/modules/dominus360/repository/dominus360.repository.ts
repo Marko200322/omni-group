@@ -52,7 +52,7 @@ export class Dominus360Repository {
   updateAfterRun(systemId: string, revenueDelta: number, forecastsNext: number) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $2,
+       SET estimated_revenue = estimated_revenue + $2,
            efficiency_score = LEAST(100, efficiency_score + 1.8),
            metrics = jsonb_set(
              COALESCE(metrics, '{}'::jsonb),

@@ -113,11 +113,6 @@ These appear in [`.env.example`](./.env.example) as **optional** placeholders. T
 - [ ] `GEMINI_API_KEY` — when wiring Google Gemini for script/scout.
 - [ ] `ELEVENLABS_API_KEY` — when wiring ElevenLabs TTS instead of silent audio.
 - [ ] `PEXELS_API_KEY` — when sourcing stock assets from Pexels.
-- [ ] `FIVESIM_API_TOKEN` — external SMS/verification flows (see repo evidence docs).
-- [ ] `CAPTCHA_2_API_KEY` — captcha-solving integration if used.
-- [ ] `WEBSHARE_API_KEY` — proxy/provider integration if used.
-- [ ] `PROXY_ASOCKS_API_KEY` — proxy/provider integration if used.
-- [ ] `FIVESIM_DEPRECATED_API_KEY` — legacy/alternate FiveSim key if applicable.
 - [ ] `OWNER_CONTACT_EMAIL` — operational contact (not a provider secret; still keep out of public prompts).
 
 **Governance:** Tajne samo u `.env` / vault-u (ne u repou). Mapiranje ključeva: [`docs/SECRETS-MATRIX.md`](../../docs/SECRETS-MATRIX.md) · politika: [`docs/AKCIONI-PLAN-NOVITETI-I-CEO.md`](../../docs/AKCIONI-PLAN-NOVITETI-I-CEO.md).
