@@ -19,8 +19,7 @@ $health = Invoke-WithRateLimitRetry -Label 'GET /health' -Action {
   ok = ($health.status -eq 'ok')
   baseUrl = $BaseUrl
   status = $health.status
-  version = $health.version
-  environment = $health.environment
-  uptime = $health.uptime
+  db = $health.db
+  redis = $health.redis
   timestamp = $health.timestamp
 } | ConvertTo-Json -Compress

@@ -1,8 +1,10 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { AiService } from './ai.service';
 import { CreateChatDto } from './dto/chat.dto';
 
 @Controller('ai')
+@UseGuards(AuthGuard('jwt'))
 export class AiController {
   constructor(private readonly ai: AiService) {}
 

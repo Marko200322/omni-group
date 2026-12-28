@@ -1,0 +1,69 @@
+﻿{
+    "id":  "343a17f7-0e62-4604-bb76-75835af06f0b",
+    "paymentId":  "7962083f-480a-4d46-9b3a-3c67e9f6c7d0",
+    "deliverableId":  "audit",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:13:50.994Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "ec111af5-a73b-49c4-8b18-5b225f7ec813",
+    "industryCategory":  "professional",
+    "documentQuality":  {
+                            "sectionCount":  10,
+                            "totalBodyChars":  7840,
+                            "minSectionBodyChars":  517,
+                            "checklistOrMilestoneHits":  67,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "75371058-5aee-42ef-a1f9-a1f2b8139f4b",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "f45ca36d-ef17-4e1c-97ed-e42f2b501f16",
+                        "invoiceNumber":  "INV-202610-0050",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "audit_report",
+                          "filename":  "technical-audit.pdf",
+                          "downloadLabel":  "Technical \u0026 Digital Readiness Audit"
+                      },
+                      {
+                          "type":  "audit_report_md",
+                          "filename":  "audit_report_md.md",
+                          "downloadLabel":  "Technical \u0026 Digital Readiness Audit (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:13:50.482Z",
+    "updatedAt":  "2026-10-24T22:13:50.994Z",
+    "completedAt":  "2026-10-24T22:13:50.994Z"
+}

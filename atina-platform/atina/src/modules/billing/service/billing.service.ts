@@ -1,13 +1,12 @@
+import type { PoolClient } from 'pg';
+import { transaction } from '../../../database/connection';
 import { NotFoundError, ValidationError } from '../../../utils/errors';
 import { BillingRepository, type PlanRow } from '../repository/billing.repository';
 import {
   getCategoryPricingMatrix,
-  getIndustryCategory,
-  getPlanPriceForCategory,
   INDUSTRY_CATEGORIES,
   listPricingTiers,
   PRICING_TIER_META,
-  type PlanSlug,
 } from '../lib/category-pricing';
 import { getIndustryCatalog, getIndustryCatalogStats } from '../../../shared/industry/industry-catalog';
 import { listDeliverables } from '../lib/deliverable-catalog';
@@ -31,23 +30,16 @@ function normalizePlan(row: PlanRow): Plan {
 export class BillingService {
   private readonly repo = new BillingRepository();
 
-  async getPlans(industryCategory?: string | null): Promise<Plan[]> {
+  /** SaaS plans cost the same in every industry: the card price is the charge. */
+  async getPlans(): Promise<Plan[]> {
     const { rows } = await this.repo.listActivePlans();
-    const plans = rows.map(normalizePlan);
-    if (!industryCategory?.trim()) return plans;
-    const cat = getIndustryCategory(industryCategory);
-    if (!cat) return plans;
-    return plans.map((plan) => this.applyCategoryPricing(plan, cat.slug));
+    return rows.map(normalizePlan);
   }
 
-  async getPlanBySlug(slug: string, industryCategory?: string | null): Promise<Plan> {
+  async getPlanBySlug(slug: string): Promise<Plan> {
     const { rows } = await this.repo.getPlanBySlug(slug);
     if (!rows[0]) throw new NotFoundError('Plan');
-    const plan = normalizePlan(rows[0]);
-    if (!industryCategory?.trim()) return plan;
-    const cat = getIndustryCategory(industryCategory);
-    if (!cat) return plan;
-    return this.applyCategoryPricing(plan, cat.slug);
+    return normalizePlan(rows[0]);
   }
 
   getCategoryPricingCatalog() {
@@ -96,20 +88,6 @@ export class BillingService {
     });
   }
 
-  private applyCategoryPricing(plan: Plan, industryCategory: string): Plan {
-    const slug = plan.slug as PlanSlug;
-    if (!['starter', 'pro', 'enterprise'].includes(slug)) return plan;
-    const category = getIndustryCategory(industryCategory);
-    return {
-      ...plan,
-      price_monthly: getPlanPriceForCategory(slug, 'monthly', industryCategory),
-      price_yearly: getPlanPriceForCategory(slug, 'yearly', industryCategory),
-      description: category
-        ? `${plan.description ?? ''} · Cena za kategoriju: ${category.nameSr}.`.trim()
-        : plan.description,
-    };
-  }
-
   async getPlanById(id: string): Promise<Plan> {
     const { rows } = await this.repo.getPlanById(id);
     if (!rows[0]) throw new NotFoundError('Plan');
@@ -137,6 +115,11 @@ export class BillingService {
     return rows[0];
   }
 
+  async getInvoiceByPaymentId(paymentId: string) {
+    const { rows } = await this.repo.getInvoiceByPaymentId(paymentId);
+    return rows[0] ?? null;
+  }
+
   async checkPlanLimit(userId: string, limitKey: string): Promise<boolean> {
     const { rows } = await this.repo.getUserPlanLimits(userId);
     if (!rows[0]) return false;
@@ -151,12 +134,16 @@ export class BillingService {
     return true;
   }
 
-  async generateInvoiceNumber(): Promise<string> {
+  /**
+   * Next number for the current month. Only race-free when `client` holds the
+   * invoice numbering lock (see `createInvoice`); without it this is a preview.
+   */
+  async generateInvoiceNumber(client?: PoolClient): Promise<string> {
     const year = new Date().getFullYear();
     const month = String(new Date().getMonth() + 1).padStart(2, '0');
     const prefix = `INV-${year}${month}`;
-    const { rows } = await this.repo.countInvoicesByNumberPrefix(prefix);
-    const seq = String(parseInt(rows[0].count, 10) + 1).padStart(4, '0');
+    const { rows } = await this.repo.maxInvoiceSequenceForPrefix(prefix, client);
+    const seq = String(Number(rows[0]?.max_seq ?? 0) + 1).padStart(4, '0');
     return `${prefix}-${seq}`;
   }
 
@@ -170,7 +157,8 @@ export class BillingService {
     lineItems: Array<{ description: string; amount: number; quantity: number }>;
     billingDetails?: Record<string, unknown>;
     stripeInvoiceId?: string;
-  }) {
+    paidAt?: Date;
+  }, client?: PoolClient) {
     if (!data.userId?.trim()) {
       throw new ValidationError('Invoice requires userId');
     }
@@ -197,21 +185,26 @@ export class BillingService {
       }
     }
 
-    const invoiceNumber = await this.generateInvoiceNumber();
-    const total = data.amount + (data.taxAmount || 0);
-    const { rows } = await this.repo.insertInvoice({
-      invoiceNumber,
-      userId: data.userId,
-      subscriptionId: data.subscriptionId ?? null,
-      paymentId: data.paymentId ?? null,
-      amount: data.amount,
-      taxAmount: data.taxAmount || 0,
-      total,
-      currency: data.currency || 'EUR',
-      lineItemsJson: JSON.stringify(data.lineItems),
-      billingDetailsJson: JSON.stringify(data.billingDetails || {}),
-      stripeInvoiceId: data.stripeInvoiceId ?? null,
-    });
-    return rows[0];
+    const insert = async (tx: PoolClient) => {
+      await this.repo.lockInvoiceNumbering(tx);
+      const invoiceNumber = await this.generateInvoiceNumber(tx);
+      const total = data.amount + (data.taxAmount || 0);
+      const { rows } = await this.repo.insertInvoice(tx, {
+        invoiceNumber,
+        userId: data.userId,
+        subscriptionId: data.subscriptionId ?? null,
+        paymentId: data.paymentId ?? null,
+        amount: data.amount,
+        taxAmount: data.taxAmount || 0,
+        total,
+        currency: data.currency || 'EUR',
+        lineItemsJson: JSON.stringify(data.lineItems),
+        billingDetailsJson: JSON.stringify(data.billingDetails || {}),
+        stripeInvoiceId: data.stripeInvoiceId ?? null,
+        ...(data.paidAt ? { paidAt: data.paidAt } : {}),
+      });
+      return rows[0];
+    };
+    return client ? insert(client) : transaction(insert);
   }
 }

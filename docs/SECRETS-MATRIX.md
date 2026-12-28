@@ -57,7 +57,7 @@
 |----------|-----------------|--------|---------------------|-----------|
 | `JWT_SECRET` | **DA** | random 32+ char hex | **min 32 znaka**, NE smeju biti placeholder iz `.env.example` (boot pada) | auth middleware |
 | `JWT_REFRESH_SECRET` | **DA** | drugi random 32+ char | isto kao gore | refresh token logika |
-| `JWT_EXPIRES_IN` | NE | `7d` | string | token issuer |
+| `JWT_EXPIRES_IN` | NE | `15m` | string | token issuer |
 | `JWT_REFRESH_EXPIRES_IN` | NE | `30d` | string | isto |
 
 > **Generiši:** `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` — daje 64 hex znaka (32 bajta entropije).
@@ -84,7 +84,10 @@
 |----------|----------|--------|---------------------|-----------|
 | `PAYPAL_CLIENT_ID` | DA (ako PayPal enabled) | `<live-client-id>` | iz live REST app | payments |
 | `PAYPAL_CLIENT_SECRET` | DA | `<live-secret>` | isto | isto |
+| `PAYPAL_WEBHOOK_ID` | DA (ako PayPal enabled) | `<webhook-id>` | ID webhook-a u live REST app (URL `/api/v1/payments/paypal/webhook`) | isto |
 | `PAYPAL_MODE` | DA u prod | `live` | mora `live` u prod (NE `sandbox`) | isto |
+| `PAYPAL_SUBSCRIPTIONS_ENABLED` | ne | `true` | automatska mesečna naplata (PayPal Subscriptions, DEPLOY §6.6); nije tajna | isto |
+| `PAYPAL_SUBSCRIPTION_GRACE_DAYS` | ne | `7` | dani posle plaćenog perioda pre „lapse“ otkazane/suspendovane pretplate; nije tajna | isto |
 
 ### A.8 Wise (opciono — payouts)
 | Variable | Required | Primer | Validaciono pravilo | Konzumira |
@@ -146,11 +149,6 @@
 ### A.15 Agregatori i legacy spoljni servisi (vidi `atina-platform/atina/.env`)
 | Variable | Required | Konzumira |
 |----------|----------|-----------|
-| `FIVESIM_API_TOKEN` | NE (samo ako koristiš 5sim) | scraper / OTP services |
-| `FIVESIM_DEPRECATED_API_KEY` | NE | legacy |
-| `CAPTCHA_2_API_KEY` | NE | scraper captcha solver |
-| `WEBSHARE_API_KEY` | NE | proxy pool |
-| `PROXY_ASOCKS_API_KEY` | NE | alt proxy |
 | `OWNER_CONTACT_EMAIL` | NE | mailto u app |
 
 ---

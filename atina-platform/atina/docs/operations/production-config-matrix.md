@@ -31,7 +31,7 @@ Safe defaults policy:
 | `APP_NAME` | No | No | `ATINA` | Branding/display only. |
 | `JWT_SECRET` | Yes | Yes | `change-me-in-development` | Strong random secret; never default in production. |
 | `JWT_REFRESH_SECRET` | Yes | Yes | `refresh-change-me-dev` | Must be different from access token secret. |
-| `JWT_EXPIRES_IN` | No | No | `7d` | Keep aligned with security policy. |
+| `JWT_EXPIRES_IN` | No | No | `15m` | Keep aligned with security policy. |
 | `JWT_REFRESH_EXPIRES_IN` | No | No | `30d` | Keep aligned with session policy. |
 
 ## 2) Database and Redis
@@ -78,7 +78,11 @@ Safe defaults policy:
 | `ENTERPRISE_PRICE_ID` | No | No | `price_enterprise` | Replace with real Stripe price IDs in prod. |
 | `PAYPAL_CLIENT_ID` | Conditional | Yes | empty | Required when PayPal is enabled. |
 | `PAYPAL_CLIENT_SECRET` | Conditional | Yes | empty | Required when PayPal is enabled. |
+| `PAYPAL_WEBHOOK_ID` | Conditional | No | empty | Required when PayPal is enabled; signature verification for `/api/v1/payments/paypal/webhook`. |
+| `PAYPAL_API_BASE_URL` | No | No | empty | Local mock only; ignored when `NODE_ENV=production`. |
 | `PAYPAL_MODE` | No | No | `sandbox` | Must be `live` for production processing. |
+| `PAYPAL_SUBSCRIPTIONS_ENABLED` | No | No | `true` | Automatic renewal through PayPal Subscriptions (Care plan, SaaS plans). `false` hides the renew option; existing subscriptions keep billing. |
+| `PAYPAL_SUBSCRIPTION_GRACE_DAYS` | No | No | `7` | Days after a cancelled/suspended subscription's paid period before the plan's lapse hook runs. |
 | `WISE_API_KEY` | Conditional | Yes | empty | Required when Wise is enabled. |
 | `WISE_PROFILE_ID` | Conditional | No | empty | Provider account/profile identifier. |
 
@@ -108,12 +112,11 @@ Safe defaults policy:
 | `FINANCE_URL` / `FINANCE_KEY` | Conditional | Yes | empty | PayPal/Wise via finance service when set; else direct provider env. |
 | `COMMS_URL` / `COMMS_KEY` | Conditional | Yes | empty | Outreach/follow-up dispatch when set. |
 | `SCRAPER_URL` / `SCRAPER_KEY` | Conditional | Yes | empty | Client-hunter / titanis scrape. |
-| `CAPTCHA_URL` / `CAPTCHA_KEY` | Conditional | Yes | empty | Captcha aggregator. |
 | `DOMAIN_URL` / `DOMAIN_KEY` | Conditional | Yes | empty | Domain registrar aggregator. |
 | `WEB3_STORAGE_URL` / `WEB3_STORAGE_KEY` | Conditional | Yes | empty | Web3 storage aggregator. |
 | `YOUTUBE_PIPELINE_URL` | Conditional | No | empty | HTTP `POST /run` on `tools/youtube-pipeline` (`PIPELINE_HTTP_PORT`, default 8090). |
 | `ELEVENLABS_API_KEY` | Conditional | Yes | empty | OmniTube voice when pipeline uses ElevenLabs. |
-| `APEX_SUICIDE_SWITCH_ARMED` | No | No | `false` | Apex-predator soft kill switch; keep `false` unless ops approves. |
+| `SCRAPE_RESTRICTED_PLATFORMS_ENABLED` | No | No | `false` | Unblocks scraping of LinkedIn, Upwork and Fiverr. Their terms forbid it and there is no robots.txt check: legal review required before `true`. |
 
 Infra secrets (DB, JWT, Redis) remain in `config/env-aggregator.json` for local dev — not committed.
 

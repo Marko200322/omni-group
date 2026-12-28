@@ -2,7 +2,13 @@ import { getDeliverable } from '../deliverable-catalog';
 import { DeliverableContentGeneratorService } from '../../service/deliverable-content-generator.service';
 import { DeliverableDocumentGeneratorService } from '../../service/deliverable-document-generator.service';
 import { ProductFactoryService } from '../../../product-factory/service/product-factory.service';
-import { persistDeliverablePdf, persistMarkdownBundle } from './artifact-helpers';
+import fs from 'fs';
+import {
+  buildDocumentQualityMetadata,
+  persistDeliverablePdf,
+  persistMarkdownBundle,
+  persistSoftwareScaffoldArchive,
+} from './artifact-helpers';
 import type { DeliverableFulfillmentHandler, FulfillmentContext, FulfillmentResult } from './types';
 
 const content = new DeliverableContentGeneratorService();
@@ -14,7 +20,7 @@ export const customSoftwareFulfillmentHandler: DeliverableFulfillmentHandler = {
 
   async fulfill(ctx: FulfillmentContext): Promise<FulfillmentResult> {
     const deliverable = getDeliverable(ctx.deliverableId)!;
-    const slug = `app-${ctx.paymentId.slice(0, 8)}`;
+    const slug = `app-${ctx.paymentId.replace(/-/g, '').slice(0, 20)}-${Date.now().toString(36)}`;
     const brief = await content.generateProjectBrief({
       deliverableId: ctx.deliverableId,
       clientName: ctx.clientName,
@@ -38,12 +44,21 @@ export const customSoftwareFulfillmentHandler: DeliverableFulfillmentHandler = {
       generationHints: ctx.generationHints,
     });
 
-    const outputDir = (pipeline.outputDir as string) ?? 'product-factory output';
+    const outputDir = (pipeline.outputDir as string) ?? '';
+    if (!outputDir.trim()) {
+      throw new Error('Custom software fulfillment missing outputDir from product factory');
+    }
+
+    // Client-downloadable product — not a VPS path buried in a PDF.
+    const scaffoldZip = persistSoftwareScaffoldArchive({ ctx, outputDir });
+
     const handoff = await docs.generateSoftwareHandoff({
       clientName: ctx.clientName,
       projectName: deliverable.name,
       description: brief,
-      outputDir,
+      outputDir: 'software-scaffold.tar.gz (download from your portal fulfillment artifacts)',
+      industryCategory: ctx.industryCategory,
+      generationHints: ctx.generationHints,
     });
     const pdf = await persistDeliverablePdf({
       ctx,
@@ -51,17 +66,52 @@ export const customSoftwareFulfillmentHandler: DeliverableFulfillmentHandler = {
       artifactType: 'software_handoff',
       filename: 'software-handoff.pdf',
     });
-    const md = await persistMarkdownBundle({ ctx, doc: handoff, artifactType: 'software_handoff_md' });
+    const enriched = pdf.doc;
+    const md = await persistMarkdownBundle({
+      ctx,
+      doc: enriched,
+      artifactType: 'software_handoff_md',
+    });
+    const docMeta = buildDocumentQualityMetadata(enriched, ctx, {
+      pdfBytes: pdf.pdfBytes,
+      pdfPageCount: pdf.pdfPageCount,
+    });
+    const testsPassed =
+      pipeline.testsPassed === true || pipeline.testPassed === true
+        ? true
+        : pipeline.testsPassed === false || pipeline.testPassed === false
+          ? false
+          : false;
+    const buildStatus =
+      typeof pipeline.buildStatus === 'string' && pipeline.buildStatus.trim()
+        ? String(pipeline.buildStatus)
+        : testsPassed
+          ? 'completed'
+          : 'unknown';
+
+    const substanceFailed = docMeta.documentSubstanceOk === false;
+    const status: 'completed' | 'partial' =
+      substanceFailed || !testsPassed ? 'partial' : 'completed';
 
     return {
       projectId: pipeline.projectId as string,
-      artifacts: [pdf, md],
-      status: 'completed',
+      artifacts: [scaffoldZip, pdf.artifact, md],
+      status,
       metadata: {
+        ...docMeta,
         outputDir,
+        scaffoldArchive: scaffoldZip.filename,
+        scaffoldArchiveBytes: fs.existsSync(scaffoldZip.storagePath)
+          ? fs.statSync(scaffoldZip.storagePath).size
+          : null,
         stack: 'node-api-spa',
-        testsPassed: Boolean(pipeline.testsPassed ?? pipeline.testPassed ?? true),
-        buildStatus: pipeline.buildStatus ?? 'completed',
+        testsPassed,
+        buildStatus,
+        ...(substanceFailed
+          ? { reason: 'document_substance_below_threshold' }
+          : !testsPassed
+            ? { reason: 'software_tests_failed' }
+            : {}),
       },
     };
   },

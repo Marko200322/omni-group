@@ -45,7 +45,7 @@ export class AtinaSystemService {
     return rows[0];
   }
 
-  async status(): Promise<AtinaSystemStatusDtoType> {
+  async status(includeProdEnvReadiness = false): Promise<AtinaSystemStatusDtoType> {
     const status = {
       providers: ['core', 'cloud', 'partner'] as const,
       nextProvider: 'core' as const,
@@ -54,7 +54,7 @@ export class AtinaSystemService {
         available: 1000,
       },
       recentEvents: [] as Array<{ id: string; eventType: string; createdAt: string }>,
-      prodEnvReadiness: readProdEnvReadinessSignals(),
+      ...(includeProdEnvReadiness ? { prodEnvReadiness: readProdEnvReadinessSignals() } : {}),
     };
     return AtinaSystemStatusDto.parse(status);
   }

@@ -36,13 +36,35 @@ export function getQueue(name: QueueName): Bull.Queue {
   return queues.get(name)!;
 }
 
+function addJobTimeoutMs(): number {
+  const n = Number(process.env.QUEUE_ADD_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? n : 5000;
+}
+
+/**
+ * While Redis is down ioredis buffers commands in its offline queue, so queue.add() never settles and
+ * the HTTP request that enqueued (payment confirm → fulfillment tasks, support tickets…) hangs until
+ * Redis returns. Fail fast instead; the buffered add still lands when Redis reconnects.
+ */
 export async function addJob(
   queueName: QueueName,
   data: Record<string, unknown>,
   opts?: Bull.JobOptions
 ): Promise<Bull.Job> {
   const queue = getQueue(queueName);
-  return queue.add(data, opts);
+  const timeoutMs = addJobTimeoutMs();
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Queue ${queueName} did not accept the job within ${timeoutMs}ms (Redis unavailable?)`)),
+      timeoutMs,
+    );
+  });
+  try {
+    return await Promise.race([queue.add(data, opts), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function closeAllQueues(): Promise<void> {

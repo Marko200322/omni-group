@@ -10,6 +10,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { Public } from './modules/auth/decorators/public.decorator';
 import { assertInternalQueueSmokeKey } from './internal/assert-internal-queue-smoke-key';
 import {
   assertInternalQueueSmokeRateLimit,
@@ -25,6 +26,7 @@ export class AppController {
     @Optional() private readonly systemQueueService?: SystemQueueService,
   ) {}
 
+  @Public()
   @Get(['', 'health'])
   async health() {
     return this.healthService.buildHealthResponse();
@@ -33,6 +35,7 @@ export class AppController {
   /**
    * Dev / staging: enqueue jedan posao na red `system` (Bull). U produkciji isključeno.
    */
+  @Public()
   @Post('internal/queue/smoke')
   @HttpCode(HttpStatus.OK)
   async enqueueQueueSmoke(

@@ -1,0 +1,5 @@
+exit=null
+suite=omnitrix-spec.test.ts
+--- stdout ---
+
+--- stderr ---

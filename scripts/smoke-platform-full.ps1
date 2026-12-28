@@ -14,13 +14,19 @@ $repoRoot = Split-Path $scriptsDir -Parent
 . (Join-Path $scriptsDir 'resolve-admin-credentials.ps1')
 
 if (-not $Password) {
-  $creds = Get-AdminCredentials -RepoRoot $repoRoot
+  $useProdCreds = $web -match 'omnigrouptech\.com' -or ($web -like 'https://*' -and $web -notmatch '127\.0\.0\.1|localhost')
+  $creds = if ($useProdCreds) { Get-AdminCredentials -RepoRoot $repoRoot -Prod } else { Get-AdminCredentials -RepoRoot $repoRoot }
   $Email = $creds.Email
   $Password = $creds.Password
 }
 
-& (Join-Path $scriptsDir 'ensure-web-dev.ps1') | Out-Null
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$isLocalWeb = $web -match '127\.0\.0\.1|localhost'
+if ($isLocalWeb) {
+  & (Join-Path $scriptsDir 'ensure-web-dev.ps1') | Out-Null
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} else {
+  Write-Host "Remote WebBase=$web - skip local :3010 ensure" -ForegroundColor Cyan
+}
 
 $passed = 0
 $failed = 0
@@ -66,24 +72,27 @@ function Test-BffPostJson {
   )
   try {
     $json = $Body | ConvertTo-Json -Compress
-    $params = @{
-      Uri = $Uri
-      Method = 'POST'
-      ContentType = 'application/json'
-      Body = $json
-      UseBasicParsing = $true
-      TimeoutSec = $TimeoutSec
-    }
-    if ($Session) { $params.WebSession = $Session }
-    $r = Invoke-WebRequest @params
-    $j = $r.Content | ConvertFrom-Json
-    if (-not $j.ok) {
-      $snippet = $r.Content.Substring(0, [Math]::Min(200, $r.Content.Length))
-      throw "ok=false: $snippet"
+    $result = Invoke-WithRateLimitRetry -Label $Label -Action {
+      $params = @{
+        Uri = $Uri
+        Method = 'POST'
+        ContentType = 'application/json'
+        Body = $json
+        UseBasicParsing = $true
+        TimeoutSec = $TimeoutSec
+      }
+      if ($Session) { $params.WebSession = $Session }
+      $r = Invoke-WebRequest @params
+      $j = $r.Content | ConvertFrom-Json
+      if (-not $j.ok) {
+        $snippet = $r.Content.Substring(0, [Math]::Min(200, $r.Content.Length))
+        throw "ok=false: $snippet"
+      }
+      return $j
     }
     Write-Host "  PASS $Label" -ForegroundColor Green
     $script:passed++
-    return $j
+    return $result
   } catch {
     Write-Host "  FAIL $Label - $($_.Exception.Message)" -ForegroundColor Red
     $script:failed++
@@ -99,17 +108,20 @@ function Test-BffJson {
     [int]$TimeoutSec = 45
   )
   try {
-    $params = @{ Uri = $Uri; UseBasicParsing = $true; TimeoutSec = $TimeoutSec }
-    if ($Session) { $params.WebSession = $Session }
-    $r = Invoke-WebRequest @params
-    $j = $r.Content | ConvertFrom-Json
-    if (-not $j.ok) {
-      $snippet = $r.Content.Substring(0, [Math]::Min(200, $r.Content.Length))
-      throw "ok=false: $snippet"
+    $result = Invoke-WithRateLimitRetry -Label $Label -Action {
+      $params = @{ Uri = $Uri; UseBasicParsing = $true; TimeoutSec = $TimeoutSec }
+      if ($Session) { $params.WebSession = $Session }
+      $r = Invoke-WebRequest @params
+      $j = $r.Content | ConvertFrom-Json
+      if (-not $j.ok) {
+        $snippet = $r.Content.Substring(0, [Math]::Min(200, $r.Content.Length))
+        throw "ok=false: $snippet"
+      }
+      return $j
     }
     Write-Host "  PASS $Label" -ForegroundColor Green
     $script:passed++
-    return $j
+    return $result
   } catch {
     Write-Host "  FAIL $Label - $($_.Exception.Message)" -ForegroundColor Red
     $script:failed++
@@ -163,9 +175,14 @@ $bffRoutes = @(
   '/api/atina/autonomy-loop/categories/status'
   '/api/atina/product-factory/stats'
   '/api/atina/ai-memory/recall?namespace=global&key=smoke'
+  '/api/atina/marketing/overview'
+  '/api/atina/marketing/health'
+  '/api/atina/marketing/email-engagement'
+  '/api/atina/marketing/package-matrix'
 )
 foreach ($route in $bffRoutes) {
   Test-BffJson -Label $route -Uri "$web$route" -Session $session | Out-Null
+  Start-Sleep -Milliseconds 250
 }
 Test-BffPostJson -Label '/api/atina/billing/quote (POST)' -Uri "$web/api/atina/billing/quote" -Session $session -Body @{
   deliverableId = 'setup-quick'

@@ -21,8 +21,9 @@ export class ContractsService {
     return this.repo.save(row);
   }
 
-  findAll() {
-    return this.repo.find({ order: { createdAt: 'DESC' }, relations: ['user'] });
+  async findAll() {
+    const rows = await this.repo.find({ order: { createdAt: 'DESC' }, relations: ['user'] });
+    return rows.map((row) => this.withoutPassword(row));
   }
 
   async findOne(id: string) {
@@ -31,7 +32,13 @@ export class ContractsService {
       relations: ['user'],
     });
     if (!row) throw new NotFoundException('Ugovor nije pronađen');
-    return row;
+    return this.withoutPassword(row);
+  }
+
+  private withoutPassword(row: Contract): Contract {
+    if (!row.user) return row;
+    const { passwordHash: _passwordHash, ...user } = row.user;
+    return { ...row, user: user as Contract['user'] };
   }
 
   async patch(id: string, dto: PatchContractDto) {

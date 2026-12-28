@@ -16,10 +16,15 @@ import {
 import {
   formatEur,
   getModulePriceLabel,
-  getPlanPriceForCategory,
+  getPlanListPrice,
   type PlanSlug,
 } from './category-pricing';
 import { getDeliverable } from './deliverable-catalog';
+import {
+  getPackageAvailability,
+  getPackageDeliverySpec,
+} from './package-delivery-spec';
+import { getPublicListPriceEur } from './client-offers';
 
 /** Services with a deliverable go to /pricing checkout; others stay on /contact. */
 export function serviceCatalogHref(serviceId: string): string {
@@ -33,12 +38,15 @@ export type CatalogItem = {
   id: string;
   name: string;
   description: string;
+  /** Buyer cue for abstract names — rendered as "Best for: …" when set. */
+  bestFor?: string;
   priceLabel: string;
   priceMonthly?: number;
   priceOnce?: number;
   includedIn?: ('starter' | 'pro' | 'enterprise')[];
   href: string;
   badge?: string;
+  badgeVariant?: 'available' | 'upcoming' | 'contact';
 };
 
 export type CatalogCategory = {
@@ -50,7 +58,7 @@ export type CatalogCategory = {
 };
 
 /** Products — platform software modules grouped by business function. */
-export const PRODUCT_CATEGORIES: CatalogCategory[] = [
+const PRODUCT_CATEGORIES_SOURCE: CatalogCategory[] = [
   {
     id: 'platform',
     title: 'Platform & account',
@@ -61,7 +69,7 @@ export const PRODUCT_CATEGORIES: CatalogCategory[] = [
         id: 'workspace',
         name: 'Client workspace',
         description: 'Dashboard, projects, account, and live data from the Atina API.',
-        priceLabel: 'from €39/mo in package',
+        priceLabel: '',
         includedIn: ['starter', 'pro', 'enterprise'],
         href: '/dashboard',
       },
@@ -71,15 +79,15 @@ export const PRODUCT_CATEGORIES: CatalogCategory[] = [
         description: 'Payment instructions, reference code, and activation without a Stripe company.',
         priceLabel: 'included',
         includedIn: ['starter', 'pro', 'enterprise'],
-        href: '/dashboard#billing',
+        href: '/dashboard/billing',
       },
       {
-        id: 'admin-ops',
-        name: 'Operator console',
-        description: 'Admin overview of users, payments, workflow stats, and modules.',
-        priceLabel: 'from €99/mo (Growth)',
+        id: 'team-access',
+        name: 'Team access',
+        description: 'Invite colleagues to your workspace — roles and permissions for larger teams.',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/admin',
+        href: '/contact',
       },
       {
         id: 'notifications',
@@ -101,35 +109,34 @@ export const PRODUCT_CATEGORIES: CatalogCategory[] = [
         id: 'crm',
         name: 'CRM module',
         description: 'Contacts, pipeline, and client tracking in one place.',
-        priceLabel: 'from €99/mo',
-        priceMonthly: 99,
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#projects',
+        href: '/dashboard/projects',
         badge: 'Growth+',
       },
       {
         id: 'titanis',
         name: 'Titanis — sales engine',
         description: 'Lead generation, follow-up sequences, and deal closing.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#sales',
+        href: '/dashboard/consultation',
       },
       {
         id: 'contracts',
         name: 'Contracts',
         description: 'Create, track, and digital signature workflows.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#sales',
+        href: '/dashboard/consultation',
       },
       {
         id: 'sales-avatar',
         name: 'AI sales avatar',
         description: '4 sales agents — chat and voice for lead qualification.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#sales',
+        href: '/dashboard/consultation',
       },
     ],
   },
@@ -143,33 +150,33 @@ export const PRODUCT_CATEGORIES: CatalogCategory[] = [
         id: 'automation',
         name: 'Automations',
         description: 'Workflow chains, onboarding pipelines, and recurring jobs.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#automations',
+        href: '/pricing?plan=pro',
       },
       {
         id: 'tasks',
         name: 'Task system',
         description: 'Job queue, statuses, and real-time execution tracking.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#automations',
+        href: '/dashboard/projects',
       },
       {
         id: 'scraper',
         name: 'Web scraper',
         description: 'Collect web data via Apify/Bright Data integration.',
-        priceLabel: 'from €99/mo + API costs',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/contact',
+        href: '/pricing?plan=pro',
       },
       {
         id: 'craftor',
         name: 'Craftor',
         description: 'AI assistant for freelance platforms — proposals, hunting, deploy.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/contact',
+        href: '/pricing?plan=pro',
         badge: 'Pro',
       },
     ],
@@ -184,33 +191,33 @@ export const PRODUCT_CATEGORIES: CatalogCategory[] = [
         id: 'ai-memory',
         name: 'AI memory',
         description: 'Long-term context and remember/recall flow for your team.',
-        priceLabel: 'from €249/mo (Partner)',
+        priceLabel: '',
         includedIn: ['enterprise'],
-        href: '/dashboard#account',
+        href: '/dashboard/account',
       },
       {
         id: 'support-avatar',
         name: 'AI support avatar',
         description: 'Avatar team (Mila, Stefan, Jelena) — chat, voice, scheduling.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#support',
+        href: '/dashboard/support',
       },
       {
         id: 'video-meetings',
         name: 'Video meetings',
         description: 'Zoom, Google Meet, or manual scheduling for support/sales calls.',
-        priceLabel: 'from €99/mo',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/dashboard#support',
+        href: '/dashboard/support',
       },
       {
         id: 'ai-rag',
         name: 'AI knowledge base (RAG)',
         description: 'Search documentation and context for AI answers.',
-        priceLabel: 'from €249/mo',
+        priceLabel: '',
         includedIn: ['enterprise'],
-        href: '/contact',
+        href: '/dashboard/account',
       },
     ],
   },
@@ -224,41 +231,40 @@ export const PRODUCT_CATEGORIES: CatalogCategory[] = [
         id: 'white-label',
         name: 'White-label platform',
         description: 'Your brand, our stack — for agencies and partners.',
-        priceLabel: 'from €249/mo',
-        priceMonthly: 249,
+        priceLabel: '',
         includedIn: ['enterprise'],
-        href: '/contact',
+        href: '/pricing?plan=enterprise',
       },
       {
         id: 'omnitube',
         name: 'OmniTube',
         description: 'Automated pipeline for video channels and content.',
-        priceLabel: 'from €99/mo + production',
+        priceLabel: '',
         includedIn: ['pro', 'enterprise'],
-        href: '/contact',
+        href: '/pricing?plan=pro',
       },
       {
         id: 'omnigame',
         name: 'OmniGame',
         description: 'Validation and pipeline for game projects (Steam integration).',
-        priceLabel: 'from €249/mo',
+        priceLabel: '',
         includedIn: ['enterprise'],
-        href: '/contact',
+        href: '/pricing?plan=pro',
       },
       {
         id: 'dominus360',
         name: 'Dominus360',
         description: 'Risk intelligence, KPIs, and resource management for larger teams.',
-        priceLabel: 'from €249/mo',
+        priceLabel: '',
         includedIn: ['enterprise'],
-        href: '/admin',
+        href: '/pricing?plan=enterprise',
       },
     ],
   },
 ];
 
-/** Services — what the team delivers around the platform (one-time or retainer). */
-export const SERVICE_CATEGORIES: CatalogCategory[] = [
+/** Services — raw labels only. Prices come from getPublicListPriceEur via withPhaseServiceCatalog. */
+const SERVICE_CATEGORIES_SOURCE: CatalogCategory[] = [
   {
     id: 'implementation',
     title: 'Implementation & go-live',
@@ -269,25 +275,23 @@ export const SERVICE_CATEGORIES: CatalogCategory[] = [
         id: 'setup-quick',
         name: 'Quick setup',
         description: 'Env, Docker, login, manual billing, contact form, smoke test.',
-        priceLabel: '€290',
-        priceOnce: 290,
+        priceLabel: '',
         href: serviceCatalogHref('setup-quick'),
       },
       {
         id: 'setup-full',
         name: 'Full onboarding',
         description: 'CRM, automations, data migration, team training, 30 days of support.',
-        priceLabel: '€890',
-        priceOnce: 890,
+        priceLabel: '',
         href: serviceCatalogHref('setup-full'),
         badge: 'Popular',
       },
       {
         id: 'setup-custom',
-        name: 'Custom deploy',
-        description: 'Your domain, SSL, backup, monitoring, and SLA agreement.',
-        priceLabel: 'from €2,490',
-        priceOnce: 2490,
+        name: 'Production runbook',
+        description:
+          'Client-executable production deploy runbook (DNS/SSL/backup/monitoring PENDING) — your ops team runs go-live.',
+        priceLabel: '',
         href: serviceCatalogHref('setup-custom'),
       },
     ],
@@ -302,24 +306,21 @@ export const SERVICE_CATEGORIES: CatalogCategory[] = [
         id: 'audit',
         name: 'Technical audit',
         description: 'Stack review, security, env check, and production migration plan.',
-        priceLabel: '€490',
-        priceOnce: 490,
+        priceLabel: '',
         href: serviceCatalogHref('audit'),
       },
       {
         id: 'integration',
         name: 'Custom integration',
-        description: 'Nango, OpenRouter, scraper, email — connect your existing tools.',
-        priceLabel: 'from €790',
-        priceOnce: 790,
+        description: 'Documented map for Stripe, AI, scraper, email — your developer wires keys; tools are not pre-connected.',
+        priceLabel: '',
         href: serviceCatalogHref('integration'),
       },
       {
         id: 'workflow-design',
         name: 'Workflow design',
         description: 'Map business processes into automations and task templates.',
-        priceLabel: '€590',
-        priceOnce: 590,
+        priceLabel: '',
         href: serviceCatalogHref('workflow-design'),
       },
     ],
@@ -333,25 +334,22 @@ export const SERVICE_CATEGORIES: CatalogCategory[] = [
       {
         id: 'support-basic',
         name: 'Email support',
-        description: 'Weekdays, response within 48h — included in Business plan.',
-        priceLabel: 'included in €39/mo',
-        priceMonthly: 39,
+        description: 'Weekdays, 48h response target — included in Launch plan.',
+        priceLabel: 'included',
         href: '/pricing',
       },
       {
         id: 'support-priority',
-        name: 'Priority support',
-        description: 'Response within 24h, help with env and minor changes.',
-        priceLabel: '€149/mo',
-        priceMonthly: 149,
+        name: 'Care plan',
+        description: 'From €250/month, same in every country — uptime monitoring, daily backups, updates, 2–10 hours of changes a month; 48h, 24h or 8-business-hour response target.',
+        priceLabel: '',
         href: serviceCatalogHref('support-priority'),
       },
       {
         id: 'support-dedicated',
         name: 'Dedicated support',
-        description: 'Slack channel, 8h response, monthly health check.',
-        priceLabel: '€390/mo',
-        priceMonthly: 390,
+        description: '8h response target, notify-via-Slack webhook, monthly health check.',
+        priceLabel: '',
         href: serviceCatalogHref('support-dedicated'),
         badge: 'Partner',
       },
@@ -367,24 +365,21 @@ export const SERVICE_CATEGORIES: CatalogCategory[] = [
         id: 'landing',
         name: 'Landing + copy',
         description: 'Custom homepage and copy for your niche.',
-        priceLabel: '€690',
-        priceOnce: 690,
+        priceLabel: '',
         href: serviceCatalogHref('landing'),
       },
       {
         id: 'white-label-setup',
         name: 'White-label packaging',
-        description: 'Branding, domain, pricing, and materials for partner sales.',
-        priceLabel: '€1,490',
-        priceOnce: 1490,
+        description: 'Brand pack and live partner landing for resale — custom domain not included.',
+        priceLabel: '',
         href: serviceCatalogHref('white-label-setup'),
       },
       {
         id: 'sales-enablement',
         name: 'Sales enablement',
         description: 'Demo script, FAQ, onboarding materials for your sales team.',
-        priceLabel: '€990',
-        priceOnce: 990,
+        priceLabel: '',
         href: serviceCatalogHref('sales-enablement'),
       },
     ],
@@ -392,23 +387,60 @@ export const SERVICE_CATEGORIES: CatalogCategory[] = [
 ];
 
 export const MODULE_STACK = [
-  { name: 'Atina', role: 'API core', icon: Cloud, href: '/admin#system' },
-  { name: 'Astra', role: 'Automation', icon: Zap, href: '/dashboard#automations' },
-  { name: 'Titan', role: 'Operations', icon: Sparkles, href: '/admin#workflows' },
+  { name: 'Atina', role: 'API core', icon: Cloud, href: '/services' },
+  { name: 'Astra', role: 'Automation', icon: Zap, href: '/products' },
+  { name: 'Titan', role: 'Operations', icon: Sparkles, href: '/products' },
 ] as const;
 
-/** Apply industry-category pricing labels to catalog (once-off service prices stay fixed). */
-export function withCatalogPricing(
-  categories: CatalogCategory[],
-  industryCategory?: string | null,
-): CatalogCategory[] {
+/** Honest descriptions + phase-aware prices from package-delivery-spec. */
+export function withPhaseServiceCatalog(categories: CatalogCategory[]): CatalogCategory[] {
+  return categories.map((cat) => ({
+    ...cat,
+    items: cat.items.map((item) => {
+      const spec = getPackageDeliverySpec(item.id);
+      const deliverable = getDeliverable(item.id);
+      const anchor = getPublicListPriceEur(item.id);
+      let next = { ...item };
+      if (spec) next = { ...next, description: spec.description };
+      if (anchor > 0 && deliverable) {
+        if (deliverable.billing === 'monthly') {
+          next = { ...next, priceLabel: `${formatEur(anchor)}/mo`, priceMonthly: anchor };
+        } else {
+          next = { ...next, priceLabel: formatEur(anchor), priceOnce: anchor };
+        }
+      }
+      if (deliverable) {
+        const availability = getPackageAvailability(item.id);
+        if (!availability.checkoutAllowed || availability.badgeTone === 'available') {
+          next = {
+            ...next,
+            badge: availability.badge,
+            badgeVariant: availability.badgeTone,
+          };
+        }
+      }
+      return next;
+    }),
+  }));
+}
+
+/** @deprecated Use withPhaseServiceCatalog — kept as alias */
+export function withHonestServiceDescriptions(categories: CatalogCategory[]): CatalogCategory[] {
+  return withPhaseServiceCatalog(categories);
+}
+
+/** Public service catalog — always overlaid with the shared list-price book. */
+export const SERVICE_CATEGORIES = withPhaseServiceCatalog(SERVICE_CATEGORIES_SOURCE);
+
+/** Apply SaaS plan pricing labels to catalog (once-off service prices stay fixed). */
+export function withCatalogPricing(categories: CatalogCategory[]): CatalogCategory[] {
   return categories.map((cat) => ({
     ...cat,
     items: cat.items.map((item) => {
       if (item.priceOnce != null) return item;
       if (item.priceLabel === 'included') return item;
       if (item.id === 'support-basic') {
-        const starter = getPlanPriceForCategory('starter', 'monthly', industryCategory);
+        const starter = getPlanListPrice('starter', 'monthly');
         return {
           ...item,
           priceLabel: `included in ${formatEur(starter)}/mo`,
@@ -418,9 +450,12 @@ export function withCatalogPricing(
       const minPlan = (item.includedIn?.[0] ?? 'pro') as PlanSlug;
       return {
         ...item,
-        priceLabel: getModulePriceLabel(cat.id, industryCategory, item.includedIn),
-        priceMonthly: getPlanPriceForCategory(minPlan, 'monthly', industryCategory),
+        priceLabel: getModulePriceLabel(cat.id, item.includedIn),
+        priceMonthly: getPlanListPrice(minPlan, 'monthly'),
       };
     }),
   }));
 }
+
+/** Platform modules — labels come from the SaaS price book, not leftover €99 copy. */
+export const PRODUCT_CATEGORIES = withCatalogPricing(PRODUCT_CATEGORIES_SOURCE);

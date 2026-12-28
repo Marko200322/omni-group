@@ -86,7 +86,7 @@ describe('ContractsService', () => {
         order: { createdAt: 'DESC' },
         relations: ['user'],
       });
-      expect(result).toBe(list);
+      expect(result).toEqual(list);
     });
   });
 
@@ -102,7 +102,21 @@ describe('ContractsService', () => {
         where: { id },
         relations: ['user'],
       });
-      expect(result).toBe(row);
+      expect(result).toEqual(row);
+    });
+
+    it('strips passwordHash from the related user', async () => {
+      const id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+      repo.findOne.mockResolvedValue({
+        id,
+        userId: 'u1',
+        user: { id: 'u1', email: 'a@b.c', passwordHash: 'secret', createdAt: new Date() },
+      } as Contract);
+
+      const result = await service.findOne(id);
+
+      expect(result.user).toEqual(expect.objectContaining({ id: 'u1', email: 'a@b.c' }));
+      expect(result.user).not.toHaveProperty('passwordHash');
     });
 
     it('throws NotFoundException when missing', async () => {

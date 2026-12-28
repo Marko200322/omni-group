@@ -1,0 +1,55 @@
+Jest G3 run — fulfillment|deliverable|packages|factory|product|deal
+Date: 2026-10-19
+Working dir: C:\dev\omni group\atina-platform\atina
+Command: npx jest --runInBand --forceExit --bail=0 --testPathPattern "fulfillment|deliverable|packages|factory|product|deal"
+
+════════════════════════════════════════════════════════════════════════════════
+VERDICT: PARTIAL
+Suites:  24 passed, 1 failed (25 total)
+Tests:   213 passed, 1 failed (214 total)
+Exit code: 1
+Time:    343.024 s
+════════════════════════════════════════════════════════════════════════════════
+
+FAILED SUITES (1):
+  ✗ src/tests/unit/thousand-packages-quality-matrix.test.ts
+
+  Failure detail:
+    ● thousand packages quality matrix shard 0/1 › evaluates shard 0
+      expect(received).toBe(expected) // Object.is equality
+      Expected: 1000
+      Received: 1150
+      at thousand-packages-quality-matrix.test.ts:151
+      Root cause: listFullPackageCatalog() now returns 1150 items but test hard-codes expect(catalog.length).toBe(1000)
+
+PASSED SUITES (24):
+  ✓ src/tests/unit/deliverable-document-substance.test.ts (122.795 s)
+  ✓ src/tests/unit/deal-offer.module.routes.test.ts (43.234 s)
+  ✓ src/tests/unit/all-base-packages-quality.test.ts (5.793 s)
+  ✓ src/tests/unit/factory-phase-auto.test.ts
+  ✓ src/tests/unit/deliverable-fulfillment-read.test.ts (20.256 s)
+  ✓ src/tests/unit/deal-offer.service.test.ts (5.417 s)
+  ✓ src/tests/unit/modules/billing/deliverable-content-generator.test.ts (6.071 s)
+  ✓ src/tests/unit/fulfillment-learning-loop.test.ts (8.839 s)
+  ✓ src/tests/unit/modules/product-factory/product-factory.test.ts (19.598 s)
+  ✓ src/tests/unit/deal-offer.controller.test.ts (5.005 s)
+  ✓ src/tests/unit/factory-phase-effective.test.ts (5.811 s)
+  ✓ src/tests/unit/deal-offer.dto.test.ts (5.025 s)
+  ✓ src/tests/unit/modules/payments/deliverable-stripe-checkout.test.ts
+  ✓ src/tests/unit/modules/deal-offer/deal-offer.repository.test.ts
+  ✓ src/tests/unit/modules/deal-offer/deal-offer.service.run-status.test.ts
+  ✓ src/tests/unit/deliverable-handlers.registry.test.ts (21.476 s)
+  ✓ src/tests/unit/config.production-guards.test.ts (6.963 s)
+  ✓ src/tests/unit/factory-phase-modules.test.ts
+  ✓ src/tests/unit/factory-phase-runtime.test.ts
+  ✓ src/tests/unit/modules/deal-offer/deal-offer.service.list-create.test.ts
+  ✓ src/tests/unit/plan-deliverable-map.test.ts
+  ✓ src/tests/unit/deal-offer.module.test.ts (5.881 s)
+  ✓ src/tests/unit/fulfillment-quality-checklist.test.ts
+  ✓ src/tests/unit/deliverable-intro-promo.test.ts
+
+════════════════════════════════════════════════════════════════════════════════
+NOTE on all-base-packages-quality.test.ts console output:
+  23/23 PASS · failed=0 · client=Nova Peak Agency · industry=marketing
+  All 23 packages generated thick, branded, order-specific docs offline.
+════════════════════════════════════════════════════════════════════════════════

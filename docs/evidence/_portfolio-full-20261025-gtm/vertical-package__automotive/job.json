@@ -1,0 +1,74 @@
+﻿{
+    "id":  "a4c406e7-25df-4291-8f91-68072d1a16d7",
+    "paymentId":  "050a4d1f-0e07-40dd-bdb4-18f23ba36d87",
+    "deliverableId":  "vertical-package",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:57:45.466Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "31159ee8-6287-4a4f-85a9-8762d78de832",
+    "industryCategory":  "automotive",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  4709,
+                            "minSectionBodyChars":  482,
+                            "checklistOrMilestoneHits":  47,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "3f888512-6727-4089-aa75-1eab1a27807b",
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "05492df9-d0d4-464f-8589-8d93a8821350",
+                        "invoiceNumber":  "INV-202610-0121",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "vertical_pack",
+                          "filename":  "vertical-solution-pack.pdf",
+                          "downloadLabel":  "Vertical Solution — Automotive"
+                      },
+                      {
+                          "type":  "vertical_pack_md",
+                          "filename":  "vertical_pack_md.md",
+                          "downloadLabel":  "Vertical Solution — Automotive (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "vertical-package-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "support_faq_seed",
+                          "filename":  "support-faq-seed.md",
+                          "downloadLabel":  "Support FAQ seed"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:57:44.888Z",
+    "updatedAt":  "2026-10-24T22:57:45.466Z",
+    "completedAt":  "2026-10-24T22:57:45.466Z"
+}

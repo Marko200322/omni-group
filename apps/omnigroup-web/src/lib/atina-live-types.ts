@@ -39,7 +39,12 @@ export type AtinaDashboardLive = {
 export type AtinaAdminOverview = {
   users?: { total?: number; active?: number };
   subscriptions?: { total?: number; active?: number };
-  payments?: { total?: number; totalRevenue?: number };
+  payments?: {
+    total?: number;
+    totalRevenue?: number;
+    recordedTotal?: number;
+    recordedRevenue?: number;
+  };
   tasks?: { total?: number; failed?: number };
   logs?: { last24h?: number };
   workflowTemplatesExecutionSummary?: {
@@ -52,6 +57,13 @@ export type AtinaAdminOverview = {
     total?: number;
     critical?: number;
   };
+  workflowTemplatesExecutionTrend7d?: Array<{
+    date: string;
+    totalRuns?: number;
+    completedRuns?: number;
+    failedRuns?: number;
+    successRate?: number;
+  }>;
   modules?: Array<{ name: string; slug: string; version?: string; isCore?: boolean }>;
 };
 
@@ -93,6 +105,19 @@ export type AtinaFulfillmentJob = {
   error: string | null;
   publicUrl: string | null;
   projectId: string | null;
+  /** Industry slug from checkout/matrix — null when never provided. */
+  industryCategory?: string | null;
+  /** Machine-checkable document substance metrics (when computed at fulfillment). */
+  documentQuality?: {
+    sectionCount: number;
+    totalBodyChars: number;
+    minSectionBodyChars: number;
+    checklistOrMilestoneHits: number;
+    clientNamePresent: boolean;
+    industryPresent: boolean;
+    bundleDocs?: number;
+  } | null;
+  documentSubstanceOk?: boolean | null;
   artifacts: Array<{ type: string; filename: string; downloadLabel?: string }>;
   createdAt: string;
   updatedAt: string;
@@ -108,4 +133,8 @@ export type AtinaClientSite = {
   status: string;
   publicUrl?: string;
   publishedAt?: string | null;
+  customDomain?: string | null;
+  customDomainVerified?: boolean;
+  /** Website subscription sites can be served on the client's own domain. */
+  customDomainEligible?: boolean;
 };

@@ -1,0 +1,69 @@
+﻿{
+    "id":  "62db15d4-c7ff-4e84-9b45-1380cd848e82",
+    "paymentId":  "e5970de8-07f8-4720-a355-80b8feafb711",
+    "deliverableId":  "sales-enablement",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:16.782Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "e43b85f9-fd8b-4303-8690-b96e600fd982",
+    "industryCategory":  "legal",
+    "documentQuality":  {
+                            "sectionCount":  7,
+                            "totalBodyChars":  4934,
+                            "minSectionBodyChars":  541,
+                            "checklistOrMilestoneHits":  33,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "161ca49d-a690-4cc4-97de-b410d902c82b",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "5911fd3d-3c03-4906-95c0-f8597fb1336b",
+                        "invoiceNumber":  "INV-202610-0075",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "sales-enablement",
+                          "filename":  "sales-enablement.pdf",
+                          "downloadLabel":  "Sales Enablement Pack"
+                      },
+                      {
+                          "type":  "sales-enablement_md",
+                          "filename":  "sales-enablement_md.md",
+                          "downloadLabel":  "Sales Enablement Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:15.877Z",
+    "updatedAt":  "2026-10-24T22:15:16.782Z",
+    "completedAt":  "2026-10-24T22:15:16.782Z"
+}

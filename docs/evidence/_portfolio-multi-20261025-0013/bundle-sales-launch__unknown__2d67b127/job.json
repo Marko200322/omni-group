@@ -1,0 +1,49 @@
+﻿{
+    "id":  "08b5e1ac-96ce-460f-bec5-e42ceac73c51",
+    "paymentId":  "2d67b127-fd9d-462e-845d-d8ea8802a7f5",
+    "deliverableId":  "bundle-sales-launch",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "failed",
+    "reviewStatus":  "pending_review",
+    "reviewNotes":  null,
+    "releasedAt":  null,
+    "error":  "Automated quality gate failed: status_completed: Expected completed status, got partial\nbundle_steps_complete: Bundle requires completed child steps [landing, sales-enablement] — got landing:completed, sales-enablement:partial",
+    "publicUrl":  null,
+    "projectId":  null,
+    "industryCategory":  null,
+    "documentQuality":  null,
+    "documentSubstanceOk":  null,
+    "checklistScore":  82,
+    "checklistPassed":  false,
+    "checklistFailedIds":  [
+                               "status_completed",
+                               "bundle_steps_complete"
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  null,
+                        "problemsEmbeddedInDoc":  null,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  null,
+                        "invoiceNumber":  null,
+                        "invoiceLinked":  null,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+
+                  ],
+    "clientVisible":  false,
+    "createdAt":  "2026-10-24T21:32:17.671Z",
+    "updatedAt":  "2026-10-24T21:32:35.124Z",
+    "completedAt":  null
+}

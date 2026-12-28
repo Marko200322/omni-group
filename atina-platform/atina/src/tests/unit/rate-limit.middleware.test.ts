@@ -29,6 +29,10 @@ describe('rate-limit middleware security hardening', () => {
     delete process.env.PASSWORD_RESET_WINDOW_MS;
     delete process.env.PASSWORD_RESET_MAX;
     delete process.env.RATE_LIMIT_DISABLED;
+    delete process.env.PUBLIC_CHAT_RATE_LIMIT_WINDOW_MS;
+    delete process.env.PUBLIC_CHAT_RATE_LIMIT_MAX;
+    delete process.env.OMI_IP_PER_MINUTE;
+    delete process.env.OMI_IP_PER_HOUR;
     jest.resetModules();
   });
 
@@ -190,6 +194,27 @@ describe('rate-limit middleware security hardening', () => {
     await request(app).post('/pay').send({ x: 1 }).expect(429);
   });
 
+  it('paymentsLimiter buckets verified users separately; forged tokens share the IP bucket', async () => {
+    process.env.PAYMENTS_RATE_LIMIT_WINDOW_MS = '60000';
+    process.env.PAYMENTS_RATE_LIMIT_MAX = '1';
+    const jwt = (await import('jsonwebtoken')).default;
+    const { config } = await import('../../config');
+    const { paymentsLimiter } = await import('../../api/middleware/rate-limit.middleware');
+    const bearer = (userId: string, secret = config.jwt.secret) =>
+      `Bearer ${jwt.sign({ userId, email: `${userId}@x.test`, role: 'user' }, secret)}`;
+
+    const app = express();
+    app.use(express.json());
+    app.post('/pay', paymentsLimiter, (_req, res) => res.status(200).json({ ok: true }));
+
+    await request(app).post('/pay').set('authorization', bearer('user-a')).send({}).expect(200);
+    await request(app).post('/pay').set('authorization', bearer('user-b')).send({}).expect(200);
+    await request(app).post('/pay').set('authorization', bearer('user-a')).send({}).expect(429);
+
+    await request(app).post('/pay').set('authorization', bearer('forged-1', 'wrong-secret')).send({}).expect(200);
+    await request(app).post('/pay').set('authorization', bearer('forged-2', 'wrong-secret')).send({}).expect(429);
+  });
+
   it('passwordResetLimiter shares auth-style keying', async () => {
     process.env.PASSWORD_RESET_WINDOW_MS = '60000';
     process.env.PASSWORD_RESET_MAX = '1';
@@ -201,6 +226,35 @@ describe('rate-limit middleware security hardening', () => {
 
     await request(app).post('/reset').send({ email: 'u@x.com' }).expect(200);
     await request(app).post('/reset').send({ email: 'u@x.com' }).expect(429);
+  });
+
+  it('publicChatLimiter blocks a second request in a tight window', async () => {
+    process.env.PUBLIC_CHAT_RATE_LIMIT_WINDOW_MS = '60000';
+    process.env.PUBLIC_CHAT_RATE_LIMIT_MAX = '1';
+    const { publicChatLimiter } = await import('../../api/middleware/rate-limit.middleware');
+
+    const app = express();
+    app.use(express.json());
+    app.post('/public/avatar/chat', publicChatLimiter, (_req, res) => res.status(200).json({ ok: true }));
+
+    await request(app).post('/public/avatar/chat').send({ message: 'hi' }).expect(200);
+    const blocked = await request(app).post('/public/avatar/chat').send({ message: 'hi' });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error?.code).toBe('RATE_LIMIT_EXCEEDED');
+  });
+
+  it('omiChatIpMinuteLimiter enforces OMI_IP_PER_MINUTE on avatar chat', async () => {
+    process.env.OMI_IP_PER_MINUTE = '1';
+    const { omiChatIpMinuteLimiter } = await import('../../api/middleware/rate-limit.middleware');
+
+    const app = express();
+    app.use(express.json());
+    app.post('/public/avatar/chat', omiChatIpMinuteLimiter, (_req, res) => res.status(200).json({ ok: true }));
+
+    await request(app).post('/public/avatar/chat').send({ message: 'hi' }).expect(200);
+    const blocked = await request(app).post('/public/avatar/chat').send({ message: 'again' });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error?.code).toBe('RATE_LIMIT_EXCEEDED');
   });
 
   it('paymentsLimiter skips when RATE_LIMIT_DISABLED=true', async () => {

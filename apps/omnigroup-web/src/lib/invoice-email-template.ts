@@ -17,10 +17,11 @@ export function formatMoney(amount: number, currency: string): string {
   }
 }
 
+/** ISO 8601 calendar date (YYYY-MM-DD, UTC): reads the same for buyers in every country. */
 export function formatDateSr(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return d.toISOString().slice(0, 10);
 }
 
 export function formatBillingCycleSr(billingCycle: string): string {
@@ -229,9 +230,18 @@ export function renderManualCheckoutInvoiceEmail(input: ManualInvoiceEmailInput)
   const bankName = input.instructions.bankName ?? '';
   const swift = input.instructions.swift ?? '';
   const note = input.instructions.note ?? '';
+  const companyLegalName = input.instructions.companyLegalName ?? '';
+  const companyTaxId = input.instructions.companyTaxId ?? '';
+  const companyAddress = input.instructions.companyAddress ?? '';
+
+  const issuerRows: Array<[string, string]> = [];
+  if (companyLegalName) issuerRows.push(['Legal name', escapeHtml(companyLegalName)]);
+  if (companyTaxId) issuerRows.push(['Tax ID / PIB', escapeHtml(companyTaxId)]);
+  if (companyAddress) issuerRows.push(['Address', escapeHtml(companyAddress)]);
 
   const bodyHtml = `
     ${lineItemsTable(lineItems, input.currency, input.amount)}
+    ${issuerRows.length ? paymentBox('Issuer', issuerRows) : ''}
     ${paymentBox(
       'Bank transfer details',
       [

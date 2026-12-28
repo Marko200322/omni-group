@@ -67,8 +67,12 @@ function Invoke-VpsRemoteCommand {
   }
 
   if ($SshKey) {
-    & ssh -o StrictHostKeyChecking=accept-new -i $SshKey "${VpsUser}@${VpsHost}" $Command
-    if ($LASTEXITCODE -ne 0) { throw "SSH failed: $Command" }
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & ssh -o StrictHostKeyChecking=accept-new -i $SshKey "${VpsUser}@${VpsHost}" $Command 2>&1 | ForEach-Object { Write-Host $_ }
+    $exit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($exit -ne 0) { throw "SSH failed: $Command" }
     return $Session
   }
 
@@ -97,6 +101,7 @@ function Invoke-VpsRemoteBashScript {
     [string]$SshKey = '',
     [string]$SshPassword = '',
     [string]$ScriptContent,
+    [int]$TimeOutSeconds = 7200,
     [switch]$DryRun,
     [object]$Session = $null
   )
@@ -104,7 +109,7 @@ function Invoke-VpsRemoteBashScript {
   $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($ScriptContent))
   $cmd = "echo $b64 | base64 -d | bash"
   return Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
-    -SshPassword $SshPassword -Command $cmd -DryRun:$DryRun -Session $Session
+    -SshPassword $SshPassword -Command $cmd -TimeOutSeconds $TimeOutSeconds -DryRun:$DryRun -Session $Session
 }
 
 function Sync-VpsRemoteDirectory {
@@ -119,7 +124,10 @@ function Sync-VpsRemoteDirectory {
     [object]$Session = $null
   )
 
-  $tarPath = Join-Path $env:TEMP ("omni-deploy-{0}.tar.gz" -f (Get-Date -Format 'yyyyMMddHHmmss'))
+  # Prefer short path on C: — TEMP on full volumes causes "tar.exe: Write error"
+  $packDir = 'C:\dev\.omni-deploy-pack'
+  if (-not (Test-Path $packDir)) { New-Item -ItemType Directory -Path $packDir -Force | Out-Null }
+  $tarPath = Join-Path $packDir ("omni-deploy-{0}.tar.gz" -f (Get-Date -Format 'yyyyMMddHHmmss'))
   $excludes = @(
     '--exclude=node_modules',
     '--exclude=.git',
@@ -129,7 +137,21 @@ function Sync-VpsRemoteDirectory {
     '--exclude=dist',
     '--exclude=.next',
     '--exclude=deploy-secrets.local',
-    '--exclude=omni-shared-vault'
+    '--exclude=omni-shared-vault',
+    '--exclude=docs/evidence/_tmp-*',
+    '--exclude=docs/evidence/_tmp*',
+    '--exclude=canvases',
+    '--exclude=coverage',
+    '--exclude=*.log',
+    # Runtime / generated data on VPS — never clobber live artifacts during extract
+    '--exclude=atina-platform/atina/data',
+    '--exclude=./atina-platform/atina/data',
+    '--exclude=.env.docker.prod',
+    '--exclude=.env.vps.prod',
+    '--exclude=atina-platform/atina/.env.docker.prod',
+    '--exclude=atina-platform/atina/.env.vps.prod',
+    '--exclude=apps/omnigroup-web/.env.production',
+    '--exclude=apps/omnigroup-web/.env.vps.production'
   )
 
   if ($DryRun) {
@@ -159,7 +181,10 @@ function Sync-VpsRemoteDirectory {
     if ($LASTEXITCODE -ne 0) { throw 'scp upload failed' }
   }
 
-  $extract = "mkdir -p $RemotePath && tar -xzf $remoteTar -C $RemotePath && rm -f $remoteTar"
+  # Incremental extract: --overwrite replaces files. Never use --unlink-first (fails on
+  # non-empty dirs). If tar still exits non-zero on dir noise, accept when core paths exist.
+  # No double-quotes in remote cmd (PowerShell/ssh argv splitting strips them).
+  $extract = ('mkdir -p {0}; set +e; tar --warning=no-unknown-keyword --overwrite -xzf {1} -C {0}; ec=$?; rm -f {1}; chmod +x {0}/scripts/*.sh 2>/dev/null || true; if [ $ec -ne 0 ]; then test -f {0}/scripts/deploy-to-vps.ps1 && test -d {0}/atina-platform/atina/src && echo tar-exit-$ec-ignored-core-paths-present && ec=0; fi; exit $ec' -f $RemotePath, $remoteTar)
   $Session = Invoke-VpsRemoteCommand -VpsHost $VpsHost -VpsUser $VpsUser -SshKey $SshKey `
     -SshPassword $SshPassword -Command $extract -Session $Session
 
@@ -169,7 +194,7 @@ function Sync-VpsRemoteDirectory {
 
 function Close-VpsSession {
   param([object]$Session)
-  if ($Session) {
+  if ($Session -and $Session.PSObject.Properties['SessionId']) {
     Remove-SSHSession -SessionId $Session.SessionId -ErrorAction SilentlyContinue | Out-Null
   }
 }

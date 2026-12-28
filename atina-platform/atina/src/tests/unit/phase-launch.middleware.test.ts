@@ -29,10 +29,17 @@ describe('phase-activation.middleware helpers', () => {
     expect(omnigame?.unlocked).toBe(false);
   });
 
-  it('getModulePhaseGatingStatus marks craftor unlocked at v1', () => {
+  it('getModulePhaseGatingStatus marks crm unlocked at v1', () => {
     const rows = getModulePhaseGatingStatus('v1');
+    const crm = rows.find((r) => r.moduleSlug === 'crm');
+    expect(crm?.requiredPhase).toBe('v1');
+    expect(crm?.unlocked).toBe(true);
+  });
+
+  it('getModulePhaseGatingStatus keeps craftor locked at the v2 launch phase', () => {
+    const rows = getModulePhaseGatingStatus('v2');
     const craftor = rows.find((r) => r.moduleSlug === 'craftor');
-    expect(craftor?.requiredPhase).toBe('v1');
-    expect(craftor?.unlocked).toBe(true);
+    expect(craftor?.requiredPhase).toBe('v3');
+    expect(craftor?.unlocked).toBe(false);
   });
 });

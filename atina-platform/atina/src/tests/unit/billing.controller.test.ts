@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { BillingController } from '../../modules/billing/controller/billing.controller';
 import { BillingService } from '../../modules/billing/service/billing.service';
+import { BASE_DELIVERABLE_CATALOG } from '../../modules/billing/lib/base-deliverable-catalog';
 
 jest.mock('../../modules/billing/service/billing.service');
 
@@ -62,6 +63,31 @@ describe('BillingController', () => {
   const authed = (userId = 'u1'): Request =>
     ({ user: { userId, role: 'user', email: 'a@b.com' } }) as Request;
 
+  it('getPackageContext returns industry-tailored problem context', async () => {
+    const r = res();
+    await controller.getPackageContext(
+      {
+        query: { deliverableId: 'landing', industryCategory: 'marketing' },
+      } as unknown as Request,
+      r,
+    );
+    expect(r.status).toHaveBeenCalledWith(200);
+    const payload = (r.json as jest.Mock).mock.calls[0][0];
+    expect(payload.data.primaryProblem).toMatch(/marketing/i);
+    expect(payload.data.optionalMaintenanceTiers).toHaveLength(3);
+  });
+
+  it('getPackageMatrix returns every base package for industry', async () => {
+    const r = res();
+    await controller.getPackageMatrix(
+      { query: { industryCategory: 'marketing' } } as unknown as Request,
+      r,
+    );
+    expect(r.status).toHaveBeenCalledWith(200);
+    const payload = (r.json as jest.Mock).mock.calls[0][0];
+    expect(payload.data.packages).toHaveLength(BASE_DELIVERABLE_CATALOG.length);
+  });
+
   it('getPlans delegates to service', async () => {
     mockService.getPlans.mockResolvedValue([{ id: 'p1' }] as never);
     const r = res();
@@ -74,7 +100,7 @@ describe('BillingController', () => {
     mockService.getPlanBySlug.mockResolvedValue({ slug: 'pro' } as never);
     const r = res();
     await controller.getPlan({ params: { slug: 'pro' } } as unknown as Request, r);
-    expect(mockService.getPlanBySlug).toHaveBeenCalledWith('pro', undefined);
+    expect(mockService.getPlanBySlug).toHaveBeenCalledWith('pro');
   });
 
   it('getCurrentSubscription uses authenticated user', async () => {
@@ -175,5 +201,23 @@ describe('BillingController', () => {
       role: 'user',
     });
     expect(r.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+    expect(r.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      expect.stringMatching(/^attachment; filename="[^"]+"; filename\*=UTF-8''/),
+    );
+  });
+
+  it('buildAttachmentContentDisposition keeps ASCII ByteString when label has en-dash', async () => {
+    const { buildAttachmentContentDisposition } = await import(
+      '../../modules/billing/controller/billing.controller'
+    );
+    const header = buildAttachmentContentDisposition(
+      'Quick Setup — Go-Live Checklist',
+      '/data/client-deliverables/u/p/setup-quick.pdf',
+    );
+    expect(header).toContain('filename="Quick Setup _ Go-Live Checklist"');
+    expect(header).toContain("filename*=UTF-8''Quick%20Setup%20%E2%80%94%20Go-Live%20Checklist");
+    // Must be representable as Latin-1 for Node setHeader
+    expect(() => Buffer.from(header, 'latin1')).not.toThrow();
   });
 });

@@ -1,29 +1,33 @@
 import { NextResponse } from 'next/server';
 import { fetchAtinaForBff } from '@/lib/atina-bff';
 import { getServerSession } from '@/lib/auth-session';
+import { parsePlanCheckoutInput } from '@/lib/checkout-bff-input';
+import { checkoutInputErrorCode, checkoutUpstreamError } from '@/lib/checkout-upstream-error';
+import { denyUnlessBillingManage } from '@/lib/checkout-permission';
 
 export async function POST(req: Request) {
   const session = await getServerSession();
   if (!session || session.demo) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
+  const forbidden = denyUnlessBillingManage(session);
+  if (forbidden) return forbidden;
 
-  let body: { planSlug?: string; billingCycle?: string; industryCategory?: string } = {};
+  let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as typeof body;
   } catch {
     return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 });
   }
 
-  const planSlug = typeof body.planSlug === 'string' ? body.planSlug : '';
-  const billingCycle = body.billingCycle === 'yearly' ? 'yearly' : 'monthly';
-  const industryCategory =
-    typeof body.industryCategory === 'string' && /^[a-z0-9_-]+$/.test(body.industryCategory)
-      ? body.industryCategory
-      : undefined;
-
-  if (!['starter', 'pro', 'enterprise'].includes(planSlug)) {
-    return NextResponse.json({ ok: false, error: 'invalid_plan' }, { status: 400 });
+  let checkout;
+  try {
+    checkout = parsePlanCheckoutInput(body);
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: checkoutInputErrorCode(error, 'invalid_checkout') },
+      { status: 400 },
+    );
   }
 
   const r = await fetchAtinaForBff<{ sessionId?: string; url?: string | null }>(
@@ -31,15 +35,12 @@ export async function POST(req: Request) {
     session,
     {
       method: 'POST',
-      body: JSON.stringify({ planSlug, billingCycle, ...(industryCategory ? { industryCategory } : {}) }),
+      body: JSON.stringify(checkout),
     },
   );
 
   if (!r.ok) {
-    return NextResponse.json(
-      { ok: false, error: 'stripe_checkout_failed', detail: r.message },
-      { status: r.status || 502 },
-    );
+    return checkoutUpstreamError('stripe_checkout_failed', r);
   }
 
   return NextResponse.json({ ok: true, data: r.data });

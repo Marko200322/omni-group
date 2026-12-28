@@ -1,0 +1,68 @@
+﻿{
+    "success":  true,
+    "data":  {
+                 "id":  "1722caca-ae4e-4914-b49d-33be4e1169fd",
+                 "paymentId":  "45b4b894-eb02-471b-a376-478f684b0436",
+                 "deliverableId":  "website-business",
+                 "planSlug":  null,
+                 "purchaseType":  "deliverable",
+                 "status":  "completed",
+                 "reviewStatus":  "approved",
+                 "reviewNotes":  null,
+                 "releasedAt":  "2026-10-24T21:11:04.134Z",
+                 "error":  null,
+                 "publicUrl":  "/sites/construction-studio-45b4b894eb02-mvmw8i4g",
+                 "projectId":  "6ba7ccfb-83c9-42cd-8a1c-61dcf58ab559",
+                 "industryCategory":  "construction",
+                 "documentQuality":  {
+                                         "sectionCount":  12,
+                                         "totalBodyChars":  6663,
+                                         "minSectionBodyChars":  380,
+                                         "checklistOrMilestoneHits":  45,
+                                         "clientNamePresent":  true,
+                                         "industryPresent":  true
+                                     },
+                 "documentSubstanceOk":  true,
+                 "checklistScore":  100,
+                 "checklistPassed":  true,
+                 "checklistFailedIds":  [
+
+                                        ],
+                 "opsEvidence":  {
+                                     "problemsCoveredCount":  10,
+                                     "problemsEmbeddedInDoc":  true,
+                                     "kickoffTicketId":  null,
+                                     "crmImportedLeads":  null,
+                                     "crmPipelineSeeded":  null,
+                                     "leadGenMode":  null,
+                                     "leadsGenerated":  null,
+                                     "sampleLeadsSeeded":  null,
+                                     "analysisRulesVersion":  null,
+                                     "ragSeeded":  null,
+                                     "ragRecallHits":  null,
+                                     "supportSlaHours":  null,
+                                     "invoiceId":  "e65397eb-cb58-416b-bd2e-8fc629b449d7",
+                                     "invoiceNumber":  "INV-202610-0009",
+                                     "invoiceLinked":  true,
+                                     "serviceCompanion":  null
+                                 },
+                 "bundleSteps":  null,
+                 "artifacts":  [
+                                   {
+                                       "type":  "site_delivery_pack",
+                                       "filename":  "website-business-delivery.pdf",
+                                       "downloadLabel":  "Business website — Delivery pack"
+                                   },
+                                   {
+                                       "type":  "site_delivery_pack_md",
+                                       "filename":  "site_delivery_pack_md.md",
+                                       "downloadLabel":  "Business website — Delivery pack (Markdown)"
+                                   }
+                               ],
+                 "clientVisible":  true,
+                 "createdAt":  "2026-10-24T21:11:02.567Z",
+                 "updatedAt":  "2026-10-24T21:11:04.134Z",
+                 "completedAt":  "2026-10-24T21:11:04.134Z"
+             },
+    "message":  "Success"
+}

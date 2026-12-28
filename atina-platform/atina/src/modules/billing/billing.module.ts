@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { IModule } from '../../core/ModuleRegistry';
 import { BillingController } from './controller/billing.controller';
-import { authenticate, requireAdmin } from '../../api/middleware/auth.middleware';
+import { authenticate, requireAdmin, requirePermission } from '../../api/middleware/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../api/middleware/validate.middleware';
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
@@ -9,12 +9,17 @@ import { config } from '../../config';
 import logger from '../../utils/logger';
 import { getRetainerScheduler, stopRetainerScheduler } from './service/retainer-scheduler.service';
 import {
+  getLeadMachineScheduler,
+  stopLeadMachineScheduler,
+} from './service/lead-machine-scheduler.service';
+import {
   BillingInvoicesListQueryDto,
   BillingInvoiceIdParamsDto,
   BillingLimitKeyParamsDto,
   BillingPlanSlugParamsDto,
   BillingPlansQueryDto,
   BillingQuoteCatalogQueryDto,
+  BillingPackageContextQueryDto,
   BillingQuoteBodyDto,
   BillingPaymentIdParamsDto,
   BillingFulfillmentJobsQueryDto,
@@ -41,10 +46,14 @@ export class BillingModule implements IModule {
       logger.info('Billing: starting retainer scheduler');
       getRetainerScheduler().start();
     }
+    // Continuous lead machine — starts always; ticks no-op until funded/configured.
+    logger.info('Billing: starting lead machine continuous scheduler');
+    getLeadMachineScheduler().start();
   }
 
   async shutdown(): Promise<void> {
     stopRetainerScheduler();
+    stopLeadMachineScheduler();
   }
 
   private setupRoutes(): void {
@@ -53,6 +62,26 @@ export class BillingModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getDeliverables
+    );
+    this.router.get(
+      '/catalog-quality',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getCatalogQuality
+    );
+    this.router.get(
+      '/package-context',
+      validateQuery(BillingPackageContextQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getPackageContext
+    );
+    this.router.get(
+      '/package-matrix',
+      validateQuery(BillingPlansQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getPackageMatrix
     );
     this.router.get(
       '/quotes',
@@ -94,6 +123,7 @@ export class BillingModule implements IModule {
     this.router.get(
       '/subscription',
       authenticate,
+      requirePermission('billing.read'),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getCurrentSubscription
@@ -101,6 +131,7 @@ export class BillingModule implements IModule {
     this.router.get(
       '/invoices',
       authenticate,
+      requirePermission('billing.read'),
       validateQuery(BillingInvoicesListQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getInvoices
@@ -108,6 +139,7 @@ export class BillingModule implements IModule {
     this.router.get(
       '/invoices/:id',
       authenticate,
+      requirePermission('billing.read'),
       validateParams(BillingInvoiceIdParamsDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -116,6 +148,7 @@ export class BillingModule implements IModule {
     this.router.get(
       '/limit/:key',
       authenticate,
+      requirePermission('billing.read'),
       validateParams(BillingLimitKeyParamsDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -147,8 +180,17 @@ export class BillingModule implements IModule {
       this.controller.listFulfillmentJobsAdmin
     );
     this.router.get(
+      '/fulfillment/jobs/admin/alerts',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getFulfillmentAlertsAdmin
+    );
+    this.router.get(
       '/fulfillment/jobs',
       authenticate,
+      requirePermission('billing.read'),
       validateQuery(BillingFulfillmentJobsQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.listFulfillmentJobs
@@ -156,6 +198,7 @@ export class BillingModule implements IModule {
     this.router.get(
       '/fulfillment/jobs/:paymentId',
       authenticate,
+      requirePermission('billing.read'),
       validateParams(BillingPaymentIdParamsDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -164,6 +207,7 @@ export class BillingModule implements IModule {
     this.router.get(
       '/fulfillment/jobs/:paymentId/artifacts/:filename',
       authenticate,
+      requirePermission('billing.read'),
       validateParams(BillingFulfillmentArtifactParamsDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -186,6 +230,23 @@ export class BillingModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(BillingFulfillmentRejectBodyDto),
       this.controller.rejectFulfillmentJob
+    );
+    this.router.post(
+      '/fulfillment/jobs/:paymentId/retry',
+      authenticate,
+      requireAdmin,
+      validateParams(BillingPaymentIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.retryFulfillmentJob
+    );
+    this.router.get(
+      '/factory-phase/status',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getFactoryPhaseStatus
     );
   }
 }

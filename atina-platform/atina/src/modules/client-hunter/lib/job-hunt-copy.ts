@@ -1,5 +1,9 @@
+import { config } from '../../../config';
 import { getAiClient } from '../../../integrations';
 import { resolveHuntLocale } from '../data/hunt-locales';
+import { findForbiddenClaims, pricingPageUrl, selectPitchPackages, type PitchPackage } from './package-pitch';
+
+const DEFAULT_SENDER = 'Omni Group';
 
 export const EXAMPLE_GERMAN_JOB_POSTING = `Stellenanzeige: Mitarbeiter/in Datenerfassung (m/w/d)
 Firma: Müller Logistik GmbH
@@ -20,26 +24,21 @@ export type JobPostingContext = {
   platformSlug?: string;
   jobUrl?: string;
   salaryGrossMonthlyEur?: number;
-  atinaPriceRatio?: number;
   senderName?: string;
-};
-
-export type JobHuntEconomics = {
-  salaryGrossMonthlyEur: number;
-  atinaMonthlyEur: number;
-  monthlySavingsEur: number;
-  savingsPercent: number;
-  annualSavingsEur: number;
 };
 
 export type JobHuntEmail = {
   subject: string;
   icebreaker: string;
-  offerAndMath: string;
+  offer: string;
   cta: string;
   body: string;
   locale: string;
-  economics: JobHuntEconomics;
+  /** Packages from the live catalog that the offer names (never the retired "Atina bot" pricing). */
+  packages: PitchPackage[];
+  pricingUrl: string;
+  /** 'ai' when the model output passed the claims filter, otherwise the deterministic template. */
+  source: 'ai' | 'template';
   rawModelOutput?: string;
 };
 
@@ -64,49 +63,34 @@ export function parseSalaryFromJobPosting(text: string): number | null {
   return null;
 }
 
-export function computeJobHuntEconomics(salaryGrossMonthlyEur: number, atinaPriceRatio = 0.25): JobHuntEconomics {
-  const ratio = Math.min(0.35, Math.max(0.12, atinaPriceRatio));
-  const rawAtina = Math.round(salaryGrossMonthlyEur * ratio);
-  const atinaMonthlyEur = Math.min(1200, Math.max(499, rawAtina));
-  const monthlySavingsEur = Math.max(0, salaryGrossMonthlyEur - atinaMonthlyEur);
-  const savingsPercent = salaryGrossMonthlyEur
-    ? Math.round((monthlySavingsEur / salaryGrossMonthlyEur) * 100)
-    : 0;
-  return {
-    salaryGrossMonthlyEur,
-    atinaMonthlyEur,
-    monthlySavingsEur,
-    savingsPercent,
-    annualSavingsEur: monthlySavingsEur * 12,
-  };
-}
-
 export function buildJobHuntSystemPrompt(localeCode: string): string {
   const locale = resolveHuntLocale(localeCode);
-  return `You are an elite B2B acquirer targeting companies that publicly posted a job ad. Write ONE cold email in ${locale.language}.
+  return `You write ONE short, factual B2B email in ${locale.language} to a company that publicly posted a job ad.
 
-PSYCHOLOGY (strict):
-- The company posted a job → burning problem, budget approved, hiring is slow and expensive.
-- We are NOT devs selling scripts. We are the IMMEDIATE alternative: automated "Atina" bot doing the same work 24/7 without errors.
-- Tone: ${locale.formality}. No startup slang. No meeting pressure.
+CONTEXT:
+- Sender: Omni Group, a software/services company based in Serbia, selling fixed-scope packages.
+- Offer ONLY the packages listed in the user JSON ("packages"). Do not invent other products, prices or numbers.
+- Position the packages as support for the process behind the role (documentation, integration, tooling) — not as a replacement for the hire.
+- Tone: ${locale.formality}. Polite, specific, no pressure, no hype.
 
-STRUCTURE (JSON only, no markdown fences):
+FORBIDDEN (legal — misleading advertising): "24/7", "rund um die Uhr", "fehlerfrei", "error-free", "without errors",
+guarantees, percentages, savings figures, salary comparisons, claims of replacing employees.
+
+OUTPUT (JSON only, no markdown fences):
 {
-  "subject": "subject line referencing the job + city + automation",
-  "icebreaker": "first sentence: specific pain from the ad (manual data entry, SAP, backlog, etc.)",
-  "offer_and_math": "offer + clear math: salary vs Atina monthly price vs savings",
-  "cta": "low-friction: offer 90-second demo video link — no forced meeting"
+  "subject": "short subject referencing the job ad",
+  "icebreaker": "one sentence: the role/process from the ad",
+  "offer": "2-3 sentences naming the listed packages and linking pricing_url",
+  "cta": "low-friction question; offer that a short 'no' reply means no further contact"
 }
 
 RULES:
 - Subject pattern hint: ${locale.subjectPattern}
-- Mention "Atina" as the automated system.
-- Use exact numbers provided (salary, Atina price, savings).
-- Max 180 words total body.
+- Max 120 words total body.
 - Write entirely in ${locale.language}.`;
 }
 
-export function buildJobHuntUserPrompt(ctx: JobPostingContext, economics: JobHuntEconomics): string {
+export function buildJobHuntUserPrompt(ctx: JobPostingContext, packages: PitchPackage[], pricingUrl: string): string {
   return JSON.stringify(
     {
       job_posting: ctx.jobPostingText.slice(0, 4000),
@@ -116,29 +100,28 @@ export function buildJobHuntUserPrompt(ctx: JobPostingContext, economics: JobHun
       platform: ctx.platformSlug ?? null,
       job_url: ctx.jobUrl ?? null,
       locale: ctx.locale ?? 'en',
-      salary_gross_monthly_eur: economics.salaryGrossMonthlyEur,
-      atina_monthly_eur: economics.atinaMonthlyEur,
-      monthly_savings_eur: economics.monthlySavingsEur,
-      savings_percent: economics.savingsPercent,
-      annual_savings_eur: economics.annualSavingsEur,
-      sender: ctx.senderName ?? 'Omni Group — Atina',
+      packages: packages.map((p) => p.name),
+      pricing_url: pricingUrl,
+      sender: ctx.senderName ?? DEFAULT_SENDER,
     },
     null,
     2,
   );
 }
 
-export function parseJobHuntModelJson(content: string): Omit<JobHuntEmail, 'body' | 'economics' | 'locale' | 'rawModelOutput'> | null {
+export function parseJobHuntModelJson(
+  content: string,
+): Pick<JobHuntEmail, 'subject' | 'icebreaker' | 'offer' | 'cta'> | null {
   const jsonMatch = content.trim().match(/\{[\s\S]*\}/);
   if (!jsonMatch) return null;
   try {
     const parsed = JSON.parse(jsonMatch[0]) as Record<string, unknown>;
     const subject = String(parsed.subject ?? parsed.betreff ?? '').trim();
     const icebreaker = String(parsed.icebreaker ?? '').trim();
-    const offerAndMath = String(parsed.offer_and_math ?? parsed.offer ?? '').trim();
+    const offer = String(parsed.offer ?? parsed.offer_and_math ?? '').trim();
     const cta = String(parsed.cta ?? '').trim();
-    if (!subject || !icebreaker) return null;
-    return { subject, icebreaker, offerAndMath, cta };
+    if (!subject || !icebreaker || !offer) return null;
+    return { subject, icebreaker, offer, cta };
   } catch {
     return null;
   }
@@ -146,14 +129,14 @@ export function parseJobHuntModelJson(content: string): Omit<JobHuntEmail, 'body
 
 export function assembleJobHuntBody(parts: {
   icebreaker: string;
-  offerAndMath: string;
+  offer: string;
   cta: string;
   locale: string;
   senderName?: string;
 }): string {
   const meta = resolveHuntLocale(parts.locale);
-  const signOff = parts.senderName ?? `Omni Group — Atina`;
-  return [parts.icebreaker, parts.offerAndMath, parts.cta, '', meta.signOff, signOff].join('\n\n');
+  const greeting = meta.code === 'de' ? 'Guten Tag,' : 'Hello,';
+  return [greeting, parts.icebreaker, parts.offer, parts.cta, `${meta.signOff}\n${parts.senderName ?? DEFAULT_SENDER}`].join('\n\n');
 }
 
 export function jobHuntToOutboundMarkdown(email: JobHuntEmail): string {
@@ -168,53 +151,42 @@ ${email.body}
 ---
 hunt_mode: job_intercept
 locale: ${email.locale}
-salary_eur: ${email.economics.salaryGrossMonthlyEur}
-atina_eur: ${email.economics.atinaMonthlyEur}
-savings_eur: ${email.economics.monthlySavingsEur}
+packages: ${email.packages.map((p) => p.id).join(',')}
 `;
 }
 
-export function buildFallbackJobHuntEmail(ctx: JobPostingContext, economics: JobHuntEconomics): JobHuntEmail {
+export function buildFallbackJobHuntEmail(ctx: JobPostingContext): JobHuntEmail {
   const locale = resolveHuntLocale(ctx.locale);
-  const city = ctx.city ?? 'your region';
-  const role = ctx.roleTitle ?? 'data entry';
-  const company = ctx.companyName ?? 'your company';
-  const subject = locale.subjectPattern
-    .replace('{role}', role)
-    .replace('{city}', city);
-  const sym = locale.currencySymbol;
+  const de = locale.code === 'de';
+  const packages = selectPitchPackages(ctx, locale.code);
+  const pricingUrl = pricingPageUrl(config.app.webUrl);
+  const role = ctx.roleTitle ?? (de ? 'die ausgeschriebene Stelle' : 'the advertised role');
+  const city = ctx.city ?? (de ? 'Ihrer Region' : 'your region');
+  const subject = de
+    ? `Ihre Stellenanzeige „${role}“ – Unterstützung für den Prozess dahinter`
+    : `Your "${role}" job ad – support for the process behind it`;
+  const packageList = packages.map((p) => p.name).join(', ');
 
-  const icebreaker =
-    locale.code === 'de'
-      ? `Ich habe gesehen, dass ${company} aktuell eine Stelle für ${role} ausschreibt — insbesondere manuelle Datenerfassung, während der Rückstau wächst.`
-      : `I noticed ${company} is hiring for ${role} in ${city} — especially manual repetitive work while the backlog grows.`;
-
-  const offerAndMath =
-    locale.code === 'de'
-      ? `Während das Einstellungsverfahren oft Monate dauert, kann „Atina“ dieselben Prozesse übernehmen: 24/7, fehlerfrei — für nur ${sym}${economics.atinaMonthlyEur}/Monat statt ${sym}${economics.salaryGrossMonthlyEur} Brutto (Ersparnis ca. ${sym}${economics.monthlySavingsEur}/Monat, ${economics.savingsPercent}%).`
-      : `While hiring takes months, our automated system Atina can handle the same workload 24/7 without errors — for only ${sym}${economics.atinaMonthlyEur}/month instead of ${sym}${economics.salaryGrossMonthlyEur} gross salary (saving ~${sym}${economics.monthlySavingsEur}/month, ${economics.savingsPercent}%).`;
-
-  const cta =
-    locale.code === 'de'
-      ? 'Wir haben ein 90-Sekunden-Video, das zeigt, wie der Bot Ihr Problem automatisch löst. Darf ich Ihnen den Link senden?'
-      : 'We recorded a 90-second screen demo showing how Atina automates this exact workflow. May I send you the link?';
-
-  const body = assembleJobHuntBody({
-    icebreaker,
-    offerAndMath,
-    cta,
-    locale: locale.code,
-    senderName: ctx.senderName,
-  });
+  const icebreaker = de
+    ? `ich habe Ihre Stellenanzeige für ${role} in ${city} gesehen. Bei solchen Aufgaben hilft es oft, den Ablauf zu dokumentieren und wiederkehrende Schritte technisch zu unterstützen – unabhängig davon, wie Sie die Stelle besetzen.`
+    : `I saw your job ad for ${role} in ${city}. For this kind of work it often helps to document the process and support repetitive steps with tooling – whichever way you fill the role.`;
+  const offer = de
+    ? `Wir sind Omni Group, ein Softwaredienstleister aus Serbien, und bieten dafür Pakete mit festem Leistungsumfang an, zum Beispiel: ${packageList}. Leistungen und Listenpreise finden Sie unter ${pricingUrl}.`
+    : `We are Omni Group, a software services company based in Serbia, offering fixed-scope packages for this, for example: ${packageList}. Scope and list prices: ${pricingUrl}.`;
+  const cta = de
+    ? 'Wäre ein kurzer Austausch dazu für Sie interessant? Falls nicht, genügt eine kurze Antwort – dann melden wir uns nicht wieder.'
+    : 'Would a short conversation be useful? If not, a one-line reply is enough and we will not contact you again.';
 
   return {
     subject,
     icebreaker,
-    offerAndMath,
+    offer,
     cta,
-    body,
+    body: assembleJobHuntBody({ icebreaker, offer, cta, locale: locale.code, senderName: ctx.senderName }),
     locale: locale.code,
-    economics,
+    packages,
+    pricingUrl,
+    source: 'template',
   };
 }
 
@@ -260,9 +232,7 @@ export function normalizeJobPostingContext(scrapeContext: Record<string, unknown
         : undefined,
     jobUrl: scrapeContext.job_url ? String(scrapeContext.job_url) : scrapeContext.jobUrl ? String(scrapeContext.jobUrl) : undefined,
     salaryGrossMonthlyEur: salary,
-    atinaPriceRatio:
-      typeof scrapeContext.atina_price_ratio === 'number' ? scrapeContext.atina_price_ratio : undefined,
-    senderName: scrapeContext.sender_name ? String(scrapeContext.sender_name) : 'Omni Group — Atina',
+    senderName: scrapeContext.sender_name ? String(scrapeContext.sender_name) : DEFAULT_SENDER,
   };
 }
 
@@ -271,52 +241,40 @@ export async function generateJobHuntEmail(
   opts?: { model?: string },
 ): Promise<JobHuntEmail> {
   const locale = resolveHuntLocale(ctx.locale).code;
-  const salary = ctx.salaryGrossMonthlyEur ?? parseSalaryFromJobPosting(ctx.jobPostingText) ?? 3200;
-  const economics = computeJobHuntEconomics(salary, ctx.atinaPriceRatio ?? 0.25);
-  const fullCtx = { ...ctx, locale, salaryGrossMonthlyEur: salary };
+  const fullCtx = { ...ctx, locale };
+  const fallback = buildFallbackJobHuntEmail(fullCtx);
   const ai = getAiClient();
-
-  if (!ai.isConfigured()) {
-    return buildFallbackJobHuntEmail(fullCtx, economics);
-  }
+  if (!ai.isConfigured()) return fallback;
 
   const model = opts?.model ?? (process.env.HUNT_GEMINI_MODEL?.trim() || 'google/gemini-2.5-flash');
 
   try {
     const chat = await ai.chatCompletions({
       model,
-      maxTokens: 900,
-      temperature: 0.45,
+      maxTokens: 700,
+      temperature: 0.3,
       messages: [
         { role: 'system', content: buildJobHuntSystemPrompt(locale) },
-        { role: 'user', content: buildJobHuntUserPrompt(fullCtx, economics) },
+        { role: 'user', content: buildJobHuntUserPrompt(fullCtx, fallback.packages, fallback.pricingUrl) },
       ],
     });
     const raw = chat?.content?.trim() ?? '';
     const parsed = parseJobHuntModelJson(raw);
-    if (!parsed) return buildFallbackJobHuntEmail(fullCtx, economics);
+    if (!parsed) return fallback;
+    const body = assembleJobHuntBody({ ...parsed, locale, senderName: ctx.senderName });
+    if (findForbiddenClaims(`${parsed.subject}\n${body}`).length) return { ...fallback, rawModelOutput: raw };
 
-    const body = assembleJobHuntBody({
-      icebreaker: parsed.icebreaker,
-      offerAndMath: parsed.offerAndMath,
-      cta: parsed.cta,
-      locale,
-      senderName: ctx.senderName,
-    });
-
-    return { ...parsed, body, locale, economics, rawModelOutput: raw };
+    return { ...parsed, body, locale, packages: fallback.packages, pricingUrl: fallback.pricingUrl, source: 'ai', rawModelOutput: raw };
   } catch {
-    return buildFallbackJobHuntEmail(fullCtx, economics);
+    return fallback;
   }
 }
 
 // Backward-compatible aliases (German module)
 export type GermanJobPostingContext = JobPostingContext;
-export type GermanJobHuntEconomics = JobHuntEconomics;
 export type GermanJobHuntEmail = JobHuntEmail & { betreff: string; bodyDe: string };
 
 export const parseSalaryFromGermanPosting = parseSalaryFromJobPosting;
-export const computeGermanJobHuntEconomics = computeJobHuntEconomics;
 export const isGermanJobPostingContext = isJobPostingContext;
 export const normalizeGermanJobPostingContext = normalizeJobPostingContext;
 export const generateGermanJobHuntEmail = async (
@@ -333,12 +291,12 @@ export const generateGermanJobHuntEmail = async (
 export const germanJobHuntToOutboundMarkdown = jobHuntToOutboundMarkdown;
 export const assembleGermanJobHuntBody = (parts: {
   icebreaker: string;
-  offerAndMath: string;
+  offer: string;
   cta: string;
   senderName?: string;
 }) => assembleJobHuntBody({ ...parts, locale: 'de' });
-export const buildFallbackGermanJobHuntEmail = (ctx: JobPostingContext, economics: JobHuntEconomics) => {
-  const email = buildFallbackJobHuntEmail({ ...ctx, locale: 'de' }, economics);
+export const buildFallbackGermanJobHuntEmail = (ctx: JobPostingContext) => {
+  const email = buildFallbackJobHuntEmail({ ...ctx, locale: 'de' });
   return { ...email, betreff: email.subject, bodyDe: email.body };
 };
 export const parseGermanJobHuntModelJson = parseJobHuntModelJson;

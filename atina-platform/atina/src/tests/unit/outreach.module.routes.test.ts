@@ -35,6 +35,7 @@ jest.mock('../../integrations', () => ({
 let authEnabled = true;
 jest.mock('../../api/middleware/rate-limit.middleware', () => ({
   authSessionLimiter: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+  outreachUnsubscribeLimiter: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
 }));
 
 jest.mock('../../api/middleware/auth.middleware', () => ({
@@ -45,6 +46,14 @@ jest.mock('../../api/middleware/auth.middleware', () => ({
     (req as express.Request & { user?: { userId: string; role: string; email: string } }).user = {
       userId: 'u1',
       role: 'user',
+      email: 'u@test.com',
+    };
+    next();
+  },
+  requireAdmin: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+    (req as express.Request & { user?: { userId: string; role: string; email: string } }).user = {
+      userId: 'u1',
+      role: 'admin',
       email: 'u@test.com',
     };
     next();

@@ -29,7 +29,7 @@ const TIER_DESCRIPTION_EN: Record<PricingTier, string> = {
   budget: 'Salons, hospitality, retail — lower entry, same modules.',
   standard: 'Average SMB — reference pricing from the site.',
   premium: 'Finance, legal, tech — more compliance and AI quotas.',
-  regulated: 'Healthcare, public sector, energy — SLA and audit trail.',
+  regulated: 'Healthcare, public sector, energy — audit trail and DPA annex.',
   nonprofit: 'Discount for associations, foundations, and humanitarian orgs.',
 };
 
@@ -92,7 +92,7 @@ export function IndustryVerticalSelect({
               </option>
             ))}
           </optgroup>
-          <optgroup label="SMB verticals (legacy)">
+          <optgroup label="SMB verticals">
             {LEGACY_SMB_INDUSTRY_CATEGORIES.map((cat) => (
               <option key={cat.slug} value={cat.slug}>
                 {cat.name} — {PRICING_TIER_META[cat.tier].label}

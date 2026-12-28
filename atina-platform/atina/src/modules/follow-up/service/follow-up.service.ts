@@ -10,6 +10,7 @@ import {
   FollowUpStatusDtoType,
   RunFollowUpDtoType,
 } from '../dto/follow-up.dto';
+import { config } from '../../../config';
 import { getCommsClient } from '../../../integrations';
 import { FollowUpRepository } from '../repository/follow-up.repository';
 
@@ -43,7 +44,11 @@ export class FollowUpService {
       const completionScore = Math.min(100, 52 + Math.round(dto.intensity / 3));
       const comms = getCommsClient();
       let commsDispatched = false;
-      if (comms.isConfigured() && (dto.mode === 'schedule' || dto.mode === 'escalate')) {
+      if (
+        config.outreach.sendEnabled &&
+        comms.isConfigured() &&
+        (dto.mode === 'schedule' || dto.mode === 'escalate')
+      ) {
         await comms.request('POST', '/v1/follow-up/dispatch', {
           systemId,
           mode: dto.mode,

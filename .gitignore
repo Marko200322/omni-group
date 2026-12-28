@@ -23,6 +23,11 @@ coverage/
 atina-platform/atina/data/
 atina-platform/atina/logs/
 sistem_naplate/pdfs/*.pdf
+sistem_naplate/config.py
+# Database dumps never belong in git (VPS backup script writes backups/postgres/; atina writes atina-platform/atina/backups/).
+backups/
+*.dump
+*.sql.gz
 # Lokalni snapshot izlazi iz read-only audit suite-a (audit-npm-monorepo.ps1, scan-todo-markers.ps1, ...)
 # Skripte i runbook-i upućuju na docs/* za commit-able nalaze; tmp/ ostaje lokalno (npr. JSON / CSV za dashboard).
 tmp/
@@ -31,8 +36,35 @@ scripts/.cache/
 .tmp/
 .local-workspace/
 deploy-secrets.local/deploy.config.json
+deploy-secrets.local/budget-burn-ledger.json
 deploy-secrets.local/*.pem
 deploy-secrets.local/*.key
 deploy-secrets.local/id_*
+deploy-secrets.local/*.env
+deploy-secrets.local/*.env.*
+!deploy-secrets.local/*.env.example
 atina-platform/atina/KLJUCEVI-POPUNI.local.txt
 .docker-wsl/
+
+# Local key drop-ins / owner config (do not commit)
+atina-platform/atina/kljucevi*.txt
+admin-config.local.json
+atina-platform/atina/config/avatar-premium.local.json
+
+
+# Local secrets / DNS proof (never commit)
+deploy-secrets.local/resend-dkim*.txt
+deploy-secrets.local/*.txt
+!deploy-secrets.local/deploy.config.template.json
+!deploy-secrets.local/budget-burn-ledger.template.json
+!deploy-secrets.local/README.md
+
+# Nested clutter / desktop mirror
+/omni group/
+
+# Local deploy run logs
+docs/_deploy-*.txt
+
+# Jest dump artifacts
+atina-platform/atina/jest-final.json
+atina-platform/atina/jest-results.json

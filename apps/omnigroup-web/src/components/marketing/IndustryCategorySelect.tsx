@@ -7,31 +7,44 @@ import {
   resolvePricingTier,
 } from '@/lib/category-pricing';
 import { categoryLabel, tierLabel } from '@/lib/display-text';
+import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
 
 type Props = {
   value: string;
   onChange: (slug: string) => void;
   className?: string;
+  /** Package prices vary by tier; SaaS plan prices do not, so plan checkout hides tiers. */
   showTierHint?: boolean;
+  /** Label for the empty / unselected option */
+  emptyLabel?: string;
+  label?: string;
 };
 
-export function IndustryCategorySelect({ value, onChange, className, showTierHint = true }: Props) {
+export function IndustryCategorySelect({
+  value,
+  onChange,
+  className,
+  showTierHint = true,
+  emptyLabel = 'Standard (typical SMB)',
+  label = 'Industry category',
+}: Props) {
   const selected = getIndustryCategory(value);
   const tier = resolvePricingTier(value);
 
   return (
     <div className={className}>
       <label className="block text-sm">
-        <span className="text-slate-400">Industry category</span>
+        <span className="text-slate-400">{label}</span>
         <select
-          className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-white"
+          className={CHECKOUT_SELECT_CLASS}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         >
-          <option value="">Standard (typical SMB)</option>
+          <option value="">{emptyLabel}</option>
           {INDUSTRY_CATEGORIES.map((cat) => (
             <option key={cat.slug} value={cat.slug}>
-              {categoryLabel(cat)} — {tierLabel(PRICING_TIER_META[cat.tier])}
+              {categoryLabel(cat)}
+              {showTierHint ? ` — ${tierLabel(PRICING_TIER_META[cat.tier])}` : ''}
             </option>
           ))}
         </select>

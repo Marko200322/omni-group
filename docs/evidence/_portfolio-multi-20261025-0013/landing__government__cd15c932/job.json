@@ -1,0 +1,64 @@
+﻿{
+    "id":  "1c0fb418-1931-4b5a-8413-aa89b9119e54",
+    "paymentId":  "cd15c932-1c19-43fa-8275-69b2010f1930",
+    "deliverableId":  "landing",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:14:34.630Z",
+    "error":  null,
+    "publicUrl":  "/sites/government-studio-cd15c9321c19-mvmyi6gn",
+    "projectId":  "c723f909-067a-4cc2-bf8f-3b37d109c0f5",
+    "industryCategory":  "government",
+    "documentQuality":  {
+                            "sectionCount":  11,
+                            "totalBodyChars":  6107,
+                            "minSectionBodyChars":  365,
+                            "checklistOrMilestoneHits":  38,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "0fdb4c2a-526c-48c8-b69d-59cb8d8e5435",
+                        "invoiceNumber":  "INV-202610-0063",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:14:33.313Z",
+    "updatedAt":  "2026-10-24T22:14:34.630Z",
+    "completedAt":  "2026-10-24T22:14:34.630Z"
+}

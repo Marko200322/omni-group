@@ -1,0 +1,74 @@
+﻿{
+    "id":  "17923cd8-8d39-4299-acb6-b1cdba4a2d12",
+    "paymentId":  "33890bae-7b45-44e9-8606-9b5a6fd87099",
+    "deliverableId":  "reputation-management",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T21:32:32.408Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "75017733-6fd1-4f54-b82f-f27d93500c4f",
+    "industryCategory":  "home_services",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  6384,
+                            "minSectionBodyChars":  541,
+                            "checklistOrMilestoneHits":  28,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "a8b67fc4-3441-4a70-a886-0c23cc012775",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "0df3427e-ecb0-46bc-954d-f75b425afd25",
+                        "invoiceNumber":  "INV-202610-0034",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "reputation_management",
+                          "filename":  "reputation-management-plan.pdf",
+                          "downloadLabel":  "Reputation \u0026 Review Management Plan"
+                      },
+                      {
+                          "type":  "reputation_management_md",
+                          "filename":  "reputation_management_md.md",
+                          "downloadLabel":  "Reputation \u0026 Review Management Plan (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "reputation-management-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T21:32:31.505Z",
+    "updatedAt":  "2026-10-24T21:32:32.408Z",
+    "completedAt":  "2026-10-24T21:32:32.408Z"
+}

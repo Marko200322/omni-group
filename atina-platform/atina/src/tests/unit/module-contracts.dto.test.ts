@@ -111,6 +111,8 @@ describe('Module DTO API contracts', () => {
         adminPasswordUsesDocumentedPlaceholder: true,
         smtpEnabled: false,
         smtpHasCredentials: false,
+        transactionalEmailConfigured: false,
+        missingCompanyLegalFields: ['COMPANY_LEGAL_NAME'],
       };
       const ok = AtinaSystemStatusDto.parse({
         providers: ['core', 'cloud', 'partner'],

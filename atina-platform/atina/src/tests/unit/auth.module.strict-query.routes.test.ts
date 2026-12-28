@@ -15,6 +15,7 @@ var authServiceMock: {
   forgotPassword: jest.Mock;
   resetPassword: jest.Mock;
   changePassword: jest.Mock;
+  completeTwoFactorLogin: jest.Mock;
 };
 
 jest.mock('../../modules/auth/service/auth.service', () => {
@@ -26,9 +27,11 @@ jest.mock('../../modules/auth/service/auth.service', () => {
     forgotPassword: jest.fn(),
     resetPassword: jest.fn(),
     changePassword: jest.fn(),
+    completeTwoFactorLogin: jest.fn(),
   };
   return {
     AuthService: jest.fn().mockImplementation(() => authServiceMock),
+    isTwoFactorChallenge: (result: { requiresTwoFactor?: boolean }) => result?.requiresTwoFactor === true,
   };
 });
 
@@ -97,7 +100,10 @@ describe('AuthModule public POSTs — strict empty query', () => {
     });
     authServiceMock.refreshTokens.mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2', expiresIn: '7d' });
     authServiceMock.logout.mockResolvedValue(undefined);
-    authServiceMock.forgotPassword.mockResolvedValue('t');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 't',
+    });
     authServiceMock.resetPassword.mockResolvedValue(undefined);
     authServiceMock.changePassword.mockResolvedValue(undefined);
   });
@@ -172,5 +178,14 @@ describe('AuthModule public POSTs — strict empty query', () => {
       .send({ currentPassword: 'Old12345', newPassword: 'Abcd1234' });
     expectQueryValidation(res);
     expect(authServiceMock.changePassword).not.toHaveBeenCalled();
+  });
+
+  it('POST /auth/login/2fa returns 400 when query params are present', async () => {
+    const res = await request(server)
+      .post('/auth/login/2fa')
+      .query({ next: '/dash' })
+      .send({ challengeToken: 'ch', code: '123456' });
+    expectQueryValidation(res);
+    expect(authServiceMock.completeTwoFactorLogin).not.toHaveBeenCalled();
   });
 });

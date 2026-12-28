@@ -1,0 +1,74 @@
+﻿{
+    "id":  "8889e4fb-c685-4b15-badf-c60af90f5eca",
+    "paymentId":  "be648dd9-42f3-4e29-9d5c-530d31aa5a02",
+    "deliverableId":  "white-label-setup",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:09.863Z",
+    "error":  null,
+    "publicUrl":  "/sites/finance-studio-be648dd942f3-mvmyiy1p",
+    "projectId":  "1aa56385-f901-45bc-ad7c-90f6ccd772ed",
+    "industryCategory":  "finance",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5138,
+                            "minSectionBodyChars":  503,
+                            "checklistOrMilestoneHits":  29,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "a6464409-81e8-4b4a-8d2e-0eb9c796a504",
+                        "invoiceNumber":  "INV-202610-0073",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "white-label-setup",
+                          "filename":  "white-label-setup.pdf",
+                          "downloadLabel":  "White-Label Launch Pack"
+                      },
+                      {
+                          "type":  "white-label-setup_md",
+                          "filename":  "white-label-setup_md.md",
+                          "downloadLabel":  "White-Label Launch Pack (Markdown)"
+                      },
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:08.971Z",
+    "updatedAt":  "2026-10-24T22:15:09.863Z",
+    "completedAt":  "2026-10-24T22:15:09.863Z"
+}

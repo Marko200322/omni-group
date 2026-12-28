@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { REMEMBER_ME_SESSION_TTL_MS, SESSION_TTL_MS } from './session-refresh';
 
 export const SESSION_COOKIE = 'og_session';
 
@@ -7,6 +8,10 @@ export type SessionUser = {
   email: string;
   name: string;
   role: string;
+  organizationId?: string | null;
+  orgRole?: string | null;
+  /** Admin signed in without a second factor; only the 2FA setup page is reachable. */
+  mfaEnrollmentRequired?: boolean;
 };
 
 export type AuthSession = {
@@ -14,13 +19,14 @@ export type AuthSession = {
   demo: boolean;
   accessToken?: string;
   refreshToken?: string;
+  /** Keeps the longer cookie lifetime when the session slides on refresh. */
+  rememberMe?: boolean;
   user: SessionUser;
   exp: number;
 };
 
 const SESSION_VERSION = 1;
 const DEMO_TTL_MS = 24 * 60 * 60 * 1000;
-const AUTH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function sessionSecret(): string {
   return (
@@ -131,39 +137,60 @@ export function buildAuthSession(input: {
   user: SessionUser;
   rememberMe?: boolean;
 }): AuthSession {
-  const ttl = input.rememberMe ? 30 * 24 * 60 * 60 * 1000 : AUTH_TTL_MS;
+  const ttl = input.rememberMe ? REMEMBER_ME_SESSION_TTL_MS : SESSION_TTL_MS;
   return {
     v: SESSION_VERSION,
     demo: false,
     accessToken: input.accessToken,
     refreshToken: input.refreshToken,
+    ...(input.rememberMe ? { rememberMe: true } : {}),
     user: input.user,
     exp: Date.now() + ttl,
   };
 }
 
-function sessionCookieSecure(): boolean {
+export function sessionCookieSecure(): boolean {
   const flag = (process.env.COOKIE_SECURE ?? '').trim().toLowerCase();
   if (flag === 'false' || flag === '0') return false;
   if (flag === 'true' || flag === '1') return true;
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? '').trim().toLowerCase();
-  return site.startsWith('https://');
+  if (site.startsWith('https://')) return true;
+  if (site.startsWith('http://')) return false;
+  // Default to secure in production so the session cookie is never sent over
+  // plain HTTP when the site URL is misconfigured/unset.
+  return process.env.NODE_ENV === 'production';
+}
+
+export function sessionCookieOptions(session: Pick<AuthSession, 'exp'>) {
+  return {
+    httpOnly: true,
+    secure: sessionCookieSecure(),
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: Math.max(60, Math.floor((session.exp - Date.now()) / 1000)),
+  };
 }
 
 export async function setSessionCookie(session: AuthSession): Promise<void> {
   const token = await sealSession(session);
-  const maxAge = Math.max(60, Math.floor((session.exp - Date.now()) / 1000));
-  cookies().set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: sessionCookieSecure(),
-    sameSite: 'lax',
-    path: '/',
-    maxAge,
-  });
+  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(session));
+}
+
+/**
+ * Server components cannot set cookies; there the middleware has already refreshed the session,
+ * so a failed write only means this render keeps the tokens it was given.
+ */
+export async function trySetSessionCookie(session: AuthSession): Promise<boolean> {
+  try {
+    await setSessionCookie(session);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  cookies().set(SESSION_COOKIE, '', {
+  (await cookies()).set(SESSION_COOKIE, '', {
     httpOnly: true,
     secure: sessionCookieSecure(),
     sameSite: 'lax',
@@ -172,9 +199,38 @@ export async function clearSessionCookie(): Promise<void> {
   });
 }
 
-export async function getServerSession(): Promise<AuthSession | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
-  return openSession(token);
+export type GetServerSessionOptions = {
+  /** Skip Atina refresh-token revocation check (internal probes only). */
+  skipRevocationCheck?: boolean;
+};
+
+/**
+ * Read sealed session cookie. For real (non-demo) sessions, also verifies the
+ * refresh token is still active in Atina so logout invalidates stolen cookies.
+ */
+export async function getServerSession(
+  opts: GetServerSessionOptions = {},
+): Promise<AuthSession | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const session = await openSession(token);
+  if (!session) return null;
+  if (opts.skipRevocationCheck || session.demo) return session;
+  if (!session.refreshToken) {
+    await clearSessionCookie();
+    return null;
+  }
+  try {
+    const { atinaIsRefreshSessionActive } = await import('@/lib/atina-auth');
+    const active = await atinaIsRefreshSessionActive(session.refreshToken);
+    if (!active) {
+      await clearSessionCookie();
+      return null;
+    }
+  } catch {
+    // If Atina is unreachable, keep the sealed session (soft availability).
+    // Logout still clears the cookie for normal browsers.
+  }
+  return session;
 }
 
 export { isAdminRole } from './auth-roles';

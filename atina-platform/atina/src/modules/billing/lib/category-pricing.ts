@@ -16,9 +16,9 @@ export type IndustryCategoryMeta = {
 };
 
 export const BASE_PLAN_PRICES: Record<PlanSlug, { monthly: number; yearly: number }> = {
-  starter: { monthly: 49, yearly: 490 },
-  pro: { monthly: 129, yearly: 1290 },
-  enterprise: { monthly: 299, yearly: 2990 },
+  starter: { monthly: 39, yearly: 390 },
+  pro: { monthly: 149, yearly: 1490 },
+  enterprise: { monthly: 429, yearly: 4290 },
 };
 
 export const PRICING_TIER_META: Record<
@@ -28,31 +28,31 @@ export const PRICING_TIER_META: Record<
   budget: {
     label: 'Budget SMB',
     labelSr: 'Mali biznis',
-    multiplier: 0.75,
-    description: 'Salons, hospitality, retail — lower entry, same modules.',
+    multiplier: 0.86,
+    description: 'Salons, hospitality, retail — competitive entry vs EU agencies, same deliverables.',
   },
   standard: {
     label: 'Standard',
     labelSr: 'Standard',
-    multiplier: 1,
-    description: 'Typical SMB — reference prices from the site.',
+    multiplier: 0.96,
+    description: 'Typical SMB — aligned with productized EU agency mid-market.',
   },
   premium: {
     label: 'Premium',
     labelSr: 'Premium',
-    multiplier: 1.35,
-    description: 'Finance, legal, tech — more compliance and AI quota.',
+    multiplier: 1.04,
+    description: 'Finance, legal, tech — portal, audit, and workflow docs (not legal sign-off).',
   },
   regulated: {
     label: 'Regulated',
     labelSr: 'Regulisane industrije',
-    multiplier: 1.65,
-    description: 'Healthcare, public sector, energy — SLA and audit trail.',
+    multiplier: 1.1,
+    description: 'Healthcare, public sector, energy — technical audit and SOP docs only.',
   },
   nonprofit: {
     label: 'Nonprofit',
     labelSr: 'NVO / neprofitne',
-    multiplier: 0.6,
+    multiplier: 0.72,
     description: 'Discount for associations, foundations, and humanitarian orgs.',
   },
 };
@@ -124,18 +124,65 @@ export function resolvePricingTier(industryCategory?: string | null): PricingTie
   return getIndustryCategory(industryCategory)?.tier ?? 'standard';
 }
 
-export function getPlanPriceForCategory(
-  planSlug: PlanSlug,
-  billingCycle: BillingCycle,
-  industryCategory?: string | null,
-): number {
-  const base = BASE_PLAN_PRICES[planSlug];
+/** The same deliverable may cost at most ±20% of its base price between industries. */
+export const INDUSTRY_PRICE_MULTIPLIER_MIN = 0.8;
+export const INDUSTRY_PRICE_MULTIPLIER_MAX = 1.2;
+
+export function capIndustryPriceMultiplier(multiplier: number): number {
+  return Math.min(INDUSTRY_PRICE_MULTIPLIER_MAX, Math.max(INDUSTRY_PRICE_MULTIPLIER_MIN, multiplier));
+}
+
+/** Industry factor on expert packages: tier × category market index, capped to 0.8–1.2. */
+export function getIndustryPriceMultiplier(industryCategory?: string | null): number {
   const tier = resolvePricingTier(industryCategory);
-  const multiplier = PRICING_TIER_META[tier].multiplier;
-  const marketIndex = getCategoryMarketIndex(industryCategory);
-  const raw =
-    (billingCycle === 'yearly' ? base.yearly * multiplier : base.monthly * multiplier) * marketIndex;
-  return roundCategoryPrice(raw);
+  return capIndustryPriceMultiplier(PRICING_TIER_META[tier].multiplier * getCategoryMarketIndex(industryCategory));
+}
+
+/** Packages sold at one price in every industry (Care plan, Local Growth plans). */
+export const FLAT_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'local-growth', 'local-growth-plus']);
+
+function packageBaseId(deliverableId: string): string {
+  const id = deliverableId.trim();
+  const sep = id.indexOf('__');
+  return sep > 0 ? id.slice(0, sep) : id;
+}
+
+/**
+ * Packages sold at one price in every buyer country as well (Care plan): besides the industry factor,
+ * they skip the country index, the launch anchor multiplier and the intro promo, like the SaaS plans.
+ */
+export const GLOBAL_PRICE_BASE_IDS: ReadonlySet<string> = new Set(['support-priority']);
+
+/** True for a global-price base package or one of its industry SKUs (`support-priority__legal`). */
+export function isGlobalPricePackage(deliverableId: string): boolean {
+  return GLOBAL_PRICE_BASE_IDS.has(packageBaseId(deliverableId));
+}
+
+/** Owner floor for monthly support plans, in every buyer country and industry and under any promo. */
+export const SUPPORT_PLAN_MIN_MONTHLY_EUR = 250;
+
+/**
+ * Monthly support plans that keep their industry range and country index but never go below
+ * SUPPORT_PLAN_MIN_MONTHLY_EUR. The Care plan is flat and already above it; listing it guards the floor.
+ */
+export const PRICE_FLOOR_BASE_IDS: ReadonlySet<string> = new Set(['support-priority', 'ai-support-retainer']);
+
+export function packagePriceFloorEur(deliverableId: string): number {
+  return PRICE_FLOOR_BASE_IDS.has(packageBaseId(deliverableId)) ? SUPPORT_PLAN_MIN_MONTHLY_EUR : 0;
+}
+
+export function applyPackagePriceFloor(deliverableId: string, eur: number): number {
+  return eur > 0 ? Math.max(eur, packagePriceFloorEur(deliverableId)) : eur;
+}
+
+export function getPackageIndustryMultiplier(baseDeliverableId: string, industryCategory?: string | null): number {
+  if (FLAT_PRICE_BASE_IDS.has(baseDeliverableId)) return 1;
+  return getIndustryPriceMultiplier(industryCategory);
+}
+
+/** SaaS plans cost the same in every industry; tier multipliers apply to expert packages only. */
+export function getPlanListPrice(planSlug: PlanSlug, billingCycle: BillingCycle): number {
+  return BASE_PLAN_PRICES[planSlug][billingCycle];
 }
 
 export function getCategoryPricingMatrix() {
@@ -144,8 +191,8 @@ export function getCategoryPricingMatrix() {
     tierLabel: PRICING_TIER_META[cat.tier].label,
     plans: (['starter', 'pro', 'enterprise'] as PlanSlug[]).map((slug) => ({
       slug,
-      monthly: getPlanPriceForCategory(slug, 'monthly', cat.slug),
-      yearly: getPlanPriceForCategory(slug, 'yearly', cat.slug),
+      monthly: getPlanListPrice(slug, 'monthly'),
+      yearly: getPlanListPrice(slug, 'yearly'),
     })),
   }));
 }
@@ -156,14 +203,10 @@ export function listPricingTiers() {
     ...PRICING_TIER_META[tier],
     plans: (['starter', 'pro', 'enterprise'] as PlanSlug[]).map((slug) => ({
       slug,
-      monthly: getPlanPriceForCategory(slug, 'monthly', tier === 'standard' ? null : findFirstCategoryForTier(tier)),
-      yearly: getPlanPriceForCategory(slug, 'yearly', tier === 'standard' ? null : findFirstCategoryForTier(tier)),
+      monthly: getPlanListPrice(slug, 'monthly'),
+      yearly: getPlanListPrice(slug, 'yearly'),
     })),
   }));
-}
-
-function findFirstCategoryForTier(tier: PricingTier): string {
-  return INDUSTRY_CATEGORIES.find((c) => c.tier === tier)?.slug ?? 'professional';
 }
 
 /** Minimum plan monthly price for a product catalog group (module bundle). */
@@ -175,16 +218,12 @@ export const PRODUCT_CATALOG_MIN_PLAN: Record<string, PlanSlug> = {
   enterprise: 'enterprise',
 };
 
-export function getModulePriceLabel(
-  catalogCategoryId: string,
-  industryCategory?: string | null,
-  includedIn?: PlanSlug[],
-): string {
+export function getModulePriceLabel(catalogCategoryId: string, includedIn?: PlanSlug[]): string {
   if (includedIn?.length === 3) {
-    const min = getPlanPriceForCategory('starter', 'monthly', industryCategory);
+    const min = getPlanListPrice('starter', 'monthly');
     return `in bundle from €${min}/mo`;
   }
   const minPlan = PRODUCT_CATALOG_MIN_PLAN[catalogCategoryId] ?? includedIn?.[0] ?? 'pro';
-  const price = getPlanPriceForCategory(minPlan, 'monthly', industryCategory);
+  const price = getPlanListPrice(minPlan, 'monthly');
   return `from €${price}/mo`;
 }

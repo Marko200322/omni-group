@@ -9,6 +9,8 @@ export type FulfillmentEnqueueInput = {
   industryCategory?: string | null;
   clientName?: string | null;
   clientEmail?: string | null;
+  /** Resolved industry package ids for custom-combo checkout. */
+  comboComponentPackageIds?: string[] | null;
 };
 
 export type FulfillmentContext = {
@@ -23,6 +25,7 @@ export type FulfillmentContext = {
   purchaseType: 'deliverable' | 'platform_plan';
   /** Memory + QA retry hints injected by DeliverableFulfillmentService. */
   generationHints?: FulfillmentGenerationHints;
+  comboComponentPackageIds?: string[] | null;
 };
 
 export type FulfillmentArtifact = {

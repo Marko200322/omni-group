@@ -1,48 +1,38 @@
 import { comparePhase, PHASE_ORDER, type Phase } from './phase-env';
+import { MODULE_PHASE_REGISTRY } from './module-phase-registry';
 
-/** Šta se pali na svakoj fazi — jedini izvor istine za boot redosled. */
+/** Šta se pali na svakoj fazi — izvedeno iz MODULE_PHASE_REGISTRY, da boot log i phase guard ne mogu da se raziđu. */
 export type PhaseBootStep = {
   phase: Phase;
   label: string;
-  /** Ključevi aktiviranih sposobnosti (log + admin boot-status). */
+  /** Slug-ovi modula čija je minimalna faza tačno ova (log + admin boot-status). */
   activates: readonly string[];
   /** Za v6: obavezan PDF legal sign-off pre boot-a. */
   requiresPdfLegalSignoff?: boolean;
 };
 
-export const PHASE_BOOT_MANIFEST: readonly PhaseBootStep[] = [
-  {
-    phase: 'v1',
-    label: 'Core SaaS',
-    activates: ['auth', 'users', 'billing', 'payments', 'notifications', 'admin', 'phase-launch'],
-  },
-  {
-    phase: 'v2',
-    label: 'Hunting & sales pipeline',
-    activates: ['client-hunter', 'lead-scoring', 'proxy-rotation', 'outreach', 'crm', 'dominus360'],
-  },
-  {
-    phase: 'v3',
-    label: 'Forge, AI memory, Nest bridge',
-    activates: ['forge', 'ai-memory', 'ai-rag', 'titan-score', 'atina-system', 'sistem-naplate'],
-  },
-  {
-    phase: 'v4',
-    label: 'Premium avatars & autonomy',
-    activates: ['video-meetings', 'autonomy-loop', 'resource-procurement', 'product-factory'],
-  },
-  {
-    phase: 'v5',
-    label: 'K8s vision & horizontal scaling',
-    activates: ['scaling', 'load-balancer', 'alert-system', 'k8s-orchestration', 'ai-rag-prod'],
-  },
-  {
-    phase: 'v6',
-    label: '125k edge swarm + PDF legal alignment',
-    activates: ['edge-swarm', 'pdf-legal-alignment', 'dominus-swarm-batch-125k', 'vision-full'],
-    requiresPdfLegalSignoff: true,
-  },
-];
+const PHASE_LABELS: Record<Phase, string> = {
+  v1: 'Core SaaS',
+  v2: 'Launch: sales, checkout, fulfillment, portal, AI support',
+  v3: 'Blueprint modules (locked at launch)',
+  v4: 'Reserved',
+  v5: 'Horizontal scaling',
+  v6: 'PDF legal sign-off gate',
+};
+
+function modulesAtPhase(phase: Phase): string[] {
+  return Object.entries(MODULE_PHASE_REGISTRY)
+    .filter(([, required]) => required === phase)
+    .map(([slug]) => slug)
+    .sort();
+}
+
+export const PHASE_BOOT_MANIFEST: readonly PhaseBootStep[] = PHASE_ORDER.map((phase) => ({
+  phase,
+  label: PHASE_LABELS[phase],
+  activates: modulesAtPhase(phase),
+  ...(phase === 'v6' ? { requiresPdfLegalSignoff: true } : {}),
+}));
 
 export const EDGE_SWARM_MAX_PROFILES_V6 = 125_000;
 export const EDGE_SWARM_MAX_PROFILES_PRE_V6 = 10_000;

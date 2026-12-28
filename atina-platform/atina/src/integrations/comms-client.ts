@@ -7,6 +7,10 @@ export type CommsNotificationPayload = {
   html: string;
   text?: string;
   channel?: string;
+  /** RFC 5322 From header (`"Name" <addr>`); without it the relay uses its own default sender. */
+  from?: string;
+  fromName?: string;
+  fromEmail?: string;
   metadata?: Record<string, unknown>;
 };
 

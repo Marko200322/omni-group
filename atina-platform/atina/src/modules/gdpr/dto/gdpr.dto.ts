@@ -83,3 +83,18 @@ export const GdprProcessIdParamsDto = z
     id: z.string().uuid(),
   })
   .strict();
+
+export const GdprUserIdParamsDto = z
+  .object({
+    userId: z.string().uuid(),
+  })
+  .strict();
+
+/** Erasure is irreversible: the admin retypes the account email so a wrong id cannot erase someone else. */
+export const GdprEraseUserDto = z
+  .object({
+    confirmEmail: z.string().trim().email().max(255),
+    requestId: z.string().uuid().optional(),
+    reason: z.string().trim().max(2000).optional(),
+  })
+  .strict();

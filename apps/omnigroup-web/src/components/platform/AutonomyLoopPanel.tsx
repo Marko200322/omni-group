@@ -1,10 +1,12 @@
 'use client';
+import { csrfFetch } from '@/lib/csrf-fetch';
 
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Play, RefreshCw, Sparkles, Timer } from 'lucide-react';
 import { formatEur } from '@/lib/category-pricing';
 import { calculateDeliverableQuote } from '@/lib/dynamic-pricing';
+import { isDevClient } from '@/lib/is-dev-client';
 
 type AutonomyStatus = {
   seedCatalogSize?: number;
@@ -165,8 +167,7 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
     setBusy('tick');
     setError(null);
     try {
-      const res = await fetch('/api/atina/autonomy-loop/tick', {
-        method: 'POST',
+      const res = await csrfFetch('/api/atina/autonomy-loop/tick', { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ maxVerticals: 2 }),
       });
@@ -188,8 +189,7 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
     setBusy('evolution');
     setError(null);
     try {
-      const res = await fetch('/api/atina/autonomy-loop/evolution/tick', {
-        method: 'POST',
+      const res = await csrfFetch('/api/atina/autonomy-loop/evolution/tick', { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });
@@ -211,7 +211,7 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
     setBusy(`research:${slug}`);
     setError(null);
     try {
-      const res = await fetch(`/api/atina/autonomy-loop/verticals/${encodeURIComponent(slug)}/research`, {
+      const res = await csrfFetch(`/api/atina/autonomy-loop/verticals/${encodeURIComponent(slug)}/research`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ intensity: 55 }),
@@ -236,7 +236,7 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
     setBusy(`batch:${category}`);
     setError(null);
     try {
-      const res = await fetch(
+      const res = await csrfFetch(
         `/api/atina/autonomy-loop/categories/${encodeURIComponent(category)}/batch`,
         {
           method: 'POST',
@@ -262,8 +262,7 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
     setBusy('rollout');
     setError(null);
     try {
-      const res = await fetch('/api/atina/autonomy-loop/categories/rollout/async', {
-        method: 'POST',
+      const res = await csrfFetch('/api/atina/autonomy-loop/categories/rollout/async', { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'full',
@@ -336,8 +335,7 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
     setBusy(start ? 'scheduler-start' : 'scheduler-stop');
     setError(null);
     try {
-      const res = await fetch(`/api/atina/autonomy-loop/scheduler/${start ? 'start' : 'stop'}`, {
-        method: 'POST',
+      const res = await csrfFetch(`/api/atina/autonomy-loop/scheduler/${start ? 'start' : 'stop'}`, { method: 'POST',
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
@@ -419,16 +417,20 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
             <p className="text-xs text-slate-500">Industry rollout</p>
             <p className="font-medium text-white">
-              {rollout?.completedCategories ?? 0}/{rollout?.totalCategories ?? 50} ready
+              {rollout
+                ? `${rollout.completedCategories ?? 0}/${rollout.totalCategories ?? '—'} ready`
+                : '— (API offline)'}
               {typeof rollout?.freelanceReadyCount === 'number' && (
                 <span className="ml-2 text-violet-300/90">
-                  · online {rollout.freelanceReadyCount}/{rollout.freelanceCategories ?? 25}
+                  · online {rollout.freelanceReadyCount}/
+                  {rollout.freelanceCategories != null ? rollout.freelanceCategories : '—'}
                 </span>
               )}
             </p>
             <p className="text-xs text-slate-500">
-              {rollout?.freelanceCategories ?? 25} freelance + {rollout?.legacyCategories ?? 25} legacy ·{' '}
-              {rollout?.overallCompletionPct ?? 0}% verticals
+              {rollout
+                ? `${rollout.freelanceCategories ?? '—'} freelance + ${rollout.legacyCategories ?? '—'} legacy · ${rollout.overallCompletionPct ?? 0}% verticals`
+                : 'Load rollout API for live denominators'}
               {rollout?.nextCategoryName && (
                 <span className="ml-1 text-violet-300">→ {rollout.nextCategoryName}</span>
               )}
@@ -437,12 +439,14 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
             <p className="text-xs text-slate-500">Outbound queue</p>
             <p className="font-medium text-white">
-              {outbound?.byStatus?.draft ?? 0} draft · {outbound?.byStatus?.queued ?? 0} queued
+              {outbound
+                ? `${outbound.byStatus?.draft ?? 0} draft · ${outbound.byStatus?.queued ?? 0} queued`
+                : '— (API offline)'}
             </p>
             <p className="text-xs text-slate-500">
-              {outbound?.warmupComplete ? 'Warmup OK' : 'Warmup — drafts only'}
-              {' · '}
-              {outbound?.sentToday ?? 0}/{outbound?.dailyCap ?? 20} today
+              {outbound
+                ? `${outbound.warmupComplete ? 'Warmup OK' : 'Warmup — drafts only'} · ${outbound.sentToday ?? 0}/${outbound.dailyCap != null ? outbound.dailyCap : '—'} today`
+                : 'Load outbound API for caps'}
             </p>
           </div>
           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
@@ -535,9 +539,11 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
             Batch {String(lastBatch.category ?? '')} — {String(lastBatch.succeeded ?? 0)}/
             {String(lastBatch.processed ?? 0)} OK
           </p>
-          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
-            {JSON.stringify(lastBatch, null, 2)}
-          </pre>
+          {isDevClient() && (
+            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
+              {JSON.stringify(lastBatch, null, 2)}
+            </pre>
+          )}
         </motion.div>
       )}
 
@@ -548,9 +554,11 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
           className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 text-xs text-violet-100"
         >
           <p className="font-medium text-violet-300">Evolution tick complete</p>
-          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
-            {JSON.stringify(lastEvolution, null, 2)}
-          </pre>
+          {isDevClient() && (
+            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
+              {JSON.stringify(lastEvolution, null, 2)}
+            </pre>
+          )}
         </motion.div>
       )}
 
@@ -561,9 +569,11 @@ export function AutonomyLoopPanel({ isAdmin, disabled }: Props) {
           className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-emerald-100"
         >
           <p className="font-medium text-emerald-300">Tick complete</p>
-          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
-            {JSON.stringify(lastTick, null, 2)}
-          </pre>
+          {isDevClient() && (
+            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
+              {JSON.stringify(lastTick, null, 2)}
+            </pre>
+          )}
         </motion.div>
       )}
 

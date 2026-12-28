@@ -7,15 +7,7 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { staggerContainer, fadeUp, tapScale } from '@/lib/animations';
 import { OmniGroupLogo } from '@/components/brand/OmniGroupLogo';
-
-const links = [
-  { href: '/', label: 'Home' },
-  { href: '/products', label: 'Solutions' },
-  { href: '/solutions', label: 'Industries' },
-  { href: '/services', label: 'Services' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/contact', label: 'Contact' },
-];
+import { marketingNavForPath } from '@/lib/marketing-nav';
 
 function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
   return (
@@ -40,6 +32,8 @@ function NavLink({ href, label, active }: { href: string; label: string; active:
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const nav = marketingNavForPath(pathname);
+  const links = nav.links;
 
   return (
     <motion.header
@@ -54,7 +48,7 @@ export function Navbar() {
         transition={{ duration: 3, repeat: Infinity }}
       />
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-        <OmniGroupLogo href="/" size="sm" />
+        <OmniGroupLogo href={nav.logoHref} size="sm" />
         <motion.nav
           variants={staggerContainer}
           initial="hidden"
@@ -71,20 +65,20 @@ export function Navbar() {
         </motion.nav>
         <div className="hidden items-center gap-3 md:flex">
           <motion.div whileHover={{ scale: 1.05 }} whileTap={tapScale}>
-            <Link href="/login" className="btn-ghost text-sm">
-              Client portal
+            <Link href={nav.portal.href} className="btn-ghost text-sm">
+              {nav.portal.label}
             </Link>
           </motion.div>
           <motion.div whileHover={{ scale: 1.05, y: -2 }} whileTap={tapScale}>
-            <Link href="/contact" className="btn-primary text-sm">
-              Start a project
+            <Link href={nav.register.href} className="btn-primary text-sm">
+              {nav.register.label}
             </Link>
           </motion.div>
         </div>
         <motion.button
           type="button"
           className="rounded-lg p-2 text-white md:hidden"
-          aria-label="Menu"
+          aria-label={nav.menuLabel}
           onClick={() => setOpen(!open)}
           whileTap={tapScale}
         >
@@ -127,11 +121,11 @@ export function Navbar() {
                 </motion.div>
               ))}
               <motion.div variants={fadeUp} className="mt-3 grid gap-2">
-                <Link href="/login" className="btn-glass block text-center" onClick={() => setOpen(false)}>
-                  Client portal
+                <Link href={nav.portal.href} className="btn-glass block text-center" onClick={() => setOpen(false)}>
+                  {nav.portal.label}
                 </Link>
-                <Link href="/contact" className="btn-primary block text-center" onClick={() => setOpen(false)}>
-                  Start a project
+                <Link href={nav.register.href} className="btn-primary block text-center" onClick={() => setOpen(false)}>
+                  {nav.register.label}
                 </Link>
               </motion.div>
             </motion.div>

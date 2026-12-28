@@ -9,6 +9,7 @@ import logger from '../../utils/logger';
 import { getForgeHealthDetails } from '../../modules/forge/service/forge-health.service';
 
 const testConnectionMock = jest.fn().mockResolvedValue(true);
+const testRedisConnectionMock = jest.fn().mockResolvedValue(true);
 
 jest.mock('../../database/connection', () => ({
   testConnection: (...a: unknown[]) => testConnectionMock(...a),
@@ -17,6 +18,10 @@ jest.mock('../../database/connection', () => ({
   transaction: jest.fn(),
   closePool: jest.fn().mockResolvedValue(undefined),
   default: {},
+}));
+
+jest.mock('../../queue/redis-health', () => ({
+  testRedisConnection: (...a: unknown[]) => testRedisConnectionMock(...a),
 }));
 
 jest.mock('../../modules/forge/service/forge-health.service', () => ({
@@ -87,29 +92,63 @@ describe('CoreEngine', () => {
       await engine.initialize();
     });
 
-    it('getApp exposes /health', async () => {
+    it('getApp exposes /health with dependency status only', async () => {
       const res = await request(engine.getApp()).get('/health');
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('ok');
-      expect(res.body.environment).toBeDefined();
-      expect(res.body.forge).toMatchObject({
-        vaultPath: 'C:/tmp/test-forge-vault.db',
-        vaultSignal: 'available',
-        lastForgeEventAgeMs: 1234,
-        lastForgeEventFresh: true,
-      });
+      expect(Object.keys(res.body).sort()).toEqual(['db', 'redis', 'status', 'timestamp']);
+      expect(res.body).toMatchObject({ status: 'ok', db: 'up', redis: 'up' });
+      expect(JSON.stringify(res.body)).not.toContain('test-forge-vault');
     });
 
-    it('getApp /health falls back when forge diagnostics throw', async () => {
-      getForgeHealthDetailsMock.mockRejectedValueOnce(new Error('forge unavailable'));
+    it('getApp /health returns 503 when Redis is unavailable', async () => {
+      testRedisConnectionMock.mockResolvedValueOnce(false);
       const res = await request(engine.getApp()).get('/health');
+      expect(res.status).toBe(503);
+      expect(res.body.status).toBe('degraded');
+      expect(res.body.db).toBe('up');
+      expect(res.body.redis).toBe('down');
+    });
+
+    it('getApp hides /metrics from proxied (public) requests without a token', async () => {
+      const proxied = await request(engine.getApp()).get('/metrics').set('X-Forwarded-For', '203.0.113.9');
+      expect(proxied.status).toBe(404);
+      expect(proxied.text).not.toContain('atina_up');
+      const viaForwarded = await request(engine.getApp()).get('/metrics').set('Forwarded', 'for=203.0.113.9');
+      expect(viaForwarded.status).toBe(404);
+    });
+
+    it('getApp serves /metrics to proxied requests carrying METRICS_TOKEN', async () => {
+      const saved = config.monitoring.metricsToken;
+      config.monitoring.metricsToken = 'scrape-secret';
+      try {
+        const wrong = await request(engine.getApp())
+          .get('/metrics')
+          .set('X-Forwarded-For', '203.0.113.9')
+          .set('Authorization', 'Bearer nope');
+        expect(wrong.status).toBe(404);
+        const bearer = await request(engine.getApp())
+          .get('/metrics')
+          .set('X-Forwarded-For', '203.0.113.9')
+          .set('Authorization', 'Bearer scrape-secret');
+        expect(bearer.status).toBe(200);
+        expect(bearer.text).toContain('atina_up 1');
+        const header = await request(engine.getApp())
+          .get('/metrics')
+          .set('X-Forwarded-For', '203.0.113.9')
+          .set('X-Metrics-Token', 'scrape-secret');
+        expect(header.status).toBe(200);
+      } finally {
+        config.monitoring.metricsToken = saved;
+      }
+    });
+
+    it('getApp exposes /metrics in prometheus text format to direct internal requests', async () => {
+      const res = await request(engine.getApp()).get('/metrics');
       expect(res.status).toBe(200);
-      expect(res.body.forge).toEqual({
-        vaultPath: null,
-        vaultSignal: 'unavailable',
-        lastForgeEventAgeMs: null,
-        lastForgeEventFresh: null,
-      });
+      expect(res.text).toContain('atina_up 1');
+      expect(res.text).toContain('atina_db_up 1');
+      expect(res.text).toContain('atina_redis_up 1');
+      expect(res.text).toContain('process_uptime_seconds');
     });
 
     it('getApp exposes /api/v1 module index', async () => {
@@ -140,6 +179,15 @@ describe('CoreEngine', () => {
       const res = await request(engine.getApp()).get('/health').query({ extra: '1' });
       expect(res.status).toBe(400);
       expect(res.body.error?.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('sets express trust proxy from config (req.ip honours X-Forwarded-For from a private/loopback hop)', () => {
+      const app = engine.getApp();
+      expect(app.get('trust proxy')).toBe(config.app.trustProxy);
+      const trustFn = app.get('trust proxy fn') as (addr: string, i: number) => boolean;
+      expect(trustFn('127.0.0.1', 0)).toBe(true);
+      expect(trustFn('172.18.0.5', 0)).toBe(true);
+      expect(trustFn('203.0.113.9', 0)).toBe(false);
     });
 
     it('GET /health is exempt from global rate limiting', async () => {
@@ -277,6 +325,28 @@ describe('CoreEngine', () => {
       expect(res.body.error?.message).toBe(
         config.app.isDev ? 'visible-msg' : 'Internal server error'
       );
+    });
+
+    it('error handler returns 400/413/415 for body-parser client errors instead of 500', async () => {
+      const app = engine.getApp();
+      const malformed = await request(app).post('/api/v1/__body_probe').set('Content-Type', 'application/json').send('{"email":');
+      expect(malformed.status).toBe(400);
+      expect(malformed.body.error?.code).toBe('INVALID_REQUEST_BODY');
+
+      const tooLarge = await request(app)
+        .post('/api/v1/__body_probe')
+        .set('Content-Type', 'application/json')
+        .send(`{"x":"${'a'.repeat(11 * 1024 * 1024)}"}`);
+      expect(tooLarge.status).toBe(413);
+      expect(tooLarge.body.error?.code).toBe('PAYLOAD_TOO_LARGE');
+
+      const badEncoding = await request(app)
+        .post('/api/v1/__body_probe')
+        .set('Content-Type', 'application/json')
+        .set('Content-Encoding', 'br-unknown')
+        .send('{}');
+      expect(badEncoding.status).toBe(415);
+      expect(badEncoding.body.error?.code).toBe('UNSUPPORTED_MEDIA_TYPE');
     });
 
     it('start invokes listen callback and captures signal handlers', async () => {

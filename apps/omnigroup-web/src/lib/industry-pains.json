@@ -1,0 +1,346 @@
+{
+  "admin_support": [
+    "Winning clients depends on marketplaces that undercut on price",
+    "Prospects who ask for a quote are not followed up",
+    "Few public reviews or testimonials to show new clients",
+    "New clients come only from referrals, with no steady pipeline"
+  ],
+  "agriculture": [
+    "Buyers and retailers do not find the farm or its products online",
+    "Selling only through middlemen, with no direct online orders",
+    "Direct customers buy once and never hear from you again",
+    "Few public reviews from buyers"
+  ],
+  "ai_data": [
+    "Buyers cannot see proof of results: case studies, demos and references",
+    "Pipeline depends on referrals and a few large clients",
+    "Demos impress but deals stall without a clear proposal and follow-up",
+    "Prospects ask about data security and there is no written review to share",
+    "Specialist services do not show up when buyers search"
+  ],
+  "audio_music": [
+    "Artists and brands cannot hear your work or see rates in one place",
+    "Bookings come only through word of mouth",
+    "Session enquiries are not followed up",
+    "Few public reviews from clients",
+    "Rates and packages are explained over and over in messages"
+  ],
+  "automotive": [
+    "Drivers searching for a garage nearby find competitors first",
+    "Fewer or older Google reviews than other garages",
+    "Customers cannot see services, prices or how to get in touch online",
+    "Customers forget service intervals and do not come back",
+    "Staff answer the same questions about prices and opening hours all day"
+  ],
+  "beauty": [
+    "Booking platforms take a commission on clients who could find you directly",
+    "No-shows and last-minute cancellations leave empty chairs",
+    "Clients do not rebook, so the diary depends on new walk-ins",
+    "Fewer Google reviews than the salon down the street",
+    "The salon does not show up in \"near me\" searches",
+    "Instagram followers have no page with services, prices and contact details"
+  ],
+  "business_consulting": [
+    "Prospects cannot see your expertise and results before the first call",
+    "New work depends on a few referral relationships",
+    "Proposals go out and stall without structured follow-up",
+    "Your expertise does not show up when buyers search for the problem you solve",
+    "Few published client testimonials or reviews"
+  ],
+  "community_moderation": [
+    "Platforms and brands do not find your moderation service",
+    "Proposals lack clear coverage, response times and pricing",
+    "Contracts depend on one or two clients",
+    "Clients' members wait too long for answers to routine questions",
+    "Few public references or reviews"
+  ],
+  "construction": [
+    "Clients cannot find your past projects, services and service area online",
+    "Fewer reviews than other contractors in the area",
+    "Quotes go out and are never followed up",
+    "Competitors appear first in local search",
+    "Paying lead platforms for jobs that could come directly"
+  ],
+  "creator_services": [
+    "Brands cannot find a media kit with audience, rates and past work",
+    "Sponsorship enquiries are answered late and go cold",
+    "Income depends on platform reach, with no email list of your own",
+    "Few public testimonials from brands"
+  ],
+  "customer_service": [
+    "Buyers cannot see coverage, languages and service levels on your site",
+    "New contracts come from a few referrals and tenders",
+    "Proposals stall without a clear demo and follow-up",
+    "Clients' customers repeat questions a knowledge base could answer",
+    "Few public client references or reviews"
+  ],
+  "design_creative": [
+    "Prospects cannot see a portfolio, services and prices in one place",
+    "Work comes mainly through marketplaces that compete on price",
+    "Proposals are sent and never followed up",
+    "Few public reviews from past clients",
+    "The same questions about process and pricing arrive by email every week"
+  ],
+  "development_it": [
+    "Cannot take on more client websites or SEO audits without hiring",
+    "New clients depend on referrals and marketplaces",
+    "Proposals go out without case studies and stall",
+    "The website does not show past work or the services you sell",
+    "Prospects ask about security practices and there is no written review to share"
+  ],
+  "ecommerce": [
+    "Shoppers abandon carts and are never reminded",
+    "Product pages load slowly on mobile and lose shoppers",
+    "Products rank below competitors in Google",
+    "One-time buyers never come back because there are no post-purchase emails",
+    "Selling only on marketplaces, paying fees on every order with no store of your own",
+    "Customers email the same questions about shipping and returns"
+  ],
+  "education": [
+    "Families cannot find programmes, fees and enrolment steps on the website",
+    "Family enquiries are not followed up before the enrolment deadline",
+    "The school does not appear when parents search locally",
+    "Fewer reviews from parents than nearby schools",
+    "The office answers the same questions about dates, fees and documents"
+  ],
+  "education_training": [
+    "Course enquiries do not turn into enrolments",
+    "No clear page explaining the course, outcomes and price",
+    "Courses do not show up when learners search for the topic",
+    "Few reviews from past learners",
+    "Learners ask the same questions about dates, access and payment"
+  ],
+  "energy": [
+    "Paying lead marketplaces for installation leads that could come directly",
+    "Installation quote requests are not followed up",
+    "Fewer reviews than other installers in the area",
+    "Homeowners ask the same questions about costs, subsidies and timelines",
+    "Homeowners cannot see systems, prices and how to request a site visit"
+  ],
+  "engineering_architecture": [
+    "Clients cannot see a portfolio of completed projects",
+    "Work depends on repeat clients and tenders, with few new enquiries",
+    "Proposals and fee quotes are not followed up",
+    "Few public reviews or client references"
+  ],
+  "engineering_science": [
+    "Industrial clients cannot see your capabilities, methods and past results",
+    "New projects depend on conferences and personal contacts",
+    "Proposals stall without a clear scope and follow-up",
+    "Clients ask about data handling and security and there is no written review"
+  ],
+  "entertainment": [
+    "Event pages do not make dates, prices and where to buy easy to find",
+    "Past attendees never hear about the next event",
+    "The venue or act does not show up in local searches",
+    "Fewer reviews than other venues",
+    "Bookers and sponsors stall without a clear pitch"
+  ],
+  "finance": [
+    "Prospects cannot see what you advise on or what it costs before calling",
+    "Few new prospects find the firm online; growth depends on referrals",
+    "Prospects who ask for advice are not followed up consistently",
+    "Little public proof of trust: few reviews or testimonials",
+    "Onboarding new clients drags on while documents arrive by email"
+  ],
+  "finance_accounting": [
+    "Owners facing Making Tax Digital or e-invoicing look for an accountant and find competitors first",
+    "Collecting records from clients before each deadline means chasing by email and phone",
+    "Every deadline brings the same client questions again",
+    "The website does not say which services, software and fixed fees you offer",
+    "Fewer client reviews than other firms, so new businesses pick them"
+  ],
+  "fitness": [
+    "Trial visitors do not turn into members",
+    "Members cancel quietly, with no win-back",
+    "The gym does not show up in \"near me\" searches",
+    "Fewer Google reviews than other gyms nearby",
+    "No clear page with classes, prices and how to start"
+  ],
+  "government": [
+    "Citizens cannot find information online and call or visit for routine questions",
+    "The public website is slow on mobile and hard to navigate",
+    "Procurement asks about IT security and stack risks before approving changes",
+    "Routine requests take too long because the process is not written down"
+  ],
+  "healthcare": [
+    "New patients choose practices with more and better Google reviews",
+    "The practice does not appear when nearby patients search for a treatment",
+    "Patients cannot find treatments, prices or how to get in touch on the website",
+    "Missed appointments leave empty slots because reminders are not sent",
+    "Patients who enquire but do not book are never followed up",
+    "Reception answers the same questions about prices, insurance and opening hours all day"
+  ],
+  "home_services": [
+    "Customers who cannot reach you by phone have nowhere online to request a quote",
+    "Fewer recent Google reviews than competitors, so searchers call them first",
+    "Competitors show up first in local Google results",
+    "Quotes are sent but never followed up, so the job goes to whoever calls back",
+    "Paying lead marketplaces for enquiries that could come directly",
+    "Your Google Business Profile shows outdated hours, photos or services"
+  ],
+  "hospitality": [
+    "Guests find you only on booking platforms that take a commission",
+    "Few or unanswered reviews push guests to competitors",
+    "Past guests never hear from you, so they do not come back",
+    "Reservation no-shows leave tables and rooms empty",
+    "The venue does not show up in local searches",
+    "Staff answer the same questions about menus, hours and parking"
+  ],
+  "hr_recruiting": [
+    "Hiring companies do not find the agency when they search",
+    "Client pipeline depends on a few accounts",
+    "Candidates and clients wait too long for replies and go elsewhere",
+    "Few reviews from candidates and clients",
+    "Pitches to hiring managers lack proof of placements"
+  ],
+  "industrial": [
+    "Buyers cannot find capabilities or an easy way to request a quote",
+    "New contracts depend on trade fairs and a few accounts",
+    "Quote requests are answered slowly and lost",
+    "The company does not appear when buyers search for the product or service"
+  ],
+  "legal": [
+    "New enquiries wait hours for a first reply and hire the firm that answers first",
+    "People searching for a lawyer nearby find competing firms first",
+    "Too few client reviews to win trust against nearby firms",
+    "The website does not explain practice areas, fees or next steps, so visitors leave",
+    "Consultations that do not sign are never followed up"
+  ],
+  "legal_services": [
+    "New enquiries wait hours for a first reply and hire the firm that answers first",
+    "People searching for a lawyer nearby find competing firms first",
+    "Too few client reviews to win trust against nearby firms",
+    "The website does not explain practice areas, fees or next steps, so visitors leave",
+    "Consultations that do not sign are never followed up"
+  ],
+  "localization": [
+    "Companies looking for translation do not find you, so marketplaces set the price",
+    "The site does not show languages, specialisms and turnaround",
+    "Quote requests are not followed up",
+    "Few client reviews or references",
+    "New business clients come only from referrals"
+  ],
+  "logistics": [
+    "Shippers cannot easily request a quote, so they ask another carrier",
+    "New contracts depend on a few large customers",
+    "Quotes are sent and not followed up",
+    "Customers ask the same questions about rates, coverage and documents",
+    "Few reviews or references from shippers"
+  ],
+  "manufacturing": [
+    "Export buyers cannot find capabilities, certifications or a way to request a quote",
+    "New business buyers depend on trade fairs",
+    "Quote requests are answered slowly and lost to faster suppliers",
+    "The company does not appear when buyers search for its products"
+  ],
+  "marketing": [
+    "Cannot add websites, landing pages or SEO audits to the offer without hiring",
+    "New clients depend on referrals, with no steady pipeline",
+    "Leads from campaign spikes are not followed up in time",
+    "The agency's own site does not rank for the services it sells",
+    "Pitches lack a clear offer and case studies, so deals stall"
+  ],
+  "media": [
+    "Audience growth depends on social platforms, with no email list of your own",
+    "Articles and episodes do not rank in search",
+    "Advertisers cannot find a media kit with audience and rates",
+    "Ad and sponsorship sales stall without a clear pitch"
+  ],
+  "nonprofit": [
+    "Donors give once and never give again",
+    "Supporters cannot easily see your impact and how to give or volunteer",
+    "The organisation does not show up when people search for the cause",
+    "Volunteers and donors ask the same questions again and again"
+  ],
+  "pets": [
+    "Pet owners searching nearby find other vets or groomers first",
+    "Fewer Google reviews than nearby competitors",
+    "Clients forget vaccinations and grooming visits without reminders",
+    "No clear page with services, prices and how to get in touch",
+    "Staff answer the same questions about prices and opening hours"
+  ],
+  "photography": [
+    "Clients cannot see portfolio, packages and prices in one place",
+    "You do not show up in local searches for a photographer",
+    "Date enquiries are not followed up and book someone else",
+    "Fewer reviews than other photographers nearby",
+    "The same questions about packages and availability arrive every day"
+  ],
+  "product_project_management": [
+    "Clients cannot see what you deliver or results from past projects",
+    "New engagements depend on referrals",
+    "Proposals stall without follow-up",
+    "Few public client references",
+    "Clients expect documented processes and a rollout plan from day one"
+  ],
+  "professional": [
+    "Prospects cannot see services, fees and how to start",
+    "New clients depend on referrals",
+    "Enquiries wait too long for a reply",
+    "Few client reviews",
+    "The firm does not appear when buyers search for the service",
+    "Onboarding new clients drags on while documents arrive by email"
+  ],
+  "real_estate": [
+    "Buyer and seller leads go cold before an agent replies",
+    "Listings and leads depend on property portals that own the relationship",
+    "Fewer reviews than other agencies in the area",
+    "The agency does not show up when owners search to sell locally",
+    "Valuation requests are not followed up"
+  ],
+  "real_estate_services": [
+    "Buyer and seller leads go cold before an agent replies",
+    "Listings and leads depend on property portals that own the relationship",
+    "Fewer reviews than other agencies in the area",
+    "The agency does not show up when owners search to sell locally",
+    "Valuation requests are not followed up"
+  ],
+  "retail": [
+    "Local shoppers do not find the shop on Google Maps or in search",
+    "Fewer Google reviews than nearby shops",
+    "No online shop, so sales stop when the doors close",
+    "One-time shoppers never hear from you again",
+    "The website does not show products, opening hours or location"
+  ],
+  "sales": [
+    "Deals die after the demo without structured follow-up",
+    "Pipeline is thin and depends on a few referral sources",
+    "Reps pitch differently and close rates vary",
+    "Prospects cannot find a clear offer or proof of results online",
+    "Leads are logged late or not at all, so follow-ups are missed"
+  ],
+  "technology": [
+    "Trial users and demo requests are not followed up",
+    "The product site does not explain the value clearly, so visitors leave",
+    "Search brings little traffic compared with competitors",
+    "Larger prospects ask about security practices and there is no written review",
+    "Customers wait for answers to routine support questions",
+    "Pipeline depends on the founders’ networks"
+  ],
+  "travel": [
+    "Travellers book through platforms that take a commission instead of contacting you",
+    "Past travellers never hear from you again",
+    "Fewer recent reviews than competitors",
+    "Trip enquiries are not followed up",
+    "Travellers ask the same questions about itineraries, visas and payments"
+  ],
+  "video_animation": [
+    "Brands cannot see a showreel, packages and prices",
+    "Work comes through marketplaces that compete on price",
+    "Quote requests are not followed up",
+    "Few reviews or testimonials from clients"
+  ],
+  "web3": [
+    "Partners ask about security practices and there is no written review to share",
+    "The project site does not explain the product clearly",
+    "The community asks the same questions in every channel",
+    "Partnerships stall without a clear pitch"
+  ],
+  "writing_translation": [
+    "Clients cannot see samples, specialisms and rates",
+    "Work depends on marketplaces that set the price",
+    "Quote requests go cold without follow-up",
+    "Few public client reviews"
+  ]
+}

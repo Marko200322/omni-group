@@ -81,6 +81,17 @@ export class AutonomyBudgetRepository {
     );
   }
 
+  sumClosedLoopVerticalSpendSince(sinceIso: string) {
+    return query<{ total: string }>(
+      `SELECT COALESCE(SUM(amount_usd), 0) AS total
+       FROM autonomy_budget_ledger
+       WHERE entry_type = 'spend'
+         AND created_at >= $1
+         AND metadata->>'closedLoopVerticalGrowth' = 'true'`,
+      [sinceIso],
+    );
+  }
+
   listLedger(limit: number) {
     return query<BudgetLedgerRow>(
       `SELECT * FROM autonomy_budget_ledger ORDER BY created_at DESC LIMIT $1`,

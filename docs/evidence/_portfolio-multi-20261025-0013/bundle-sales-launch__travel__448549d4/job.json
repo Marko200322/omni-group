@@ -1,0 +1,93 @@
+﻿{
+    "id":  "0a71630e-b8be-4975-994b-16138dc3a5c3",
+    "paymentId":  "448549d4-1c2f-4689-8035-05b52417b906",
+    "deliverableId":  "bundle-sales-launch",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:23.688Z",
+    "error":  null,
+    "publicUrl":  "/sites/travel-studio-448549d41c2f-mvmykipj",
+    "projectId":  "bf505c07-8783-4da4-b750-97b6877842d4",
+    "industryCategory":  "travel",
+    "documentQuality":  {
+                            "sectionCount":  7,
+                            "totalBodyChars":  10395,
+                            "minSectionBodyChars":  353,
+                            "checklistOrMilestoneHits":  71,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "6c7e8132-e278-4488-80d1-8f9c6a476f2d",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "8382e429-95b8-456b-b8c2-5835d163ab37",
+                        "invoiceNumber":  "INV-202610-0095",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/travel-studio-448549d41c2f-mvmykipj"
+                        },
+                        {
+                            "deliverableId":  "sales-enablement",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "sales-enablement",
+                          "filename":  "sales-enablement.pdf",
+                          "downloadLabel":  "Sales Enablement Pack"
+                      },
+                      {
+                          "type":  "sales-enablement_md",
+                          "filename":  "sales-enablement_md.md",
+                          "downloadLabel":  "Sales Enablement Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:22.693Z",
+    "updatedAt":  "2026-10-24T22:16:23.688Z",
+    "completedAt":  "2026-10-24T22:16:23.688Z"
+}

@@ -29,6 +29,7 @@ jest.mock('../../../../modules/atina-system/repository/atina-system.repository',
 });
 
 let authEnabled = true;
+let authRole = 'admin';
 jest.mock('../../../../api/middleware/auth.middleware', () => ({
   authenticate: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
     if (!authEnabled) {
@@ -36,7 +37,7 @@ jest.mock('../../../../api/middleware/auth.middleware', () => ({
     }
     (req as express.Request & { user?: { userId: string; role: string; email: string } }).user = {
       userId: 'u1',
-      role: 'user',
+      role: authRole,
       email: 'u@test.com',
     };
     next();
@@ -80,6 +81,7 @@ describe('AtinaSystemModule HTTP routes', () => {
 
   beforeEach(() => {
     authEnabled = true;
+    authRole = 'admin';
     jest.clearAllMocks();
     atinaSystemRepo.listByUser.mockResolvedValue({ rows: [{ id: 'w1' }] });
     atinaSystemRepo.create.mockResolvedValue({ rows: [{ id: 'new-w' }] });
@@ -108,6 +110,14 @@ describe('AtinaSystemModule HTTP routes', () => {
       isProduction: expect.any(Boolean),
       dbSsl: expect.any(Boolean),
     });
+  });
+
+  it('GET /atina-system/status hides prodEnvReadiness from client roles', async () => {
+    authRole = 'user';
+    const res = await request(server).get('/atina-system/status');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveProperty('capacity');
+    expect(res.body.data).not.toHaveProperty('prodEnvReadiness');
   });
 
   it('POST /atina-system creates workspace', async () => {

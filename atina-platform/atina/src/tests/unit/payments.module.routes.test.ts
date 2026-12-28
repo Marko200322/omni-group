@@ -9,6 +9,12 @@ import { PaymentsService } from '../../modules/payments/service/payments.service
 
 jest.mock('../../modules/payments/service/payments.service');
 
+// Optional providers switched on here; their default-off gate is covered in payment-provider-gate.test.ts.
+jest.mock('../../modules/payments/lib/payment-provider-gate', () => ({
+  isOptionalProviderEnabled: () => true,
+  optionalProviderRouteGate: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+
 let paymentsAuthOn = true;
 jest.mock('../../api/middleware/auth.middleware', () => ({
   authenticate: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
@@ -23,6 +29,7 @@ jest.mock('../../api/middleware/auth.middleware', () => ({
     next();
   },
   requireAdmin: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+  requirePermission: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
 }));
 
 jest.mock('../../api/middleware/rate-limit.middleware', () => ({
@@ -83,7 +90,7 @@ describe('PaymentsModule HTTP routes', () => {
       .mockResolvedValue({ id: 'order-1' } as never);
     capturePayPalOrderSpy = jest
       .spyOn(PaymentsService.prototype, 'capturePayPalOrder')
-      .mockResolvedValue(undefined);
+      .mockResolvedValue({ status: 'completed', paymentId: 'p1' } as never);
     createWiseTransferSpy = jest
       .spyOn(PaymentsService.prototype, 'createWiseTransfer')
       .mockResolvedValue({ id: 'wise-1' } as never);
@@ -92,7 +99,24 @@ describe('PaymentsModule HTTP routes', () => {
       .mockResolvedValue(undefined);
     getPaymentMethodsSpy = jest
       .spyOn(PaymentsService.prototype, 'getPaymentMethods')
-      .mockReturnValue({ mode: 'manual', methods: [], manualConfigured: false, note: undefined });
+      .mockReturnValue({
+        mode: 'manual',
+        stripeLivemode: false,
+        methods: [],
+        manualConfigured: false,
+        manualSetupMissing: true,
+        note: undefined,
+      });
+    jest.spyOn(PaymentsService.prototype, 'getFoundingPromoStatus').mockResolvedValue({
+      enabled: false,
+      active: false,
+      discountPct: 15,
+      lockMonths: 12,
+      maxSlots: 50,
+      redeemed: 0,
+      remaining: 0,
+      couponId: null,
+    });
     createManualCheckoutSpy = jest
       .spyOn(PaymentsService.prototype, 'createManualCheckout')
       .mockResolvedValue({ paymentId: 'p-manual', reference: 'ATINA-X', amount: 29, currency: 'EUR', instructions: {} });
@@ -138,6 +162,30 @@ describe('PaymentsModule HTTP routes', () => {
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('AUTHENTICATION_ERROR');
     expect(createBillingPortalSessionSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects unauthenticated GET /payments/stripe/checkout-session/:sessionId', async () => {
+    paymentsAuthOn = false;
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'getStripeCheckoutSessionStatus')
+      .mockResolvedValue({ state: 'PAID' } as never);
+    const res = await request(server).get('/payments/stripe/checkout-session/cs_test_abc');
+    expect(res.status).toBe(401);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('returns checkout session status when authenticated', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'getStripeCheckoutSessionStatus')
+      .mockResolvedValue({
+        state: 'PROCESSING',
+        message: "Payment received. We're confirming your order.",
+        sessionId: 'cs_test_abc',
+      } as never);
+    const res = await request(server).get('/payments/stripe/checkout-session/cs_test_abc');
+    expect(res.status).toBe(200);
+    expect(res.body.data.state).toBe('PROCESSING');
+    expect(spy).toHaveBeenCalledWith('u1', 'cs_test_abc');
   });
 
   it('rejects unauthenticated POST /payments/paypal/order', async () => {
@@ -374,6 +422,12 @@ describe('PaymentsModule HTTP routes', () => {
     expect(getPaymentMethodsSpy).toHaveBeenCalled();
   });
 
+  it('GET /payments/founding-promo is public', async () => {
+    const res = await request(server).get('/payments/founding-promo');
+    expect(res.status).toBe(200);
+    expect(res.body.data.active).toBe(false);
+  });
+
   it('POST /payments/manual/checkout requires auth', async () => {
     paymentsAuthOn = false;
     const res = await request(server)
@@ -388,6 +442,76 @@ describe('PaymentsModule HTTP routes', () => {
       .post('/payments/manual/checkout')
       .send({ planSlug: 'pro', billingCycle: 'monthly' });
     expect(res.status).toBe(201);
-    expect(createManualCheckoutSpy).toHaveBeenCalledWith('u1', 'pro', 'monthly', undefined);
+    expect(createManualCheckoutSpy).toHaveBeenCalledWith('u1', 'pro', 'monthly', undefined, {
+      client: { ip: expect.any(String), userAgent: undefined },
+      buyerBillingAddress: undefined,
+      buyerCompany: undefined,
+      buyerVatId: undefined,
+    }, 'EUR');
+  });
+
+  it('POST /payments/manual/deliverable-checkout forwards custom-combo parts', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'createDeliverableManualCheckout')
+      .mockResolvedValue({ paymentId: 'p-combo', amount: 2000 } as never);
+    const res = await request(server)
+      .post('/payments/manual/deliverable-checkout')
+      .send({ deliverableId: 'custom-combo__retail', comboParts: ['landing', 'audit', 'setup-quick'] });
+    expect(res.status).toBe(201);
+    expect(spy).toHaveBeenCalledWith(
+      'u1',
+      expect.objectContaining({ deliverableId: 'custom-combo__retail', comboParts: ['landing', 'audit', 'setup-quick'] }),
+    );
+  });
+
+  it('POST /payments/stripe/deliverable-checkout accepts custom-combo parts', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'createDeliverableStripeCheckout')
+      .mockResolvedValue({ paymentId: 'p-combo', url: 'https://stripe' } as never);
+    const res = await request(server)
+      .post('/payments/stripe/deliverable-checkout')
+      .send({ deliverableId: 'custom-combo', industryCategory: 'retail', comboParts: ['landing', 'audit'] });
+    expect(res.status).toBe(201);
+    expect(spy).toHaveBeenCalledWith('u1', expect.objectContaining({ comboParts: ['landing', 'audit'] }));
+  });
+
+  it('POST /payments/manual/deliverable-checkout rejects more than 5 combo parts', async () => {
+    const res = await request(server)
+      .post('/payments/manual/deliverable-checkout')
+      .send({ deliverableId: 'custom-combo__retail', comboParts: ['a1', 'b1', 'c1', 'd1', 'e1', 'f1'] });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('GET /payments/deliverable-price quotes a custom combo from comboParts + industryCategory', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'getDeliverablePriceQuote')
+      .mockResolvedValue({ deliverableId: 'custom-combo', listPriceEur: 2870, chargeEur: 2353 } as never);
+    const res = await request(server).get(
+      '/payments/deliverable-price/custom-combo?comboParts=landing,audit,setup-quick&industryCategory=retail',
+    );
+    expect(res.status).toBe(200);
+    expect(spy).toHaveBeenCalledWith('custom-combo', {
+      comboParts: ['landing', 'audit', 'setup-quick'],
+      industryCategory: 'retail',
+    });
+  });
+
+  it('GET /payments/deliverable-price passes the buyer country through, so the quote matches the country-indexed charge', async () => {
+    const spy = jest
+      .spyOn(PaymentsService.prototype, 'getDeliverablePriceQuote')
+      .mockResolvedValue({ deliverableId: 'landing__healthcare', listPriceEur: 396, chargeEur: 396 } as never);
+    const res = await request(server).get('/payments/deliverable-price/landing__healthcare?buyerCountry=HR');
+    expect(res.status).toBe(200);
+    expect(spy).toHaveBeenCalledWith('landing__healthcare', expect.objectContaining({ buyerCountry: 'HR' }));
+    const bad = await request(server).get('/payments/deliverable-price/landing__healthcare?buyerCountry=CROATIA');
+    expect(bad.status).toBe(400);
+  });
+
+  it('GET /payments/deliverable-price rejects unknown query keys and oversized combos', async () => {
+    const unknown = await request(server).get('/payments/deliverable-price/landing?foo=1');
+    expect(unknown.status).toBe(400);
+    const tooMany = await request(server).get('/payments/deliverable-price/custom-combo?comboParts=a1,b1,c1,d1,e1,f1');
+    expect(tooMany.status).toBe(400);
   });
 });

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { IModule } from '../../core/ModuleRegistry';
 import { VideoMeetingsController } from './controller/video-meetings.controller';
-import { authenticate, requireAdmin } from '../../api/middleware/auth.middleware';
-import { authSessionLimiter, paymentsLimiter } from '../../api/middleware/rate-limit.middleware';
+import { authenticate, requireAdmin, requirePermission } from '../../api/middleware/auth.middleware';
+import { authSessionLimiter, paymentsLimiter, publicChatLimiter, omiChatIpMinuteLimiter, omiChatIpHourLimiter, omiAuthChatLimiter } from '../../api/middleware/rate-limit.middleware';
 import { validateBody, validateParams, validateQuery } from '../../api/middleware/validate.middleware';
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
@@ -11,6 +11,8 @@ import {
   ConfirmMeetingDto,
   MeetingIdParamsDto,
   AvatarChatDto,
+  AvatarFeedbackDto,
+  AvatarHandoffDto,
   AvatarSessionParamsDto,
   StartAvatarSessionDto,
 } from './dto/video-meetings.dto';
@@ -29,22 +31,53 @@ export class VideoMeetingsModule implements IModule {
 
   async initialize(): Promise<void> {
     const auth = [authenticate, authSessionLimiter];
+    const support = [...auth, requirePermission('support.use')];
 
     // Support (prioritet)
     this.router.get('/avatar/media-stack', validateQuery(StrictEmptyQueryDto), validateBody(StrictEmptyBodyDto), this.controller.getAvatarMediaStack);
     this.router.get('/support/agents', validateQuery(StrictEmptyQueryDto), validateBody(StrictEmptyBodyDto), this.controller.getSupportAgents);
     this.router.get('/support/methods', validateQuery(StrictEmptyQueryDto), validateBody(StrictEmptyBodyDto), this.controller.getSupportMethods);
     this.router.post(
+      '/public/avatar/session',
+      publicChatLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StartAvatarSessionDto),
+      this.controller.startPublicAvatarSession
+    );
+    this.router.post(
+      '/public/avatar/chat',
+      publicChatLimiter,
+      omiChatIpMinuteLimiter,
+      omiChatIpHourLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AvatarChatDto),
+      this.controller.chatPublicAvatar
+    );
+    this.router.post(
+      '/public/avatar/feedback',
+      publicChatLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AvatarFeedbackDto),
+      this.controller.feedbackPublicAvatar
+    );
+    this.router.post(
+      '/public/avatar/handoff-summary',
+      publicChatLimiter,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AvatarHandoffDto),
+      this.controller.handoffPublicAvatar
+    );
+    this.router.post(
       '/support/book',
       paymentsLimiter,
-      ...auth,
+      ...support,
       validateQuery(StrictEmptyQueryDto),
       validateBody(BookMeetingDto),
       this.controller.bookSupport
     );
     this.router.get(
       '/support/mine',
-      ...auth,
+      ...support,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.listMySupport
@@ -63,7 +96,7 @@ export class VideoMeetingsModule implements IModule {
     this.router.post(
       '/support/avatar/session',
       paymentsLimiter,
-      ...auth,
+      ...support,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StartAvatarSessionDto),
       this.controller.startSupportAvatarSession
@@ -71,14 +104,32 @@ export class VideoMeetingsModule implements IModule {
     this.router.post(
       '/support/avatar/chat',
       paymentsLimiter,
-      ...auth,
+      omiAuthChatLimiter,
+      omiChatIpMinuteLimiter,
+      ...support,
       validateQuery(StrictEmptyQueryDto),
       validateBody(AvatarChatDto),
       this.controller.chatSupportAvatar
     );
+    this.router.post(
+      '/support/avatar/feedback',
+      paymentsLimiter,
+      ...support,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AvatarFeedbackDto),
+      this.controller.feedbackSupportAvatar
+    );
+    this.router.post(
+      '/support/avatar/handoff-summary',
+      paymentsLimiter,
+      ...support,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AvatarHandoffDto),
+      this.controller.handoffSupportAvatar
+    );
     this.router.get(
       '/support/avatar/session/:sessionId/history',
-      ...auth,
+      ...support,
       validateParams(AvatarSessionParamsDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -107,6 +158,8 @@ export class VideoMeetingsModule implements IModule {
     this.router.post(
       '/sales/avatar/chat',
       paymentsLimiter,
+      omiAuthChatLimiter,
+      omiChatIpMinuteLimiter,
       ...auth,
       validateQuery(StrictEmptyQueryDto),
       validateBody(AvatarChatDto),

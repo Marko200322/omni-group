@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import { sendCreated, sendSuccess } from '../../../utils/response';
 import { AtinaSystemService } from '../service/atina-system.service';
+import { isPlatformAdminRole } from '../../auth/lib/org-permissions';
 
 export class AtinaSystemController {
   private readonly service = new AtinaSystemService();
 
-  status = async (_req: Request, res: Response): Promise<void> => {
-    const data = await this.service.status();
+  status = async (req: Request, res: Response): Promise<void> => {
+    const data = await this.service.status(isPlatformAdminRole(req.user?.role));
     sendSuccess(res, data);
   };
 

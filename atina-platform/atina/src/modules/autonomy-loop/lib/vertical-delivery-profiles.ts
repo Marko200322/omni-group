@@ -213,7 +213,6 @@ export const CATEGORY_DELIVERY_PROFILES: Record<string, CategoryDeliveryProfile>
     ],
     baseKeywords: ['digital marketing', 'SEO', 'PPC', 'growth marketing'],
     workflowSteps: [
-      { step: 'Proxy warm-up', moduleSlug: 'proxy-rotation', action: 'rotate' },
       { step: 'Client hunt', moduleSlug: 'client-hunter', action: 'hunt' },
       { step: 'Lead scoring', moduleSlug: 'lead-scoring', action: 'score' },
       { step: 'Outreach', moduleSlug: 'outreach', action: 'sequence' },
@@ -286,11 +285,17 @@ export const CATEGORY_DELIVERY_PROFILES: Record<string, CategoryDeliveryProfile>
   }),
 
   finance_accounting: profile('finance_accounting', 'Finansije & računovodstvo', {
-    primaryDeliverables: ['audit', 'vertical-package', 'setup-full', 'support-priority'],
-    coreModules: ['billing', 'sistem-naplate', 'crm', 'compliance', 'notifications'],
+    primaryDeliverables: ['audit', 'workflow-design', 'setup-quick', 'custom-scoped'],
+    coreModules: ['billing', 'crm', 'notifications', 'tasks', 'template-engine'],
     marketIntensityDefault: 60,
-    researchFocus: ['accounting SaaS', 'bookkeeping automation', 'tax compliance tools'],
-    outreachHooks: ['Billing + invoicing workflow', 'Compliance-ready audit trail', 'Less manual invoice follow-up'],
+    researchFocus: ['accounting SaaS stack', 'invoice follow-up friction', 'reconciliation visibility'],
+    outreachHooks: [
+      'Technical stack audit PDF before new tools',
+      'Client portal for files, billing, and status',
+      'Workflow/SOP docs — not tax or audit sign-off',
+    ],
+    valuePropTemplate:
+      'Portal, technical audit, and workflow PDFs for {niche} — documents only, not financial or compliance advice.',
     baseKeywords: ['accounting', 'bookkeeping', 'payroll', 'tax preparation'],
     workflowSteps: [
       { step: 'CRM', moduleSlug: 'crm', action: 'create-contact' },
@@ -301,17 +306,23 @@ export const CATEGORY_DELIVERY_PROFILES: Record<string, CategoryDeliveryProfile>
   }),
 
   legal_services: profile('legal_services', 'Pravne usluge', {
-    primaryDeliverables: ['audit', 'vertical-package', 'setup-full', 'workflow-design'],
-    coreModules: ['contracts', 'digital-signature', 'crm', 'compliance', 'template-engine'],
+    primaryDeliverables: ['setup-quick', 'audit', 'workflow-design', 'landing'],
+    coreModules: ['crm', 'billing', 'notifications', 'tasks', 'template-engine'],
     marketIntensityDefault: 55,
-    researchFocus: ['legal tech adoption', 'contract automation', 'GDPR compliance demand'],
-    outreachHooks: ['Contract automation + e-sign', 'GDPR-ready documentation', 'CRM for law firm pipeline'],
-    baseKeywords: ['legal services', 'contract review', 'compliance', 'GDPR'],
+    researchFocus: ['matter intake friction', 'client portal adoption', 'document handoff gaps'],
+    outreachHooks: [
+      'Client portal for matters, files, and invoices',
+      'Technical audit of stack risk — not legal advice',
+      'Intake/workflow SOP PDFs your team can follow',
+    ],
+    valuePropTemplate:
+      'Portal, landing, and technical audit for {niche} practices — no legal advice, conflict check software, or compliance sign-off.',
+    baseKeywords: ['law firm', 'matter intake', 'client portal', 'legal operations'],
     workflowSteps: [
-      { step: 'CRM', moduleSlug: 'crm', action: 'create-contact' },
-      { step: 'Contract draft', moduleSlug: 'contracts', action: 'create' },
-      { step: 'Digital sign', moduleSlug: 'digital-signature', action: 'request' },
-      { step: 'Compliance', moduleSlug: 'compliance', action: 'record' },
+      { step: 'Matter lead capture', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Portal onboarding', moduleSlug: 'tasks', action: 'create' },
+      { step: 'Billing status', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Document pack', moduleSlug: 'template-engine', action: 'render' },
     ],
   }),
 
@@ -544,10 +555,38 @@ function legacyIntensityForTier(tier: PricingTier): number {
   }
 }
 
-function legacySmbProfile(meta: { slug: string; nameSr: string; tier: PricingTier }): CategoryDeliveryProfile {
-  const label = meta.nameSr;
-  return profile(meta.slug, label, {
-    primaryDeliverables: ['vertical-package', 'setup-full', 'lead-gen-retainer', 'landing'],
+function legacyPrimaryDeliverables(slug: string): string[] {
+  const regulated = new Set(['healthcare', 'government', 'energy', 'industrial']);
+  const commerce = new Set(['ecommerce', 'retail']);
+  const local = new Set([
+    'beauty',
+    'fitness',
+    'hospitality',
+    'automotive',
+    'home_services',
+    'pets',
+    'travel',
+  ]);
+  const ops = new Set(['construction', 'manufacturing', 'logistics', 'agriculture']);
+  const tech = new Set(['technology']);
+  if (regulated.has(slug)) return ['audit', 'workflow-design', 'setup-quick', 'support-priority'];
+  if (commerce.has(slug)) return ['landing', 'website-ecommerce', 'setup-quick', 'sales-enablement'];
+  if (local.has(slug)) return ['landing', 'setup-quick', 'sales-enablement', 'support-priority'];
+  if (ops.has(slug)) return ['workflow-design', 'audit', 'setup-full', 'integration'];
+  if (tech.has(slug)) return ['audit', 'integration', 'setup-full', 'custom-software'];
+  return ['setup-quick', 'audit', 'workflow-design', 'support-priority'];
+}
+
+function legacySmbProfile(meta: {
+  slug: string;
+  name: string;
+  nameSr: string;
+  tier: PricingTier;
+}): CategoryDeliveryProfile {
+  // Hooks, keywords and research lenses are printed into English client packs.
+  const label = meta.name;
+  return profile(meta.slug, meta.nameSr, {
+    primaryDeliverables: legacyPrimaryDeliverables(meta.slug),
     coreModules: ['crm', 'client-hunter', 'outreach', 'automation', 'billing'],
     marketIntensityDefault: legacyIntensityForTier(meta.tier),
     researchFocus: [
@@ -577,6 +616,209 @@ function legacySmbProfile(meta: { slug: string; nameSr: string; tier: PricingTie
 export const LEGACY_SMB_DELIVERY_PROFILES: Record<string, CategoryDeliveryProfile> = Object.fromEntries(
   LEGACY_SMB_INDUSTRY_CATEGORIES.map((meta) => [meta.slug, legacySmbProfile(meta)] as const)
 );
+
+/** Rich overrides so consulting PDFs differ by vertical (not name-swap only). */
+Object.assign(LEGACY_SMB_DELIVERY_PROFILES, {
+  healthcare: profile('healthcare', 'Zdravstvo', {
+    primaryDeliverables: ['audit', 'workflow-design', 'setup-quick', 'landing'],
+    coreModules: ['crm', 'notifications', 'billing', 'tasks', 'template-engine'],
+    marketIntensityDefault: 48,
+    researchFocus: [
+      'patient intake digitization',
+      'scheduling no-show reduction',
+      'portal adoption for front desk',
+      'referral handoff documentation gaps',
+    ],
+    outreachHooks: [
+      'Technical audit PDF of stack and access risk',
+      'Client portal for appointments, billing, and files',
+      'Workflow/SOP docs — not HIPAA certification or medical advice',
+    ],
+    valuePropTemplate:
+      'Portal, landing, and technical audit for {niche} — not medical advice, HIPAA/BAA certification, or clinical software.',
+    baseKeywords: ['healthcare', 'patient intake', 'clinic portal', 'scheduling', 'front desk'],
+    qualityGates: [
+      ...STANDARD_QUALITY_GATES,
+      'Marketing CRM fields reviewed (no clinical PHI in public copy)',
+      'Audit PDF states exclusions (no medical certification)',
+    ],
+    workflowSteps: [
+      { step: 'Patient / referral intake', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Eligibility + consent check', moduleSlug: 'compliance', action: 'record' },
+      { step: 'Schedule appointment', moduleSlug: 'automation', action: 'run' },
+      { step: 'Reminder sequence', moduleSlug: 'notifications', action: 'send' },
+      { step: 'Visit close + follow-up', moduleSlug: 'follow-up-automation', action: 'sequence' },
+      { step: 'Billing reconcile', moduleSlug: 'billing', action: 'invoice' },
+    ],
+  }),
+  legal: profile('legal', 'Pravo', {
+    primaryDeliverables: ['setup-quick', 'audit', 'workflow-design', 'landing'],
+    coreModules: ['crm', 'billing', 'notifications', 'tasks', 'template-engine'],
+    marketIntensityDefault: 58,
+    researchFocus: ['matter intake cycle time', 'client portal gaps', 'document handoff friction'],
+    outreachHooks: [
+      'Client portal for matters, billing, and files',
+      'Technical audit — not legal advice or conflict-check software',
+      'Intake workflow SOP PDF',
+    ],
+    valuePropTemplate:
+      'Client portal, technical audit and workflow docs for {niche} — not legal advice.',
+    baseKeywords: ['legal', 'matter intake', 'client portal', 'law firm operations'],
+    qualityGates: [...STANDARD_QUALITY_GATES, 'Copy reviewed: no legal advice claims'],
+    workflowSteps: [
+      { step: 'Matter lead capture', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Portal onboarding', moduleSlug: 'tasks', action: 'create' },
+      { step: 'Retainer invoice', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Document pack', moduleSlug: 'template-engine', action: 'render' },
+    ],
+  }),
+  finance: profile('finance', 'Finansije', {
+    primaryDeliverables: ['audit', 'workflow-design', 'setup-quick', 'custom-scoped'],
+    coreModules: ['billing', 'crm', 'notifications', 'tasks', 'template-engine'],
+    marketIntensityDefault: 58,
+    researchFocus: [
+      'invoice follow-up friction',
+      'reconciliation visibility',
+      'client portal adoption',
+      'stack documentation gaps',
+    ],
+    outreachHooks: [
+      'Technical audit PDF — not tax or audit sign-off',
+      'Client portal for billing and file status',
+      'Workflow SOPs for handoffs',
+    ],
+    valuePropTemplate:
+      'Client portal and technical docs for {niche} — not financial advice.',
+    baseKeywords: ['finance', 'bookkeeping ops', 'client portal', 'reconciliation', 'invoicing'],
+    qualityGates: [...STANDARD_QUALITY_GATES, 'Copy reviewed: no financial advice claims'],
+    workflowSteps: [
+      { step: 'CRM onboarding', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Quote + invoice', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Notify status', moduleSlug: 'notifications', action: 'send' },
+      { step: 'Exception queue', moduleSlug: 'tasks', action: 'create' },
+    ],
+  }),
+  'real-estate': profile('real-estate', 'Nekretnine', {
+    primaryDeliverables: ['sales-enablement', 'setup-quick', 'landing', 'lead-gen-retainer'],
+    coreModules: ['client-hunter', 'crm', 'outreach', 'follow-up-automation', 'billing'],
+    marketIntensityDefault: 58,
+    researchFocus: [
+      'buyer lead response SLA',
+      'showing no-show rate',
+      'MLS/listing sync accuracy',
+      'offer deadline ownership',
+    ],
+    outreachHooks: [
+      'Buyer leads answered before they go cold',
+      'Showing reminders that actually raise show rate',
+      'Offer deadlines owned in CRM, not inboxes',
+    ],
+    baseKeywords: ['real estate', 'listing', 'showing', 'buyer qualification', 'MLS'],
+    qualityGates: [
+      ...STANDARD_QUALITY_GATES,
+      'Fair-housing language reviewed on templates',
+      'Offer deadline clocks configured',
+    ],
+    workflowSteps: [
+      { step: 'Capture buyer/seller lead', moduleSlug: 'client-hunter', action: 'hunt' },
+      { step: 'Buyer qualification', moduleSlug: 'lead-scoring', action: 'score' },
+      { step: 'CRM listing stage', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Book showing', moduleSlug: 'outreach', action: 'send' },
+      { step: 'Showing reminder', moduleSlug: 'follow-up-automation', action: 'sequence' },
+      { step: 'Offer + close billing', moduleSlug: 'billing', action: 'invoice' },
+    ],
+  }),
+  government: profile('government', 'Javni sektor', {
+    primaryDeliverables: ['audit', 'workflow-design', 'setup-quick', 'support-priority'],
+    coreModules: ['crm', 'billing', 'notifications', 'tasks', 'template-engine'],
+    marketIntensityDefault: 48,
+    researchFocus: ['procurement documentation', 'citizen service portals', 'records handoff'],
+    outreachHooks: [
+      'Technical audit PDF for stack and access risk',
+      'Portal for citizens/clients and billing status',
+      'SOP/workflow docs — not government tender SLA or legal sign-off',
+    ],
+    valuePropTemplate:
+      'Portal, audit, and workflow documentation for {niche} — not legal advice or procurement guarantees.',
+    baseKeywords: ['public sector', 'citizen portal', 'procurement docs', 'workflow'],
+    workflowSteps: [
+      { step: 'Service request capture', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Portal task queue', moduleSlug: 'tasks', action: 'create' },
+      { step: 'Billing record', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Status notify', moduleSlug: 'notifications', action: 'send' },
+    ],
+  }),
+  energy: profile('energy', 'Energija', {
+    primaryDeliverables: ['audit', 'workflow-design', 'setup-quick', 'support-priority'],
+    coreModules: ['crm', 'billing', 'notifications', 'tasks', 'template-engine'],
+    marketIntensityDefault: 48,
+    researchFocus: ['field ops documentation', 'client portal for service status', 'vendor handoffs'],
+    outreachHooks: [
+      'Technical audit of systems and access — not OT/SCADA delivery',
+      'Workflow/SOP PDF for field-to-office handoffs',
+      'Client portal for tickets, billing, and files',
+    ],
+    valuePropTemplate:
+      'Audit and workflow docs for {niche} — not plant operations, SCADA, or safety certification.',
+    baseKeywords: ['energy', 'utility ops', 'field service', 'workflow', 'portal'],
+    workflowSteps: [
+      { step: 'Service ticket capture', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Workflow task', moduleSlug: 'tasks', action: 'create' },
+      { step: 'Invoice', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Notify', moduleSlug: 'notifications', action: 'send' },
+    ],
+  }),
+  industrial: profile('industrial', 'Industrija', {
+    primaryDeliverables: ['audit', 'workflow-design', 'setup-quick', 'support-priority'],
+    coreModules: ['crm', 'billing', 'notifications', 'tasks', 'template-engine'],
+    marketIntensityDefault: 48,
+    researchFocus: ['shop-floor to office handoffs', 'maintenance ticket documentation', 'vendor portal gaps'],
+    outreachHooks: [
+      'Technical audit PDF — not OT/SCADA or safety certification',
+      'SOP/workflow documentation for operations',
+      'Portal for vendors, billing, and status',
+    ],
+    valuePropTemplate:
+      'Portal and technical documentation for {niche} — not OT/SCADA integration or safety sign-off.',
+    baseKeywords: ['industrial', 'operations', 'workflow', 'portal', 'maintenance tickets'],
+    workflowSteps: [
+      { step: 'Ops ticket capture', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Task assign', moduleSlug: 'tasks', action: 'create' },
+      { step: 'Billing', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Notify', moduleSlug: 'notifications', action: 'send' },
+    ],
+  }),
+  education: profile('education', 'Obrazovanje', {
+    primaryDeliverables: ['setup-quick', 'workflow-design', 'audit', 'support-priority'],
+    coreModules: ['crm', 'billing', 'notifications', 'automation', 'analytics'],
+    marketIntensityDefault: 52,
+    researchFocus: [
+      'inquiry to enrollment conversion',
+      'cohort fill rate',
+      'attendance exception handling',
+      'FERPA-minded student data minimization',
+    ],
+    outreachHooks: [
+      'Enrollment path from inquiry to paid seat',
+      'Cohort onboarding without spreadsheet chaos',
+      'Attendance exceptions to advisors fast',
+    ],
+    baseKeywords: ['education', 'enrollment', 'cohort', 'attendance', 'FERPA', 'curriculum'],
+    qualityGates: [
+      ...STANDARD_QUALITY_GATES,
+      'Student vs marketing list separation confirmed',
+      'Curriculum version attached to cohort',
+    ],
+    workflowSteps: [
+      { step: 'Inquiry capture', moduleSlug: 'crm', action: 'create-contact' },
+      { step: 'Advise + place', moduleSlug: 'outreach', action: 'sequence' },
+      { step: 'Enrollment payment', moduleSlug: 'billing', action: 'invoice' },
+      { step: 'Roster unlock', moduleSlug: 'automation', action: 'run' },
+      { step: 'Attendance notify', moduleSlug: 'notifications', action: 'send' },
+      { step: 'Progress analytics', moduleSlug: 'analytics', action: 'track' },
+    ],
+  }),
+});
 
 export const DEFAULT_DELIVERY_PROFILE: CategoryDeliveryProfile = profile(
   'professional',

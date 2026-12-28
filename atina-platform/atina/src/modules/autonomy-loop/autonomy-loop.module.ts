@@ -8,6 +8,7 @@ import { config } from '../../config';
 import logger from '../../utils/logger';
 import { AutonomyLoopController } from './controller/autonomy-loop.controller';
 import {
+  AddOutreachSuppressionDto,
   CategoryBatchDto,
   CategoryParamDto,
   CategoryRolloutDto,
@@ -52,6 +53,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/status',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.status
@@ -60,6 +62,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/budget',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.budget
@@ -68,6 +71,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/verticals',
       authenticate,
+      requireAdmin,
       validateQuery(ListVerticalsQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.listVerticals
@@ -76,6 +80,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/verticals/:slug',
       authenticate,
+      requireAdmin,
       validateParams(VerticalSlugParamDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -85,6 +90,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/verticals/:slug/delivery-pack',
       authenticate,
+      requireAdmin,
       validateParams(VerticalSlugParamDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
@@ -103,6 +109,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.post(
       '/verticals/:slug/research',
       authenticate,
+      requireAdmin,
       validateParams(VerticalSlugParamDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(ResearchVerticalDto),
@@ -112,6 +119,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.post(
       '/verticals/:slug/generate',
       authenticate,
+      requireAdmin,
       validateParams(VerticalSlugParamDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(GenerateVerticalDto),
@@ -131,6 +139,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/categories/status',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getCategoriesRolloutStatus
@@ -157,6 +166,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/categories/rollout/job',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getCategoriesRolloutJob
@@ -165,9 +175,28 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/outbound/stats',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.outboundStats
+    );
+
+    this.router.get(
+      '/outbound/suppressions',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.listSuppressions
+    );
+
+    this.router.post(
+      '/outbound/suppressions',
+      authenticate,
+      requireAdmin,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AddOutreachSuppressionDto),
+      this.controller.addSuppression
     );
 
     this.router.post(
@@ -182,6 +211,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.post(
       '/verticals/:slug/deploy',
       authenticate,
+      requireAdmin,
       validateParams(VerticalSlugParamDto),
       validateQuery(StrictEmptyQueryDto),
       validateBody(DeployVerticalDto),
@@ -191,6 +221,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.post(
       '/feedback/sync',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(FeedbackSyncDto),
       this.controller.syncFeedback
@@ -199,6 +230,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.post(
       '/tick',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(TickAutonomyDto),
       this.controller.tick
@@ -207,6 +239,7 @@ export class AutonomyLoopModule implements IModule {
     this.router.get(
       '/evolution/tasks',
       authenticate,
+      requireAdmin,
       validateQuery(StrictEmptyQueryDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.listEvolutionTasks

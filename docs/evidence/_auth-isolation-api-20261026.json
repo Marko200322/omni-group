@@ -1,0 +1,37 @@
+{
+  "ticketCreate": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Validation failed",
+        "details": [
+          {
+            "field": "",
+            "message": "Unrecognized key(s) in object: 'priority'",
+            "code": "unrecognized_keys"
+          }
+        ]
+      }
+    }
+  },
+  "aTicketList": {
+    "status": 200,
+    "body": "{\"success\":true,\"data\":[],\"message\":\"Success\",\"meta\":{\"page\":1,\"limit\":50,\"total\":0,\"totalPages\":0}}"
+  },
+  "aTicketGet": null,
+  "aJobCross": {
+    "jobId": "100d1cda-040e-4aa4-bee4-8eacf18821bd",
+    "status": 404,
+    "body": "{\"success\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Fulfillment job not found\"}}"
+  },
+  "aProjects": {
+    "status": 404,
+    "body": "<!DOCTYPE html><html lang=\"en\" class=\"__variable_d8ebd1 __variable_4fbc0a\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><link rel=\"stylesheet\" href=\"/_next/static/css/1fd21602ba28d8af.css\" data-precedence=\"next\"/><link rel=\"preload\" as=\"script\" fe"
+  },
+  "adminProjects": {
+    "status": 404,
+    "body": "<!DOCTYPE html><html lang=\"en\" class=\"__variable_d8ebd1 __variable_4fbc0a\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><link rel=\"stylesheet\" href=\"/_next/static/css/1fd21602ba28d8af.css\" data-precedence=\"next\"/><link rel=\"preload\" as=\"script\" fe"
+  }
+}

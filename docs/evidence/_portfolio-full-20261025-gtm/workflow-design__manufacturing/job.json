@@ -1,0 +1,69 @@
+﻿{
+    "id":  "4486d754-1718-4198-b4b6-941411126904",
+    "paymentId":  "3a929b2d-0971-4957-95e7-25d72750dd1c",
+    "deliverableId":  "workflow-design",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:56:31.837Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "1a2e0307-5aec-40e2-89b6-791655490a1f",
+    "industryCategory":  "manufacturing",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5026,
+                            "minSectionBodyChars":  508,
+                            "checklistOrMilestoneHits":  52,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "bdc288c0-abfc-4350-9eae-a9351569f1a6",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "c0ecf78c-c3ef-4357-88e6-48501ccfcad9",
+                        "invoiceNumber":  "INV-202610-0113",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "workflow_design",
+                          "filename":  "workflow-sop-pack.pdf",
+                          "downloadLabel":  "Workflow Design \u0026 SOP Pack"
+                      },
+                      {
+                          "type":  "workflow_design_md",
+                          "filename":  "workflow_design_md.md",
+                          "downloadLabel":  "Workflow Design \u0026 SOP Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:56:31.370Z",
+    "updatedAt":  "2026-10-24T22:56:31.837Z",
+    "completedAt":  "2026-10-24T22:56:31.837Z"
+}

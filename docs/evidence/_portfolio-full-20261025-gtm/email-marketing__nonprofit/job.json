@@ -1,0 +1,74 @@
+﻿{
+    "id":  "095c8041-873c-47da-97cf-ce2a996ed902",
+    "paymentId":  "aa7c467f-c55f-464f-82f8-b06a5331a91e",
+    "deliverableId":  "email-marketing",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:58:47.234Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "07ac1b71-603e-4e16-a2ad-4964da2bd3da",
+    "industryCategory":  "nonprofit",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5479,
+                            "minSectionBodyChars":  540,
+                            "checklistOrMilestoneHits":  39,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "bb81c004-5b4b-404b-bf76-78c34ffda8a0",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "cd4bd2bc-46d9-4d2c-917e-7681bd97dc71",
+                        "invoiceNumber":  "INV-202610-0129",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "email_marketing",
+                          "filename":  "email-marketing-strategy.pdf",
+                          "downloadLabel":  "Email \u0026 SMS Marketing Strategy"
+                      },
+                      {
+                          "type":  "email_marketing_md",
+                          "filename":  "email_marketing_md.md",
+                          "downloadLabel":  "Email \u0026 SMS Marketing Strategy (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "email-marketing-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:58:46.782Z",
+    "updatedAt":  "2026-10-24T22:58:47.234Z",
+    "completedAt":  "2026-10-24T22:58:47.234Z"
+}

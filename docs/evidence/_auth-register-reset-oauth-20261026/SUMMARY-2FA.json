@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "note": "probe-2fa.mjs printed PASS steps then Windows node UV assertion on exit; steps themselves succeeded",
+  "steps": [
+    { "name": "register", "status": 200, "ok": true },
+    { "name": "2fa_status", "status": 200, "ok": true, "enabled": false, "pending": false, "error": null },
+    { "name": "2fa_setup", "status": 200, "ok": true, "hasSecret": true, "hasOtpauth": true, "error": null }
+  ]
+}

@@ -1,16 +1,22 @@
 import { Router } from 'express';
 import { IModule } from '../../core/ModuleRegistry';
-import { authenticate } from '../../api/middleware/auth.middleware';
+import { authenticate, requireAdmin } from '../../api/middleware/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../api/middleware/validate.middleware';
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
 import { StrictEmptyQueryDto } from '../../api/dto/strict-empty-query.dto';
 import {
   ClientSiteSlugParamDto,
   CreateClientSiteDto,
+  ListPublishedClientSitesQueryDto,
   ListSolutionsQueryDto,
   PublishClientSiteDto,
   ClientSiteShopOrderDto,
   VerticalSlugParamDto,
+  CustomDomainAllowedQueryDto,
+  CustomDomainParamDto,
+  SetCustomDomainDto,
+  ClientSitePageParamDto,
+  AdminUpdateClientSitePageDto,
 } from './dto/public-site.dto';
 import { PublicSiteController } from './controller/public-site.controller';
 
@@ -54,11 +60,32 @@ export class PublicSiteModule implements IModule {
       this.controller.listMyClientSites,
     );
     this.router.get(
+      '/client-sites/mine/orders',
+      authenticate,
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.listMyShopOrders,
+    );
+    this.router.get(
+      '/client-sites',
+      validateQuery(ListPublishedClientSitesQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.listPublishedClientSites,
+    );
+    this.router.get(
       '/client-sites/:slug',
       validateParams(ClientSiteSlugParamDto),
       validateQuery(StrictEmptyBodyDto),
       validateBody(StrictEmptyBodyDto),
       this.controller.getClientSite,
+    );
+    this.router.get(
+      '/client-sites/:slug/orders',
+      authenticate,
+      validateParams(ClientSiteSlugParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.listSiteShopOrders,
     );
     this.router.post(
       '/client-sites/:slug/orders',
@@ -83,6 +110,73 @@ export class PublicSiteModule implements IModule {
       validateQuery(StrictEmptyBodyDto),
       validateBody(PublishClientSiteDto),
       this.controller.publishClientSite,
+    );
+
+    // Custom domains (website-subscription): owner connects + verifies; Caddy and the web host route read.
+    this.router.get(
+      '/custom-domains/allowed',
+      validateQuery(CustomDomainAllowedQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.customDomainAllowed,
+    );
+    this.router.get(
+      '/custom-domains/:domain/site',
+      validateParams(CustomDomainParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getClientSiteByDomain,
+    );
+    this.router.get(
+      '/client-sites/:slug/custom-domain',
+      authenticate,
+      validateParams(ClientSiteSlugParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.getCustomDomain,
+    );
+    this.router.put(
+      '/client-sites/:slug/custom-domain',
+      authenticate,
+      validateParams(ClientSiteSlugParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(SetCustomDomainDto),
+      this.controller.setCustomDomain,
+    );
+    this.router.delete(
+      '/client-sites/:slug/custom-domain',
+      authenticate,
+      validateParams(ClientSiteSlugParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.removeCustomDomain,
+    );
+    this.router.post(
+      '/client-sites/:slug/custom-domain/verify',
+      authenticate,
+      validateParams(ClientSiteSlugParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.verifyCustomDomain,
+    );
+
+    // Staff — monthly edits for subscription sites
+    this.router.patch(
+      '/admin/client-sites/:slug/pages/:pageSlug',
+      authenticate,
+      requireAdmin,
+      validateParams(ClientSitePageParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(AdminUpdateClientSitePageDto),
+      this.controller.adminUpdateClientSitePage,
+    );
+    this.router.patch(
+      '/admin/client-sites/:slug/publish',
+      authenticate,
+      requireAdmin,
+      validateParams(ClientSiteSlugParamDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(PublishClientSiteDto),
+      this.controller.adminSetClientSitePublished,
     );
   }
 }

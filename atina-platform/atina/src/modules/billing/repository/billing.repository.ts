@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { query } from '../../../database/connection';
 
 export type PlanRow = {
@@ -37,19 +38,41 @@ export class BillingRepository {
        FROM subscriptions s
        JOIN plans p ON s.plan_id = p.id
        WHERE s.user_id = $1
-       ORDER BY s.created_at DESC
+       ORDER BY
+         CASE
+           WHEN s.status = 'active'
+            AND (s.current_period_end IS NULL OR s.current_period_end > NOW())
+           THEN 0
+           ELSE 1
+         END,
+         s.created_at DESC
        LIMIT 1`,
       [userId]
     );
   }
 
   countUserInvoices(userId: string) {
-    return query<{ count: string }>('SELECT COUNT(*) FROM invoices WHERE user_id = $1', [userId]);
+    return query<{ count: string }>(
+      `SELECT COUNT(*) FROM invoices
+       WHERE user_id = $1
+         AND (
+           subscription_id IS NOT NULL
+           OR stripe_invoice_id IS NOT NULL
+           OR payment_id IS NOT NULL
+         )`,
+      [userId]
+    );
   }
 
   listUserInvoices(userId: string, limit: number, offset: number) {
     return query(
-      `SELECT * FROM invoices WHERE user_id = $1
+      `SELECT * FROM invoices
+       WHERE user_id = $1
+         AND (
+           subscription_id IS NOT NULL
+           OR stripe_invoice_id IS NOT NULL
+           OR payment_id IS NOT NULL
+         )
        ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
       [userId, limit, offset]
     );
@@ -57,6 +80,16 @@ export class BillingRepository {
 
   getInvoiceById(invoiceId: string, userId: string) {
     return query('SELECT * FROM invoices WHERE id = $1 AND user_id = $2', [invoiceId, userId]);
+  }
+
+  getInvoiceByPaymentId(paymentId: string) {
+    return query(
+      `SELECT * FROM invoices
+       WHERE payment_id = $1
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [paymentId],
+    );
   }
 
   getUserPlanLimits(userId: string) {
@@ -83,14 +116,21 @@ export class BillingRepository {
     );
   }
 
-  countInvoicesByNumberPrefix(prefix: string) {
-    return query<{ count: string }>(
-      `SELECT COUNT(*) FROM invoices WHERE invoice_number LIKE $1`,
-      [`${prefix}-%`]
-    );
+  /** Serializes invoice numbering until the caller's transaction ends. */
+  lockInvoiceNumbering(client: PoolClient) {
+    return client.query(`SELECT pg_advisory_xact_lock(hashtext('atina:invoice_number'))`);
   }
 
-  insertInvoice(params: {
+  maxInvoiceSequenceForPrefix(prefix: string, client?: PoolClient) {
+    const sql = `SELECT COALESCE(MAX(substring(invoice_number FROM '-([0-9]+)$')::int), 0) AS max_seq
+       FROM invoices WHERE invoice_number LIKE $1`;
+    const params = [`${prefix}-%`];
+    return client
+      ? client.query<{ max_seq: number | string }>(sql, params)
+      : query<{ max_seq: number | string }>(sql, params);
+  }
+
+  insertInvoice(client: PoolClient, params: {
     invoiceNumber: string;
     userId: string;
     subscriptionId: string | null;
@@ -102,12 +142,14 @@ export class BillingRepository {
     lineItemsJson: string;
     billingDetailsJson: string;
     stripeInvoiceId: string | null;
+    /** Provider's payment time (e.g. PayPal capture); default now. */
+    paidAt?: Date | null;
   }) {
-    return query(
+    return client.query(
       `INSERT INTO invoices
          (invoice_number, user_id, subscription_id, payment_id, amount,
-          tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11)
+          tax_amount, total_amount, currency, status, line_items, billing_details, stripe_invoice_id, paid_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'paid', $9, $10, $11, COALESCE($12::timestamptz, NOW()))
        RETURNING *`,
       [
         params.invoiceNumber,
@@ -121,7 +163,9 @@ export class BillingRepository {
         params.lineItemsJson,
         params.billingDetailsJson,
         params.stripeInvoiceId,
+        params.paidAt ? params.paidAt.toISOString() : null,
       ]
     );
   }
+
 }

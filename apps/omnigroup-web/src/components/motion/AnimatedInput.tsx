@@ -18,7 +18,7 @@ export function AnimatedInput({
       viewport={{ once: true }}
       transition={{ delay, duration: 0.4 }}
     >
-      <input className={`${fieldClass} ${className}`} {...props} />
+      <input className={`${fieldClass} ${className}`} aria-label={props.placeholder} {...props} />
     </motion.div>
   );
 }
@@ -35,7 +35,7 @@ export function AnimatedTextarea({
       viewport={{ once: true }}
       transition={{ delay, duration: 0.4 }}
     >
-      <textarea className={`${fieldClass} ${className}`} {...props} />
+      <textarea className={`${fieldClass} ${className}`} aria-label={props.placeholder} {...props} />
     </motion.div>
   );
 }

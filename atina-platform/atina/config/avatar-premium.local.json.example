@@ -8,6 +8,6 @@
   "didApiKey": "",
   "cartesiaApiKey": "",
   "cartesiaVoiceId": "",
-  "apexLivePortraitApiUrl": "https://your-live-portrait-gateway.example",
-  "apexLivePortraitApiKey": ""
+  "livePortraitApiUrl": "https://your-live-portrait-gateway.example",
+  "livePortraitApiKey": ""
 }

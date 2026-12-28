@@ -1,0 +1,74 @@
+﻿{
+    "id":  "351ad5ca-bd65-4344-a841-61cdfe5c9bc8",
+    "paymentId":  "25d65bf9-07be-45d1-b74c-3f0d5560892b",
+    "deliverableId":  "vertical-package",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:30.325Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "6182f6bd-9621-4c2c-b01f-ca4cb00b8361",
+    "industryCategory":  "hospitality",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  4764,
+                            "minSectionBodyChars":  486,
+                            "checklistOrMilestoneHits":  51,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "018dc5ac-26d3-46dd-b433-bcc7740044d8",
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "c8adee4e-0a08-4148-b9c4-be150f3c69d7",
+                        "invoiceNumber":  "INV-202610-0079",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "vertical_pack",
+                          "filename":  "vertical-solution-pack.pdf",
+                          "downloadLabel":  "Vertical Solution — Hospitality"
+                      },
+                      {
+                          "type":  "vertical_pack_md",
+                          "filename":  "vertical_pack_md.md",
+                          "downloadLabel":  "Vertical Solution — Hospitality (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "vertical-package-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "support_faq_seed",
+                          "filename":  "support-faq-seed.md",
+                          "downloadLabel":  "Support FAQ seed"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:29.551Z",
+    "updatedAt":  "2026-10-24T22:15:30.325Z",
+    "completedAt":  "2026-10-24T22:15:30.325Z"
+}

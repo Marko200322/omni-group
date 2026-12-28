@@ -8,8 +8,10 @@ import { GdprController } from './controller/gdpr.controller';
 import {
   CreateGdprRequestDto,
   GdprListAllQueryDto,
+  GdprEraseUserDto,
   GdprListMineQueryDto,
   GdprProcessIdParamsDto,
+  GdprUserIdParamsDto,
   ProcessGdprRequestDto,
 } from './dto/gdpr.dto';
 
@@ -50,6 +52,24 @@ export class GdprModule implements IModule {
       validateQuery(StrictEmptyQueryDto),
       validateBody(ProcessGdprRequestDto),
       this.controller.process
+    );
+    this.router.get(
+      '/admin/users/:userId/export',
+      authenticate,
+      requireAdmin,
+      validateParams(GdprUserIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(StrictEmptyBodyDto),
+      this.controller.exportUser
+    );
+    this.router.post(
+      '/admin/users/:userId/erase',
+      authenticate,
+      requireAdmin,
+      validateParams(GdprUserIdParamsDto),
+      validateQuery(StrictEmptyQueryDto),
+      validateBody(GdprEraseUserDto),
+      this.controller.eraseUser
     );
   }
 }

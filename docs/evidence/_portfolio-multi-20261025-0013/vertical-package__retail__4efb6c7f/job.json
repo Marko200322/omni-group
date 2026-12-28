@@ -1,0 +1,74 @@
+﻿{
+    "id":  "373aa8a0-e23b-4d26-844b-44aee04c078c",
+    "paymentId":  "4efb6c7f-3825-45f0-928d-a6bf8534baae",
+    "deliverableId":  "vertical-package",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:26.926Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "82f4560b-b973-4242-b72a-cbc4e9f5e11c",
+    "industryCategory":  "retail",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  4692,
+                            "minSectionBodyChars":  468,
+                            "checklistOrMilestoneHits":  48,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "192bcfb7-05f3-4c40-8ab8-ad818ee6a992",
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "5e71cf83-018e-4ba3-85fa-da929d632200",
+                        "invoiceNumber":  "INV-202610-0078",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "vertical_pack",
+                          "filename":  "vertical-solution-pack.pdf",
+                          "downloadLabel":  "Vertical Solution — Retail"
+                      },
+                      {
+                          "type":  "vertical_pack_md",
+                          "filename":  "vertical_pack_md.md",
+                          "downloadLabel":  "Vertical Solution — Retail (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "vertical-package-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "support_faq_seed",
+                          "filename":  "support-faq-seed.md",
+                          "downloadLabel":  "Support FAQ seed"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:26.127Z",
+    "updatedAt":  "2026-10-24T22:15:26.926Z",
+    "completedAt":  "2026-10-24T22:15:26.926Z"
+}

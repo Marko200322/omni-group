@@ -1,0 +1,1046 @@
+{
+  "shardIndex": 3,
+  "shardCount": 10,
+  "generatedAt": "2026-10-20T09:19:52.071Z",
+  "totalInShard": 115,
+  "passed": 115,
+  "failed": 0,
+  "rows": [
+    {
+      "id": "audit__admin_support",
+      "baseId": "audit",
+      "industry": "admin_support",
+      "status": "PASS",
+      "chars": 7057,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "vertical-package__admin_support",
+      "baseId": "vertical-package",
+      "industry": "admin_support",
+      "status": "PASS",
+      "chars": 4226,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-quick__ai_data",
+      "baseId": "setup-quick",
+      "industry": "ai_data",
+      "status": "PASS",
+      "chars": 5079,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-ecommerce__ai_data",
+      "baseId": "website-ecommerce",
+      "industry": "ai_data",
+      "status": "PASS",
+      "chars": 6304,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "seo-audit__ai_data",
+      "baseId": "seo-audit",
+      "industry": "ai_data",
+      "status": "PASS",
+      "chars": 5021,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-dedicated__audio_music",
+      "baseId": "support-dedicated",
+      "industry": "audio_music",
+      "status": "PASS",
+      "chars": 1872,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-portal-presence__audio_music",
+      "baseId": "bundle-portal-presence",
+      "industry": "audio_music",
+      "status": "PASS",
+      "chars": 5595,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "integration__business_consulting",
+      "baseId": "integration",
+      "industry": "business_consulting",
+      "status": "PASS",
+      "chars": 4969,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "lead-gen-retainer__business_consulting",
+      "baseId": "lead-gen-retainer",
+      "industry": "business_consulting",
+      "status": "PASS",
+      "chars": 2198,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-full__community_moderation",
+      "baseId": "setup-full",
+      "industry": "community_moderation",
+      "status": "PASS",
+      "chars": 5848,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "white-label-setup__community_moderation",
+      "baseId": "white-label-setup",
+      "industry": "community_moderation",
+      "status": "PASS",
+      "chars": 4654,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "email-marketing__community_moderation",
+      "baseId": "email-marketing",
+      "industry": "community_moderation",
+      "status": "PASS",
+      "chars": 5035,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "landing__creator_services",
+      "baseId": "landing",
+      "industry": "creator_services",
+      "status": "PASS",
+      "chars": 5689,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-sales-launch__creator_services",
+      "baseId": "bundle-sales-launch",
+      "industry": "creator_services",
+      "status": "PASS",
+      "chars": 5697,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "workflow-design__customer_service",
+      "baseId": "workflow-design",
+      "industry": "customer_service",
+      "status": "PASS",
+      "chars": 4497,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "ai-support-retainer__customer_service",
+      "baseId": "ai-support-retainer",
+      "industry": "customer_service",
+      "status": "PASS",
+      "chars": 2019,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-custom__design_creative",
+      "baseId": "setup-custom",
+      "industry": "design_creative",
+      "status": "PASS",
+      "chars": 5127,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "sales-enablement__design_creative",
+      "baseId": "sales-enablement",
+      "industry": "design_creative",
+      "status": "PASS",
+      "chars": 3977,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "reputation-management__design_creative",
+      "baseId": "reputation-management",
+      "industry": "design_creative",
+      "status": "PASS",
+      "chars": 5838,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-business__development_it",
+      "baseId": "website-business",
+      "industry": "development_it",
+      "status": "PASS",
+      "chars": 6175,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-ops-clarity__development_it",
+      "baseId": "bundle-ops-clarity",
+      "industry": "development_it",
+      "status": "PASS",
+      "chars": 7359,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-priority__ecommerce",
+      "baseId": "support-priority",
+      "industry": "ecommerce",
+      "status": "PASS",
+      "chars": 1854,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "custom-software__ecommerce",
+      "baseId": "custom-software",
+      "industry": "ecommerce",
+      "status": "PASS",
+      "chars": 3313,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "audit__education_training",
+      "baseId": "audit",
+      "industry": "education_training",
+      "status": "PASS",
+      "chars": 7786,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "vertical-package__education_training",
+      "baseId": "vertical-package",
+      "industry": "education_training",
+      "status": "PASS",
+      "chars": 4656,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-quick__engineering_architecture",
+      "baseId": "setup-quick",
+      "industry": "engineering_architecture",
+      "status": "PASS",
+      "chars": 5328,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-ecommerce__engineering_architecture",
+      "baseId": "website-ecommerce",
+      "industry": "engineering_architecture",
+      "status": "PASS",
+      "chars": 6541,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "seo-audit__engineering_architecture",
+      "baseId": "seo-audit",
+      "industry": "engineering_architecture",
+      "status": "PASS",
+      "chars": 5259,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-dedicated__engineering_science",
+      "baseId": "support-dedicated",
+      "industry": "engineering_science",
+      "status": "PASS",
+      "chars": 1903,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-portal-presence__engineering_science",
+      "baseId": "bundle-portal-presence",
+      "industry": "engineering_science",
+      "status": "PASS",
+      "chars": 5762,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "integration__finance_accounting",
+      "baseId": "integration",
+      "industry": "finance_accounting",
+      "status": "PASS",
+      "chars": 5086,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "lead-gen-retainer__finance_accounting",
+      "baseId": "lead-gen-retainer",
+      "industry": "finance_accounting",
+      "status": "PASS",
+      "chars": 2181,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-full__hr_recruiting",
+      "baseId": "setup-full",
+      "industry": "hr_recruiting",
+      "status": "PASS",
+      "chars": 5707,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "white-label-setup__hr_recruiting",
+      "baseId": "white-label-setup",
+      "industry": "hr_recruiting",
+      "status": "PASS",
+      "chars": 4580,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "email-marketing__hr_recruiting",
+      "baseId": "email-marketing",
+      "industry": "hr_recruiting",
+      "status": "PASS",
+      "chars": 4955,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "landing__legal_services",
+      "baseId": "landing",
+      "industry": "legal_services",
+      "status": "PASS",
+      "chars": 5842,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-sales-launch__legal_services",
+      "baseId": "bundle-sales-launch",
+      "industry": "legal_services",
+      "status": "PASS",
+      "chars": 5852,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "workflow-design__localization",
+      "baseId": "workflow-design",
+      "industry": "localization",
+      "status": "PASS",
+      "chars": 4410,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "ai-support-retainer__localization",
+      "baseId": "ai-support-retainer",
+      "industry": "localization",
+      "status": "PASS",
+      "chars": 1998,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-custom__marketing",
+      "baseId": "setup-custom",
+      "industry": "marketing",
+      "status": "PASS",
+      "chars": 5081,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "sales-enablement__marketing",
+      "baseId": "sales-enablement",
+      "industry": "marketing",
+      "status": "PASS",
+      "chars": 4076,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "reputation-management__marketing",
+      "baseId": "reputation-management",
+      "industry": "marketing",
+      "status": "PASS",
+      "chars": 5733,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-business__photography",
+      "baseId": "website-business",
+      "industry": "photography",
+      "status": "PASS",
+      "chars": 5968,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-ops-clarity__photography",
+      "baseId": "bundle-ops-clarity",
+      "industry": "photography",
+      "status": "PASS",
+      "chars": 6916,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-priority__product_project_management",
+      "baseId": "support-priority",
+      "industry": "product_project_management",
+      "status": "PASS",
+      "chars": 1907,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "custom-software__product_project_management",
+      "baseId": "custom-software",
+      "industry": "product_project_management",
+      "status": "PASS",
+      "chars": 3445,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "audit__real_estate_services",
+      "baseId": "audit",
+      "industry": "real_estate_services",
+      "status": "PASS",
+      "chars": 7711,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "vertical-package__real_estate_services",
+      "baseId": "vertical-package",
+      "industry": "real_estate_services",
+      "status": "PASS",
+      "chars": 4607,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-quick__sales",
+      "baseId": "setup-quick",
+      "industry": "sales",
+      "status": "PASS",
+      "chars": 4989,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-ecommerce__sales",
+      "baseId": "website-ecommerce",
+      "industry": "sales",
+      "status": "PASS",
+      "chars": 6073,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "seo-audit__sales",
+      "baseId": "seo-audit",
+      "industry": "sales",
+      "status": "PASS",
+      "chars": 4959,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-dedicated__video_animation",
+      "baseId": "support-dedicated",
+      "industry": "video_animation",
+      "status": "PASS",
+      "chars": 1895,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-portal-presence__video_animation",
+      "baseId": "bundle-portal-presence",
+      "industry": "video_animation",
+      "status": "PASS",
+      "chars": 5691,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "integration__web3",
+      "baseId": "integration",
+      "industry": "web3",
+      "status": "PASS",
+      "chars": 4791,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "lead-gen-retainer__web3",
+      "baseId": "lead-gen-retainer",
+      "industry": "web3",
+      "status": "PASS",
+      "chars": 2100,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-full__writing_translation",
+      "baseId": "setup-full",
+      "industry": "writing_translation",
+      "status": "PASS",
+      "chars": 5749,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "white-label-setup__writing_translation",
+      "baseId": "white-label-setup",
+      "industry": "writing_translation",
+      "status": "PASS",
+      "chars": 4666,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "email-marketing__writing_translation",
+      "baseId": "email-marketing",
+      "industry": "writing_translation",
+      "status": "PASS",
+      "chars": 5017,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "landing__healthcare",
+      "baseId": "landing",
+      "industry": "healthcare",
+      "status": "PASS",
+      "chars": 5990,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-sales-launch__healthcare",
+      "baseId": "bundle-sales-launch",
+      "industry": "healthcare",
+      "status": "PASS",
+      "chars": 6002,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "workflow-design__legal",
+      "baseId": "workflow-design",
+      "industry": "legal",
+      "status": "PASS",
+      "chars": 5231,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "ai-support-retainer__legal",
+      "baseId": "ai-support-retainer",
+      "industry": "legal",
+      "status": "PASS",
+      "chars": 2107,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-custom__retail",
+      "baseId": "setup-custom",
+      "industry": "retail",
+      "status": "PASS",
+      "chars": 4882,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "sales-enablement__retail",
+      "baseId": "sales-enablement",
+      "industry": "retail",
+      "status": "PASS",
+      "chars": 3792,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "reputation-management__retail",
+      "baseId": "reputation-management",
+      "industry": "retail",
+      "status": "PASS",
+      "chars": 5691,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-business__hospitality",
+      "baseId": "website-business",
+      "industry": "hospitality",
+      "status": "PASS",
+      "chars": 6035,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-ops-clarity__hospitality",
+      "baseId": "bundle-ops-clarity",
+      "industry": "hospitality",
+      "status": "PASS",
+      "chars": 7171,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-priority__construction",
+      "baseId": "support-priority",
+      "industry": "construction",
+      "status": "PASS",
+      "chars": 1894,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "custom-software__construction",
+      "baseId": "custom-software",
+      "industry": "construction",
+      "status": "PASS",
+      "chars": 3331,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "audit__education",
+      "baseId": "audit",
+      "industry": "education",
+      "status": "PASS",
+      "chars": 7927,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "vertical-package__education",
+      "baseId": "vertical-package",
+      "industry": "education",
+      "status": "PASS",
+      "chars": 4780,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-quick__finance",
+      "baseId": "setup-quick",
+      "industry": "finance",
+      "status": "PASS",
+      "chars": 5385,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-ecommerce__finance",
+      "baseId": "website-ecommerce",
+      "industry": "finance",
+      "status": "PASS",
+      "chars": 6607,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "seo-audit__finance",
+      "baseId": "seo-audit",
+      "industry": "finance",
+      "status": "PASS",
+      "chars": 4996,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-dedicated__logistics",
+      "baseId": "support-dedicated",
+      "industry": "logistics",
+      "status": "PASS",
+      "chars": 1890,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-portal-presence__logistics",
+      "baseId": "bundle-portal-presence",
+      "industry": "logistics",
+      "status": "PASS",
+      "chars": 5486,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "integration__beauty",
+      "baseId": "integration",
+      "industry": "beauty",
+      "status": "PASS",
+      "chars": 4783,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "lead-gen-retainer__beauty",
+      "baseId": "lead-gen-retainer",
+      "industry": "beauty",
+      "status": "PASS",
+      "chars": 2152,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-full__fitness",
+      "baseId": "setup-full",
+      "industry": "fitness",
+      "status": "PASS",
+      "chars": 5362,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "white-label-setup__fitness",
+      "baseId": "white-label-setup",
+      "industry": "fitness",
+      "status": "PASS",
+      "chars": 4535,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "email-marketing__fitness",
+      "baseId": "email-marketing",
+      "industry": "fitness",
+      "status": "PASS",
+      "chars": 4858,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "landing__agriculture",
+      "baseId": "landing",
+      "industry": "agriculture",
+      "status": "PASS",
+      "chars": 5512,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-sales-launch__agriculture",
+      "baseId": "bundle-sales-launch",
+      "industry": "agriculture",
+      "status": "PASS",
+      "chars": 5524,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "workflow-design__automotive",
+      "baseId": "workflow-design",
+      "industry": "automotive",
+      "status": "PASS",
+      "chars": 4598,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "ai-support-retainer__automotive",
+      "baseId": "ai-support-retainer",
+      "industry": "automotive",
+      "status": "PASS",
+      "chars": 2033,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-custom__real-estate",
+      "baseId": "setup-custom",
+      "industry": "real-estate",
+      "status": "PASS",
+      "chars": 5353,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "sales-enablement__real-estate",
+      "baseId": "sales-enablement",
+      "industry": "real-estate",
+      "status": "PASS",
+      "chars": 4324,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "reputation-management__real-estate",
+      "baseId": "reputation-management",
+      "industry": "real-estate",
+      "status": "PASS",
+      "chars": 5760,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-business__manufacturing",
+      "baseId": "website-business",
+      "industry": "manufacturing",
+      "status": "PASS",
+      "chars": 5924,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-ops-clarity__manufacturing",
+      "baseId": "bundle-ops-clarity",
+      "industry": "manufacturing",
+      "status": "PASS",
+      "chars": 6997,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-priority__technology",
+      "baseId": "support-priority",
+      "industry": "technology",
+      "status": "PASS",
+      "chars": 1884,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "custom-software__technology",
+      "baseId": "custom-software",
+      "industry": "technology",
+      "status": "PASS",
+      "chars": 3315,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "audit__media",
+      "baseId": "audit",
+      "industry": "media",
+      "status": "PASS",
+      "chars": 6850,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "vertical-package__media",
+      "baseId": "vertical-package",
+      "industry": "media",
+      "status": "PASS",
+      "chars": 4060,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-quick__nonprofit",
+      "baseId": "setup-quick",
+      "industry": "nonprofit",
+      "status": "PASS",
+      "chars": 5063,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-ecommerce__nonprofit",
+      "baseId": "website-ecommerce",
+      "industry": "nonprofit",
+      "status": "PASS",
+      "chars": 6320,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "seo-audit__nonprofit",
+      "baseId": "seo-audit",
+      "industry": "nonprofit",
+      "status": "PASS",
+      "chars": 5026,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-dedicated__government",
+      "baseId": "support-dedicated",
+      "industry": "government",
+      "status": "PASS",
+      "chars": 1895,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-portal-presence__government",
+      "baseId": "bundle-portal-presence",
+      "industry": "government",
+      "status": "PASS",
+      "chars": 5498,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "integration__energy",
+      "baseId": "integration",
+      "industry": "energy",
+      "status": "PASS",
+      "chars": 4779,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "lead-gen-retainer__energy",
+      "baseId": "lead-gen-retainer",
+      "industry": "energy",
+      "status": "PASS",
+      "chars": 2152,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-full__travel",
+      "baseId": "setup-full",
+      "industry": "travel",
+      "status": "PASS",
+      "chars": 5474,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "white-label-setup__travel",
+      "baseId": "white-label-setup",
+      "industry": "travel",
+      "status": "PASS",
+      "chars": 4526,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "email-marketing__travel",
+      "baseId": "email-marketing",
+      "industry": "travel",
+      "status": "PASS",
+      "chars": 4869,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "landing__professional",
+      "baseId": "landing",
+      "industry": "professional",
+      "status": "PASS",
+      "chars": 5719,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-sales-launch__professional",
+      "baseId": "bundle-sales-launch",
+      "industry": "professional",
+      "status": "PASS",
+      "chars": 5731,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "workflow-design__entertainment",
+      "baseId": "workflow-design",
+      "industry": "entertainment",
+      "status": "PASS",
+      "chars": 4611,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "ai-support-retainer__entertainment",
+      "baseId": "ai-support-retainer",
+      "industry": "entertainment",
+      "status": "PASS",
+      "chars": 2047,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "setup-custom__home_services",
+      "baseId": "setup-custom",
+      "industry": "home_services",
+      "status": "PASS",
+      "chars": 4954,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "sales-enablement__home_services",
+      "baseId": "sales-enablement",
+      "industry": "home_services",
+      "status": "PASS",
+      "chars": 3882,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "reputation-management__home_services",
+      "baseId": "reputation-management",
+      "industry": "home_services",
+      "status": "PASS",
+      "chars": 5786,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "website-business__pets",
+      "baseId": "website-business",
+      "industry": "pets",
+      "status": "PASS",
+      "chars": 5850,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "bundle-ops-clarity__pets",
+      "baseId": "bundle-ops-clarity",
+      "industry": "pets",
+      "status": "PASS",
+      "chars": 6943,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "support-priority__industrial",
+      "baseId": "support-priority",
+      "industry": "industrial",
+      "status": "PASS",
+      "chars": 1884,
+      "problems": 10,
+      "failures": []
+    },
+    {
+      "id": "custom-software__industrial",
+      "baseId": "custom-software",
+      "industry": "industrial",
+      "status": "PASS",
+      "chars": 3315,
+      "problems": 10,
+      "failures": []
+    }
+  ],
+  "fails": []
+}

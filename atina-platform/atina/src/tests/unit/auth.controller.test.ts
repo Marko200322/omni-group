@@ -11,6 +11,7 @@ jest.mock('../../config', () => ({
       get isDev() {
         return mockIsDev;
       },
+      webUrl: 'https://web.test/',
     },
     database: {
       host: 'localhost',
@@ -21,6 +22,10 @@ jest.mock('../../config', () => ({
       ssl: false,
       pool: { min: 2, max: 10 },
     },
+    autonomy: { enabled: false },
+    features: { scraper: false },
+    factoryPhase: 'M0',
+    prodMode: 'lean',
   },
 }));
 
@@ -48,26 +53,37 @@ describe('AuthController', () => {
   it('register calls service and sendCreated', async () => {
     mockService.register.mockResolvedValue({ user: {} } as any);
     const r = res();
-    await controller.register({ body: { email: 'a@b.com' } } as Request, r);
-    expect(mockService.register).toHaveBeenCalledWith({ email: 'a@b.com' });
+    await controller.register(
+      {
+        body: { email: 'a@b.com' },
+        ip: '203.0.113.5',
+        headers: { 'user-agent': 'node', 'x-client-user-agent': 'Mozilla/5.0 (X11)' },
+      } as unknown as Request,
+      r,
+    );
+    expect(mockService.register).toHaveBeenCalledWith(
+      { email: 'a@b.com' },
+      { client: { ip: '203.0.113.5', userAgent: 'Mozilla/5.0 (X11)' } },
+    );
     expect(r.status).toHaveBeenCalledWith(201);
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Registration successful' })
     );
   });
 
-  it('login forwards ip and user-agent', async () => {
+  it('login forwards req.ip (trust-proxy resolved) and user-agent', async () => {
     mockService.login.mockResolvedValue({} as any);
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p', rememberMe: true },
+        ip: '203.0.113.7',
         headers: { 'x-forwarded-for': '10.0.0.1', 'user-agent': 'jest' },
         socket: { remoteAddress: '127.0.0.1' },
       } as unknown as Request,
       r
     );
-    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '10.0.0.1', 'jest', true);
+    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '203.0.113.7', 'jest', true);
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Login successful' })
     );
@@ -87,7 +103,7 @@ describe('AuthController', () => {
     expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '', '', false);
   });
 
-  it('login takes first IP from x-forwarded-for chain', async () => {
+  it('login ignores raw x-forwarded-for and falls back to the socket address', async () => {
     mockService.login.mockResolvedValue({} as any);
     const r = res();
     await controller.login(
@@ -98,16 +114,17 @@ describe('AuthController', () => {
       } as unknown as Request,
       r
     );
-    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '198.51.100.2', '', false);
+    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '127.0.0.1', '', false);
   });
 
-  it('login normalizes array x-forwarded-for and user-agent', async () => {
+  it('login normalizes array user-agent', async () => {
     mockService.login.mockResolvedValue({} as any);
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p' },
-        headers: { 'x-forwarded-for': ['172.16.0.5'], 'user-agent': ['jest-agent'] },
+        ip: '172.16.0.5',
+        headers: { 'user-agent': ['jest-agent'] },
         socket: { remoteAddress: '127.0.0.1' },
       } as unknown as Request,
       r
@@ -115,25 +132,18 @@ describe('AuthController', () => {
     expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '172.16.0.5', 'jest-agent', false);
   });
 
-  it('login takes first IP when first x-forwarded-for header line is comma-joined', async () => {
-    mockService.login.mockResolvedValue({} as any);
-    const r = res();
-    await controller.login(
-      {
-        body: { email: 'a@b.com', password: 'p' },
-        headers: { 'x-forwarded-for': ['198.51.100.9, 10.0.0.2', '203.0.113.1'] },
-        socket: { remoteAddress: '127.0.0.1' },
-      } as unknown as Request,
-      r
-    );
-    expect(mockService.login).toHaveBeenCalledWith('a@b.com', 'p', '198.51.100.9', '', false);
-  });
-
   it('refreshToken', async () => {
     mockService.refreshTokens.mockResolvedValue({ access: 'a' } as any);
     const r = res();
-    await controller.refreshToken({ body: { refreshToken: 'rt' } } as Request, r);
-    expect(mockService.refreshTokens).toHaveBeenCalledWith('rt');
+    await controller.refreshToken(
+      {
+        body: { refreshToken: 'rt' },
+        ip: '10.1.2.3',
+        headers: { 'user-agent': 'jest-agent' },
+      } as unknown as Request,
+      r,
+    );
+    expect(mockService.refreshTokens).toHaveBeenCalledWith('rt', '10.1.2.3', 'jest-agent');
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Tokens refreshed' })
     );
@@ -165,9 +175,9 @@ describe('AuthController', () => {
     expect(mockService.getMe).toHaveBeenCalledWith('u1');
   });
 
-  it('forgotPassword omits _devToken when not in dev', async () => {
+  it('forgotPassword omits _devToken when the service withholds the token', async () => {
     mockIsDev = false;
-    mockService.forgotPassword.mockResolvedValue('tok');
+    mockService.forgotPassword.mockResolvedValue({ message: 'If this email exists, a reset link was sent' });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     const payload = (r.json as jest.Mock).mock.calls[0][0];
@@ -177,15 +187,19 @@ describe('AuthController', () => {
     expect(payload.data._devToken).toBeUndefined();
   });
 
-  it('forgotPassword includes _devToken in development', async () => {
+  it('forgotPassword includes _devToken when the service exposes the token', async () => {
     mockIsDev = true;
-    mockService.forgotPassword.mockResolvedValue('dev-reset-token');
+    mockService.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 'dev-reset-token',
+    });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     const payload = (r.json as jest.Mock).mock.calls[0][0];
     expect(payload.data).toEqual({
       message: 'If this email exists, a reset link was sent',
       _devToken: 'dev-reset-token',
+      _resetToken: 'dev-reset-token',
     });
   });
 
@@ -220,5 +234,24 @@ describe('AuthController', () => {
     expect(r.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: true, message: 'Email verified successfully' })
     );
+  });
+
+  it('verifyEmail redirects browsers to the web login with the result', async () => {
+    const redirect = jest.fn();
+    const html = { params: { token: 'vt' }, headers: { accept: 'text/html,application/xhtml+xml' } };
+    mockService.verifyEmail.mockResolvedValueOnce(undefined);
+    await controller.verifyEmail(html as unknown as Request, { redirect } as unknown as Response);
+    expect(redirect).toHaveBeenLastCalledWith(302, expect.stringMatching(/\/login\?verified=1$/));
+
+    mockService.verifyEmail.mockRejectedValueOnce(new Error('Invalid verification token'));
+    await controller.verifyEmail(html as unknown as Request, { redirect } as unknown as Response);
+    expect(redirect).toHaveBeenLastCalledWith(302, expect.stringMatching(/\/login\?verified=0$/));
+  });
+
+  it('verifyEmail still throws for API clients on a bad token', async () => {
+    mockService.verifyEmail.mockRejectedValueOnce(new Error('Invalid verification token'));
+    await expect(
+      controller.verifyEmail({ params: { token: 'bad' }, headers: {} } as unknown as Request, res()),
+    ).rejects.toThrow('Invalid verification token');
   });
 });

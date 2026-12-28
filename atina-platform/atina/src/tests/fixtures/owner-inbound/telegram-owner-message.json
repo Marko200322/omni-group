@@ -1,0 +1,10 @@
+{
+  "update_id": 900001,
+  "message": {
+    "message_id": 42,
+    "from": { "id": 111, "is_bot": false, "first_name": "Admin" },
+    "chat": { "id": 999888777, "type": "private" },
+    "date": 1735123200,
+    "text": "Koji paketi su spremni za prodaju?"
+  }
+}

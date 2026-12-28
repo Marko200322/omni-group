@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { ContractsService } from './contracts.service';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { PatchContractDto } from './dto/patch-contract.dto';
 
 @Controller('contracts')
+@UseGuards(AuthGuard('jwt'))
 export class ContractsController {
   constructor(private readonly contracts: ContractsService) {}
 

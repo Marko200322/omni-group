@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { UsersService } from '../service/users.service';
 import { sendSuccess, sendCreated, paginate } from '../../../utils/response';
 import { UserQueryDto } from '../dto/users.dto';
+import { isPlatformAdminRole } from '../../auth/lib/org-permissions';
 
 export class UsersController {
   private service: UsersService;
@@ -12,7 +13,7 @@ export class UsersController {
   }
 
   getProfile = async (req: Request, res: Response): Promise<void> => {
-    const user = await this.service.getProfile(req.user!.userId);
+    const user = await this.service.getProfile(req.user!.userId, isPlatformAdminRole(req.user!.role));
     sendSuccess(res, user);
   };
 

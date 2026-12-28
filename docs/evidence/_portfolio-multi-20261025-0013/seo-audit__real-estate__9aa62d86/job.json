@@ -1,0 +1,69 @@
+﻿{
+    "id":  "3903c41a-f30b-432b-9d73-45feca297d11",
+    "paymentId":  "9aa62d86-edc8-4158-bdf9-d8643e8687c5",
+    "deliverableId":  "seo-audit",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:39.851Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "0fb55dd0-a027-4372-b5b4-f44db42d2c07",
+    "industryCategory":  "real-estate",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  5705,
+                            "minSectionBodyChars":  529,
+                            "checklistOrMilestoneHits":  35,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "07575aa6-4049-4ff1-90f8-3d19215600bc",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "3846e700-7c31-4baa-ac7c-c43637f4bb86",
+                        "invoiceNumber":  "INV-202610-0100",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "seo_audit",
+                          "filename":  "seo-audit-report.pdf",
+                          "downloadLabel":  "SEO Audit \u0026 Monthly Optimization Plan"
+                      },
+                      {
+                          "type":  "seo_audit_md",
+                          "filename":  "seo_audit_md.md",
+                          "downloadLabel":  "SEO Audit \u0026 Monthly Optimization Plan (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:39.385Z",
+    "updatedAt":  "2026-10-24T22:16:39.851Z",
+    "completedAt":  "2026-10-24T22:16:39.851Z"
+}

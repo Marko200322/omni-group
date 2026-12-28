@@ -12,6 +12,14 @@ jest.mock('../../database/connection');
 jest.mock('../../queue/queue', () => ({
   addJob: jest.fn().mockResolvedValue(undefined),
 }));
+// http_request workflow steps must not hit the real network in unit tests
+// (the sample workflow points at api.example, which otherwise hangs on DNS).
+jest.mock('axios', () => ({
+  __esModule: true,
+  default: {
+    request: jest.fn().mockResolvedValue({ status: 200, data: {} }),
+  },
+}));
 
 let autoAuthOn = true;
 jest.mock('../../api/middleware/auth.middleware', () => ({
@@ -469,6 +477,27 @@ describe('AutomationModule HTTP routes', () => {
 
     const completed = mockQuery.mock.calls.find((c) => (c[0] as string).includes("'completed'"));
     expect(completed).toBeDefined();
+  });
+
+  it('POST /automation/workflows/:id/execute cannot override userId through context', async () => {
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('workflow_template') && sql.includes('WHERE id')) {
+        return { rows: [{ id: WF_UUID.runSteps, name: 'N', payload: { steps: [] } }], rowCount: 1 } as never;
+      }
+      if (sql.includes('workflow_execution') && sql.includes('INSERT')) {
+        return { rows: [{ id: 'exec-ctx' }], rowCount: 1 } as never;
+      }
+      return { rows: [], rowCount: 1 } as never;
+    });
+    const res = await request(server)
+      .post(`/automation/workflows/${WF_UUID.runSteps}/execute`)
+      .send({ context: { userId: 'victim-user', n: 1 } });
+    expect(res.status).toBe(200);
+    const insert = mockQuery.mock.calls.find(
+      (c) => (c[0] as string).includes('workflow_execution') && (c[0] as string).includes('INSERT'),
+    );
+    const payload = JSON.parse((insert![1] as unknown[])[2] as string);
+    expect(payload.context).toEqual({ userId: 'u1', n: 1 });
   });
 
   it('POST /automation/workflows/:id/execute 404 when template missing', async () => {

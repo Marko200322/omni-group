@@ -1,0 +1,84 @@
+﻿{
+    "id":  "3b2d2ac4-19c9-4b13-8091-0596d67b1ab6",
+    "paymentId":  "788ade97-d330-4352-8f2c-f007b9bf27d0",
+    "deliverableId":  "lead-gen-retainer",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T21:32:12.112Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "c0bae879-065a-4e24-840a-6bcca2c6f3a2",
+    "industryCategory":  "sales",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  2166,
+                            "minSectionBodyChars":  46,
+                            "checklistOrMilestoneHits":  23,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  false,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "85f495f5-24ca-48fa-9a48-e2afcf184e58",
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  "channels_ready",
+                        "leadsGenerated":  0,
+                        "sampleLeadsSeeded":  8,
+                        "analysisRulesVersion":  "hot-v1",
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "9426bf3f-df7f-4242-b233-35dad1e461cc",
+                        "invoiceNumber":  "INV-202610-0026",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "retainer_welcome",
+                          "filename":  "lead-gen-retainer-welcome.pdf",
+                          "downloadLabel":  "Lead gen ops retainer — Welcome \u0026 Service Scope"
+                      },
+                      {
+                          "type":  "retainer_welcome_md",
+                          "filename":  "retainer_welcome_md.md",
+                          "downloadLabel":  "Lead gen ops retainer — Welcome \u0026 Service Scope (Markdown)"
+                      },
+                      {
+                          "type":  "lead_gen_analysis",
+                          "filename":  "lead-gen-analysis-pack.md",
+                          "downloadLabel":  "Lead gen ICP analysis pack"
+                      },
+                      {
+                          "type":  "lead_gen_report",
+                          "filename":  "lead-gen-kickoff-report.md",
+                          "downloadLabel":  "Lead gen kickoff report"
+                      },
+                      {
+                          "type":  "lead_gen_pipeline_workspace",
+                          "filename":  "lead-gen-pipeline-workspace.md",
+                          "downloadLabel":  "Lead gen pipeline workspace"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "lead-gen-retainer-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T21:32:03.321Z",
+    "updatedAt":  "2026-10-24T21:32:12.112Z",
+    "completedAt":  "2026-10-24T21:32:12.112Z"
+}

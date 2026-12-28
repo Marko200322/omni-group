@@ -148,7 +148,7 @@ U `atina-platform/atina/.env` kad imaš vreme:
 - [ ] `SCRAPER_URL` + `SCRAPER_KEY`
 - [ ] `STORAGE_URL` + `STORAGE_KEY`
 - [ ] `BUSINESS_AND_DEV_URL` + `BUSINESS_AND_DEV_KEY`
-- [ ] ⚪ `YOUTUBE_*`, `ELEVENLABS_*`, `APEX_*`, `STEAM_WEB_API_KEY`, PayPal/Wise, CAPTCHA, DOMAIN, WEB3
+- [ ] ⚪ `YOUTUBE_*`, `ELEVENLABS_*`, `LIVE_PORTRAIT_*`, `STEAM_WEB_API_KEY`, PayPal/Wise, DOMAIN, WEB3
 
 Detalji: [`VLASNIK-SAKUPLJANJE-KLJUCEVA.md`](./VLASNIK-SAKUPLJANJE-KLJUCEVA.md) sekcije 4–13.
 

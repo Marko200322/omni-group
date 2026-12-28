@@ -1,0 +1,22 @@
+﻿[
+    {
+        "label":  "white-label-setup__marketing",
+        "paymentId":  "28f29c33-1dd1-4a95-95ae-c74f1ec28359",
+        "status":  "confirmed"
+    },
+    {
+        "label":  "sales-enablement__professional",
+        "paymentId":  "74440076-f8e1-439e-9628-70c6ec0a358e",
+        "status":  "confirmed"
+    },
+    {
+        "label":  "vertical-package__automotive",
+        "paymentId":  "71cde2bf-6299-45ed-a6ee-5eb3be7d30ef",
+        "status":  "confirmed"
+    },
+    {
+        "label":  "bundle-sales-launch__beauty",
+        "paymentId":  "92f07f1e-1cf0-4f00-bd2c-9e2ad0032bd0",
+        "status":  "confirmed"
+    }
+]

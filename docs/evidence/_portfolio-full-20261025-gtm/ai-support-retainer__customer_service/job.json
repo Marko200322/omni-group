@@ -1,0 +1,84 @@
+﻿{
+    "id":  "4fa6d458-68fb-4178-9869-19392b0e8397",
+    "paymentId":  "58c3a02e-3447-4f1f-b22a-3153ae5a3828",
+    "deliverableId":  "ai-support-retainer",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:58:02.796Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "6aa17578-e88b-41d6-8590-b8cf8422aacf",
+    "industryCategory":  "customer_service",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  2586,
+                            "minSectionBodyChars":  42,
+                            "checklistOrMilestoneHits":  27,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "fa2b9e23-47c1-4ada-ae9e-00c40669acf7",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  true,
+                        "ragRecallHits":  1,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "4f57a4c4-40f2-4497-8b10-b0d7ae789ea0",
+                        "invoiceNumber":  "INV-202610-0123",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "retainer_welcome",
+                          "filename":  "ai-support-retainer-welcome.pdf",
+                          "downloadLabel":  "AI support retainer — Welcome \u0026 Service Scope"
+                      },
+                      {
+                          "type":  "retainer_welcome_md",
+                          "filename":  "retainer_welcome_md.md",
+                          "downloadLabel":  "AI support retainer — Welcome \u0026 Service Scope (Markdown)"
+                      },
+                      {
+                          "type":  "ai_support_setup",
+                          "filename":  "ai-support-setup.json",
+                          "downloadLabel":  "AI support setup guide"
+                      },
+                      {
+                          "type":  "ai_support_knowledge_base",
+                          "filename":  "ai-support-knowledge-base.md",
+                          "downloadLabel":  "AI support knowledge base"
+                      },
+                      {
+                          "type":  "support_faq_seed",
+                          "filename":  "support-faq-seed.md",
+                          "downloadLabel":  "Support FAQ seed"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "ai-support-retainer-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:58:01.577Z",
+    "updatedAt":  "2026-10-24T22:58:02.796Z",
+    "completedAt":  "2026-10-24T22:58:02.796Z"
+}

@@ -1,0 +1,89 @@
+Jest G4 Run — 2026-10-19
+Pattern: lead|outreach|scraper|hunter|ai-memory|ai-rag|autonomy
+Working dir: C:\dev\omni group\atina-platform\atina
+Run split into 2 batches (NODE_OPTIONS=--max-old-space-size=4096) due to OOM on combined run.
+
+================================================================================
+BATCH 1: lead|outreach|scraper|hunter
+================================================================================
+
+PASS src/tests/unit/scraper.module.routes.test.ts (77.347 s)
+PASS src/tests/unit/client-hunter.module.routes.test.ts (32.635 s)
+PASS src/tests/unit/lead-scoring.module.routes.test.ts (6.858 s)
+PASS src/tests/unit/modules/outreach/outreach.module.routes.test.ts (9.175 s)
+PASS src/tests/unit/lead-gen-channel-honesty.test.ts (5.801 s)
+PASS src/tests/unit/lead-gen-analysis-hunt.test.ts
+PASS src/tests/unit/outreach.module.routes.test.ts
+PASS src/tests/unit/scraper.module.routes.security.test.ts (15.228 s)
+PASS src/tests/unit/scraper-queue-scrape-url.test.ts
+PASS src/tests/unit/modules/outreach/outreach.service.test.ts (32.55 s)
+PASS src/tests/unit/lead-machine-continuous.test.ts (27.845 s)
+PASS src/tests/unit/client-hunter.service.test.ts (12.66 s)
+PASS src/tests/unit/lead-gen-ops-pack.determinism.test.ts (10.67 s)
+PASS src/tests/unit/outreach.service.test.ts (8.033 s)
+PASS src/tests/unit/lead-scoring.service.test.ts (9.117 s)
+PASS src/tests/unit/problem-hunter.module.routes.test.ts
+PASS src/tests/unit/client-hunter.dto.test.ts (5.226 s)
+PASS src/tests/unit/modules/outreach/outreach.dto.test.ts
+PASS src/tests/unit/outreach.dto.test.ts
+PASS src/tests/unit/client-hunter.controller.test.ts (30.182 s)
+PASS src/tests/unit/modules/outreach/outreach.controller.test.ts (9.079 s)
+PASS src/tests/unit/outreach.controller.test.ts
+PASS src/tests/unit/lead-scoring.controller.test.ts
+PASS src/tests/unit/lead-scoring.dto.test.ts
+PASS src/tests/unit/client-hunter-scraper.service.test.ts (7.663 s)
+PASS src/tests/unit/lead-scoring-ai.service.test.ts (7.004 s)
+PASS src/tests/unit/lead-database.service.test.ts
+PASS src/tests/unit/modules/outreach/outreach-comms.service.test.ts
+PASS src/tests/unit/scraper.module.test.ts (8.181 s)
+PASS src/tests/unit/client-hunter.module.test.ts (44.252 s)
+PASS src/tests/unit/lead-scoring.module.test.ts
+PASS src/tests/unit/modules/outreach/outreach.module.test.ts (8.437 s)
+PASS src/tests/unit/outreach.module.test.ts
+
+Test Suites: 33 passed, 33 total
+Tests:       313 passed, 313 total
+Snapshots:   0 total
+Time:        429.867 s
+exit_code: 0
+
+================================================================================
+BATCH 2: ai-memory|ai-rag|autonomy
+================================================================================
+
+PASS src/tests/unit/ai-memory.module.routes.test.ts (107.466 s)
+PASS src/tests/unit/modules/autonomy-loop/outbound-queue.service.test.ts
+PASS src/tests/unit/modules/autonomy-loop/vertical-delivery.test.ts
+PASS src/tests/unit/ai-memory.service.test.ts (6.137 s)
+PASS src/tests/unit/ai-rag.module.routes.test.ts
+PASS src/tests/unit/modules/autonomy-loop/platform-evolution.test.ts
+PASS src/tests/unit/ai-memory.module.routes.security.test.ts
+PASS src/tests/unit/modules/autonomy-loop/category-rollout.service.test.ts
+PASS src/tests/unit/modules/autonomy-loop/category-rollout-job.service.test.ts
+PASS src/tests/unit/ai-rag.service.test.ts
+PASS src/tests/unit/modules/autonomy-loop/category-batch.service.test.ts
+PASS src/tests/unit/modules/autonomy-loop/vertical-templates.test.ts
+PASS src/tests/unit/modules/autonomy-loop/autonomy-loop.dto.test.ts
+PASS src/tests/unit/modules/autonomy-loop/outbound-queue.repository.test.ts (23.844 s)
+PASS src/tests/unit/ai-memory.module.test.ts (7.086 s)
+PASS src/tests/unit/modules/autonomy-loop/research-seed.test.ts
+PASS src/tests/unit/modules/autonomy-loop/industry-seed.test.ts
+PASS src/tests/unit/ai-rag.dto.test.ts
+PASS src/tests/unit/modules/autonomy-loop/autonomy-loop.module.test.ts (16.255 s)
+PASS src/tests/unit/modules/autonomy-loop/autonomy-budget.test.ts
+
+Test Suites: 20 passed, 20 total
+Tests:       78 passed, 78 total
+Snapshots:   0 total
+Time:        202.108 s
+exit_code: 0
+
+================================================================================
+COMBINED SUMMARY
+================================================================================
+Total Suites : 53 passed, 53 total (0 failed)
+Total Tests  : 391 passed, 391 total (0 failed)
+Failed names : (none)
+Exit codes   : 0 (batch 1) + 0 (batch 2)
+
+VERDICT: PASS

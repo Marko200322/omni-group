@@ -9,11 +9,17 @@ import {
   runFulfillmentQualityChecklist,
   type FulfillmentChecklistResult,
 } from '../lib/fulfillment-quality-checklist';
+import { buildOrderIdentity } from '../lib/order-identity';
+import { industrySlugFromDeliverableId } from '../lib/industry-package-id';
+import { getPackageIndustryContext } from '../lib/package-industry-problems';
 import {
   DeliverableFulfillmentRepository,
   type FulfillmentJobRow,
 } from '../repository/deliverable-fulfillment.repository';
+import { BillingRepository } from '../repository/billing.repository';
 import { PaymentNotificationsService } from '../../payments/service/payment-notifications.service';
+import { adminOpsNotifier } from '../../admin/service/admin-ops-notifier.service';
+import { PublicSiteRepository } from '../../public-site/repository/public-site.repository';
 import { TasksService } from '../../tasks/service/tasks.service';
 import { FulfillmentMemoryService } from './fulfillment-memory.service';
 import { resolvePlanDeliverableId } from '../lib/plan-deliverable-map';
@@ -21,17 +27,116 @@ import logger from '../../../utils/logger';
 
 export type { FulfillmentEnqueueInput };
 
+/** A pending/running job not updated for this long is treated as orphaned (process restart mid-run). */
+export const STALE_JOB_MINUTES = 15;
+
 type FulfillmentRunOutcome = {
   result: FulfillmentResult;
   checklist: FulfillmentChecklistResult | null;
   attemptNumber: number;
+  /** When the handler run that produced `result` began. */
+  startedAt: Date;
 };
+
+/** Empty / whitespace industry from Stripe metadata must not become a silent blank. */
+export function normalizeFulfillmentIndustry(raw?: string | null): string | null {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function industryFromResultMetadata(result: Record<string, unknown> | null | undefined): string | null {
+  if (!result) return null;
+  const meta = (result.metadata ?? {}) as Record<string, unknown>;
+  return normalizeFulfillmentIndustry(
+    typeof meta.industryCategory === 'string'
+      ? meta.industryCategory
+      : typeof result.industryCategory === 'string'
+        ? result.industryCategory
+        : null,
+  );
+}
 
 export class DeliverableFulfillmentService {
   private readonly repo = new DeliverableFulfillmentRepository();
+  private readonly billingRepo = new BillingRepository();
   private readonly notifications = new PaymentNotificationsService();
+  private readonly publicSites = new PublicSiteRepository();
   private readonly tasks = new TasksService();
   private readonly fulfillmentMemory = new FulfillmentMemoryService();
+
+  /** Link paid invoice/receipt onto fulfillment metadata so clients always see commercial proof. */
+  private async attachCommercialInvoice(
+    ctx: FulfillmentContext,
+    result: FulfillmentResult,
+  ): Promise<FulfillmentResult> {
+    try {
+      const { rows } = await this.billingRepo.getInvoiceByPaymentId(ctx.paymentId);
+      const inv = rows[0] as
+        | {
+            id?: string;
+            invoice_number?: string;
+            status?: string;
+            total_amount?: number | string;
+            currency?: string;
+            billing_details?: Record<string, unknown> | string | null;
+          }
+        | undefined;
+      if (!inv?.id) {
+        return {
+          ...result,
+          metadata: {
+            ...(result.metadata ?? {}),
+            commercialInvoice: null,
+            invoiceLinked: false,
+          },
+        };
+      }
+      const details =
+        typeof inv.billing_details === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(inv.billing_details) as Record<string, unknown>;
+              } catch {
+                return {};
+              }
+            })()
+          : (inv.billing_details ?? {});
+      const documentKind =
+        typeof details.documentKind === 'string' ? details.documentKind : 'payment_receipt';
+      const commercialInvoice = {
+        invoiceId: inv.id,
+        invoiceNumber: inv.invoice_number ?? null,
+        status: inv.status ?? 'paid',
+        totalAmount: inv.total_amount != null ? Number(inv.total_amount) : null,
+        currency: inv.currency ?? null,
+        documentKind,
+        billingPortalPath: '/dashboard/billing',
+      };
+      return {
+        ...result,
+        metadata: {
+          ...(result.metadata ?? {}),
+          commercialInvoice,
+          invoiceId: commercialInvoice.invoiceId,
+          invoiceNumber: commercialInvoice.invoiceNumber,
+          invoiceLinked: true,
+        },
+      };
+    } catch (err) {
+      logger.warn('Commercial invoice attach failed', {
+        paymentId: ctx.paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return {
+        ...result,
+        metadata: {
+          ...(result.metadata ?? {}),
+          commercialInvoice: null,
+          invoiceLinked: false,
+        },
+      };
+    }
+  }
 
   isEnabled(): boolean {
     return config.deliverableFulfillment.enabled;
@@ -85,10 +190,28 @@ export class DeliverableFulfillmentService {
   private buildGenerationHints(input: {
     attemptNumber: number;
     retryNotes?: string | null;
+    paymentId: string;
+    jobId: string;
+    clientName: string;
+    deliverableId: string;
+    industryCategory?: string | null;
   }): FulfillmentGenerationHints {
+    const industry = (input.industryCategory || '').trim();
+    const ctx = industry
+      ? getPackageIndustryContext(input.deliverableId, industry)
+      : null;
     return {
       attemptNumber: input.attemptNumber,
       retryNotes: input.retryNotes?.trim() || undefined,
+      orderIdentity: buildOrderIdentity(input.paymentId, input.jobId),
+      uniquenessBrief: {
+        clientName: input.clientName.trim() || 'Client',
+        industryLabel: ctx?.industryLabel ?? (industry || 'general'),
+        primaryProblem: ctx?.primaryProblem ?? `${input.clientName} needs scoped delivery for ${input.deliverableId}`,
+        secondaryProblems: ctx?.secondaryProblems?.slice(0, 8) ?? [],
+        industryPainPoints: ctx?.industryPainPoints?.slice(0, 6) ?? [],
+        businessOutcome: ctx?.businessOutcome ?? 'Order-specific pack delivered to portal',
+      },
     };
   }
 
@@ -118,27 +241,34 @@ export class DeliverableFulfillmentService {
     let lastChecklist: FulfillmentChecklistResult | null = null;
     let currentAttempt = attemptNumber;
     let notes = retryNotes ?? null;
+    let startedAt = new Date();
 
     for (let checklistTry = 0; checklistTry <= maxChecklistRetries; checklistTry += 1) {
       const hints = await this.attachMemoryHints(
         this.buildGenerationHints({
           attemptNumber: currentAttempt,
           retryNotes: notes,
+          paymentId: ctx.paymentId,
+          jobId: ctx.jobId,
+          clientName: ctx.clientName,
+          deliverableId: ctx.deliverableId,
+          industryCategory: ctx.industryCategory,
         }),
         ctx.userId,
         ctx.deliverableId,
       );
 
       const runCtx: FulfillmentContext = { ...ctx, generationHints: hints };
-      lastResult = await handler.fulfill(runCtx);
+      startedAt = new Date();
+      lastResult = await this.attachCommercialInvoice(ctx, await handler.fulfill(runCtx));
 
       if (!config.deliverableFulfillment.autoChecklistEnabled) {
-        return { result: lastResult, checklist: null, attemptNumber: currentAttempt };
+        return { result: lastResult, checklist: null, attemptNumber: currentAttempt, startedAt };
       }
 
       lastChecklist = runFulfillmentQualityChecklist(ctx.deliverableId, lastResult);
       if (lastChecklist.passed) {
-        return { result: lastResult, checklist: lastChecklist, attemptNumber: currentAttempt };
+        return { result: lastResult, checklist: lastChecklist, attemptNumber: currentAttempt, startedAt };
       }
 
       if (checklistTry >= maxChecklistRetries) {
@@ -163,6 +293,7 @@ export class DeliverableFulfillmentService {
       result: lastResult!,
       checklist: lastChecklist,
       attemptNumber: currentAttempt,
+      startedAt,
     };
   }
 
@@ -200,10 +331,22 @@ export class DeliverableFulfillmentService {
 
     await this.repo.markRunning(job.id);
 
+    let failureRecorded = false;
     try {
       const clientName = (input.clientName ?? 'Client').trim();
       const attemptNumber = this.resolveAttemptNumber(job, opts?.attemptNumber);
       const retryNotes = opts?.retryNotes ?? job.review_notes;
+
+      // Industry packages (`landing__healthcare`) lock industry into the SKU itself.
+      const lockedIndustry = industrySlugFromDeliverableId(deliverableId);
+      const industryCategory =
+        lockedIndustry ?? normalizeFulfillmentIndustry(input.industryCategory);
+      if (!lockedIndustry && input.industryCategory != null && industryCategory == null) {
+        logger.warn('Fulfillment received blank industryCategory — treating as unset', {
+          paymentId: input.paymentId,
+          deliverableId,
+        });
+      }
 
       const ctx: FulfillmentContext = {
         paymentId: input.paymentId,
@@ -212,9 +355,10 @@ export class DeliverableFulfillmentService {
         jobId: job.id,
         clientName: clientName.length >= 2 ? clientName : 'Client',
         clientEmail: input.clientEmail ?? null,
-        industryCategory: input.industryCategory ?? null,
+        industryCategory,
         planSlug: input.planSlug ?? null,
         purchaseType: input.purchaseType,
+        comboComponentPackageIds: input.comboComponentPackageIds ?? null,
       };
 
       const handler = resolveDeliverableFulfillmentHandler(deliverableId);
@@ -247,9 +391,12 @@ export class DeliverableFulfillmentService {
           deliverableId,
           fulfillmentMeta: { attemptNumber, checklist: outcome.checklist },
         });
+        failureRecorded = true;
+        await this.alertAdminFailed(input, deliverableId, failMsg);
         throw new Error(failMsg);
       }
 
+      const supersededSiteSlugs = await this.archiveSupersededSites(input.paymentId, outcome.startedAt);
       await this.createAuditTask(ctx, outcome.result);
 
       const requireQa = config.deliverableFulfillment.requireQaBeforeRelease;
@@ -269,7 +416,13 @@ export class DeliverableFulfillmentService {
         status: outcome.result.status,
         automated: true,
         reviewStatus,
-        metadata: outcome.result.metadata ?? {},
+        // Always persist industry on job result when provided (remote admin verify).
+        industryCategory,
+        metadata: {
+          ...(outcome.result.metadata ?? {}),
+          industryCategory,
+          ...(supersededSiteSlugs.length ? { supersededSiteSlugs } : {}),
+        },
         fulfillmentMeta: {
           attemptNumber: outcome.attemptNumber,
           checklist: outcome.checklist,
@@ -295,9 +448,52 @@ export class DeliverableFulfillmentService {
 
       return payload;
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      await this.repo.markFailed(job.id, message);
+      if (!failureRecorded) {
+        const message = err instanceof Error ? err.message : String(err);
+        await this.repo.markFailed(job.id, message);
+        await this.alertAdminFailed(input, deliverableId, message);
+      }
       throw err;
+    }
+  }
+
+  /** Sites published by earlier runs of this payment (admin or automated retries) go offline. */
+  private async archiveSupersededSites(paymentId: string, createdBefore: Date): Promise<string[]> {
+    try {
+      const slugs = await this.publicSites.archiveSupersededPaymentSites(paymentId, createdBefore);
+      if (slugs.length) {
+        logger.info('Archived superseded client sites after re-delivery', { paymentId, slugs });
+      }
+      return slugs;
+    } catch (err) {
+      logger.warn('Could not archive superseded client sites', {
+        paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return [];
+    }
+  }
+
+  /** One alert per final failure: admin email when an address is set, Telegram when configured. */
+  private async alertAdminFailed(
+    input: FulfillmentEnqueueInput,
+    deliverableId: string,
+    error: string,
+  ): Promise<void> {
+    const notifyEmail = config.paymentNotifyEmail.trim() || config.admin.email.trim() || null;
+    try {
+      await this.notifications.sendDeliverableFailedToAdmin({
+        toEmail: notifyEmail,
+        clientName: (input.clientName ?? 'Client').trim() || 'Client',
+        deliverableName: getDeliverable(deliverableId)?.name ?? deliverableId,
+        paymentId: input.paymentId,
+        error,
+      });
+    } catch (err) {
+      logger.warn('Fulfillment failure admin email skipped', {
+        paymentId: input.paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -315,7 +511,7 @@ export class DeliverableFulfillmentService {
           publicUrl: result.publicUrl,
           artifactCount: result.artifacts.length,
         },
-      });
+      }, { enforcePlanLimit: false });
     } catch (err) {
       logger.warn('Fulfillment audit task skipped', {
         error: err instanceof Error ? err.message : String(err),
@@ -367,15 +563,16 @@ export class DeliverableFulfillmentService {
     const user = await this.lookupUser(job.user_id);
     const meta = (result.fulfillmentMeta as Record<string, unknown> | undefined) ?? {};
     const checklist = meta.checklist as FulfillmentChecklistResult | undefined;
+    const industryCategory = industryFromResultMetadata(result);
 
     const ctx: FulfillmentContext = {
       paymentId,
       userId: job.user_id,
       deliverableId: job.deliverable_id ?? 'unknown',
       jobId: job.id,
-      clientName: user?.name ?? 'Client',
+      clientName: this.resolveBrandFromUser(user),
       clientEmail: user?.email ?? null,
-      industryCategory: null,
+      industryCategory,
       planSlug: job.plan_slug,
       purchaseType: job.purchase_type,
     };
@@ -394,7 +591,10 @@ export class DeliverableFulfillmentService {
         .filter((a) => a.filename && a.storagePath),
       status: 'completed',
       publicUrl: typeof result.publicUrl === 'string' ? result.publicUrl : null,
-      metadata: (result.metadata as Record<string, unknown>) ?? {},
+      metadata: {
+        ...((result.metadata as Record<string, unknown>) ?? {}),
+        industryCategory,
+      },
       projectId: typeof result.projectId === 'string' ? result.projectId : undefined,
     };
 
@@ -405,7 +605,7 @@ export class DeliverableFulfillmentService {
     await this.fulfillmentMemory.rememberSuccess({
       userId: job.user_id,
       deliverableId: job.deliverable_id ?? 'unknown',
-      industryCategory: null,
+      industryCategory,
       paymentId,
       result: fulfillmentResult,
       checklist,
@@ -453,7 +653,8 @@ export class DeliverableFulfillmentService {
         purchaseType: job.purchase_type,
         deliverableId: job.deliverable_id,
         planSlug: job.plan_slug,
-        clientName: user?.name ?? null,
+        industryCategory: industryFromResultMetadata(job.result),
+        clientName: this.resolveBrandFromUser(user),
         clientEmail: user?.email ?? null,
       },
       { retryNotes: notes ?? null, attemptNumber: nextAttempt },
@@ -467,17 +668,56 @@ export class DeliverableFulfillmentService {
     return true;
   }
 
-  private async lookupUser(userId: string): Promise<{ email: string; name: string } | null> {
+  /** Admin "retry delivery" for a failed or stuck job; the run itself continues in the background. */
+  async retryDelivery(paymentId: string): Promise<boolean> {
+    const job = await this.repo.resetForManualRetry(paymentId, STALE_JOB_MINUTES);
+    if (!job) return false;
+
+    const [user, industryCategory] = await Promise.all([
+      this.lookupUser(job.user_id),
+      this.repo.getPaymentIndustryCategory(paymentId),
+    ]);
+    logger.info('Fulfillment manual retry queued', { paymentId, deliverable: job.deliverable_id });
+
+    void this.enqueueAndRun({
+      paymentId,
+      userId: job.user_id,
+      purchaseType: job.purchase_type,
+      deliverableId: job.deliverable_id,
+      planSlug: job.plan_slug,
+      industryCategory,
+      clientName: this.resolveBrandFromUser(user),
+      clientEmail: user?.email ?? null,
+    }).catch((err: unknown) => {
+      logger.error('Fulfillment manual retry failed', {
+        paymentId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+    return true;
+  }
+
+  private async lookupUser(
+    userId: string,
+  ): Promise<{ email: string; name: string; company: string | null } | null> {
     try {
       const { query } = await import('../../../database/connection');
-      const { rows } = await query<{ email: string; name: string }>(
-        `SELECT email, name FROM users WHERE id = $1 LIMIT 1`,
+      const { rows } = await query<{ email: string; name: string; company: string | null }>(
+        `SELECT email, name, company FROM users WHERE id = $1 LIMIT 1`,
         [userId],
       );
       return rows[0] ?? null;
     } catch {
       return null;
     }
+  }
+
+  private resolveBrandFromUser(user: { name?: string | null; company?: string | null } | null): string {
+    const company = user?.company?.trim() ?? '';
+    if (company.length >= 2) return company;
+    const name = user?.name?.trim() ?? '';
+    if (name.length >= 2 && !/^(system\s*admin|admin|administrator)$/i.test(name)) return name;
+    return 'Client';
   }
 
   private async notifyClient(ctx: FulfillmentContext, result: FulfillmentResult): Promise<void> {
@@ -492,15 +732,42 @@ export class DeliverableFulfillmentService {
         contentType: 'application/pdf',
       }));
 
-    await this.notifications.sendDeliverableReadyToClient({
-      toEmail: ctx.clientEmail,
-      toName: ctx.clientName,
-      deliverableName: deliverable?.name ?? ctx.deliverableId,
-      deliverableId: ctx.deliverableId,
-      publicUrl: result.publicUrl ?? undefined,
-      paymentId: ctx.paymentId,
-      artifactLabels: result.artifacts.map((a) => a.downloadLabel ?? a.filename),
-      attachments: pdfAttachments.length ? pdfAttachments : undefined,
-    });
+    const inv = result.metadata?.commercialInvoice as
+      | { invoiceNumber?: string | null; billingPortalPath?: string }
+      | undefined;
+    const invoiceHint = inv?.invoiceNumber
+      ? `Invoice ${inv.invoiceNumber} is in Billing (${inv.billingPortalPath ?? '/dashboard/billing'}).`
+      : 'Your paid invoice / payment receipt is available under Billing in the client portal.';
+
+    // The job is already completed and downloadable in the portal; a failed email must not
+    // flip a paid delivery to failed (callers mark the job failed on any throw).
+    try {
+      await this.notifications.sendDeliverableReadyToClient({
+        toEmail: ctx.clientEmail,
+        toName: ctx.clientName,
+        deliverableName: deliverable?.name ?? ctx.deliverableId,
+        deliverableId: ctx.deliverableId,
+        publicUrl: result.publicUrl ?? undefined,
+        paymentId: ctx.paymentId,
+        artifactLabels: [
+          ...result.artifacts.map((a) => a.downloadLabel ?? a.filename),
+          invoiceHint,
+        ],
+        attachments: pdfAttachments.length ? pdfAttachments : undefined,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.warn('Delivery email to client failed — deliverable remains available in portal', {
+        paymentId: ctx.paymentId,
+        deliverableId: ctx.deliverableId,
+        error: message,
+      });
+      void adminOpsNotifier.notify('system_error', [
+        `Delivery email failed (client can still download in portal)`,
+        `Payment: ${ctx.paymentId}`,
+        `Deliverable: ${ctx.deliverableId}`,
+        message,
+      ]);
+    }
   }
 }

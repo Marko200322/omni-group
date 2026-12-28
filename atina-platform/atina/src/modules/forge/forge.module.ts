@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { IModule, moduleRegistry } from '../../core/ModuleRegistry';
 import { getForgeHealthDetails } from './service/forge-health.service';
-import { authenticate } from '../../api/middleware/auth.middleware';
+import { authenticate, requireAdmin } from '../../api/middleware/auth.middleware';
 import { authSessionLimiter } from '../../api/middleware/rate-limit.middleware';
 import { validateBody, validateParams, validateQuery } from '../../api/middleware/validate.middleware';
 import { StrictEmptyBodyDto } from '../../api/dto/strict-empty-body.dto';
@@ -28,12 +28,13 @@ export class ForgeModule implements IModule {
       return details as unknown as Record<string, unknown>;
     });
 
-    this.router.get('/status', authenticate, authSessionLimiter, validateQuery(StrictEmptyQueryDto), validateBody(StrictEmptyBodyDto), this.controller.status);
+    this.router.get('/status', authenticate, requireAdmin, authSessionLimiter, validateQuery(StrictEmptyQueryDto), validateBody(StrictEmptyBodyDto), this.controller.status);
     this.router.get('/', authenticate, authSessionLimiter, validateQuery(StrictEmptyQueryDto), validateBody(StrictEmptyBodyDto), this.controller.list);
     this.router.post('/', authenticate, authSessionLimiter, validateQuery(StrictEmptyQueryDto), validateBody(CreateForgeDto), this.controller.create);
     this.router.post(
       '/:id/run',
       authenticate,
+      requireAdmin,
       authSessionLimiter,
       validateParams(ForgeRunParamsDto),
       validateQuery(StrictEmptyQueryDto),

@@ -1,0 +1,98 @@
+﻿{
+    "id":  "dc388a3d-c4c1-482f-86e7-bb1a6cc9dba1",
+    "paymentId":  "2480d2da-8635-4ae4-8653-4f81ffb6d611",
+    "deliverableId":  "bundle-ops-clarity",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:58:33.116Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "110392c0-7bfc-47e2-9ef7-300c1e15a6c3",
+    "industryCategory":  "agriculture",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  12599,
+                            "minSectionBodyChars":  487,
+                            "checklistOrMilestoneHits":  119,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "293f6c2d-a03c-40e5-ab7f-bc4df22ee5cb",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "e63ff97b-93ab-4e4e-9ae6-fdb4a0a684d2",
+                        "invoiceNumber":  "INV-202610-0127",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "audit",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        },
+                        {
+                            "deliverableId":  "workflow-design",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "audit_report",
+                          "filename":  "technical-audit.pdf",
+                          "downloadLabel":  "Technical \u0026 Digital Readiness Audit"
+                      },
+                      {
+                          "type":  "audit_report_md",
+                          "filename":  "audit_report_md.md",
+                          "downloadLabel":  "Technical \u0026 Digital Readiness Audit (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      },
+                      {
+                          "type":  "workflow_design",
+                          "filename":  "workflow-sop-pack.pdf",
+                          "downloadLabel":  "Workflow Design \u0026 SOP Pack"
+                      },
+                      {
+                          "type":  "workflow_design_md",
+                          "filename":  "workflow_design_md.md",
+                          "downloadLabel":  "Workflow Design \u0026 SOP Pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:58:32.213Z",
+    "updatedAt":  "2026-10-24T22:58:33.116Z",
+    "completedAt":  "2026-10-24T22:58:33.116Z"
+}

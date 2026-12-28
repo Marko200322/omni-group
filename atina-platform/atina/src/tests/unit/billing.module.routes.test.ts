@@ -50,6 +50,7 @@ jest.mock('../../api/middleware/auth.middleware', () => ({
     }
     next();
   },
+  requirePermission: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
 }));
 
 const SAMPLE_INVOICE_UUID = '123e4567-e89b-12d3-a456-426614174000';
@@ -160,7 +161,7 @@ describe('BillingModule HTTP routes', () => {
     const res = await request(server).get('/billing/plans/pro');
     expect(res.status).toBe(200);
     expect(res.body.data.slug).toBe('pro');
-    expect(billingSvc.getPlanBySlug).toHaveBeenCalledWith('pro', undefined);
+    expect(billingSvc.getPlanBySlug).toHaveBeenCalledWith('pro');
   });
 
   it('GET /billing/plans/:slug returns 400 for invalid slug format', async () => {

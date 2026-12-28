@@ -55,6 +55,41 @@ describe('TasksService', () => {
       expect(mockAddJob).toHaveBeenCalled();
     });
 
+    it('keeps client action items pending instead of queueing them for auto-completion', async () => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [taskRow({ type: 'setup_quick_onboarding' })],
+        rowCount: 1,
+      } as never);
+
+      const t = await service.createTask(
+        'u1',
+        { type: 'setup_quick_onboarding', name: 'Day-1 checklist' },
+        { enforcePlanLimit: false },
+      );
+
+      expect(t.status).toBe('pending');
+      expect(mockAddJob).not.toHaveBeenCalled();
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it('completes record-only audit tasks inline without the queue', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [taskRow({ type: 'module_activation' })], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
+
+      const t = await service.createTask(
+        'u1',
+        { type: 'module_activation', name: 'Module entitled: crm' },
+        { enforcePlanLimit: false },
+      );
+
+      expect(t.status).toBe('completed');
+      expect(mockAddJob).not.toHaveBeenCalled();
+      const [sql, values] = mockQuery.mock.calls[1] as [string, unknown[]];
+      expect(sql).toMatch(/completed_at = NOW\(\)/);
+      expect(values).toEqual(['task-1', 'completed', JSON.stringify({ recorded: true, type: 'module_activation' })]);
+    });
+
     it('throws PlanLimitError when monthly count at cap', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [{ limits: { tasks_per_month: 2 } }], rowCount: 1 } as never)
@@ -82,6 +117,23 @@ describe('TasksService', () => {
         .mockResolvedValueOnce({ rows: [{ count: '0' }], rowCount: 1 } as never);
 
       await expect(service.createTask('u1', { type: 't', name: 'n' })).rejects.toBeInstanceOf(PlanLimitError);
+    });
+
+    it('creates fulfillment tasks without consulting the plan quota when enforcePlanLimit is false', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [taskRow()], rowCount: 1 } as never)
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never);
+
+      const t = await service.createTask(
+        'u1',
+        { type: 'support_ticket', name: 'Kickoff — support-dedicated' },
+        { enforcePlanLimit: false },
+      );
+
+      expect(t.id).toBe('task-1');
+      expect(mockQuery).toHaveBeenCalledTimes(2);
+      expect(String(mockQuery.mock.calls[0][0])).toMatch(/INSERT INTO tasks/i);
+      expect(mockAddJob).toHaveBeenCalled();
     });
 
     it('uses zero cap when tasks_per_month missing in limits object', async () => {

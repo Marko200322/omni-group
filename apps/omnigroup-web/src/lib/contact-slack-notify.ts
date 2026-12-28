@@ -7,6 +7,10 @@ export type ContactSlackInput = {
   message: string;
   service?: string;
   category?: string;
+  vertical?: string;
+  topic?: string;
+  budget?: string;
+  timeline?: string;
 };
 
 export async function notifyContactSlack(input: ContactSlackInput): Promise<{ ok: boolean; skipped?: boolean }> {
@@ -19,7 +23,11 @@ export async function notifyContactSlack(input: ContactSlackInput): Promise<{ ok
     `*Email:* ${input.email}`,
     input.company ? `*Company:* ${input.company}` : null,
     input.service ? `*Service:* ${input.service}` : null,
+    input.topic ? `*Topic:* ${input.topic}` : null,
     input.category ? `*Category:* ${input.category}` : null,
+    input.vertical ? `*Vertical:* ${input.vertical}` : null,
+    input.budget ? `*Budget:* ${input.budget}` : null,
+    input.timeline ? `*Timeline:* ${input.timeline}` : null,
     '',
     input.message.slice(0, 1500),
   ].filter(Boolean);

@@ -1,6 +1,6 @@
 import { query } from '../../../database/connection';
 import type { CreateCraftorDtoType } from '../dto/craftor.dto';
-import type { CraftorNiche, CraftorPlatform, AntiDetectionLevel } from '../craftor.constants';
+import type { CraftorNiche, CraftorPlatform } from '../craftor.constants';
 
 export type CraftorMetrics = {
   lead_target?: number;
@@ -10,8 +10,6 @@ export type CraftorMetrics = {
   jobs_scored?: unknown;
   niche?: CraftorNiche;
   platforms?: CraftorPlatform[];
-  anti_detection_level?: AntiDetectionLevel;
-  anti_detection_score?: number;
   workflow_stage?: string;
   agent_memory_entries?: number;
   conversion_probability_avg?: number;
@@ -44,8 +42,6 @@ export class CraftorRepository {
       jobs_scored: 0,
       niche: dto.niche,
       platforms: dto.platforms,
-      anti_detection_level: dto.antiDetectionLevel,
-      anti_detection_score: dto.antiDetectionLevel === 'high' ? 92 : dto.antiDetectionLevel === 'low' ? 72 : 85,
       workflow_stage: 'job-detection',
       agent_memory_entries: 0,
       conversion_probability_avg: 0,
@@ -88,7 +84,7 @@ export class CraftorRepository {
   ) {
     return query(
       `UPDATE ecosystem_systems
-       SET revenue_generated = revenue_generated + $2,
+       SET estimated_revenue = estimated_revenue + $2,
            efficiency_score = LEAST(100, efficiency_score + 2.2),
            metrics = COALESCE(metrics, '{}'::jsonb)
              || jsonb_build_object(

@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Crosshair, Flame, Globe2, Play, RefreshCw, Rocket, ShieldCheck, Zap } from 'lucide-react';
+import { isDevClient } from '@/lib/is-dev-client';
+import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
+import { csrfFetch } from '@/lib/csrf-fetch';
 
 type ReadinessCheck = {
   id: string;
@@ -17,6 +20,8 @@ type ReadinessData = {
   huntingModules?: Array<{ slug: string; registered: boolean }>;
   templates?: Array<{ key: string; available: boolean; minPhase?: string | null }>;
   outbound?: {
+    emailProvider?: string;
+    instantlyConfigured?: boolean;
     warmupComplete?: boolean;
     sentToday?: number;
     remainingToday?: number;
@@ -67,10 +72,9 @@ const VERTICALS = [
 const TEMPLATES = [
   { key: 'nurture-loop', label: 'Nurture Loop (recommended)' },
   { key: 'client-acquisition-pipeline', label: 'Client Acquisition' },
-  { key: 'lead-proxy-acquisition-pipeline', label: 'Proxy + Hunt' },
 ];
 
-const statusColor = {
+const statusColor: Record<string, string> = {
   ready: 'text-emerald-400',
   partial: 'text-amber-400',
   missing: 'text-rose-400',
@@ -135,7 +139,7 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
     setBusy('bootstrap');
     setError(null);
     try {
-      const res = await fetch('/api/atina/hunting/bootstrap', { method: 'POST' });
+      const res = await csrfFetch('/api/atina/hunting/bootstrap', { method: 'POST' });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
         setError(json.error ?? 'bootstrap_failed');
@@ -154,14 +158,14 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
     setError(null);
     setLastResult(null);
     try {
-      const res = await fetch('/api/atina/hunting/pipeline/run', {
+      const res = await csrfFetch('/api/atina/hunting/pipeline/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           verticalSlug,
           templateKey,
           intensity,
-          processOutbound: true,
+          processOutbound: false,
         }),
       });
       const json = (await res.json()) as { ok?: boolean; data?: Record<string, unknown>; error?: string; detail?: string };
@@ -182,7 +186,7 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
     setBusy('outbound');
     setError(null);
     try {
-      const res = await fetch('/api/atina/autonomy-loop/outbound/process-send', { method: 'POST' });
+      const res = await csrfFetch('/api/atina/autonomy-loop/outbound/process-send', { method: 'POST' });
       const json = (await res.json()) as { ok?: boolean; data?: Record<string, unknown>; error?: string };
       if (!res.ok || !json.ok) {
         setError(json.error ?? 'outbound_failed');
@@ -202,7 +206,7 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-h-[28rem] space-y-5 text-slate-200">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Crosshair className="h-5 w-5 text-cyan-400" />
@@ -213,10 +217,15 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
             </strong>
           </span>
         </div>
-        <button type="button" className="btn-ghost text-xs text-violet-300" onClick={() => void load()} disabled={loading}>
-          <RefreshCw className={`mr-1 inline h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="/admin/marketing" className="btn-ghost text-xs text-cyan-300">
+            Marketing economics →
+          </a>
+          <button type="button" className="btn-ghost text-xs text-violet-300" onClick={() => void load()} disabled={loading}>
+            <RefreshCw className={`mr-1 inline h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -224,9 +233,18 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {(readiness?.checks ?? []).map((check) => (
-          <div key={check.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-            <p className={`text-xs font-semibold uppercase tracking-wider ${statusColor[check.status]}`}>{check.status}</p>
+        {loading && (readiness?.checks ?? []).length === 0
+          ? [0, 1, 2].map((idx) => (
+              <div key={idx} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Loading</p>
+                <p className="mt-1 text-sm text-slate-400">Checking hunting readiness…</p>
+              </div>
+            ))
+          : (readiness?.checks ?? []).map((check, idx) => (
+          <div key={check.id ?? idx} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <p className={`text-xs font-semibold uppercase tracking-wider ${statusColor[check.status] ?? 'text-slate-400'}`}>
+              {check.status ?? 'unknown'}
+            </p>
             <p className="mt-1 text-sm text-white">{check.label}</p>
             {check.hint && <p className="mt-1 text-xs text-slate-500">{check.hint}</p>}
           </div>
@@ -235,9 +253,9 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
 
       <div className="grid gap-4 md:grid-cols-3">
         <label className="block text-sm">
-          <span className="text-slate-400">Vertical (verticalSlug)</span>
+          <span className="text-slate-400">Industry</span>
           <select
-            className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-white"
+            className={CHECKOUT_SELECT_CLASS}
             value={verticalSlug}
             onChange={(e) => setVerticalSlug(e.target.value)}
           >
@@ -251,7 +269,7 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
         <label className="block text-sm">
           <span className="text-slate-400">Workflow template</span>
           <select
-            className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-white"
+            className={CHECKOUT_SELECT_CLASS}
             value={templateKey}
             onChange={(e) => setTemplateKey(e.target.value)}
           >
@@ -294,7 +312,11 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
         <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs text-slate-300">
           <Zap className="mr-1 inline h-3.5 w-3.5 text-cyan-400" />
           Outbound today: {readiness.outbound.sentToday ?? 0} sent · {readiness.outbound.remainingToday ?? 0} remaining
-          {readiness.outbound.warmupComplete ? ' · warmup OK' : ' · warmup in progress (dev: OUTREACH_DEV_SEND_TO_FALLBACK)'}
+          {readiness.outbound.emailProvider === 'instantly' && readiness.outbound.instantlyConfigured
+            ? ' · Instantly.ai'
+            : readiness.outbound.warmupComplete
+              ? ' · warmup OK'
+              : ' · warmup in progress (dev: OUTREACH_DEV_SEND_TO_FALLBACK)'}
           {readiness.outbound.byStatus && (
             <span className="ml-2 text-slate-500">
               draft: {readiness.outbound.byStatus.draft ?? 0} · sent: {readiness.outbound.byStatus.sent ?? 0}
@@ -359,7 +381,19 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
               <tbody>
                 {hotClients?.items?.map((row) => (
                   <tr key={row.id} className="border-b border-white/5">
-                    <td className="py-1.5 pr-2 text-white">{row.company_name ?? '—'}</td>
+                    <td className="py-1.5 pr-2 text-white">
+                      {row.company_name ?? '—'}
+                      {row.job_url ? (
+                        <a
+                          href={row.job_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="ml-2 text-xs text-cyan-300 hover:underline"
+                        >
+                          View listing
+                        </a>
+                      ) : null}
+                    </td>
                     <td className="py-1.5 pr-2">
                       {row.role_title ?? '—'}
                       {row.city ? <span className="text-slate-500"> · {row.city}</span> : null}
@@ -389,7 +423,7 @@ export function HuntingStackPanel({ isAdmin, disabled }: Props) {
         )}
       </div>
 
-      {lastResult && (
+      {lastResult && isDevClient() && (
         <pre className="max-h-48 overflow-auto rounded-xl border border-white/10 bg-black/40 p-3 text-xs text-emerald-200/90">
           {JSON.stringify(lastResult, null, 2)}
         </pre>

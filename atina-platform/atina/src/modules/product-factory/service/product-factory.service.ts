@@ -12,11 +12,17 @@ import { ProductFactoryInternalService } from './product-factory-internal.servic
 import { PublicSiteRepository } from '../../public-site/repository/public-site.repository';
 import { PublicSiteService } from '../../public-site/service/public-site.service';
 
-import { DeliverableContentGeneratorService, type GeneratedSitePage } from '../../billing/service/deliverable-content-generator.service';
+import {
+  DeliverableContentGeneratorService,
+  assessGeneratedSiteQuality,
+  englishNicheLabel,
+  resolveClientBrandName,
+  type GeneratedSitePage,
+} from '../../billing/service/deliverable-content-generator.service';
 import type { VerticalDeliveryPack } from '../../autonomy-loop/lib/vertical-delivery-resolver';
 import type { FulfillmentGenerationHints } from '../../billing/lib/fulfillment-generation-hints';
 
-const WEBSITE_DELIVERABLES = new Set(['landing', 'website-business', 'website-ecommerce']);
+const WEBSITE_DELIVERABLES = new Set(['landing', 'website-business', 'website-ecommerce', 'website-subscription']);
 
 function normalizePageKind(kind: string): 'home' | 'about' | 'services' | 'pricing' | 'contact' | 'shop' | 'custom' {
   switch (kind) {
@@ -30,6 +36,11 @@ function normalizePageKind(kind: string): 'home' | 'about' | 'services' | 'prici
     default:
       return 'custom';
   }
+}
+
+/** Vertical value props describe our delivery and its disclaimers, so the client's site never prints them. */
+export function clientSiteTagline(input: { brandTitle: string; nicheLabel: string }): string {
+  return `${input.brandTitle} — ${input.nicheLabel.toLowerCase()} with clear offers and a real contact path.`;
 }
 
 function mapRow(row: NonNullable<Awaited<ReturnType<ProductFactoryRepository['getById']>>>) {
@@ -219,7 +230,14 @@ export class ProductFactoryService {
     skipWebsite?: boolean;
     enhancedGreenfield?: boolean;
     verticalPack?: VerticalDeliveryPack;
-    ecommerceCatalog?: Array<{ id: string; name: string; description: string; priceEur: number; sku: string }>;
+    ecommerceCatalog?: Array<{
+      id: string;
+      name: string;
+      description: string;
+      priceEur: number;
+      sku: string;
+      stockQty?: number;
+    }>;
     generationHints?: FulfillmentGenerationHints;
   }): Promise<Record<string, unknown>> {
     const row = await this.repo.createProject({
@@ -282,11 +300,23 @@ export class ProductFactoryService {
         publish: input.publishSite ?? true,
         verticalPack: input.verticalPack,
         ecommerceCatalog,
+        brandTitle: input.name,
+        clientName: input.clientName,
       });
       publicUrl = site.publicUrl;
     }
 
     const finalRow = await this.repo.getById(row.id, input.userId);
+    const pageSlugs = (customPages ?? []).map((p) => p.slug);
+    const hasShopPage = (customPages ?? []).some((p) => p.slug === 'shop' || p.kind === 'shop');
+    const contentQuality =
+      customPages && customPages.length
+        ? assessGeneratedSiteQuality({
+            pages: customPages,
+            brandName: input.name,
+            deliverableId: input.deliverableId,
+          })
+        : null;
     return {
       projectId: row.id,
       status: finalRow?.status ?? 'tested',
@@ -294,7 +324,14 @@ export class ProductFactoryService {
       outputDir,
       deliverableId: input.deliverableId,
       pageCount: customPages?.length ?? 0,
+      pageSlugs,
+      hasShopPage,
+      contentQuality,
       ecommerceCatalog: ecommerceCatalog ?? null,
+      testsPassed: tested.test.passed === true,
+      testPassed: tested.test.passed === true,
+      testChecks: tested.test.checks,
+      buildStatus: finalRow?.deploy_status || finalRow?.status || 'completed',
     };
   }
 
@@ -305,15 +342,113 @@ export class ProductFactoryService {
       pages?: GeneratedSitePage[];
       publish?: boolean;
       verticalPack?: VerticalDeliveryPack;
-      ecommerceCatalog?: Array<{ id: string; name: string; description: string; priceEur: number; sku: string }>;
+      ecommerceCatalog?: Array<{
+        id: string;
+        name: string;
+        description: string;
+        priceEur: number;
+        sku: string;
+        stockQty?: number;
+      }>;
+      brandTitle?: string;
+      clientName?: string;
     },
   ) {
     const deliverableId = row.deliverable_id?.trim();
     if (!deliverableId || !WEBSITE_DELIVERABLES.has(deliverableId)) {
       throw new ValidationError('Not a website deliverable');
     }
+    const industryCategory =
+      typeof row.metadata?.industryCategory === 'string' ? row.metadata.industryCategory : null;
+    const brandTitle = resolveClientBrandName({
+      clientName: opts.clientName ?? row.client_name,
+      title: opts.brandTitle ?? row.name,
+      industryCategory,
+      verticalPack: opts.verticalPack,
+    });
+    const clientName = brandTitle;
+    const nicheLabel = englishNicheLabel({
+      verticalPack: opts.verticalPack,
+      industryCategory,
+    });
+    const tagline = clientSiteTagline({ brandTitle, nicheLabel });
+    let catalog = opts.ecommerceCatalog ?? [];
+    if (deliverableId === 'website-ecommerce' && catalog.length < 4) {
+      catalog = this.contentGenerator.generateEcommerceCatalog({
+        clientName,
+        industryCategory,
+        verticalPack: opts.verticalPack,
+      });
+    }
+    const shopSettings =
+      deliverableId === 'website-ecommerce'
+        ? {
+            currency: 'EUR',
+            taxRatePercent: 20,
+            shippingFlatEur: 4.9,
+            bankTransferEnabled: true,
+          }
+        : null;
+    const branding = {
+      clientName,
+      verticalSlug: opts.verticalPack?.verticalSlug ?? null,
+      niche: nicheLabel,
+      catalog,
+      ...(shopSettings
+        ? {
+            shopSettings,
+            checkout: {
+              currency: shopSettings.currency,
+              provider: 'manual_bank_transfer',
+              taxRatePercent: shopSettings.taxRatePercent,
+              shippingFlatEur: shopSettings.shippingFlatEur,
+            },
+          }
+        : { checkout: { currency: 'EUR', provider: 'manual_bank_transfer' } }),
+      seo: {
+        title: brandTitle,
+        description: tagline,
+        keywords: opts.verticalPack?.keywords ?? [],
+      },
+      theme: {
+        primary: '#0f766e',
+        accent: '#0ea5e9',
+        background: '#0b1220',
+      },
+    };
+    let pages = (opts.pages ?? []).map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      body: p.body,
+      kind: normalizePageKind(p.kind),
+    }));
+    if (
+      deliverableId === 'website-ecommerce' &&
+      pages.length > 0 &&
+      !pages.some((p) => p.slug === 'shop' || p.kind === 'shop')
+    ) {
+      pages = [
+        pages[0]!,
+        {
+          slug: 'shop',
+          title: 'Shop',
+          body: `Browse products from ${brandTitle}. Add items to cart and place an order.`,
+          kind: 'shop' as const,
+        },
+        ...pages.slice(1),
+      ];
+    }
+
     const existing = await this.publicSiteRepo.getClientSiteByProject(row.id);
     if (existing) {
+      if (pages.length) {
+        await this.publicSites.replaceClientSiteContent(userId, existing.slug, {
+          title: brandTitle,
+          tagline,
+          branding,
+          pages,
+        });
+      }
       if (opts.publish) {
         await this.publicSites.publishClientSite(userId, existing.slug, true);
       }
@@ -329,32 +464,12 @@ export class ProductFactoryService {
             : 'business';
       const site = await this.publicSites.createClientSite(userId, {
         slug: row.slug,
-        title: row.name,
-        tagline: row.client_name ? `Digital presence — ${row.client_name}` : undefined,
+        title: brandTitle,
+        tagline,
         siteType: siteType as 'landing' | 'business' | 'ecommerce',
         projectId: row.id,
-        branding: {
-          clientName: row.client_name ?? null,
-          verticalSlug: opts.verticalPack?.verticalSlug ?? null,
-          catalog: opts.ecommerceCatalog ?? [],
-          checkout: { currency: 'EUR', provider: 'manual_bank_transfer' },
-          seo: {
-            title: row.name,
-            description: opts.verticalPack?.valueProp ?? row.description ?? row.name,
-            keywords: opts.verticalPack?.keywords ?? [],
-          },
-          theme: {
-            primary: '#8b5cf6',
-            accent: '#22d3ee',
-            background: '#0f172a',
-          },
-        },
-        pages: opts.pages.map((p) => ({
-          slug: p.slug,
-          title: p.title,
-          body: p.body,
-          kind: normalizePageKind(p.kind),
-        })),
+        branding,
+        pages,
         publish: opts.publish ?? false,
       });
       return { slug: site.slug, publicUrl: site.publicUrl, existing: false };
@@ -364,9 +479,10 @@ export class ProductFactoryService {
       userId,
       projectId: row.id,
       slug: row.slug,
-      title: row.name,
-      clientName: row.client_name,
+      title: brandTitle,
+      clientName,
       deliverableId,
+      industryCategory,
       publish: opts.publish ?? false,
     });
     return { slug: site.slug, publicUrl: site.publicUrl, existing: false };
@@ -383,6 +499,8 @@ export class ProductFactoryService {
     if (existing) {
       return { slug: existing.slug, publicUrl: `/sites/${existing.slug}`, existing: true };
     }
+    const industryCategory =
+      typeof row.metadata?.industryCategory === 'string' ? row.metadata.industryCategory : null;
     const site = await this.publicSites.scaffoldFromProject({
       userId,
       projectId: row.id,
@@ -390,6 +508,7 @@ export class ProductFactoryService {
       title: row.name,
       clientName: row.client_name,
       deliverableId,
+      industryCategory,
       publish: false,
     });
     return { slug: site.slug, publicUrl: site.publicUrl, existing: false };

@@ -2,7 +2,9 @@ import { config } from '../../../config';
 import { getAiClient } from '../../../integrations';
 import type { AgentType } from '../avatar/avatar-agent.personas';
 import type { AvatarAgentDefinition } from '../avatar/avatar-agent.roster';
-import { generateAgentReply } from '../providers/avatar-ai-chat.provider';
+import { resolveAvatarPhotoUrl } from '../avatar/avatar-asset-url';
+import { discloseAiInGreeting, mentionsAi, withAiDisclosure } from '../avatar/ai-disclosure';
+import { generateAgentReply, type ChatAudience } from '../providers/avatar-ai-chat.provider';
 import {
   avatarVideoCapable,
   renderAvatarVideo,
@@ -103,21 +105,28 @@ export async function localSpeechRender(input: {
   sessionId: string;
   text: string;
   avatarUrl: string;
+  photoUrl?: string;
   voiceId: string;
+  heygenAvatarId?: string;
+  heygenVoiceId?: string;
 }): Promise<AggregatorSpeechResult> {
   let audioMime: string | null = null;
   let audioBase64: string | null = null;
   let videoUrl: string | null = null;
 
+  const photoUrl = resolveAvatarPhotoUrl(input.avatarUrl, input.photoUrl);
+
   const tts = await renderAvatarTts(input.text, input.voiceId);
   if (tts) {
     audioMime = tts.mimeType;
     audioBase64 = tts.audioBase64;
-    if (avatarVideoCapable(input.avatarUrl)) {
+    if (avatarVideoCapable(photoUrl)) {
       const video = await renderAvatarVideo({
-        imageUrl: input.avatarUrl,
+        imageUrl: photoUrl,
         text: input.text,
         voiceId: input.voiceId,
+        heygenAvatarId: input.heygenAvatarId,
+        heygenVoiceId: input.heygenVoiceId,
         audioBase64: tts.audioBase64,
         audioMimeType: tts.mimeType,
         sessionId: input.sessionId,
@@ -142,7 +151,10 @@ export async function renderAgentSpeech(input: {
   sessionId: string;
   text: string;
   avatarUrl: string;
+  photoUrl?: string;
   voiceId: string;
+  heygenAvatarId?: string;
+  heygenVoiceId?: string;
 }): Promise<AggregatorSpeechResult> {
   const fromAgg = await renderSpeechViaAggregator(input);
   if (fromAgg) return fromAgg;
@@ -157,6 +169,7 @@ export async function conversationTurnViaAggregator(input: {
   agent: AvatarAgentDefinition;
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
   userMessage?: string;
+  verifiedContext?: string;
 }): Promise<AggregatorTurnResult | null> {
   if (!useAiAggregatorForAvatars()) return null;
   const ai = getAiClient();
@@ -168,7 +181,7 @@ export async function conversationTurnViaAggregator(input: {
     agent: {
       name: input.agent.name,
       title: input.agent.title,
-      persona: input.agent.persona,
+      persona: [input.agent.persona, input.verifiedContext?.trim()].filter(Boolean).join('\n\n'),
       avatarUrl: input.agent.avatarUrl || undefined,
       voiceId: input.agent.voiceId || undefined,
     },
@@ -198,6 +211,11 @@ export async function conversationTurnLocal(input: {
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
   userMessage?: string;
   clientMemoryContext?: string;
+  verifiedContext?: string;
+  audience?: ChatAudience;
+  budgetCeiling?: 'sol' | 'luna' | 'none';
+  allowAi?: boolean;
+  maxTokens?: number;
 }): Promise<AggregatorTurnResult> {
   let text: string;
   let replySource: 'ai' | 'fallback' = 'fallback';
@@ -212,6 +230,11 @@ export async function conversationTurnLocal(input: {
       history: input.history,
       userMessage: input.userMessage ?? '',
       clientMemoryContext: input.clientMemoryContext,
+      verifiedContext: input.verifiedContext,
+      audience: input.audience,
+      budgetCeiling: input.budgetCeiling,
+      allowAi: input.allowAi,
+      maxTokens: input.maxTokens,
     });
     text = reply.content;
     replySource = reply.source;
@@ -223,7 +246,10 @@ export async function conversationTurnLocal(input: {
     sessionId: input.sessionId,
     text,
     avatarUrl: input.agent.avatarUrl,
+    photoUrl: input.agent.photoUrl,
     voiceId: input.agent.voiceId,
+    heygenAvatarId: input.agent.heygenAvatarId,
+    heygenVoiceId: input.agent.heygenVoiceId,
   });
 
   return {
@@ -246,28 +272,46 @@ export async function runConversationTurn(input: {
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
   userMessage?: string;
   clientMemoryContext?: string;
+  verifiedContext?: string;
+  audience?: ChatAudience;
+  budgetCeiling?: 'sol' | 'luna' | 'none';
+  allowAi?: boolean;
+  maxTokens?: number;
 }): Promise<AggregatorTurnResult> {
-  const fromAgg = await conversationTurnViaAggregator(input);
-  if (fromAgg) {
-    if (fromAgg.mediaSource === 'none') {
-      const media = await renderAgentSpeech({
-        agentType: input.agentType,
-        agentId: input.agentId,
-        sessionId: input.sessionId,
-        text: fromAgg.text,
-        avatarUrl: fromAgg.avatarUrl ?? input.agent.avatarUrl,
-        voiceId: input.agent.voiceId,
-      });
-      return {
-        ...fromAgg,
-        audioMime: media.audioMime,
-        audioBase64: media.audioBase64,
-        videoUrl: media.videoUrl,
-        avatarUrl: media.avatarUrl ?? fromAgg.avatarUrl,
-        mediaSource: media.source,
-      };
+  input = { ...input, agent: withAiDisclosure(input.agent) };
+  // Budget fail-closed / Luna ceiling: skip aggregator paid path and use local (guarded) reply.
+  if (input.allowAi === false || input.budgetCeiling === 'none' || input.budgetCeiling === 'luna') {
+    return conversationTurnLocal(input);
+  }
+  if (input.audience !== 'public') {
+    let fromAgg = await conversationTurnViaAggregator(input);
+    if (fromAgg && input.mode === 'greeting' && !mentionsAi(fromAgg.text)) {
+      fromAgg = { ...fromAgg, text: discloseAiInGreeting(fromAgg.text), mediaSource: 'none' };
     }
-    return fromAgg;
+    if (fromAgg) {
+      if (fromAgg.mediaSource === 'none') {
+        const media = await renderAgentSpeech({
+          agentType: input.agentType,
+          agentId: input.agentId,
+          sessionId: input.sessionId,
+          text: fromAgg.text,
+          avatarUrl: fromAgg.avatarUrl ?? input.agent.avatarUrl,
+          photoUrl: input.agent.photoUrl,
+          voiceId: input.agent.voiceId,
+          heygenAvatarId: input.agent.heygenAvatarId,
+          heygenVoiceId: input.agent.heygenVoiceId,
+        });
+        return {
+          ...fromAgg,
+          audioMime: media.audioMime,
+          audioBase64: media.audioBase64,
+          videoUrl: media.videoUrl,
+          avatarUrl: media.avatarUrl ?? fromAgg.avatarUrl,
+          mediaSource: media.source,
+        };
+      }
+      return fromAgg;
+    }
   }
   return conversationTurnLocal(input);
 }

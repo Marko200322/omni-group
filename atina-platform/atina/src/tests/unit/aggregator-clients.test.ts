@@ -3,7 +3,6 @@ import { config } from '../../config';
 import { AggregatorHttpClient } from '../../integrations/aggregator-http-client';
 import { AiClient, getAiClient, resetAiClientForTests } from '../../integrations/ai-client';
 import { BusinessDevClient, getBusinessDevClient, resetBusinessDevClientForTests } from '../../integrations/business-dev-client';
-import { CaptchaClient, getCaptchaClient, resetCaptchaClientForTests } from '../../integrations/captcha-client';
 import { CommsClient, getCommsClient, resetCommsClientForTests } from '../../integrations/comms-client';
 import { DomainClient, getDomainClient, resetDomainClientForTests } from '../../integrations/domain-client';
 import { FinanceClient, getFinanceClient, resetFinanceClientForTests } from '../../integrations/finance-client';
@@ -31,7 +30,6 @@ describe('aggregator integrations', () => {
     resetCommsClientForTests();
     resetStorageClientForTests();
     resetInfrastructureClientForTests();
-    resetCaptchaClientForTests();
     resetDomainClientForTests();
     resetWeb3StorageClientForTests();
   });
@@ -75,6 +73,13 @@ describe('aggregator integrations', () => {
       axiosRequest.mockRejectedValueOnce('network');
       const client = new TestClient();
       await expect(client.postPing({})).resolves.toBeNull();
+    });
+
+    it('does not retry POST unless the caller opts in', async () => {
+      axiosRequest.mockRejectedValueOnce(new Error('timeout'));
+      const client = new TestClient();
+      await expect(client.postPing({})).resolves.toBeNull();
+      expect(axiosRequest).toHaveBeenCalledTimes(1);
     });
 
     it('retries until success on transient errors', async () => {
@@ -198,19 +203,31 @@ describe('aggregator integrations', () => {
       expect(axiosRequest).not.toHaveBeenCalled();
     });
 
-    it('scrape falls back to axios GET when gateway is unavailable', async () => {
+    it('scrape falls back to axios GET when gateway is unavailable and SCRAPER_DIRECT_FALLBACK_ENABLED', async () => {
+      const saved = config.features.scraperDirectFallbackEnabled;
+      config.features.scraperDirectFallbackEnabled = true;
       axiosGet.mockResolvedValueOnce({
         status: 200,
         data: '<html><title>Direct</title><a href="https://link.test">x</a></html>',
       });
       const client = new ScraperClient({ url: 'https://example-scraper.io', key: 'k' });
       const result = await client.scrape({ url: 'https://example.com', extractLinks: true });
+      config.features.scraperDirectFallbackEnabled = saved;
       expect(result).toEqual(
         expect.objectContaining({
           title: 'Direct',
           delivery: 'axios',
         })
       );
+    });
+
+    it('does not axios-scrape when SCRAPER_DIRECT_FALLBACK_ENABLED is false', async () => {
+      const saved = config.features.scraperDirectFallbackEnabled;
+      config.features.scraperDirectFallbackEnabled = false;
+      const client = new ScraperClient({ url: '', key: '' });
+      await expect(client.scrape({ url: 'https://example.com' })).resolves.toBeNull();
+      expect(axiosGet).not.toHaveBeenCalled();
+      config.features.scraperDirectFallbackEnabled = saved;
     });
   });
 
@@ -242,18 +259,6 @@ describe('aggregator integrations', () => {
       });
       await expect(client.createWiseTransfer({ reference: 'R1' })).resolves.toEqual({ paymentId: 'wise_1' });
       await expect(client.confirmWiseTransfer('wise_1', {})).resolves.toEqual({ status: 'confirmed' });
-    });
-  });
-
-  describe('CaptchaClient', () => {
-    it('solve posts payload', async () => {
-      axiosRequest.mockResolvedValueOnce({ data: { token: 'ok' } });
-      const client = new CaptchaClient(configured);
-      await expect(client.solve({ siteKey: 'k', pageUrl: 'https://x' })).resolves.toEqual({ token: 'ok' });
-      const singleton = getCaptchaClient();
-      expect(getCaptchaClient()).toBe(singleton);
-      expect(getCaptchaClient(client)).toBe(client);
-      resetCaptchaClientForTests();
     });
   });
 

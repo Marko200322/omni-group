@@ -21,6 +21,16 @@ jest.mock('../../api/middleware/auth.middleware', () => ({
     }
     return next();
   },
+  requirePermission: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+}));
+
+// Route-security tests only exercise auth guards. Keep BillingModule.initialize()
+// side-effect free: the real retainer scheduler otherwise starts a live setInterval
+// and fires an immediate DB tick / lead-gen kickoff, which makes this suite hang
+// whenever a local Postgres is reachable (CI has none, so it passed there).
+jest.mock('../../modules/billing/service/retainer-scheduler.service', () => ({
+  getRetainerScheduler: () => ({ start: jest.fn(), stop: jest.fn() }),
+  stopRetainerScheduler: jest.fn(),
 }));
 
 jest.mock('../../modules/billing/service/billing.service', () => ({
@@ -64,6 +74,7 @@ describe('Billing module route security', () => {
     ['GET', '/billing/fulfillment/jobs'],
     ['GET', '/billing/fulfillment/jobs/123e4567-e89b-12d3-a456-426614174000'],
     ['GET', '/billing/fulfillment/jobs/admin'],
+    ['GET', '/billing/fulfillment/jobs/admin/alerts'],
   ] as const)('returns 401 for unauthenticated %s %s', async (method, path) => {
     authEnabled = false;
     const app = await buildApp();
@@ -87,6 +98,35 @@ describe('Billing module route security', () => {
       expect(res.body.error.code).toBe('AUTHENTICATION_ERROR');
     }
   );
+
+  it.each(['approve', 'reject', 'retry'] as const)(
+    'POST /billing/fulfillment/jobs/:paymentId/%s is admin-only (403 for a client)',
+    async (action) => {
+      const app = await buildApp();
+      const res = await request(app)
+        .post(`/billing/fulfillment/jobs/123e4567-e89b-12d3-a456-426614174000/${action}`)
+        .send({});
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('AUTHORIZATION_ERROR');
+    },
+  );
+
+  it('GET /billing/fulfillment/jobs/admin/alerts is admin-only (403 for a client)', async () => {
+    const app = await buildApp();
+    const res = await request(app).get('/billing/fulfillment/jobs/admin/alerts');
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('AUTHORIZATION_ERROR');
+  });
+
+  it('allows unauthenticated GET /billing/package-context', async () => {
+    authEnabled = false;
+    const app = await buildApp();
+    const res = await request(app)
+      .get('/billing/package-context')
+      .query({ deliverableId: 'landing', industryCategory: 'marketing' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.primaryProblem).toMatch(/marketing/i);
+  });
 
   it('allows unauthenticated GET /billing/plans', async () => {
     authEnabled = false;

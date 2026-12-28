@@ -1,0 +1,120 @@
+# Thousand (1150) Packages Quality Matrix — Re-run 2026-10-20
+
+**VERDICT: FAIL**
+
+Run command: `node scripts/run-thousand-quality-shards.mjs`
+Date: 2026-10-20T09:05:39Z – 09:11:29Z (elapsed ~350s)
+Exit code: 1
+
+---
+
+## Summary
+
+| Metric          | Value  |
+|-----------------|--------|
+| Total packages  | 1150   |
+| Shards          | 10 (each 115 packages) |
+| PASS            | 1000   |
+| FAIL            | 150    |
+| Pass rate       | 86.96% |
+
+---
+
+## By base package
+
+| Base                    | PASS | FAIL |
+|-------------------------|-----:|-----:|
+| `ai-support-retainer`   |   50 |    0 |
+| `audit`                 |   50 |    0 |
+| `bundle-ops-clarity`    |   50 |    0 |
+| `bundle-portal-presence`|   50 |    0 |
+| `bundle-sales-launch`   |   50 |    0 |
+| `custom-software`       |   50 |    0 |
+| `email-marketing`       |    0 |   50 | ← FAIL (all 50 industries)
+| `integration`           |   50 |    0 |
+| `landing`               |   50 |    0 |
+| `lead-gen-retainer`     |   50 |    0 |
+| `reputation-management` |    0 |   50 | ← FAIL (all 50 industries)
+| `sales-enablement`      |   50 |    0 |
+| `seo-audit`             |    0 |   50 | ← FAIL (all 50 industries)
+| `setup-custom`          |   50 |    0 |
+| `setup-full`            |   50 |    0 |
+| `setup-quick`           |   50 |    0 |
+| `support-dedicated`     |   50 |    0 |
+| `support-priority`      |   50 |    0 |
+| `vertical-package`      |   50 |    0 |
+| `website-business`      |   50 |    0 |
+| `website-ecommerce`     |   50 |    0 |
+| `white-label-setup`     |   50 |    0 |
+| `workflow-design`       |   50 |    0 |
+
+---
+
+## Root Cause
+
+All 150 failures share the same error pattern:
+  `gen:unhandled base <base-name>`
+
+Affected base packages (3 total, 50 variants each):
+1. `seo-audit`            — gen:unhandled base seo-audit
+2. `email-marketing`      — gen:unhandled base email-marketing
+3. `reputation-management`— gen:unhandled base reputation-management
+
+These 3 bases have no generator implementation wired up in the factory.
+
+---
+
+## Failure sample (first 20 of 150)
+
+- `seo-audit__admin_support`: gen:unhandled base seo-audit
+- `email-marketing__business_consulting`: gen:unhandled base email-marketing
+- `reputation-management__customer_service`: gen:unhandled base reputation-management
+- `seo-audit__education_training`: gen:unhandled base seo-audit
+- `email-marketing__finance_accounting`: gen:unhandled base email-marketing
+- `reputation-management__localization`: gen:unhandled base reputation-management
+- `seo-audit__real_estate_services`: gen:unhandled base seo-audit
+- `email-marketing__web3`: gen:unhandled base email-marketing
+- `reputation-management__legal`: gen:unhandled base reputation-management
+- `seo-audit__education`: gen:unhandled base seo-audit
+- `email-marketing__beauty`: gen:unhandled base email-marketing
+- `reputation-management__automotive`: gen:unhandled base reputation-management
+- `seo-audit__media`: gen:unhandled base seo-audit
+- `email-marketing__energy`: gen:unhandled base email-marketing
+- `reputation-management__entertainment`: gen:unhandled base reputation-management
+- `email-marketing__admin_support`: gen:unhandled base email-marketing
+- `reputation-management__business_consulting`: gen:unhandled base reputation-management
+- `seo-audit__design_creative`: gen:unhandled base seo-audit
+- `email-marketing__education_training`: gen:unhandled base email-marketing
+- `reputation-management__finance_accounting`: gen:unhandled base reputation-management
+
+(all 150 failures are industry variants of the same 3 unimplemented bases)
+
+---
+
+## Shard breakdown (each shard: 115 packages, 100 PASS, 15 FAIL)
+
+| Shard | Total | PASS | FAIL | Jest result |
+|-------|------:|-----:|-----:|-------------|
+| 0     | 115   | 100  | 15   | FAIL        |
+| 1     | 115   | 100  | 15   | FAIL        |
+| 2     | 115   | 100  | 15   | FAIL        |
+| 3     | 115   | 100  | 15   | FAIL        |
+| 4     | 115   | 100  | 15   | FAIL        |
+| 5     | 115   | 100  | 15   | FAIL        |
+| 6     | 115   | 100  | 15   | FAIL        |
+| 7     | 115   | 100  | 15   | FAIL        |
+| 8     | 115   | 100  | 15   | FAIL        |
+| 9     | 115   | 100  | 15   | FAIL        |
+
+All shards fail because each shard contains ~15 variants of the 3 unimplemented bases.
+
+---
+
+## Action required
+
+Implement generators for:
+- `seo-audit`
+- `email-marketing`
+- `reputation-management`
+
+These 3 bases need a handler in the factory generator so `gen:unhandled base X` no longer fires.

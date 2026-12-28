@@ -1,0 +1,103 @@
+{
+  "generatedAt": "2026-10-26T01:01:56.537Z",
+  "web": "http://164.68.127.15:3010",
+  "api": "http://164.68.127.15:3000",
+  "catalogAnchors": {
+    "setup-quick": 690,
+    "setup-full": 1590,
+    "setup-custom": 1290,
+    "audit": 890,
+    "integration": 890
+  },
+  "intentionalSamePrice": {
+    "auditEqualsIntegration": true,
+    "note": "Both consulting packs share €890 list anchor in base-deliverable-catalog — intentional."
+  },
+  "pricingPage": {
+    "setup-quick": {
+      "anchor": 690,
+      "visible": true
+    },
+    "setup-full": {
+      "anchor": 1590,
+      "visible": true
+    },
+    "setup-custom": {
+      "anchor": 1290,
+      "visible": true
+    },
+    "audit": {
+      "anchor": 890,
+      "visible": true
+    },
+    "integration": {
+      "anchor": 890,
+      "visible": true
+    }
+  },
+  "liveDeliverablesSample": {
+    "setup-quick": {
+      "id": "setup-quick__admin_support",
+      "price": 487,
+      "name": "Admin Support — Quick setup"
+    },
+    "setup-full": {
+      "id": "setup-full__admin_support",
+      "price": 1121,
+      "name": "Admin Support — Full onboarding"
+    },
+    "setup-custom": {
+      "id": "setup-custom__admin_support",
+      "price": 910,
+      "name": "Admin Support — Production runbook"
+    },
+    "audit": {
+      "id": "audit__admin_support",
+      "price": 628,
+      "name": "Admin Support — Technical audit"
+    },
+    "integration": {
+      "id": "integration__admin_support",
+      "price": 628,
+      "name": "Admin Support — Custom integration"
+    }
+  },
+  "matchCatalog": {
+    "setup-quick": true,
+    "setup-full": true,
+    "setup-custom": true,
+    "audit": true,
+    "integration": true
+  },
+  "verdict": "PASS_PRICES_INTENTIONAL",
+  "checkoutQuotes": {
+    "note": "POST /api/v1/billing/quote returns list anchorEur matching catalog; subtotalEur is market-priced (by design).",
+    "rows": [
+      {
+        "id": "setup-quick",
+        "anchorEur": 690,
+        "subtotalEur": 1048
+      },
+      {
+        "id": "setup-full",
+        "anchorEur": 1590,
+        "subtotalEur": 2414
+      },
+      {
+        "id": "setup-custom",
+        "anchorEur": 1290,
+        "subtotalEur": 1958
+      },
+      {
+        "id": "audit",
+        "anchorEur": 890,
+        "subtotalEur": 1351
+      },
+      {
+        "id": "integration",
+        "anchorEur": 890,
+        "subtotalEur": 1351
+      }
+    ]
+  }
+}

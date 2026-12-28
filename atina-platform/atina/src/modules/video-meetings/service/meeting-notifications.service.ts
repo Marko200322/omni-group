@@ -1,6 +1,7 @@
 import { config } from '../../../config';
 import { NotificationsService } from '../../notifications/service/notifications.service';
 import logger from '../../../utils/logger';
+import { AI_DISCLOSURE_NOTICE } from '../avatar/ai-disclosure';
 
 function escapeHtml(value: string): string {
   return value
@@ -44,7 +45,7 @@ export class MeetingNotificationsService {
     agentName: string;
   }): Promise<void> {
     const subject = `New support session — ${input.topic}`;
-    const adminUrl = `${config.app.url.replace(/\/+$/, '')}/admin`;
+    const adminUrl = `${(config.app.webUrl || config.app.url).replace(/\/+$/, '')}/admin`;
 
     const html = `
       <div style="font-family:system-ui,sans-serif;max-width:560px;color:#111">
@@ -87,9 +88,12 @@ export class MeetingNotificationsService {
     meetingUrl: string;
     scheduledAt: string;
     durationMinutes: number;
+    /** Call is hosted by an AI avatar — the invite must say so (EU AI Act Art. 50). */
+    aiAgent?: boolean;
   }): Promise<void> {
     const kind = input.meetingType === 'support' ? 'Support' : 'Sales';
     const subject = `${kind} call scheduled — ${input.topic}`;
+    const aiNotice = input.aiAgent ? AI_DISCLOSURE_NOTICE : '';
 
     const avatarBlock = input.agentAvatarUrl
       ? `<p><img src="${escapeHtml(input.agentAvatarUrl)}" alt="${escapeHtml(input.agentName)}" width="72" height="72" style="border-radius:50%;object-fit:cover" /></p>`
@@ -101,6 +105,7 @@ export class MeetingNotificationsService {
         <p>Hi ${escapeHtml(input.toName || input.toEmail)},</p>
         ${avatarBlock}
         <p><strong>Agent:</strong> ${escapeHtml(input.agentName)}</p>
+        ${aiNotice ? `<p style="padding:10px 12px;background:#eef2ff;border-radius:8px">${escapeHtml(aiNotice)}</p>` : ''}
         <table style="width:100%;border-collapse:collapse;margin:16px 0">
           <tr><td style="padding:6px 0;color:#555">Topic</td><td><strong>${escapeHtml(input.topic)}</strong></td></tr>
           <tr><td style="padding:6px 0;color:#555">Platform</td><td>${escapeHtml(providerLabel(input.provider))}</td></tr>
@@ -115,6 +120,7 @@ export class MeetingNotificationsService {
     const text = [
       `${kind} call scheduled`,
       `Agent: ${input.agentName}`,
+      ...(aiNotice ? [aiNotice] : []),
       `Topic: ${input.topic}`,
       `Time: ${formatDateEn(input.scheduledAt)}`,
       `Platform: ${providerLabel(input.provider)}`,

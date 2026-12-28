@@ -67,6 +67,17 @@ export class VideoMeetingsRepository {
     return query<VideoMeetingRow>('SELECT * FROM video_meeting_requests WHERE id = $1', [id]);
   }
 
+  countOpenSince(userId: string, since: Date) {
+    return query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count
+       FROM video_meeting_requests
+       WHERE user_id = $1
+         AND status <> 'canceled'
+         AND created_at >= $2`,
+      [userId, since],
+    );
+  }
+
   listByUser(userId: string, meetingType?: 'support' | 'sales') {
     if (meetingType) {
       return query<VideoMeetingRow>(

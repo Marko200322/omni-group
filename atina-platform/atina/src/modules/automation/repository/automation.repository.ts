@@ -30,6 +30,10 @@ export class AutomationRepository {
     );
   }
 
+  getOwnerContact(userId: string) {
+    return query<{ email: string; role: string }>(`SELECT email, role FROM users WHERE id = $1`, [userId]);
+  }
+
   getWorkflowTemplate(id: string, userId: string) {
     return query(
       `SELECT * FROM tasks WHERE id = $1 AND user_id = $2 AND type = 'workflow_template'`,
@@ -98,6 +102,19 @@ export class AutomationRepository {
 
   queueScheduledTask(taskId: string) {
     return query(`UPDATE tasks SET status = 'queued', updated_at = NOW() WHERE id = $1`, [taskId]);
+  }
+
+  getQueuedScheduledTask(taskId: string) {
+    return query<{
+      id: string;
+      user_id: string;
+      payload: Record<string, unknown> | string | null;
+    }>(
+      `SELECT id, user_id, payload
+       FROM tasks
+       WHERE id = $1 AND type = 'automation_workflow' AND status = 'queued'`,
+      [taskId],
+    );
   }
 
   insertAutomationTask(

@@ -2,9 +2,9 @@
 import {
   BASE_PLAN_PRICES,
   formatEur,
-  getPlanPriceForCategory,
   type PlanSlug,
 } from './category-pricing';
+import { getPublicListPriceEur } from './client-offers';
 
 export { formatEur };
 
@@ -38,7 +38,7 @@ const MARKETING_PLAN_META: Omit<MarketingPlan, 'priceMonthly' | 'priceYearly'>[]
       '1 user · up to 50 tasks per month',
     ],
     cta: 'Get started — Business',
-    href: '/login?next=/dashboard%23billing',
+    href: '/login?next=/dashboard/billing',
   },
   {
     slug: 'pro',
@@ -55,7 +55,7 @@ const MARKETING_PLAN_META: Omit<MarketingPlan, 'priceMonthly' | 'priceYearly'>[]
       'Up to 10 team members',
     ],
     cta: 'Most popular — Growth',
-    href: '/login?next=/dashboard%23billing',
+    href: '/login?next=/dashboard/billing',
   },
   {
     slug: 'enterprise',
@@ -68,7 +68,7 @@ const MARKETING_PLAN_META: Omit<MarketingPlan, 'priceMonthly' | 'priceYearly'>[]
       'All platform modules',
       'White-label and priority support',
       'Unlimited tasks',
-      'SLA and custom integrations by agreement',
+      'Custom integrations by agreement; SLA with the services agreement for orders above €5,000',
       'Onboarding with our team',
     ],
     cta: 'Book a demo',
@@ -76,39 +76,33 @@ const MARKETING_PLAN_META: Omit<MarketingPlan, 'priceMonthly' | 'priceYearly'>[]
   },
 ];
 
-/** Base marketing plans (standard tier / no category). */
+/** Marketing plans at the SaaS card price (same in every industry). */
 export const MARKETING_PLANS: MarketingPlan[] = MARKETING_PLAN_META.map((meta) => ({
   ...meta,
   priceMonthly: BASE_PLAN_PRICES[meta.slug].monthly,
   priceYearly: BASE_PLAN_PRICES[meta.slug].yearly,
 }));
 
-/** Plans adjusted for an industry category (healthcare, retail, …). */
-export function getMarketingPlansForCategory(industryCategory?: string | null): MarketingPlan[] {
-  return MARKETING_PLAN_META.map((meta) => ({
-    ...meta,
-    priceMonthly: getPlanPriceForCategory(meta.slug, 'monthly', industryCategory),
-    priceYearly: getPlanPriceForCategory(meta.slug, 'yearly', industryCategory),
-  }));
-}
-
 export const IMPLEMENTATION_ADDONS = [
   {
+    id: 'setup-quick',
     name: 'Quick setup',
-    price: '€290',
+    price: formatEur(getPublicListPriceEur('setup-quick')),
     once: true,
     desc: 'Env, login, manual billing, contact form — ready for first clients in 1–2 days.',
   },
   {
+    id: 'setup-full',
     name: 'Full onboarding',
-    price: '€890',
+    price: formatEur(getPublicListPriceEur('setup-full')),
     once: true,
     desc: 'Data migration, CRM, automations, team training, and 30 days of support.',
   },
   {
-    name: 'Custom project',
-    price: 'from €2,490',
+    id: 'setup-custom',
+    name: 'Production runbook',
+    price: formatEur(getPublicListPriceEur('setup-custom')),
     once: true,
-    desc: 'Integrations, custom workflows, deploy on your domain, and SLA.',
+    desc: 'Executable production deploy runbook (DNS/SSL/backup PENDING) + CRM seed — you deploy; not remote go-live.',
   },
 ];

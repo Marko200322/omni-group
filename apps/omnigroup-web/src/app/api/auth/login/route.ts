@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { atinaLogin } from '@/lib/atina-auth';
-import { buildAuthSession, setSessionCookie } from '@/lib/auth-session';
+import { atinaLogin, isAtinaTwoFactorChallenge } from '@/lib/atina-auth';
+import { completeWebLogin } from '@/lib/complete-web-login';
+
+const isDev = process.env.NODE_ENV !== 'production';
 
 export async function POST(req: Request) {
   let body: { email?: string; password?: string; rememberMe?: boolean } = {};
@@ -16,28 +18,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'email_and_password_required' }, { status: 400 });
   }
 
+  let result;
   try {
-    const result = await atinaLogin({ email, password, rememberMe: body.rememberMe });
-    const session = buildAuthSession({
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
-      rememberMe: body.rememberMe,
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        name: result.user.name,
-        role: result.user.role,
-      },
-    });
-    await setSessionCookie(session);
-
-    const redirectTo = '/dashboard';
-    return NextResponse.json({
-      ok: true,
-      redirectTo,
-      user: session.user,
-      demo: false,
-    });
+    result = await atinaLogin({ email, password, rememberMe: body.rememberMe });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'login_failed';
     const unreachable = message.includes('fetch') || message.includes('abort') || message.includes('ECONNREFUSED');
@@ -45,9 +28,33 @@ export async function POST(req: Request) {
       {
         ok: false,
         error: unreachable ? 'atina_unreachable' : 'invalid_credentials',
-        detail: message,
+        ...(isDev ? { detail: message } : {}),
       },
       { status: unreachable ? 503 : 401 },
+    );
+  }
+
+  if (isAtinaTwoFactorChallenge(result)) {
+    return NextResponse.json({
+      ok: true,
+      requiresTwoFactor: true,
+      challengeToken: result.challengeToken,
+    });
+  }
+
+  try {
+    const { session, redirectTo } = await completeWebLogin(result, body.rememberMe);
+    return NextResponse.json({
+      ok: true,
+      redirectTo,
+      user: session.user,
+      demo: false,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'session_error';
+    return NextResponse.json(
+      { ok: false, error: 'server_error', ...(isDev ? { detail: message } : {}) },
+      { status: 500 },
     );
   }
 }

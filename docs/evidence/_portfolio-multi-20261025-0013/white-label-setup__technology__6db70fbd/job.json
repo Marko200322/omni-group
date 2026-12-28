@@ -1,0 +1,74 @@
+﻿{
+    "id":  "605d7e33-d4c8-4704-ab71-a265532e0b77",
+    "paymentId":  "6db70fbd-e8d2-4cf3-a248-f3e8136f2e6a",
+    "deliverableId":  "white-label-setup",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:13.033Z",
+    "error":  null,
+    "publicUrl":  "/sites/technology-studio-6db70fbde8d2-mvmyj0g1",
+    "projectId":  "ce46be79-49d2-414f-a66e-17eb777a0af0",
+    "industryCategory":  "technology",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5049,
+                            "minSectionBodyChars":  480,
+                            "checklistOrMilestoneHits":  29,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "01a7e344-21b7-4b98-b47c-46adc9f6a3f9",
+                        "invoiceNumber":  "INV-202610-0074",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "white-label-setup",
+                          "filename":  "white-label-setup.pdf",
+                          "downloadLabel":  "White-Label Launch Pack"
+                      },
+                      {
+                          "type":  "white-label-setup_md",
+                          "filename":  "white-label-setup_md.md",
+                          "downloadLabel":  "White-Label Launch Pack (Markdown)"
+                      },
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:12.297Z",
+    "updatedAt":  "2026-10-24T22:15:13.033Z",
+    "completedAt":  "2026-10-24T22:15:13.033Z"
+}

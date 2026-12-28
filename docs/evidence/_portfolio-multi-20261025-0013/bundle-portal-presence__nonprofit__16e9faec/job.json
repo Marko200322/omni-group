@@ -1,0 +1,93 @@
+﻿{
+    "id":  "72e80d8f-83eb-4b41-87b6-faea13c7926c",
+    "paymentId":  "16e9faec-f37c-45ab-b550-715bc8cbc664",
+    "deliverableId":  "bundle-portal-presence",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:16:13.998Z",
+    "error":  null,
+    "publicUrl":  "/sites/nonprofit-studio-16e9faecf37c-mvmykbiu",
+    "projectId":  "3d69a2a7-4d2c-423e-972d-98fcbc5963d2",
+    "industryCategory":  "nonprofit",
+    "documentQuality":  {
+                            "sectionCount":  9,
+                            "totalBodyChars":  11805,
+                            "minSectionBodyChars":  336,
+                            "checklistOrMilestoneHits":  93,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true,
+                            "bundleDocs":  2
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  null,
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "408dddd9-1d36-4fed-998c-0ec73bc37357",
+                        "invoiceNumber":  "INV-202610-0092",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  [
+                        {
+                            "deliverableId":  "setup-quick",
+                            "status":  "completed",
+                            "artifactCount":  3,
+                            "publicUrl":  null
+                        },
+                        {
+                            "deliverableId":  "landing",
+                            "status":  "completed",
+                            "artifactCount":  2,
+                            "publicUrl":  "/sites/nonprofit-studio-16e9faecf37c-mvmykbiu"
+                        }
+                    ],
+    "artifacts":  [
+                      {
+                          "type":  "setup_pack",
+                          "filename":  "setup-quick.pdf",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist"
+                      },
+                      {
+                          "type":  "setup_pack_md",
+                          "filename":  "setup_pack_md.md",
+                          "downloadLabel":  "Quick Setup — Go-Live Checklist (Markdown)"
+                      },
+                      {
+                          "type":  "portal_modules",
+                          "filename":  "portal-modules.json",
+                          "downloadLabel":  "Portal modules bootstrap"
+                      },
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "landing-delivery.pdf",
+                          "downloadLabel":  "Landing + copy — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "Landing + copy — Delivery pack (Markdown)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:16:12.823Z",
+    "updatedAt":  "2026-10-24T22:16:13.998Z",
+    "completedAt":  "2026-10-24T22:16:13.998Z"
+}

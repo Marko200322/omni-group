@@ -1,0 +1,69 @@
+﻿{
+    "id":  "1a2636ff-b555-4e62-aadf-c415b1241afd",
+    "paymentId":  "7a2226d2-ed2f-419e-98d0-6c126ba71d7f",
+    "deliverableId":  "website-ecommerce",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:14:59.688Z",
+    "error":  null,
+    "publicUrl":  "/sites/hr-recruiting-studio-7a2226d2ed2f-mvmyiq4j",
+    "projectId":  "3148fa08-e924-45b1-9ab0-5a1f94ff4d93",
+    "industryCategory":  "hr_recruiting",
+    "documentQuality":  {
+                            "sectionCount":  12,
+                            "totalBodyChars":  7026,
+                            "minSectionBodyChars":  390,
+                            "checklistOrMilestoneHits":  37,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "55a95f7f-0aef-4b54-a979-a7f410e4f63d",
+                        "crmImportedLeads":  null,
+                        "crmPipelineSeeded":  null,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "413e2ee2-e5ca-49f0-97b6-97454af83898",
+                        "invoiceNumber":  "INV-202610-0070",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  true
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "site_delivery_pack",
+                          "filename":  "website-ecommerce-delivery.pdf",
+                          "downloadLabel":  "E-commerce storefront — Delivery pack"
+                      },
+                      {
+                          "type":  "site_delivery_pack_md",
+                          "filename":  "site_delivery_pack_md.md",
+                          "downloadLabel":  "E-commerce storefront — Delivery pack (Markdown)"
+                      },
+                      {
+                          "type":  "commercial_companion",
+                          "filename":  "commercial-delivery-pack.md",
+                          "downloadLabel":  "Commercial delivery pack (product + service + docs + invoice)"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:14:58.864Z",
+    "updatedAt":  "2026-10-24T22:14:59.688Z",
+    "completedAt":  "2026-10-24T22:14:59.688Z"
+}

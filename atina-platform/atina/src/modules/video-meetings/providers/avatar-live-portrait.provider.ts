@@ -1,4 +1,4 @@
-import { LivePortraitProvider } from '../../apex-predator/providers/live-portrait-provider';
+import { LivePortraitClient } from './live-portrait.client';
 
 export type AvatarAnimationResult = {
   videoUrl: string | null;
@@ -21,7 +21,7 @@ function extractVideoUrl(payload: Record<string, unknown> | null): string | null
 }
 
 export function isLivePortraitConfigured(): boolean {
-  return new LivePortraitProvider().isConfigured();
+  return new LivePortraitClient().isConfigured();
 }
 
 export async function animateAvatarSpeech(input: {
@@ -31,12 +31,12 @@ export async function animateAvatarSpeech(input: {
   sessionId: string;
   agentType: string;
 }): Promise<AvatarAnimationResult> {
-  const provider = new LivePortraitProvider();
+  const provider = new LivePortraitClient();
   if (!provider.isConfigured() || !input.sourceImageUrl.trim()) {
     return { videoUrl: null, raw: null };
   }
 
-  const raw = await provider.generate({
+  const raw = await provider.animate({
     source_image_url: input.sourceImageUrl,
     image_url: input.sourceImageUrl,
     audio_base64: input.audioBase64,

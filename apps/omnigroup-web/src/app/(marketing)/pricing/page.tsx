@@ -3,297 +3,277 @@
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Calculator, Sparkles } from 'lucide-react';
-import { IndustryVerticalSelect } from '@/components/marketing/IndustryVerticalSelect';
-import { formatEur } from '@/lib/category-pricing';
-import {
-  DELIVERABLE_CATALOG,
-  type DeliverableDefinition,
-} from '@/lib/deliverable-catalog';
-import {
-  calculateDeliverableQuote,
-  formatBillingLabel,
-  quoteAllDeliverables,
-  type PaymentProviderId,
-  type QuoteBreakdown,
-} from '@/lib/dynamic-pricing';
-import { getCategoryMarketIndex } from '@/lib/market-pricing';
-import { getIndustryCategory } from '@/lib/category-pricing';
-
-const DELIVERABLE_CATEGORY_LABELS_EN: Record<DeliverableDefinition['category'], string> = {
-  implementation: 'Implementation',
-  consulting: 'Consulting',
-  retainer: 'Monthly retainer',
-  growth: 'Growth & marketing',
-  vertical: 'Vertical solutions',
-};
-
-function formatMarketIndexLabelEn(index: number): string {
-  if (index >= 1.25) return 'Premium market';
-  if (index >= 1.05) return 'Above average';
-  if (index >= 0.95) return 'Average market';
-  return 'Budget segment';
-}
-
-const PAYMENT_OPTIONS: { id: PaymentProviderId; label: string }[] = [
-  { id: 'manual', label: 'Bank transfer (no fee)' },
-  { id: 'kriptoman', label: 'Kriptoman (~1.5%)' },
-  { id: 'stripe', label: 'Stripe (~2.9% + €0.25)' },
-  { id: 'paypal', label: 'PayPal (~3.4%)' },
-];
-
-function QuoteCard({
-  item,
-  quote,
-  industryCategory,
-  verticalSlug,
-}: {
-  item: DeliverableDefinition;
-  quote: QuoteBreakdown;
-  industryCategory: string;
-  verticalSlug: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const buyHref = `/login?next=${encodeURIComponent(
-    `/dashboard#quote?service=${item.id}${industryCategory ? `&category=${industryCategory}` : ''}${verticalSlug ? `&vertical=${verticalSlug}` : ''}`,
-  )}`;
-  return (
-    <motion.div
-      layout
-      id={`deliverable-${item.id}`}
-      className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6"
-    >
-      <p className="text-xs uppercase tracking-wider text-violet-300/80">
-        {DELIVERABLE_CATEGORY_LABELS_EN[item.category]}
-      </p>
-      <h3 className="mt-1 font-display text-lg font-semibold text-white">{item.name}</h3>
-      <p className="mt-2 flex-1 text-sm text-slate-400">{item.description}</p>
-      <p className="mt-4">
-        <span className="text-3xl font-bold text-gradient">{formatEur(quote.clientPriceEur)}</span>
-        <span className="text-sm text-slate-500"> {formatBillingLabel(item.billing)}</span>
-      </p>
-      {quote.clientPriceYearlyEur && item.billing === 'monthly' && (
-        <p className="text-xs text-slate-500">Yearly: {formatEur(quote.clientPriceYearlyEur)}</p>
-      )}
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="mt-3 text-left text-xs text-violet-300 underline-offset-2 hover:underline"
-      >
-        {open ? 'Hide breakdown' : 'How was this calculated?'}
-      </button>
-      {open && (
-        <ul className="mt-3 space-y-1 rounded-lg border border-white/5 bg-black/20 p-3 font-mono text-[11px] text-slate-400">
-          <li>Market (TAM/competition): {formatEur(quote.marketValueEur)}</li>
-          <li>Resource cost (AI, scraper, infra): {formatEur(quote.resourceCostEur)}</li>
-          <li>Margin: {formatEur(quote.marginEur)}</li>
-          <li>Fee {quote.paymentProvider}: {formatEur(quote.paymentFeeEur)}</li>
-          <li>Industry: {quote.pricingTier} · market ×{quote.factors.categoryMarketIndex.toFixed(2)}</li>
-        </ul>
-      )}
-      <div className="mt-4 flex flex-col gap-2">
-        <Link href={buyHref} className="btn-primary block text-center text-sm">
-          Buy now
-        </Link>
-        <Link
-          href={`/contact?service=${item.id}${industryCategory ? `&category=${industryCategory}` : ''}`}
-          className="btn-glass block text-center text-sm"
-        >
-          Ask before buying
-        </Link>
-      </div>
-    </motion.div>
-  );
-}
+import { OfferCard } from '@/components/marketing/OfferCard';
+import { IndustryCategorySelect } from '@/components/marketing/IndustryCategorySelect';
+import { RegulatedFoundingPartnerPanel } from '@/components/marketing/RegulatedFoundingPartnerPanel';
+import { LaunchBundlesPanel } from '@/components/marketing/LaunchBundlesPanel';
+import { SaaSPlanPricing } from '@/components/marketing/SaaSPlanPricing';
+import { FoundingClientPromoBanner } from '@/components/marketing/FoundingClientPromoBanner';
+import { DeliverableIntroPromoBanner } from '@/components/marketing/DeliverableIntroPromoBanner';
+import { PublicCatalogOverview } from '@/components/marketing/PublicCatalogOverview';
+import { IndustryBrowseGrid } from '@/components/marketing/IndustryBrowseGrid';
+import { PricingClarityFaq } from '@/components/marketing/PricingClarityFaq';
+import { BusinessOnlyNotice } from '@/components/marketing/BusinessOnlyNotice';
+import { isRegulatedIndustryCategory } from '@/lib/regulated-founding-partner';
+import { getClientOffer, getPublicCatalogStats, listClientOffers } from '@/lib/public-catalog';
+import { formatEur, getIndustryCategory, SUPPORT_PLAN_MIN_MONTHLY_EUR } from '@/lib/category-pricing';
+import { industryFromPricingQuery } from '@/lib/industry-buyer-catalog';
+import { countryOptions } from '@/lib/b2b-buyer';
+import { COUNTRY_PRICE_GROUPS, getCountryPriceGroup } from '@/lib/country-pricing';
+import { CHECKOUT_SELECT_CLASS } from '@/lib/checkout-select-class';
+import { useIndustryPackageMatrix } from '@/hooks/useIndustryPackageMatrix';
+import type { BillingCurrency } from '@/lib/saas-plans';
 
 export default function PricingPage() {
   const [industryCategory, setIndustryCategory] = useState('');
-  const [verticalSlug, setVerticalSlug] = useState('');
-  const [paymentProvider, setPaymentProvider] = useState<PaymentProviderId>('manual');
-  const [intensity, setIntensity] = useState(55);
-  const [liveQuotes, setLiveQuotes] = useState<QuoteBreakdown[] | null>(null);
+  const { matrix: industryMatrix, packageCount: matrixCount } = useIndustryPackageMatrix(industryCategory);
+  const [showAdjust, setShowAdjust] = useState(false);
+  const [currency, setCurrency] = useState<BillingCurrency>('USD');
+  const [buyerCountry, setBuyerCountry] = useState('');
+  const countryGroup = getCountryPriceGroup(buyerCountry);
+  const countries = useMemo(() => countryOptions(), []);
 
-  const localQuotes = useMemo(
+  const { available, later } = useMemo(
     () =>
-      quoteAllDeliverables({
-        industryCategory: industryCategory || null,
-        verticalSlug: verticalSlug || null,
-        paymentProvider,
-        marketIntensity: intensity,
-        tamEstimateUsd: 50_000 + intensity * 1200,
-        competitionScore: Math.min(100, 30 + Math.round(intensity / 2)),
+      listClientOffers({
+        category: industryCategory || undefined,
+        industryMatrix: industryCategory ? industryMatrix : undefined,
+        excludeBundles: true,
+        country: buyerCountry || null,
       }),
-    [industryCategory, verticalSlug, paymentProvider, intensity],
+    [industryCategory, industryMatrix, buyerCountry],
   );
 
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (industryCategory) params.set('industryCategory', industryCategory);
-    if (verticalSlug) params.set('verticalSlug', verticalSlug);
-    params.set('paymentProvider', paymentProvider);
-    params.set('marketIntensity', String(intensity));
-    params.set('tamEstimateUsd', String(50_000 + intensity * 1200));
-    params.set('competitionScore', String(Math.min(100, 30 + Math.round(intensity / 2))));
-    let cancelled = false;
-    void fetch(`/api/atina/billing/quotes?${params}`)
-      .then((r) => r.json())
-      .then((json: { ok?: boolean; data?: { quotes?: QuoteBreakdown[] } }) => {
-        if (!cancelled && json.ok && json.data?.quotes?.length) {
-          setLiveQuotes(json.data.quotes);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLiveQuotes(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [industryCategory, verticalSlug, paymentProvider, intensity]);
-
-  const quotes = liveQuotes ?? localQuotes;
-
-  const quoteById = useMemo(() => new Map(quotes.map((q) => [q.deliverableId, q])), [quotes]);
-  const marketIndex = industryCategory ? getCategoryMarketIndex(industryCategory) : 1;
   const categoryMeta = industryCategory ? getIndustryCategory(industryCategory) : null;
-
-  const verticalQuote = calculateDeliverableQuote({
-    deliverableId: 'vertical-package',
-    industryCategory: industryCategory || null,
-    verticalSlug: verticalSlug || null,
-    paymentProvider,
-    marketIntensity: intensity,
-    tamEstimateUsd: 50_000 + intensity * 1200,
-    competitionScore: Math.min(100, 30 + Math.round(intensity / 2)),
-  });
+  const catalogStats = getPublicCatalogStats();
 
   useEffect(() => {
-    const highlightService = new URLSearchParams(window.location.search).get('service') ?? '';
-    if (!highlightService) return;
-    const el = document.getElementById(`deliverable-${highlightService}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('ring-2', 'ring-violet-400/60');
-      const timer = window.setTimeout(() => {
-        el.classList.remove('ring-2', 'ring-violet-400/60');
-      }, 2500);
-      return () => window.clearTimeout(timer);
+    const fromQuery = industryFromPricingQuery(new URLSearchParams(window.location.search).get('industry'));
+    if (fromQuery) setIndustryCategory(fromQuery);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const service = params.get('service') ?? '';
+    const plan = params.get('plan') ?? '';
+
+    if (plan === 'enterprise') {
+      const enterprise = document.getElementById('enterprise-inquiry');
+      if (enterprise) {
+        enterprise.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        enterprise.classList.add('ring-2', 'ring-violet-400/60');
+        const t = window.setTimeout(() => enterprise.classList.remove('ring-2', 'ring-violet-400/60'), 2500);
+        return () => window.clearTimeout(t);
+      }
     }
-  }, [quotes.length]);
+
+    if (!service) return;
+    const el = document.getElementById(`offer-${service}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('ring-2', 'ring-violet-400/60');
+    const t = window.setTimeout(() => el.classList.remove('ring-2', 'ring-violet-400/60'), 2500);
+    return () => window.clearTimeout(t);
+  }, [available.length, later.length]);
 
   return (
     <div className="px-4 py-20">
       <div className="mx-auto max-w-6xl">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-violet-300">Delivery pricing</p>
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-violet-300">Transparent pricing</p>
           <h1 className="mt-2 font-display text-4xl font-bold text-gradient md:text-5xl">
-            Transparent pricing by industry
+            Platform subscription + fixed-scope delivery
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-slate-400">
-            Delivery pricing tailored to your vertical and market — from quick setup to full custom software.
-            Select a category to see realistic indicative quotes.
+          <p className="mt-4 text-lg text-slate-400">
+            One workspace for CRM, workflows, delivery, billing, documents, and AI support. Add expert packages only
+            when you need them — every card states scope, timeline, what ships, and what is not included.
           </p>
+          <BusinessOnlyNotice className="mt-6" />
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mx-auto mt-10 grid max-w-3xl gap-4 sm:grid-cols-2"
-        >
-          <IndustryVerticalSelect
-            industryCategory={industryCategory}
-            verticalSlug={verticalSlug}
-            onChange={({ industryCategory: cat, verticalSlug: vert }) => {
-              setIndustryCategory(cat);
-              setVerticalSlug(vert);
-            }}
-          />
-          <label className="block text-sm">
-            <span className="text-slate-400">Client payment method</span>
-            <select
-              className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-white"
-              value={paymentProvider}
-              onChange={(e) => setPaymentProvider(e.target.value as PaymentProviderId)}
-            >
-              {PAYMENT_OPTIONS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {categoryMeta && (
-            <p className="rounded-xl border border-violet-500/25 bg-violet-500/5 px-4 py-3 text-sm text-slate-300 sm:col-span-2">
-              <strong className="text-white">{categoryMeta.name}</strong> — {formatMarketIndexLabelEn(marketIndex)}{' '}
-              <span className="text-slate-500">(index ×{marketIndex.toFixed(2)})</span>
-            </p>
-          )}
-          <label className="block text-sm sm:col-span-2">
-            <span className="text-slate-400">Niche competitiveness — {intensity}</span>
-            <input
-              type="range"
-              min={10}
-              max={100}
-              value={intensity}
-              onChange={(e) => setIntensity(Number(e.target.value))}
-              className="mt-2 w-full accent-violet-500"
-            />
-          </label>
-        </motion.div>
+        <FoundingClientPromoBanner industryCategory={industryCategory} currency={currency} />
+        <SaaSPlanPricing currency={currency} onCurrencyChange={setCurrency} />
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="mt-10 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6"
-        >
-          <div className="flex items-start gap-3">
-            <Calculator className="mt-1 h-6 w-6 text-emerald-400" />
-            <div>
-              <p className="font-display text-lg font-semibold text-white">Vertical package (monthly)</p>
-              <p className="mt-1 text-sm text-slate-400">
-                Typical monthly delivery by industry — CRM, automations, AI support.
-              </p>
-              <p className="mt-3 text-3xl font-bold text-emerald-300">
-                {formatEur(verticalQuote.clientPriceEur)}
-                <span className="text-base font-normal text-slate-500"> / mo</span>
-              </p>
-            </div>
+        <section className="mt-20 border-t border-white/10 pt-16">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-emerald-300">Expert delivery catalog</p>
+          <h2 className="mt-2 font-display text-3xl font-bold text-white">
+            {catalogStats.basePackages} capabilities × {catalogStats.industryGroups} industries
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
+            Optional fixed-scope packages on one price book. Bundles appear once below — not a second catalog.
+            Without an industry filter you see the {catalogStats.basePackages} base capabilities; with a filter you
+            see that industry&apos;s full set.
+          </p>
+          <div className="mt-6">
+            <PublicCatalogOverview compact ctaHref="/products" ctaLabel="Open full industry directory" />
           </div>
+          <DeliverableIntroPromoBanner />
+        </section>
+
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-10 space-y-6">
+          <div className="max-w-md space-y-3">
+            <IndustryCategorySelect
+              value={industryCategory}
+              onChange={setIndustryCategory}
+              emptyLabel="All industries — show base capabilities"
+              label="Filter packages by industry"
+            />
+            <label className="block text-sm">
+              <span className="text-slate-400">Your company country</span>
+              <select
+                className={CHECKOUT_SELECT_CLASS}
+                value={buyerCountry}
+                onChange={(e) => setBuyerCountry(e.target.value)}
+                aria-describedby="country-pricing-note"
+              >
+                <option value="">Germany, UK, US and other markets — list price</option>
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p id="country-pricing-note" className="text-xs text-slate-500">
+              {countryGroup
+                ? `${countryGroup.label}: package prices below are ${Math.round(countryGroup.index * 100)}% of the list price. Checkout and your invoice use the same amount, based on your company country. The Care plan and SaaS plans cost the same in every country, and the AI support retainer never goes below ${formatEur(SUPPORT_PLAN_MIN_MONTHLY_EUR)} a month.`
+                : `Package prices adjust to your company country: ${COUNTRY_PRICE_GROUPS.map((g) => `${g.label} ${Math.round(g.index * 100)}%`).join(', ')} of list price. The Care plan and SaaS plans cost the same in every country, and the AI support retainer never goes below ${formatEur(SUPPORT_PLAN_MIN_MONTHLY_EUR)} a month.`}
+            </p>
+            {categoryMeta && (
+              <p className="text-sm text-slate-400">
+                Showing packages for <strong className="text-white">{categoryMeta.name}</strong>
+                {matrixCount > 0 ? (
+                  <span className="text-slate-500">
+                    {' '}
+                    — {matrixCount} tailored (problems, extras, competitive price)
+                  </span>
+                ) : null}
+              </p>
+            )}
+            <button
+              type="button"
+              className="text-xs text-slate-500 underline-offset-2 hover:text-slate-300 hover:underline"
+              onClick={() => setShowAdjust((v) => !v)}
+            >
+              {showAdjust ? 'Hide note' : 'How pricing works'}
+            </button>
+            {showAdjust && (
+              <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-400">
+                SaaS subscription prices are fixed by currency and do not change by industry or country. Expert-package
+                prices vary by industry by at most ±20% of the base price, and by your company country (the same
+                country rule applies at checkout and on the invoice). Cards show regular list; intro discount (if
+                active) applies at checkout for the first package clients only. Payment methods after sign-in depend on
+                what is enabled for your account. Want something custom?{' '}
+                <Link href="/contact" className="text-violet-300 underline-offset-2 hover:underline">
+                  Contact us
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+          <IndustryBrowseGrid value={industryCategory} onChange={setIndustryCategory} />
         </motion.div>
 
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {DELIVERABLE_CATALOG.filter((d) => d.id !== 'vertical-package').map((item, i) => {
-            const quote = quoteById.get(item.id);
-            if (!quote) return null;
-            return (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-              >
-                <QuoteCard
-                  item={item}
-                  quote={quote}
-                  industryCategory={industryCategory}
-                  verticalSlug={verticalSlug}
-                />
-              </motion.div>
-            );
-          })}
-        </div>
+        <LaunchBundlesPanel country={buyerCountry || null} />
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className="mt-12 text-center text-xs text-slate-500"
+        {industryCategory && isRegulatedIndustryCategory(industryCategory) && (
+          <RegulatedFoundingPartnerPanel industryCategory={industryCategory} />
+        )}
+
+        <section className="mt-14">
+          <h2 className="font-display text-2xl font-bold text-white">Ready to buy</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Clear scope. Delivery starts after payment confirmation — each card says what ships
+            automatically and what still needs a person.
+          </p>
+          {available.length === 0 ? (
+            <p className="mt-8 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-6 text-amber-100">
+              Nothing is on self-serve checkout right now.{" "}
+              <Link href="/contact" className="underline underline-offset-2">
+                Request a quote
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {available.map((offer, i) => (
+                <motion.div
+                  key={offer.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.04 }}
+                >
+                  <OfferCard
+                    offer={
+                      getClientOffer(offer.id, {
+                        category: industryCategory || undefined,
+                        industryRow: industryCategory ? industryMatrix.get(offer.id) ?? null : null,
+                        country: buyerCountry || null,
+                      }) ?? offer
+                    }
+                    id={`offer-${offer.id}`}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {later.length > 0 && (
+          <section className="mt-20">
+            <h2 className="font-display text-2xl font-bold text-white">Currently under construction</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              These packages are not for sale yet. When the factory reaches their phase, checkout opens and automated delivery turns on — the site updates with the same catalog.
+            </p>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {later.map((offer, i) => (
+                <motion.div
+                  key={offer.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.03 }}
+                >
+                  <OfferCard
+                    offer={
+                      getClientOffer(offer.id, {
+                        category: industryCategory || undefined,
+                        industryRow: industryCategory ? industryMatrix.get(offer.id) ?? null : null,
+                        country: buyerCountry || null,
+                      }) ?? offer
+                    }
+                    id={`offer-${offer.id}`}
+                    compact
+                  />
+                </motion.div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section
+          id="enterprise-inquiry"
+          className="mt-20 scroll-mt-24 rounded-2xl border border-violet-500/25 bg-violet-500/5 p-8 md:p-10"
         >
-          <Sparkles className="mx-auto mb-2 h-3.5 w-3.5 text-violet-400" />
-          All prices are indicative — synced with the live billing engine when API is available.
-          <Link href="/dashboard#quote" className="mt-2 block text-violet-300 underline-offset-2 hover:underline">
-            Open checkout in dashboard
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-violet-300">Enterprise &amp; custom</p>
+          <h2 className="mt-2 font-display text-2xl font-bold text-white">Need a tailored scope or Partner plan?</h2>
+          <p className="mt-3 max-w-2xl text-sm text-slate-400">
+            Multi-site rollouts, dedicated support, AI memory, and custom SLAs are sold via quote — not self-serve
+            checkout. Tell us what you need and we&apos;ll send a proposal.
+          </p>
+          <Link href="/contact" className="btn-primary mt-6 inline-block text-sm">
+            Request enterprise quote
           </Link>
-        </motion.p>
+        </section>
+
+        <PricingClarityFaq />
+
+        <p className="mt-14 text-center text-sm text-slate-500">
+          Already a client?{' '}
+          <Link href="/dashboard/order" className="text-violet-300 underline-offset-2 hover:underline">
+            Open checkout in your dashboard
+          </Link>
+        </p>
       </div>
     </div>
   );

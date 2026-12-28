@@ -13,9 +13,9 @@ spec:
             - name: REDIS_HOST
               value: prod-redis
             - name: AUTONOMY_ENABLED
-              value: "true"
+              value: "false"
             - name: AUTONOMY_AUTO_START_SCHEDULER
-              value: "true"
+              value: "false"
             - name: AUTONOMY_ROLLOUT_SEGMENT
               value: freelance
             - name: AUTONOMY_EVOLUTION_CODE_EDIT

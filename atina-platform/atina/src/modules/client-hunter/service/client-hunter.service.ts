@@ -11,14 +11,22 @@ import {
   RunClientHunterDtoType,
 } from '../dto/client-hunter.dto';
 import { config } from '../../../config';
+import { assertFactoryModule } from '../../billing/lib/factory-phase-guard';
 import { getScraperClient, getLeadDatabaseService } from '../../../integrations';
 import { resolveVerticalSlug } from '../../../shared/industry/industry-catalog';
 import { OutboundQueueService } from '../../autonomy-loop/service/outbound-queue.service';
 import { CrmService } from '../../crm/service/crm.service';
 import { ClientHunterRepository } from '../repository/client-hunter.repository';
-import { listJobBoardPlatforms, countJobBoardPlatforms } from '../data/job-board-catalog';
+import { listJobBoardPlatforms, countJobBoardPlatforms, type JobBoardKind } from '../data/job-board-catalog';
 import { listHuntLocaleCodes } from '../data/hunt-locales';
 import { HotClientsService } from './hot-clients.service';
+import { isCompanyEmail, isExcludedHuntPlatformKind } from '../lib/company-email';
+import {
+  effectiveHuntExcludeKinds,
+  isPlatformAllowedForAutomatedHunt,
+  rankPublicJobPostingsForHunt,
+} from '../lib/hunt-platform-filter';
+import { isAssetUrl, resolveHiringCompanies } from '../lib/job-posting-extract';
 
 const DEFAULT_PLATFORMS_PER_RUN = 12;
 
@@ -66,6 +74,7 @@ export class ClientHunterService {
   }
 
   async run(systemId: string, userId: string, dto: RunClientHunterDtoType, rawIdempotencyKey?: string) {
+    assertFactoryModule('hunter', 'Client Hunter requires factory phase M2+ (scraper).');
     const { rows: found } = await this.repo.getOwned(systemId, userId);
     if (!found[0]) throw new NotFoundError('Client Hunter workspace');
 
@@ -78,44 +87,99 @@ export class ClientHunterService {
       let qualityScore = Math.min(100, 55 + Math.round(dto.intensity / 3));
       const scrapeHits: string[] = [];
       const sampleLinks: string[] = [];
+      const hotClientsSkipped: string[] = [];
+      const hiringCompanies: string[] = [];
+      let hotClientsDeduplicated = 0;
 
       if (dto.mode === 'hunt') {
         const scraper = getScraperClient();
         if (scraper.isConfigured() || config.features.scraper) {
+          const configuredExcludes = config.hunt.excludePlatformKinds ?? ['government'];
+          const excludeKinds = effectiveHuntExcludeKinds(
+            configuredExcludes,
+            config.hunt.scrapeAggregatorsEnabled,
+          );
           const platformList = listJobBoardPlatforms({
             region: dto.region,
             locale: dto.locale,
             slugs: dto.platforms,
             enabledOnly: true,
+            excludeKinds: dto.platforms?.length ? undefined : excludeKinds,
             limit: dto.maxPlatforms ?? DEFAULT_PLATFORMS_PER_RUN,
-          });
+          }).filter((platform) =>
+            dto.platforms?.length
+              ? isPlatformAllowedForAutomatedHunt(
+                  platform,
+                  config.hunt.scrapeAggregatorsEnabled,
+                  configuredExcludes,
+                )
+              : true,
+          );
 
           for (const platform of platformList) {
             const data = await scraper.scrape({ url: platform.seedUrl, extractLinks: true, javascript: true });
             if (data) {
               scrapeHits.push(platform.slug);
-              const links = Array.isArray(data.links) ? data.links : [];
+              const links = (Array.isArray(data.links) ? data.links : []).filter(
+                (l): l is string => typeof l === 'string' && !isAssetUrl(l),
+              );
               leadsDiscovered += Math.min(40, Math.floor(links.length / 5));
               for (const link of links.slice(0, 5)) {
-                if (typeof link === 'string' && sampleLinks.length < 15) {
-                  sampleLinks.push(link);
-                }
+                if (sampleLinks.length < 15) sampleLinks.push(link);
               }
-              try {
-                await this.hotClients.recordFromHunt({
-                  userId,
-                  platformSlug: platform.slug,
-                  locale: platform.locale,
-                  region: platform.region,
-                  companyName: platform.name,
-                  jobUrl: links[0] && typeof links[0] === 'string' ? links[0] : undefined,
-                  jobPostingExcerpt: `Intercepted listing via ${platform.name}`,
-                  huntIntensity: dto.intensity,
-                  verticalSlug: dto.verticalSlug,
-                  metadata: { sample_links: links.slice(0, 3) },
-                });
-              } catch {
-                /* hot_clients optional when migration pending */
+              if (!isExcludedHuntPlatformKind(platform.kind, excludeKinds)) {
+                const resolved = resolveHiringCompanies(data, platform);
+                if (!resolved.postings.length) {
+                  hotClientsSkipped.push(`${platform.slug}:no_hiring_company`);
+                }
+                const rankedPostings = rankPublicJobPostingsForHunt(
+                  resolved.postings,
+                  platform,
+                  {
+                    hotRankEnabled: config.hunt.hotRankEnabled,
+                    huntIntensity: dto.intensity,
+                    maxPerPlatform: config.hunt.hotRankMaxPerPlatform,
+                    baseHeatInput: {
+                      userId,
+                      platformSlug: platform.slug,
+                      locale: platform.locale,
+                      region: platform.region,
+                    },
+                  },
+                );
+                for (const posting of rankedPostings) {
+                  try {
+                    const hotRow = await this.hotClients.recordFromHunt({
+                      userId,
+                      platformSlug: platform.slug,
+                      locale: platform.locale,
+                      region: platform.region,
+                      companyName: posting.companyName,
+                      roleTitle: posting.title,
+                      city: posting.city,
+                      jobUrl: posting.postingUrl,
+                      jobPostingExcerpt: posting.description,
+                      huntIntensity: dto.intensity,
+                      verticalSlug: dto.verticalSlug,
+                      metadata: {
+                        platform_kind: platform.kind,
+                        source_url: posting.sourceUrl,
+                        source_type: 'public_job_posting',
+                        hiring_company_url: posting.companyUrl,
+                        date_posted: posting.datePosted,
+                      },
+                    });
+                    if (hotRow && 'deduplicated' in hotRow) {
+                      hotClientsDeduplicated += 1;
+                    } else if (hotRow) {
+                      hiringCompanies.push(posting.companyName);
+                    } else {
+                      hotClientsSkipped.push(`${platform.slug}:${posting.companyName}`);
+                    }
+                  } catch {
+                    /* hot_clients optional when migration pending */
+                  }
+                }
               }
             }
           }
@@ -133,6 +197,9 @@ export class ClientHunterService {
         sample_links: sampleLinks.slice(0, 10),
         scraper_configured: getScraperClient().isConfigured() || config.features.scraper,
         idempotency_key: idempotencyKey || null,
+        hiring_companies_found: hiringCompanies.length,
+        hot_clients_deduplicated: hotClientsDeduplicated,
+        ...(hotClientsSkipped.length ? { hot_clients_skipped: hotClientsSkipped } : {}),
       };
 
       if (dto.verticalSlug && dto.mode === 'hunt' && scrapeHits.length > 0) {
@@ -147,6 +214,9 @@ export class ClientHunterService {
             verticalName,
             sampleLinks,
           });
+          if (config.hunt.companyEmailsOnly) {
+            enrichedLeads = enrichedLeads.filter((l) => isCompanyEmail(l.email));
+          }
           outputPayload.lead_database = {
             phase: this.leadDb.getStatus().phase,
             enriched: enrichedLeads.length,
@@ -154,6 +224,7 @@ export class ClientHunterService {
           };
         }
 
+        // Commercial mode: only drafts with company emails (no scrape stubs without recipients).
         const drafts =
           enrichedLeads.length > 0
             ? await this.outbound.createDraftsFromLeads({
@@ -163,36 +234,29 @@ export class ClientHunterService {
                 verticalName,
                 leads: enrichedLeads,
                 source: 'client_hunter_lead_db',
+                locale: dto.locale ?? null,
               })
-            : await this.outbound.createDraftsFromScrape({
-                userId,
-                verticalSlug: dto.verticalSlug,
-                category,
-                verticalName,
-                leadsDiscovered,
-                platformsScraped: scrapeHits,
-                sampleLinks,
-              });
+            : { created: 0, ids: [] as string[] };
+        if (!enrichedLeads.length) {
+          outputPayload.outbound_skipped = 'no_company_emails';
+        }
         outputPayload.outbound = drafts;
         outputPayload.job_boards_scraped = scrapeHits.length;
         const crmContacts: string[] = [];
-        const crmSource = enrichedLeads.length ? enrichedLeads : null;
-        const crmCount = crmSource?.length ?? drafts.created;
-        for (let i = 0; i < crmCount; i += 1) {
+        for (let i = 0; i < enrichedLeads.length; i += 1) {
           try {
-            const lead = crmSource?.[i];
+            const lead = enrichedLeads[i];
+            if (config.hunt.companyEmailsOnly && !isCompanyEmail(lead.email)) continue;
             const contact = await this.crm.createContact(userId, {
-              firstName: lead?.firstName ?? 'Lead',
-              lastName: lead?.lastName ?? String(i + 1),
-              email: lead?.email ?? undefined,
-              company: lead?.company ?? scrapeHits[i % scrapeHits.length] ?? dto.verticalSlug,
+              firstName: lead.firstName ?? 'Lead',
+              lastName: lead.lastName ?? String(i + 1),
+              email: lead.email ?? undefined,
+              company: lead.company ?? undefined,
               status: 'lead',
-              source: enrichedLeads.length ? 'lead_database' : 'client_hunter',
-              tags: [dto.verticalSlug, category, ...(lead?.provider ? [lead.provider] : [])],
-              notes: enrichedLeads.length
-                ? `Lead DB (${lead?.provider}). Verified: ${lead?.verified ? 'yes' : 'no'}`
-                : `Auto from hunt. Platforms: ${scrapeHits.join(', ')}`,
-              customFields: lead?.linkedinUrl ? { linkedin: lead.linkedinUrl } : {},
+              source: 'lead_database',
+              tags: [dto.verticalSlug, category, ...(lead.provider ? [lead.provider] : []), 'company_email'],
+              notes: `Lead DB (${lead.provider}). Verified: ${lead.verified ? 'yes' : 'no'}`,
+              customFields: lead.linkedinUrl ? { linkedin: lead.linkedinUrl } : {},
             });
             const contactId = (contact as { id?: string } | undefined)?.id;
             if (contactId) crmContacts.push(contactId);

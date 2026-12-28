@@ -5,6 +5,7 @@ import 'express-async-errors';
 import { AuthModule } from '../../modules/auth/auth.module';
 import { sendError } from '../../utils/response';
 import { AppError } from '../../utils/errors';
+import { DEFAULT_TRUST_PROXY } from '../../utils/trust-proxy';
 
 // eslint-disable-next-line no-var
 var authServiceMock: {
@@ -17,6 +18,11 @@ var authServiceMock: {
   resetPassword: jest.Mock;
   changePassword: jest.Mock;
   verifyEmail: jest.Mock;
+  completeTwoFactorLogin: jest.Mock;
+  getTwoFactorStatus: jest.Mock;
+  startTwoFactorSetup: jest.Mock;
+  confirmTwoFactorSetup: jest.Mock;
+  disableTwoFactor: jest.Mock;
 };
 
 jest.mock('../../modules/auth/service/auth.service', () => {
@@ -30,9 +36,15 @@ jest.mock('../../modules/auth/service/auth.service', () => {
     resetPassword: jest.fn(),
     changePassword: jest.fn(),
     verifyEmail: jest.fn(),
+    completeTwoFactorLogin: jest.fn(),
+    getTwoFactorStatus: jest.fn(),
+    startTwoFactorSetup: jest.fn(),
+    confirmTwoFactorSetup: jest.fn(),
+    disableTwoFactor: jest.fn(),
   };
   return {
     AuthService: jest.fn().mockImplementation(() => authServiceMock),
+    isTwoFactorChallenge: (result: { requiresTwoFactor?: boolean }) => result?.requiresTwoFactor === true,
   };
 });
 
@@ -71,6 +83,7 @@ describe('AuthModule HTTP routes', () => {
 
   beforeAll(async () => {
     const app = express();
+    app.set('trust proxy', DEFAULT_TRUST_PROXY);
     app.use(express.json());
     const m = new AuthModule();
     await m.initialize();
@@ -111,21 +124,74 @@ describe('AuthModule HTTP routes', () => {
     authServiceMock.refreshTokens.mockResolvedValue({ accessToken: 'a2', refreshToken: 'r2', expiresIn: '7d' });
     authServiceMock.logout.mockResolvedValue(undefined);
     authServiceMock.getMe.mockResolvedValue({ id: 'u1', email: 'a@test.com' });
-    authServiceMock.forgotPassword.mockResolvedValue('reset-token-dev');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 'reset-token-dev',
+    });
     authServiceMock.resetPassword.mockResolvedValue(undefined);
     authServiceMock.changePassword.mockResolvedValue(undefined);
     authServiceMock.verifyEmail.mockResolvedValue(undefined);
+    authServiceMock.completeTwoFactorLogin.mockResolvedValue({
+      user: { id: 'u1' },
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresIn: '7d',
+    });
+    authServiceMock.getTwoFactorStatus.mockResolvedValue({ enabled: false, pending: false });
+    authServiceMock.startTwoFactorSetup.mockResolvedValue({ secret: 'SECRET', otpauthUrl: 'otpauth://totp/x' });
+    authServiceMock.confirmTwoFactorSetup.mockResolvedValue({ enabled: true, backupCodes: ['abcd-1234'] });
+    authServiceMock.disableTwoFactor.mockResolvedValue(undefined);
   });
+
+  const b2bSignup = { company: 'Acme GmbH', country: 'de', vatId: 'DE123456789', acceptB2bTerms: true };
 
   it('POST /auth/register returns 201 and calls register', async () => {
     const res = await request(server)
       .post('/auth/register')
-      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12' });
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2bSignup });
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(authServiceMock.register).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'n@b.com', name: 'Ni', password: 'P@ssw0rd12' })
+      expect.objectContaining({ email: 'n@b.com', name: 'Ni', password: 'P@ssw0rd12', country: 'DE' }),
+      { client: expect.objectContaining({ ip: expect.any(String) }) },
     );
+  });
+
+  it.each([
+    [{ ...b2bSignup, company: undefined }, 'company'],
+    [{ ...b2bSignup, country: undefined }, 'country'],
+    [{ ...b2bSignup, country: 'ZZ' }, 'country'],
+    [{ ...b2bSignup, vatId: undefined }, 'vatId'],
+    [{ ...b2bSignup, vatId: 'DE12' }, 'vatId'],
+    [{ ...b2bSignup, acceptB2bTerms: false }, 'acceptB2bTerms'],
+    [{ ...b2bSignup, country: 'UA', vatId: undefined }, 'region'],
+    [{ ...b2bSignup, country: 'UA', vatId: undefined, region: 'UA-99' }, 'region'],
+  ])('POST /auth/register rejects a non-business sign-up (%#)', async (b2b, field) => {
+    const res = await request(server)
+      .post('/auth/register')
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2b });
+    expect(res.status).toBe(400);
+    expect(res.body.error?.code).toBe('VALIDATION_ERROR');
+    expect(JSON.stringify(res.body.error?.details)).toContain(field);
+    expect(authServiceMock.register).not.toHaveBeenCalled();
+  });
+
+  it('POST /auth/register passes the Ukrainian region to the service (sanctions are checked there)', async () => {
+    const res = await request(server)
+      .post('/auth/register')
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', ...b2bSignup, country: 'ua', vatId: undefined, region: 'ua-43' });
+    expect(res.status).toBe(201);
+    expect(authServiceMock.register).toHaveBeenCalledWith(
+      expect.objectContaining({ country: 'UA', region: 'UA-43' }),
+      expect.anything(),
+    );
+  });
+
+  it('POST /auth/register accepts a US business without a tax id', async () => {
+    const res = await request(server)
+      .post('/auth/register')
+      .send({ name: 'Ni', email: 'n@b.com', password: 'P@ssw0rd12', company: 'Acme Inc', country: 'US', acceptB2bTerms: true });
+    expect(res.status).toBe(201);
   });
 
   it('POST /auth/login forwards client chain and rememberMe', async () => {
@@ -142,6 +208,28 @@ describe('AuthModule HTTP routes', () => {
       'supertest',
       true
     );
+  });
+
+  it('POST /auth/login/2fa completes the challenge', async () => {
+    const res = await request(server)
+      .post('/auth/login/2fa')
+      .set('x-forwarded-for', '203.0.113.1')
+      .set('user-agent', 'supertest')
+      .send({ challengeToken: 'ch', code: '123456' });
+    expect(res.status).toBe(200);
+    expect(authServiceMock.completeTwoFactorLogin).toHaveBeenCalledWith(
+      'ch',
+      '123456',
+      '203.0.113.1',
+      'supertest',
+    );
+  });
+
+  it('rejects unauthenticated GET /auth/2fa/status', async () => {
+    authMiddlewareAccept = false;
+    const res = await request(server).get('/auth/2fa/status');
+    expect(res.status).toBe(401);
+    expect(authServiceMock.getTwoFactorStatus).not.toHaveBeenCalled();
   });
 
   it('POST /auth/login returns 401-shaped payload when service rejects invalid credentials', async () => {

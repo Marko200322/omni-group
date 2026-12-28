@@ -1,12 +1,11 @@
 <#
 .SYNOPSIS
-  Python testing config doslednost preko 3 Python lokacija (root + sistem_naplate + tools/youtube-pipeline) (informativan, opciono pre-PR sa `-FailOnWarn`). Talas 103: **drugi audit Python sloja** posle Talas 101 (Python `requirements.txt` strukturalna doslednost) — paralela Talas 87 (`tsconfig.json` doslednost) za TS sloj. Pre Talas 103, Talas 101 je samo prijavljivao `NO-PYTEST-INI` kao INFO bez detaljne validacije; Talas 103 audituje **6 strukturalnih invarijanti** za testing config sa eksplicitnim Required-WARN nivoima ako paket ima `tests/` ali nema nikakvu konfiguraciju. Hub: `scripts/README.md`.
+  Python testing config doslednost preko 2 Python lokacije (root + tools/youtube-pipeline; legacy `sistem_naplate/` uklonjen) (informativan, opciono pre-PR sa `-FailOnWarn`). Talas 103: **drugi audit Python sloja** posle Talas 101 (Python `requirements.txt` strukturalna doslednost) — paralela Talas 87 (`tsconfig.json` doslednost) za TS sloj. Pre Talas 103, Talas 101 je samo prijavljivao `NO-PYTEST-INI` kao INFO bez detaljne validacije; Talas 103 audituje **6 strukturalnih invarijanti** za testing config sa eksplicitnim Required-WARN nivoima ako paket ima `tests/` ali nema nikakvu konfiguraciju. Hub: `scripts/README.md`.
 
 .DESCRIPTION
-  Iz korena repoa skenira **3 Python lokacije** i validira **6 strukturalnih invarijanti** za pytest testing config:
+  Iz korena repoa skenira **2 Python lokacije** i validira **6 strukturalnih invarijanti** za pytest testing config:
 
   - **Root** (`pytest.ini` + `tests/` + `pytest==8.3.5` u `requirements.txt`) — Python `forge` / `atina` / `astra` stack (Flask + Gunicorn + fpdf2 + requests + pytest); povezan sa `tests/` direktorijumom.
-  - **`sistem_naplate/`** (nema `pytest.ini`, ima `tests/` + `tests/conftest.py`) — Standalone billing skripte (fpdf2 + requests); `pytest` dep nije eksplicitno u `requirements.txt` (oslanja se na root install).
   - **`tools/youtube-pipeline/`** (nema `pytest.ini`, nema `tests/`) — Celery worker za YouTube pipeline (celery + redis + moviepy); nema `pytest` dep niti tests dir.
 
   **6 strukturalnih invarijanti:**
@@ -53,7 +52,7 @@
   # Strogi rezim: exit 1 ako bilo koji invariant fail-uje.
 
 .EXAMPLE
-  .\scripts\check-pytest-config-consistency.ps1 -PythonRoots @('.', 'sistem_naplate')
+  .\scripts\check-pytest-config-consistency.ps1 -PythonRoots @('.', 'tools/youtube-pipeline')
   # Custom subset za testiranje (samo 2 paketa).
 
 .NOTES
@@ -72,7 +71,6 @@ param(
   [int]$MaxOutput = 200,
   [string[]]$PythonRoots = @(
     '.',
-    'sistem_naplate',
     'tools/youtube-pipeline'
   )
 )

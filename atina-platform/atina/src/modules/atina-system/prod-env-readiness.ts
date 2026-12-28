@@ -1,3 +1,4 @@
+import { missingCompanyLegalFields, transactionalEmailProviderConfigured } from '../../config/launch-env';
 import { ProdEnvReadinessDto, ProdEnvReadinessDtoType } from './dto/atina-system.dto';
 
 const JWT_DOC_PLACEHOLDERS = new Set(
@@ -35,5 +36,7 @@ export function readProdEnvReadinessSignals(): ProdEnvReadinessDtoType {
     adminPasswordUsesDocumentedPlaceholder: adminPass.length === 0 || adminPass === 'Admin@123456',
     smtpEnabled,
     smtpHasCredentials: envTrim('SMTP_USER').length > 0 && envTrim('SMTP_PASSWORD').length > 0,
+    transactionalEmailConfigured: transactionalEmailProviderConfigured(process.env),
+    missingCompanyLegalFields: missingCompanyLegalFields(process.env),
   });
 }

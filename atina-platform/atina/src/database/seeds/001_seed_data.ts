@@ -8,9 +8,9 @@ async function seedPlans(): Promise<void> {
 
   const plans = [
     {
-      name: 'Business',
+      name: 'Launch',
       slug: 'starter',
-      description: 'For founders and solo teams — dashboard, basic CRM, email support.',
+      description: 'For one business replacing disconnected tools — CRM, portal, billing, and AI support.',
       price_monthly: 39.00,
       price_yearly: 390.00,
       is_popular: false,
@@ -36,9 +36,9 @@ async function seedPlans(): Promise<void> {
     {
       name: 'Growth',
       slug: 'pro',
-      description: 'For growing teams — automations, CRM, scraper, AI avatar support.',
-      price_monthly: 99.00,
-      price_yearly: 990.00,
+      description: 'For teams running sales and operations together — workflows, analytics, and API access.',
+      price_monthly: 149.00,
+      price_yearly: 1490.00,
       is_popular: true,
       sort_order: 2,
       features: {
@@ -58,15 +58,15 @@ async function seedPlans(): Promise<void> {
         tasks_per_month: 500,
         team_members: 10,
         storage_gb: 25,
-        modules: ['auth', 'users', 'notifications', 'crm', 'contracts', 'analytics', 'tasks', 'automation', 'scraper', 'craftor', 'omnitube', 'titanis', 'recommendation', 'package-pricing', 'digital-signature'],
+        modules: ['auth', 'users', 'notifications', 'crm', 'contracts', 'analytics', 'tasks', 'automation', 'scraper', 'craftor', 'omnitube', 'titanis', 'titan-score', 'deal-offer', 'recommendation'],
       },
     },
     {
-      name: 'Partner',
+      name: 'Scale',
       slug: 'enterprise',
-      description: 'For partners and larger organizations — all modules, white-label, SLA.',
-      price_monthly: 249.00,
-      price_yearly: 2490.00,
+      description: 'For agencies and multi-workspace operators — unlimited seats, white-label, and SLA.',
+      price_monthly: 429.00,
+      price_yearly: 4290.00,
       is_popular: false,
       sort_order: 3,
       features: {
@@ -136,6 +136,10 @@ async function seedModules(): Promise<void> {
     { name: 'Web Scraper', slug: 'scraper', description: 'Web scraping and data extraction', is_core: false, required_plan: 'pro' },
     { name: 'Titan Master', slug: 'titan-master', description: 'Core orchestration and strategic decision engine', is_core: false, required_plan: 'enterprise' },
     { name: 'Titanis Sales Engine', slug: 'titanis', description: 'Lead generation, follow-up and close engine', is_core: false, required_plan: 'pro' },
+    { name: 'Titan Score', slug: 'titan-score', description: 'Lead and deal scoring engine for pipeline prioritization', is_core: false, required_plan: 'pro' },
+    { name: 'Deal Offer', slug: 'deal-offer', description: 'Offer drafting, negotiation, and close workflows', is_core: false, required_plan: 'pro' },
+    { name: 'Outreach', slug: 'outreach', description: 'Outbound email sequences and warmup-aware sending', is_core: false, required_plan: 'pro' },
+    { name: 'Marketing Growth', slug: 'marketing-growth', description: 'Orchestrates outreach, lead DB phase, and autonomy marketing readiness', is_core: false, required_plan: 'pro' },
     { name: 'Titanix Execution Engine', slug: 'titanix', description: 'Execution pipelines and job orchestration engine', is_core: false, required_plan: 'enterprise' },
     { name: 'Titan Monitor', slug: 'titan-monitor', description: 'Operational monitoring and system diagnostics', is_core: true, required_plan: null },
     { name: 'Phase Launch', slug: 'phase-launch', description: 'Centralized v1-v6 phase activation control', is_core: true, required_plan: null },
@@ -154,12 +158,9 @@ async function seedModules(): Promise<void> {
     { name: 'Self-Healing Supervisor', slug: 'self-healing', description: 'Automated issue detection and remediation tracking', is_core: true, required_plan: null },
     { name: 'Workflow Chain', slug: 'workflow-chain', description: 'Cross-module orchestration and chained execution layer', is_core: true, required_plan: null },
     { name: 'Dominus360', slug: 'dominus360', description: 'Risk prediction and resource intelligence workspace', is_core: false, required_plan: 'enterprise' },
-    { name: 'Craftor', slug: 'craftor', description: 'V7 universal AI OS for freelance platforms (hunting, proposals, anti-detection)', is_core: false, required_plan: 'pro' },
-    { name: 'Package Pricing', slug: 'package-pricing', description: 'Tier listing, price adjustments, and bundle modeling for offers', is_core: false, required_plan: 'pro' },
-    { name: 'Digital Signature', slug: 'digital-signature', description: 'E-signature request, reminder, and verification flows', is_core: false, required_plan: 'pro' },
+    { name: 'Craftor', slug: 'craftor', description: 'Proposal drafting and lead tracking for own freelance clients', is_core: false, required_plan: 'pro' },
     { name: 'OmniTube', slug: 'omnitube', description: 'Content pipeline for automated video channels', is_core: false, required_plan: 'pro' },
     { name: 'OmniGame', slug: 'omnigame', description: 'AI-assisted game project pipeline and validation', is_core: false, required_plan: 'enterprise' },
-    { name: 'Apex Predator', slug: 'apex-predator', description: 'High-intensity monetization and retention engine', is_core: false, required_plan: 'enterprise' },
     { name: 'Admin Panel', slug: 'admin', description: 'Platform administration tools', is_core: true, required_plan: null },
     { name: 'Subscriptions', slug: 'subscriptions', description: 'Subscription lifecycle management', is_core: true, required_plan: null },
     { name: 'Payments', slug: 'payments', description: 'Multi-provider payment processing', is_core: true, required_plan: null },
@@ -184,8 +185,9 @@ async function seedModules(): Promise<void> {
 async function seedAdmin(): Promise<void> {
   logger.info('Seeding admin user...');
 
-  const { rows: starterPlan } = await query<{ id: string }>(
-    'SELECT id FROM plans WHERE slug = $1', ['starter']
+  const { rows: enterprisePlan } = await query<{ id: string }>(
+    'SELECT id FROM plans WHERE slug = $1',
+    ['enterprise'],
   );
 
   const passwordHash = await bcrypt.hash(config.admin.password, 12);
@@ -194,10 +196,12 @@ async function seedAdmin(): Promise<void> {
     `INSERT INTO users (email, password_hash, name, role, is_email_verified, plan_id)
      VALUES ($1, $2, $3, 'admin', true, $4)
      ON CONFLICT (email) DO UPDATE SET
+       password_hash = EXCLUDED.password_hash,
        name = EXCLUDED.name,
        role = EXCLUDED.role,
+       plan_id = EXCLUDED.plan_id,
        updated_at = NOW()`,
-    [config.admin.email, passwordHash, config.admin.name, starterPlan[0]?.id || null]
+    [config.admin.email, passwordHash, config.admin.name, enterprisePlan[0]?.id || null],
   );
 
   logger.info(`Admin user seeded: ${config.admin.email}`);

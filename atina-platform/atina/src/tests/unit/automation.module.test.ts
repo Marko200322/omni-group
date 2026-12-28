@@ -170,4 +170,48 @@ describe('AutomationModule', () => {
       expect.objectContaining({ error: 'not an Error object' })
     );
   });
+
+  describe('step hardening', () => {
+    const run = async (steps: unknown[], context: Record<string, unknown> = { userId: 'owner-1' }) => {
+      const m = new AutomationModule();
+      await m.initialize();
+      return (await m.executeWorkflow({ steps } as never, context)) as Record<string, Record<string, unknown>>;
+    };
+
+    it('send_email refuses recipients other than the client owner', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ email: 'Owner@Example.com', role: 'user' }], rowCount: 1 } as never);
+      const out = await run([
+        { id: 'e1', type: 'send_email', config: { to: 'victim@example.com', subject: 'Invoice overdue', body: 'pay' } },
+      ]);
+      expect(out.e1).toEqual({ sent: false, to: 'victim@example.com', error: 'recipient_not_allowed' });
+      expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('FROM users WHERE id = $1'), ['owner-1']);
+    });
+
+    it('send_email to the owner address (or by an admin) passes the recipient check', async () => {
+      mockQuery.mockResolvedValue({ rows: [{ email: 'owner@example.com', role: 'user' }], rowCount: 1 } as never);
+      let out = await run([{ id: 'e1', type: 'send_email', config: { to: 'OWNER@example.com', subject: 's' } }]);
+      expect(out.e1.error).toBeUndefined();
+
+      mockQuery.mockResolvedValue({ rows: [{ email: 'ops@example.com', role: 'admin' }], rowCount: 1 } as never);
+      out = await run([{ id: 'e1', type: 'send_email', config: { to: 'anyone@example.com', subject: 's' } }]);
+      expect(out.e1.error).toBeUndefined();
+    });
+
+    it('send_email without a known owner is refused', async () => {
+      mockQuery.mockResolvedValue({ rows: [], rowCount: 0 } as never);
+      const out = await run([{ id: 'e1', type: 'send_email', config: { to: 'x@example.com' } }], {});
+      expect(out.e1).toMatchObject({ sent: false, error: 'recipient_not_allowed' });
+    });
+
+    it('http_request refuses loopback, private and metadata destinations', async () => {
+      const out = await run([
+        { id: 'h1', type: 'http_request', config: { url: 'http://127.0.0.1:3000/metrics' } },
+        { id: 'h2', type: 'http_request', config: { url: 'http://169.254.169.254/latest/meta-data/' } },
+        { id: 'h3', type: 'http_request', config: { url: 'http://localhost:1/' } },
+      ]);
+      expect(out.h1).toEqual({ error: 'Destination address is not allowed' });
+      expect(out.h2).toEqual({ error: 'Destination address is not allowed' });
+      expect(out.h3).toEqual({ error: 'Destination address is not allowed' });
+    });
+  });
 });

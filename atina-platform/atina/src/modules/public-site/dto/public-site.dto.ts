@@ -15,6 +15,10 @@ export const ListSolutionsQueryDto = z.object({
   q: z.string().max(120).optional(),
 });
 
+export const ListPublishedClientSitesQueryDto = z.object({
+  limit: z.coerce.number().int().min(1).max(200).optional().default(100),
+});
+
 export const CreateClientSiteDto = z.object({
   slug: z.string().min(2).max(128).regex(/^[a-z0-9-]+$/),
   title: z.string().min(2).max(255),
@@ -56,6 +60,34 @@ export const ClientSiteShopOrderDto = z
       .min(1)
       .max(20),
     notes: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export const SetCustomDomainDto = z
+  .object({
+    domain: z.string().trim().min(3).max(253),
+  })
+  .strict();
+
+export const CustomDomainParamDto = z.object({
+  domain: z.string().trim().min(3).max(253),
+});
+
+/** Caddy on-demand TLS appends `?domain=<sni host>`. */
+export const CustomDomainAllowedQueryDto = z.object({
+  domain: z.string().trim().min(1).max(253),
+});
+
+export const ClientSitePageParamDto = z.object({
+  slug: z.string().min(1).max(128),
+  pageSlug: z.string().min(1).max(64),
+});
+
+/** Staff edit of one page (website-subscription monthly edits). */
+export const AdminUpdateClientSitePageDto = z
+  .object({
+    title: z.string().trim().min(1).max(255).optional(),
+    body: z.string().max(20000),
   })
   .strict();
 

@@ -10,7 +10,8 @@ name: CI (monorepo)
 
 on:
   push:
-    branches: [main, master]
+    # The deploy branch (docs/DEPLOY-NEW-SERVER.md) — merge results must be tested, not only PR heads.
+    branches: [main, master, feat/phase10-outreach-send-enabled]
   pull_request:
   workflow_dispatch:
 
@@ -84,12 +85,32 @@ jobs:
         working-directory: apps/omnigroup-web
     steps:
       - uses: actions/checkout@v4
+      - name: Verify billing catalog mirror
+        working-directory: ${{ github.workspace }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-billing-catalog-mirror.ps1
       - uses: actions/setup-node@v4
         with:
           node-version-file: apps/omnigroup-web/.nvmrc
           cache: npm
           cache-dependency-path: apps/omnigroup-web/package-lock.json
       - run: npm ci
+      - run: npm run test:catalog
+      - run: npm run test:client-ip
+      - run: npm run test:session-refresh
+      - run: npm run test:register-destination
+      - run: npm run test:de-market
+      - run: npm run test:cookie-consent
+      - run: npm run test:legal
+      - run: npm run test:b2b-buyer
+      - run: npm run test:order-intake-alerts
+      - run: npm run test:seo-audit-intake
+      - run: npm run test:accessibility-audit-intake
+      - run: npm run test:local-growth-intake
+      - run: npm run test:paypal-checkout
+      - run: npm run test:launch-payment-methods
+      - run: npm run test:printable-invoice
+      - run: npm run test:pricing-industry-redirects
+      - run: npm run test:ai-disclosure
       - run: npm run build
 
   atina-system:
@@ -138,11 +159,52 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Real env files hold secrets and are not in git; CI-only placeholders (copied from *.example or empty).
+      # The compose files still require them, so a missing env file keeps failing on the server.
+      - name: Create placeholder env files for every compose env_file
+        run: >-
+          python3 scripts/ci-compose-placeholder-envs.py
+          docker-compose.atina.yml docker-compose.nest-port-3001.yml docker-compose.yml
+          atina-platform/atina/docker-compose.yml docker-compose.prod.yml
       - name: Validate Nest stack compose (atina + port 3001 override)
         run: docker compose -f docker-compose.atina.yml -f docker-compose.nest-port-3001.yml config --quiet
       - name: Validate root Python stack compose
         run: docker compose -f docker-compose.yml config --quiet
       - name: Validate Atina Node SaaS compose (atina-platform/atina)
+        run: docker compose -f atina-platform/atina/docker-compose.yml config --quiet
+      - name: Validate production compose including TLS entrypoint
+        env:
+          DB_PASSWORD: ci-compose-placeholder
+          REDIS_PASSWORD: ci-compose-placeholder
+        run: docker compose -f docker-compose.prod.yml --profile tls config --quiet
+      - name: Validate production Caddyfile
+        run: >-
+          docker run --rm
+          -e SITE_DOMAIN=omnigrouptech.com
+          -e API_DOMAIN=api.omnigrouptech.com
+          -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro"
+          caddy:2-alpine
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Validate production backup script syntax
+        run: bash -n scripts/vps-atina-pg-backup.sh scripts/vps-atina-restore-drill.sh scripts/vps-atina-migration-rollback.sh
+
+  k8s:
+    name: Kubernetes manifests (Kustomize)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: latest
+      - name: Render staging overlay
+        run: kubectl kustomize infra/k8s/overlays/staging > /tmp/omni-staging.yaml
+      - name: Render production overlay
+        run: kubectl kustomize infra/k8s/overlays/prod > /tmp/omni-prod.yaml
+      - name: Assert enterprise persistence and probes
+        shell: pwsh
         run: |
-          cp atina-platform/atina/.env.example atina-platform/atina/.env
-          docker compose -f atina-platform/atina/docker-compose.yml config --quiet
+          $prod = Get-Content /tmp/omni-prod.yaml -Raw
+          @('PersistentVolumeClaim', 'redis-data', 'readinessProbe', 'livenessProbe') | ForEach-Object {
+            if ($prod -notmatch [regex]::Escape($_)) { throw "Missing required K8s signal: $_" }
+          }

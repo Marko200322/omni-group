@@ -11,6 +11,11 @@ var authServiceMock: {
   resetPassword: jest.Mock;
   changePassword: jest.Mock;
   verifyEmail: jest.Mock;
+  completeTwoFactorLogin: jest.Mock;
+  getTwoFactorStatus: jest.Mock;
+  startTwoFactorSetup: jest.Mock;
+  confirmTwoFactorSetup: jest.Mock;
+  disableTwoFactor: jest.Mock;
 };
 
 jest.mock('../../../../modules/auth/service/auth.service', () => {
@@ -24,9 +29,15 @@ jest.mock('../../../../modules/auth/service/auth.service', () => {
     resetPassword: jest.fn(),
     changePassword: jest.fn(),
     verifyEmail: jest.fn(),
+    completeTwoFactorLogin: jest.fn(),
+    getTwoFactorStatus: jest.fn(),
+    startTwoFactorSetup: jest.fn(),
+    confirmTwoFactorSetup: jest.fn(),
+    disableTwoFactor: jest.fn(),
   };
   return {
     AuthService: jest.fn().mockImplementation(() => authServiceMock),
+    isTwoFactorChallenge: (result: { requiresTwoFactor?: boolean }) => result?.requiresTwoFactor === true,
   };
 });
 
@@ -61,17 +72,18 @@ describe('AuthController', () => {
     authServiceMock.register.mockResolvedValue(payload);
     const r = res();
     const body = { name: 'N', email: 'e@test.com', password: 'Abcd1234' };
-    await controller.register({ body } as Request, r);
-    expect(authServiceMock.register).toHaveBeenCalledWith(body);
+    await controller.register({ body, headers: { 'user-agent': 'Jest' }, ip: '203.0.113.9' } as unknown as Request, r);
+    expect(authServiceMock.register).toHaveBeenCalledWith(body, { client: { ip: '203.0.113.9', userAgent: 'Jest' } });
     expect(r.status).toHaveBeenCalledWith(201);
   });
 
-  it('login forwards email, password, first x-forwarded-for IP, user-agent, rememberMe', async () => {
+  it('login forwards email, password, req.ip (trust-proxy resolved), user-agent, rememberMe', async () => {
     authServiceMock.login.mockResolvedValue({ accessToken: 'a', user: {} });
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p', rememberMe: true },
+        ip: '203.0.113.1',
         headers: { 'x-forwarded-for': '203.0.113.1, 10.0.0.1', 'user-agent': 'jest-agent' },
         socket: { remoteAddress: '::1' },
       } as unknown as Request,
@@ -81,7 +93,7 @@ describe('AuthController', () => {
     expect(r.status).toHaveBeenCalledWith(200);
   });
 
-  it('login falls back to socket IP when x-forwarded-for absent', async () => {
+  it('login falls back to socket IP when req.ip is unset', async () => {
     authServiceMock.login.mockResolvedValue({ accessToken: 'a', user: {} });
     const r = res();
     await controller.login(
@@ -95,13 +107,14 @@ describe('AuthController', () => {
     expect(authServiceMock.login).toHaveBeenCalledWith('a@b.com', 'p', '192.168.1.5', '', false);
   });
 
-  it('login uses first IP when first x-forwarded-for header line is comma-joined (array)', async () => {
+  it('login ignores a raw x-forwarded-for header (spoofable) and uses req.ip', async () => {
     authServiceMock.login.mockResolvedValue({ accessToken: 'a', user: {} });
     const r = res();
     await controller.login(
       {
         body: { email: 'a@b.com', password: 'p' },
-        headers: { 'x-forwarded-for': ['198.51.100.9, 10.0.0.2', '203.0.113.1'] },
+        ip: '198.51.100.9',
+        headers: { 'x-forwarded-for': ['6.6.6.6, 10.0.0.2', '203.0.113.1'] },
         socket: { remoteAddress: '127.0.0.1' },
       } as unknown as Request,
       r
@@ -113,7 +126,7 @@ describe('AuthController', () => {
     authServiceMock.refreshTokens.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresIn: '15m' });
     const r = res();
     await controller.refreshToken({ body: { refreshToken: 'rt1' } } as Request, r);
-    expect(authServiceMock.refreshTokens).toHaveBeenCalledWith('rt1');
+    expect(authServiceMock.refreshTokens).toHaveBeenCalledWith('rt1', '', '');
   });
 
   it('logout does not call service when refreshToken missing', async () => {
@@ -139,7 +152,10 @@ describe('AuthController', () => {
 
   it('forgotPassword includes _devToken when isDev', async () => {
     config.app.isDev = true;
-    authServiceMock.forgotPassword.mockResolvedValue('dev-reset-token');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+      resetToken: 'dev-reset-token',
+    });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     expect(authServiceMock.forgotPassword).toHaveBeenCalledWith('a@b.com');
@@ -151,9 +167,11 @@ describe('AuthController', () => {
     );
   });
 
-  it('forgotPassword omits _devToken when not isDev', async () => {
+  it('forgotPassword omits _devToken when service withholds resetToken', async () => {
     config.app.isDev = false;
-    authServiceMock.forgotPassword.mockResolvedValue('secret-token');
+    authServiceMock.forgotPassword.mockResolvedValue({
+      message: 'If this email exists, a reset link was sent',
+    });
     const r = res();
     await controller.forgotPassword({ body: { email: 'a@b.com' } } as Request, r);
     expect(r.json).toHaveBeenCalledWith(
@@ -188,5 +206,25 @@ describe('AuthController', () => {
     const r = res();
     await controller.verifyEmail({ params: { token: 'verify-xyz' } } as unknown as Request, r);
     expect(authServiceMock.verifyEmail).toHaveBeenCalledWith('verify-xyz');
+  });
+
+  it('completeTwoFactorLogin forwards challenge, code, IP and user-agent', async () => {
+    authServiceMock.completeTwoFactorLogin.mockResolvedValue({ accessToken: 'a', user: {} });
+    const r = res();
+    await controller.completeTwoFactorLogin(
+      {
+        body: { challengeToken: 'ch', code: '123456' },
+        ip: '203.0.113.1',
+        headers: { 'x-forwarded-for': '203.0.113.1', 'user-agent': 'jest-agent' },
+        socket: { remoteAddress: '::1' },
+      } as unknown as Request,
+      r,
+    );
+    expect(authServiceMock.completeTwoFactorLogin).toHaveBeenCalledWith(
+      'ch',
+      '123456',
+      '203.0.113.1',
+      'jest-agent',
+    );
   });
 });

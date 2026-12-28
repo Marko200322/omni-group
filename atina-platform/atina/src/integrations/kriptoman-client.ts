@@ -81,7 +81,7 @@ export class KriptomanClient {
   );
 
   isConfigured(): boolean {
-    if (config.kriptoman.devMock) return true;
+    if (this.devMockAllowed()) return true;
     const km = config.kriptoman;
     if (km.url.trim() && km.apiKey.trim()) return true;
     return this.finance.isConfigured();
@@ -125,7 +125,7 @@ export class KriptomanClient {
   }
 
   async createInvoice(req: KriptomanInvoiceRequest): Promise<KriptomanInvoiceResult | null> {
-    if (config.kriptoman.devMock) {
+    if (this.devMockAllowed()) {
       return {
         invoiceId: `km_mock_${req.externalId}`,
         paymentUrl: `${config.app.url}/billing/kriptoman/mock?ref=${encodeURIComponent(req.externalId)}`,
@@ -165,7 +165,7 @@ export class KriptomanClient {
   }
 
   async getInvoiceStatus(invoiceId: string): Promise<string | null> {
-    if (config.kriptoman.devMock) return 'paid';
+    if (this.devMockAllowed()) return 'paid';
 
     const viaFinance = await this.finance.request<Record<string, unknown>>(
       'GET',
@@ -182,7 +182,7 @@ export class KriptomanClient {
 
   verifyWebhookSignature(rawBody: Buffer | string, signatureHeader: string): boolean {
     const secret = config.kriptoman.webhookSecret.trim();
-    if (!secret) return config.app.isDev;
+    if (!secret) return false;
     const raw = typeof rawBody === 'string' ? rawBody : rawBody.toString('utf8');
     const expected = crypto.createHmac('sha256', secret).update(raw).digest('hex');
     const provided = signatureHeader.replace(/^sha256=/i, '').trim();
@@ -218,12 +218,17 @@ export class KriptomanClient {
   }
 
   isPaidStatus(status: string): boolean {
-    const s = status.toLowerCase();
-    return ['paid', 'completed', 'success', 'confirmed', 'payment.charge.complete'].some(
-      (ok) => s === ok || s.includes(ok)
-    );
+    const s = status.toLowerCase().trim();
+    return PAID_STATUSES.has(s);
+  }
+
+  /** Mock invoices are development-only. A production flag must not mark orders paid. */
+  private devMockAllowed(): boolean {
+    return config.kriptoman.devMock && config.app.isDev;
   }
 }
+
+const PAID_STATUSES = new Set(['paid', 'completed', 'success', 'confirmed', 'payment.charge.complete']);
 
 let defaultClient: KriptomanClient | undefined;
 

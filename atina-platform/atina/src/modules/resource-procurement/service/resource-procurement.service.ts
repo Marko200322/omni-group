@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { config } from '../../../config';
+import { DEFAULT_PAYMENT_REFERENCE_PREFIX } from '../../../config/launch-env';
 import { NotFoundError, ValidationError } from '../../../utils/errors';
 import logger from '../../../utils/logger';
 import { query } from '../../../database/connection';
@@ -14,7 +15,7 @@ function manualPaymentInstructions(reference: string, amountEur: number) {
   return {
     reference,
     amountEur,
-    currency: manual.currency || 'EUR',
+    currency: 'EUR',
     accountName: manual.accountName || '(popuni MANUAL_PAYMENT_ACCOUNT_NAME)',
     iban: manual.iban || '(popuni MANUAL_PAYMENT_IBAN)',
     bankName: manual.bankName || '(popuni MANUAL_PAYMENT_BANK)',
@@ -25,7 +26,7 @@ function manualPaymentInstructions(reference: string, amountEur: number) {
 
 function buildReference(): string {
   const short = randomBytes(4).toString('hex').toUpperCase();
-  const prefix = config.payments.manual.referencePrefix || 'OMNI';
+  const prefix = config.payments.manual.referencePrefix || DEFAULT_PAYMENT_REFERENCE_PREFIX;
   return `${prefix}-RES-${short}`;
 }
 
@@ -86,7 +87,7 @@ export class ResourceProcurementService {
     const { rows } = await this.repo.createOrder({
       userId,
       totalAmount: totalEur,
-      currency: config.payments.manual.currency || 'EUR',
+      currency: 'EUR',
       paymentReference: reference,
       items: items.map((i) => ({
         sku: i.sku,

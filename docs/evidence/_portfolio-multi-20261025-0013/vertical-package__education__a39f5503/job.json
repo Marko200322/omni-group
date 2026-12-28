@@ -1,0 +1,74 @@
+﻿{
+    "id":  "8f065066-68bc-407c-959d-f1cc0e0892e2",
+    "paymentId":  "a39f5503-f85f-438b-8d9d-8765f4d18b06",
+    "deliverableId":  "vertical-package",
+    "planSlug":  null,
+    "purchaseType":  "deliverable",
+    "status":  "completed",
+    "reviewStatus":  "approved",
+    "reviewNotes":  null,
+    "releasedAt":  "2026-10-24T22:15:33.493Z",
+    "error":  null,
+    "publicUrl":  null,
+    "projectId":  "f9fe2bd6-6f5f-46a9-94f6-05dbee8a277c",
+    "industryCategory":  "education",
+    "documentQuality":  {
+                            "sectionCount":  8,
+                            "totalBodyChars":  5437,
+                            "minSectionBodyChars":  541,
+                            "checklistOrMilestoneHits":  50,
+                            "clientNamePresent":  true,
+                            "industryPresent":  true
+                        },
+    "documentSubstanceOk":  true,
+    "checklistScore":  100,
+    "checklistPassed":  true,
+    "checklistFailedIds":  [
+
+                           ],
+    "opsEvidence":  {
+                        "problemsCoveredCount":  10,
+                        "problemsEmbeddedInDoc":  true,
+                        "kickoffTicketId":  "bad438db-e530-4ca3-842e-f6d28762b34e",
+                        "crmImportedLeads":  8,
+                        "crmPipelineSeeded":  true,
+                        "leadGenMode":  null,
+                        "leadsGenerated":  null,
+                        "sampleLeadsSeeded":  null,
+                        "analysisRulesVersion":  null,
+                        "ragSeeded":  null,
+                        "ragRecallHits":  null,
+                        "supportSlaHours":  null,
+                        "invoiceId":  "7b730a14-94de-4142-a1b1-2a2fd9cf9b93",
+                        "invoiceNumber":  "INV-202610-0080",
+                        "invoiceLinked":  true,
+                        "serviceCompanion":  null
+                    },
+    "bundleSteps":  null,
+    "artifacts":  [
+                      {
+                          "type":  "vertical_pack",
+                          "filename":  "vertical-solution-pack.pdf",
+                          "downloadLabel":  "Vertical Solution — Education"
+                      },
+                      {
+                          "type":  "vertical_pack_md",
+                          "filename":  "vertical_pack_md.md",
+                          "downloadLabel":  "Vertical Solution — Education (Markdown)"
+                      },
+                      {
+                          "type":  "sla_onboarding_pack",
+                          "filename":  "vertical-package-sla-onboarding.md",
+                          "downloadLabel":  "SLA \u0026 onboarding pack"
+                      },
+                      {
+                          "type":  "support_faq_seed",
+                          "filename":  "support-faq-seed.md",
+                          "downloadLabel":  "Support FAQ seed"
+                      }
+                  ],
+    "clientVisible":  true,
+    "createdAt":  "2026-10-24T22:15:32.863Z",
+    "updatedAt":  "2026-10-24T22:15:33.493Z",
+    "completedAt":  "2026-10-24T22:15:33.493Z"
+}

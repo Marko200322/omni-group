@@ -1,0 +1,147 @@
+{
+  "generatedAt": "2026-10-20T09:19:53.164Z",
+  "mode": "local-generators+catalog+handler+acceptance+delivery-spec",
+  "prodLive": false,
+  "shardCount": 10,
+  "elapsedMs": 181288,
+  "total": 1150,
+  "passed": 1150,
+  "failed": 0,
+  "shardExitCodes": [
+    {
+      "shard": 0,
+      "code": 0
+    },
+    {
+      "shard": 1,
+      "code": 0
+    },
+    {
+      "shard": 2,
+      "code": 0
+    },
+    {
+      "shard": 3,
+      "code": 0
+    },
+    {
+      "shard": 4,
+      "code": 0
+    },
+    {
+      "shard": 5,
+      "code": 0
+    },
+    {
+      "shard": 6,
+      "code": 0
+    },
+    {
+      "shard": 7,
+      "code": 0
+    },
+    {
+      "shard": 8,
+      "code": 0
+    },
+    {
+      "shard": 9,
+      "code": 0
+    }
+  ],
+  "byBase": {
+    "setup-quick": {
+      "pass": 50,
+      "fail": 0
+    },
+    "website-ecommerce": {
+      "pass": 50,
+      "fail": 0
+    },
+    "seo-audit": {
+      "pass": 50,
+      "fail": 0
+    },
+    "support-dedicated": {
+      "pass": 50,
+      "fail": 0
+    },
+    "bundle-portal-presence": {
+      "pass": 50,
+      "fail": 0
+    },
+    "integration": {
+      "pass": 50,
+      "fail": 0
+    },
+    "lead-gen-retainer": {
+      "pass": 50,
+      "fail": 0
+    },
+    "setup-full": {
+      "pass": 50,
+      "fail": 0
+    },
+    "white-label-setup": {
+      "pass": 50,
+      "fail": 0
+    },
+    "email-marketing": {
+      "pass": 50,
+      "fail": 0
+    },
+    "landing": {
+      "pass": 50,
+      "fail": 0
+    },
+    "bundle-sales-launch": {
+      "pass": 50,
+      "fail": 0
+    },
+    "workflow-design": {
+      "pass": 50,
+      "fail": 0
+    },
+    "ai-support-retainer": {
+      "pass": 50,
+      "fail": 0
+    },
+    "setup-custom": {
+      "pass": 50,
+      "fail": 0
+    },
+    "sales-enablement": {
+      "pass": 50,
+      "fail": 0
+    },
+    "reputation-management": {
+      "pass": 50,
+      "fail": 0
+    },
+    "website-business": {
+      "pass": 50,
+      "fail": 0
+    },
+    "bundle-ops-clarity": {
+      "pass": 50,
+      "fail": 0
+    },
+    "support-priority": {
+      "pass": 50,
+      "fail": 0
+    },
+    "custom-software": {
+      "pass": 50,
+      "fail": 0
+    },
+    "audit": {
+      "pass": 50,
+      "fail": 0
+    },
+    "vertical-package": {
+      "pass": 50,
+      "fail": 0
+    }
+  },
+  "fails": []
+}

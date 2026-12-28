@@ -1,5 +1,6 @@
 import { NotFoundError, PlanLimitError } from '../../../utils/errors';
 import { addJob } from '../../../queue/queue';
+import { isManualTaskType, isRecordOnlyTaskType } from '../task-type-policy';
 import logger from '../../../utils/logger';
 import type { TasksListQueryType } from '../dto/tasks.dto';
 
@@ -19,14 +20,17 @@ export type Task = TaskRow;
 export class TasksService {
   private readonly repo = new TasksRepository();
 
-  async createTask(userId: string, data: CreateTaskInput): Promise<Task> {
-    const { rows: limitRows } = await this.repo.getUserPlanLimits(userId);
-    const limits = (limitRows[0] as { limits?: { tasks_per_month?: number } })?.limits || {};
-    if (limits.tasks_per_month !== -1) {
-      const { rows: countRows } = await this.repo.countTasksThisMonth(userId);
-      if (parseInt(countRows[0].count, 10) >= (limits.tasks_per_month || 0)) {
-        throw new PlanLimitError('Monthly task limit reached. Please upgrade your plan.');
-      }
+  /**
+   * `enforcePlanLimit: false` is for tasks the platform creates while fulfilling a paid order
+   * (kickoff tickets, onboarding, module activation) — those must not fail on the client's quota.
+   */
+  async createTask(
+    userId: string,
+    data: CreateTaskInput,
+    opts: { enforcePlanLimit?: boolean } = {},
+  ): Promise<Task> {
+    if (opts.enforcePlanLimit !== false) {
+      await this.assertWithinMonthlyTaskLimit(userId);
     }
 
     const { rows } = await this.repo.insertTask(userId, {
@@ -40,10 +44,28 @@ export class TasksService {
     });
 
     const task = rows[0];
+    if (isManualTaskType(data.type)) {
+      return task;
+    }
+    if (isRecordOnlyTaskType(data.type)) {
+      const result = { recorded: true, type: data.type };
+      await this.updateTaskStatus(task.id, 'completed', result);
+      return { ...task, status: 'completed', result };
+    }
     if (!data.scheduledAt) {
       await this.queueTask(task);
     }
     return task;
+  }
+
+  private async assertWithinMonthlyTaskLimit(userId: string): Promise<void> {
+    const { rows: limitRows } = await this.repo.getUserPlanLimits(userId);
+    const limits = (limitRows[0] as { limits?: { tasks_per_month?: number } })?.limits || {};
+    if (limits.tasks_per_month === -1) return;
+    const { rows: countRows } = await this.repo.countTasksThisMonth(userId);
+    if (parseInt(countRows[0].count, 10) >= (limits.tasks_per_month || 0)) {
+      throw new PlanLimitError('Monthly task limit reached. Please upgrade your plan.');
+    }
   }
 
   private async queueTask(task: Task): Promise<void> {

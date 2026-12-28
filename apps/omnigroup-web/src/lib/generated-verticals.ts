@@ -30,15 +30,23 @@ export function getGeneratedVerticalsIndex(): GeneratedVerticalsIndex {
   }
 }
 
-export function listOnlineVerticalSlugs(limit = 50): string[] {
-  return getGeneratedVerticalsIndex()
-    .verticals.filter((v) => v.hasPage)
-    .slice(0, limit)
-    .map((v) => v.slug);
+const PUBLIC_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function isPublicVerticalSlug(slug: string): boolean {
+  return PUBLIC_SLUG.test(slug);
 }
 
-export function listOnlineVerticalEntries(limit = 50): GeneratedVerticalIndexEntry[] {
-  return getGeneratedVerticalsIndex()
-    .verticals.filter((v) => v.hasPage)
-    .slice(0, limit);
+export function listOnlineVerticalEntries(limit?: number): GeneratedVerticalIndexEntry[] {
+  const seen = new Set<string>();
+  const entries = getGeneratedVerticalsIndex().verticals.filter((v) => {
+    if (!v.hasPage || !isPublicVerticalSlug(v.slug) || seen.has(v.slug)) return false;
+    seen.add(v.slug);
+    return true;
+  });
+  if (limit == null || limit <= 0) return entries;
+  return entries.slice(0, limit);
+}
+
+export function listOnlineVerticalSlugs(limit?: number): string[] {
+  return listOnlineVerticalEntries(limit).map((v) => v.slug);
 }
