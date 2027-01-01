@@ -15,7 +15,7 @@
 #>
 param(
   [switch]$FollowLog,
-  [string]$Branch = 'feat/phase10-outreach-send-enabled',
+  [string]$Branch = 'main',
   [string]$ConfigPath = ''
 )
 

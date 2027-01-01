@@ -9,7 +9,7 @@ if ! flock -n 8; then
 fi
 
 LOG="${LOG:-/var/log/omni-verify-system.log}"
-BRANCH="${BRANCH:-feat/phase10-outreach-send-enabled}"
+BRANCH="${BRANCH:-main}"
 REPO="${REPO:-/opt/omni-group-ci-verify}"
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MONO_SCRIPT="${MONO_SCRIPT:-$SELF_DIR/verify-monorepo-vps.sh}"

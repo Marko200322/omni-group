@@ -7,13 +7,13 @@ Ako je **§C MARKO** — agent ne zatvara.
 
 | | |
 |--|--|
-| **Poslednji update** | 2026-12-10 (stanje posle PR #27; produkcija ugašena, novi server čeka) |
+| **Poslednji update** | 2027-01-01 (deploy grana = `main` posle PR #119; produkcija i dalje ugašena, novi server čeka) |
 | **Katalog** | **23** base paketa × 50 industrija ≈ **1150** SKU (bilo 20 → +seo/email/reputation) |
 | **Budžet** | **€600/mes ukupno** (€550 operativa + ~€50 VPS/domen) — [`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md). Stari „€200 soft“ više ne važi. |
-| **Kod / deploy grana** | `feat/phase10-outreach-send-enabled` — PR #27 merge-ovan 2026-12-10; CI **6/6 zeleno** (run `48510753472`); lokalni E2E **23/23** paketa (QA 100). `main` je zastareo (F-18). |
+| **Kod / deploy grana** | **`main`** @ `e58c93a3` — PR #119 merge-ovao launch granu `feat/phase10-outreach-send-enabled` u `main` (2026-12-28). Ta stara grana je fast-forwardovana na isti SHA. F-18 zatvoren. |
 | **Lokalni gate** | Ultimatrix **PASS** `docs/evidence/ultimatrix-FULL-20261026.*` (exit=0, 61/61) — prior also `…20261024.*` |
 | **Produkcija** | **NEMA** — `164.68.127.15` je **namerno ugašen** (Marko); stari `5.189.184.103` **DOWN**. Novi server **nije još zakupljen** (preporuka Contabo VPS 8 / 24 GB, §E). |
-| **Prod baza** | Ne postoji dok se ne podigne novi server; migracije kroz **`050`** se puštaju na novom serveru (049–050 nikad nisu išle na prod). |
+| **Prod baza** | Ne postoji dok se ne podigne novi server; migracije kroz **`064`** se puštaju na novom serveru (nema prod baze). |
 | **Live gate (F-05)** | Bio PASS na `164.68.127.15` (2026-10-20) — **mora ponovo** na novom serveru (§B1). |
 | **Plaćanja** | Lansiranje: **ručna IBAN uplata** (`PAYMENTS_MODE=manual`). Stripe ne onboarduje RS firme → izbačen iz plana; kasnije PayPal / Wise. |
 | **Prva prava uplata** | **NIJE** — M0 gate otvoren (130 uplata / €112k u starim KPI = IBAN test burst-ovi, ne klijenti). |
@@ -71,6 +71,7 @@ Napomena 2026-12-10: live dokazi u §A (HTTPS 200, live probe) odnose se na uga�
 | Staging mystery shopper (SkipTls) | **DONE 2026-10-19** | `_tmp-mystery-shopper-staging-20261019.txt` — audit → confirm → fulfillment completed, 3 artifacts |
 | Staging deploy SkipTls (nexora coexist) | **DONE 2026-10-19** | web `:8080` + api `:3000` healthy; nginx 80/443 netaknut |
 | Launch fixes (PR #27): reset-token leak, rate limiter, refresh `jwtid`, fulfillment, migracija `050`, lokalni E2E 23/23, env checklist, plan finansiranja | **DONE (2026-12-10)** | PR #27 · CI 6/6 (run `48510753472`) · [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md) · [`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md) |
+| **F-18** `main` sadrži launch kod; deploy grana = `main` | **DONE (2026-12-28 / 2027-01-01)** | PR #119 merge `e58c93a3`; `feat/phase10-outreach-send-enabled` fast-forward na isti SHA |
 
 ### A2 · Šta soft start **namerno NE radi** (nije bug)
 
@@ -98,7 +99,7 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 |----|----------|-------|-------------|
 | **F-01** | Zakupi novi server (preporuka Contabo VPS 8 / 24 GB, §E) | Marko | IP poznat, SSH radi |
 | **F-02** | DNS A `@` + `www` + `api` → novi IP; **obriši stare AAAA** zapise (lome Let's Encrypt) | Marko | `dig` vraća samo novi IP; HTTPS 200 na sva 3 hosta |
-| **F-03** | Deploy `feat/phase10-outreach-send-enabled` + migracije kroz **`050`** + 3 prod `.env` po `LAUNCH-ENV-CHECKLIST.md` — runbook [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md) | Agent/Marko | `/health` 200, `/api/v1/payments/methods` pokazuje `manual` |
+| **F-03** | Deploy **`main`** + migracije kroz **`064`** + 3 prod `.env` po `LAUNCH-ENV-CHECKLIST.md` — runbook [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md) | Agent/Marko | `/health` 200, `/api/v1/payments/methods` pokazuje `manual` |
 | **F-04** | Mystery shopper na novom serveru (register → IBAN → admin confirm → isporuka → download) | Agent | evidence fajl u `docs/evidence/` |
 | **F-05** | Ultimatrix posle DNS/HTTPS (ne pre) | Agent | nov `ultimatrix-FULL-*` PASS |
 
@@ -114,7 +115,7 @@ Radi **samo** redove ispod. Kad zatvoriš — prebaci u §A + Changelog.
 | ~~**F-15**~~ | ~~email-marketing / reputation: nema commercial-delivery-pack.md~~ | ~~Agent~~ | **DONE 2026-10-20** — vidi §A |
 | ~~**F-16**~~ | ~~Retainer scheduler bez email/reputation/vertical monthly~~ | ~~Agent~~ | **FIXED 2026-10-24** — monthly ops pulse za email-marketing, reputation-management, vertical-package; seo-audit preimenovan u one-time “90-day roadmap” (ne lažni monthly SEO) |
 | ~~**F-17**~~ | ~~Dashboard SIM + analytics UI~~ | ~~Agent~~ | **FIXED 2026-10-27** — bruto=alokacija; SIM badge; analytics overview panel; monitoring scheduler BFF/UI |
-| **F-18** | `origin/main` daleko iza feat grane | Marko git | Prod = feat SafeDeploy; ne deployuj sa stale main |
+| ~~**F-18**~~ | ~~`origin/main` daleko iza feat grane~~ | ~~Marko git~~ | **DONE 2026-12-28 / 2027-01-01** — PR #119 merge `e58c93a3`; `feat/phase10-outreach-send-enabled` fast-forward na isti SHA. Deploy = `main`. |
 | **F-19** | Live hot harvest sa `LEAD_LIVE_HARVEST_ON_KICKOFF=true` **neproven** | Marko flag + agent | Gap audit P1-03 — **ne pali** pre prve prave uplate; harvester beleži job board kao „klijenta“ |
 | **F-20** | Instantly 402 / cold send | Marko upgrade | P3 — ne soft start. DE cold mejl **ne slati** bez pravnika (UWG §7(2) Nr. 3 važi i za B2B) |
 | ~~**F-21**~~ | ~~Per-client package uniqueness (ne deljeni sablon)~~ | ~~Agent~~ | **DONE 2026-10-24** — uniquenessBrief + stricter AI prompt + orderBoundInDoc substance gate; marketing landings i dalje formula (WARN) |
@@ -195,6 +196,9 @@ Lead/Apollo/send = **opciono kasnije**, ne deo soft start DONE.
 ---
 
 ## §H — Changelog
+
+### 2027-01-01
+- **Deploy docs:** kanonska grana je `main` (PR #119, `e58c93a3`); migracije na novom serveru kroz **`064_ecosystem_estimated_revenue`** (66 `.sql` fajlova). F-03 ažuriran; F-18 zatvoren. Launch flagovi ostaju OFF (`LEAD_LIVE_HARVEST_ON_KICKOFF`, `OUTREACH_SEND_ENABLED`, `MARKETING_ADS_LIVE_SYNC`). VPS lean/full env šablon sada eksplicitno piše `LEAD_LIVE_HARVEST_ON_KICKOFF=false`. `LEAD_MACHINE_*` dodati u `atina-platform/atina/.env.example`.
 
 ### 2026-12-10
 - **Status reset (realnost):** produkcija `164.68.127.15` namerno ugašena, novi server nije zakupljen → F-01…F-05 ponovo otvoreni u §B1. PR #27 merge-ovan (CI 6/6 zeleno, lokalni E2E 23/23); migracije 049–050 čekaju prvi deploy. Budžet €600/mes (PLAN-FINANSIRANJA). Plaćanje: IBAN manual; Stripe izbačen (RS). Prva prava uplata: nije. Nemačka: outreach napravljen 2026-06, nikad izvršen. `trust proxy` (env `TRUST_PROXY`) + BFF prosleđivanje IP posetioca — u grani `cursor/launch-prep-proxy-docs-vat-8538`.

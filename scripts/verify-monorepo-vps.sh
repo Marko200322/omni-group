@@ -10,7 +10,7 @@ fi
 
 REPO="${REPO:-/opt/omni-group-ci-verify}"
 LOG="${LOG:-/var/log/omni-verify-monorepo.log}"
-BRANCH="${BRANCH:-feat/phase10-outreach-send-enabled}"
+BRANCH="${BRANCH:-main}"
 REPO_URL="${REPO_URL:-https://github.com/Marko200322/omni-group.git}"
 NODE_IMAGE="${NODE_IMAGE:-node:20-bookworm}"
 PG_NEST_NAME="${PG_NEST_NAME:-omni-verify-pg-nest}"
