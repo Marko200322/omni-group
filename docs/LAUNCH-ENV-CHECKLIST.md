@@ -146,7 +146,7 @@ boot in production when it is missing.
 | `ENABLE_SCRAPER` | Scraper feature (default true; affects inferred phase). | optional |
 | `SCRAPER_ALLOW_PRIVATE_HOSTS` | `true` lets the scraper / URL preview fetch loopback, private and link-local addresses. Local development only — **never set in production** (SSRF into Postgres/Redis/Astra/metadata). | leave unset |
 | `OUTREACH_SEND_ENABLED` / `OUTREACH_EMAIL_PROVIDER` / `OUTREACH_DAILY_CAP` / `OUTREACH_WARMUP_MODE` / `OUTREACH_DOMAIN_WARMUP_COMPLETE` / `INSTANTLY_*` | Cold outreach sending; only after domain warm-up and with a separate sending domain. | optional |
-| `LEAD_DATABASE_ENABLED` / `LEAD_DATABASE_ROLLOUT_PHASE` / `APOLLO_API_KEY` / `HUNTER_API_KEY` / `SNOV_*` / `LEAD_MACHINE_*` | Lead enrichment / continuous lead machine (costs money per lookup). | optional (off) |
+| `LEAD_DATABASE_ENABLED` / `LEAD_DATABASE_ROLLOUT_PHASE` / `LEAD_LIVE_HARVEST_ON_KICKOFF` / `APOLLO_API_KEY` / `HUNTER_API_KEY` / `SNOV_*` / `LEAD_MACHINE_*` | Lead enrichment / kickoff harvest / continuous lead machine (costs money per lookup). Keep harvest and `LEAD_MACHINE_CONTINUOUS` **false** at launch. | optional (off) |
 | `MARKETING_ENGINE_ENABLED` / `MARKETING_ADS_LIVE_SYNC` / `GOOGLE_ADS_*` / `META_ADS_*` / `LINKEDIN_*` | Marketing engine and ads sync. | optional (off) |
 | `REINVESTMENT_ENABLED` / `REINVESTMENT_BANK_PROVIDER` | Reinvestment engine. | optional (off) |
 | `LIVE_CALL_AVATAR_*`, `HEYGEN_*`, `DID_*`, `ELEVENLABS_*`, `CARTESIA_*`, `DEEPGRAM_API_KEY`, `RECALL_*` | Live-call / avatar providers. | optional (off) |

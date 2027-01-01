@@ -3,7 +3,7 @@
 Runbook za podizanje produkcije Omni Group na **novom** serveru, korak po korak. Stari `164.68.127.15` je ugašen;
 ovaj dokument ne pretpostavlja ništa sa njega.
 
-- Grana koja se deployuje: **`feat/phase10-outreach-send-enabled`** (ne `main` — zastareo je, OMNI-FACTORY F-18).
+- Grana koja se deployuje: **`main`** (PR #119 je merge-ovao launch kod u `main`; F-18 zatvoren).
 - Sve komande su za Ubuntu 24.04 LTS i pokreću se **na serveru** (bash). Windows skripte su opisane u §15.
 - Spisak env promenljivih: [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md). Status: [`OMNI-FACTORY.md`](./OMNI-FACTORY.md) §B1 (F-01…F-05).
 - Stack iz `docker-compose.prod.yml`: `postgres`, `redis`, `atina-api`, `web`, `caddy` (profil `tls`) + jednokratni
@@ -153,7 +153,7 @@ backup skripte (`scripts/vps-atina-pg-backup.sh`, `scripts/vps-atina-restore-dri
 
 ```bash
 sudo mkdir -p /opt/omni-group && sudo chown omni:omni /opt/omni-group
-git clone --branch feat/phase10-outreach-send-enabled https://github.com/Marko200322/omni-group.git /opt/omni-group
+git clone --branch main https://github.com/Marko200322/omni-group.git /opt/omni-group
 cd /opt/omni-group
 git log --oneline -1     # zapiši SHA — treba za rollback (§13)
 chmod +x scripts/*.sh
@@ -496,10 +496,10 @@ $C logs atina-api | grep "trust proxy"
 
 ---
 
-## 9. Migracije (kroz `063`) i admin nalog
+## 9. Migracije (kroz `064`) i admin nalog
 
 `migrate` pušta sve `atina-platform/atina/src/database/migrations/*.sql` po redu i preskače već primenjene
-(tabela `schema_migrations`). Na novoj bazi to je `001` … **`063_paypal_subscriptions`**, ukupno 65 fajlova
+(tabela `schema_migrations`). Na novoj bazi to je `001` … **`064_ecosystem_estimated_revenue`**, ukupno 66 fajlova
 (neki brojevi imaju po dve migracije). Poslednje:
 
 - `059_order_documents`: proforme i ugovori uz porudžbine (order form, ugovor o uslugama, partnerski ugovor) i
@@ -509,12 +509,14 @@ $C logs atina-api | grep "trust proxy"
 - `062_client_site_custom_domains`: `client_public_sites.custom_domain_verified_at` i jedinstven indeks na domen
   (klijentski domeni za paket Website subscription, §7.1);
 - `063_paypal_subscriptions`: PayPal planovi po ceni (`paypal_billing_plans`) i pretplate sa automatskom naplatom
-  (`recurring_subscriptions`: stanje, plaćeno do, broj plaćenih perioda, neuspele naplate, otkaz, lapse).
+  (`recurring_subscriptions`: stanje, plaćeno do, broj plaćenih perioda, neuspele naplate, otkaz, lapse);
+- `064_ecosystem_estimated_revenue`: `ecosystem_systems.estimated_revenue` — procene modula više ne idu u
+  `revenue_generated` (prava naplata ostaje u uplatama / fakturama).
 
 ```bash
 $C --profile setup run --rm migrate
 $C exec postgres psql -U atina_user -d atina_saas_db -c "select max(version), count(*) from schema_migrations;"
-# Očekivano: max = 063_paypal_subscriptions, count = 65
+# Očekivano: max = 064_ecosystem_estimated_revenue, count = 66
 # Broj uvek = broj .sql fajlova: ls atina-platform/atina/src/database/migrations/*.sql | wc -l
 
 $C --profile setup run --rm seed
@@ -617,8 +619,8 @@ cd /opt/omni-group
 C="docker compose -f docker-compose.prod.yml --env-file .env.docker.prod"
 ROOT=/opt/omni-group bash scripts/vps-atina-pg-backup.sh        # backup PRE svake promene
 git rev-parse HEAD > /opt/omni-group/backups/last-good-sha       # za rollback
-git fetch origin feat/phase10-outreach-send-enabled
-git checkout feat/phase10-outreach-send-enabled && git pull --ff-only
+git fetch origin main
+git checkout main && git pull --ff-only
 $C build atina-api web
 $C --profile setup run --rm --build migrate                      # bezbedno: preskače primenjene
 $C up -d --no-deps --force-recreate atina-api web
@@ -676,7 +678,7 @@ curl -fsS https://api.omnigrouptech.com/health
   `MIGRATION_ROLLBACK_FAIL` — tada idi na 13.2.
 - Down skripte brišu samo ono što je migracija dodala. Gde bi to obrisalo poslovne podatke, skripta odbija:
   `063` neće da obriše `recurring_subscriptions` dok u njoj ima pretplata (prvo ih otkaži u PayPal-u ili idi na 13.2).
-  `061` vraća stare cene planova; postojeće pretplate i fakture se ne menjaju.
+  `064` vraća `estimated_revenue` u `revenue_generated` i skida kolonu. `061` vraća stare cene planova; postojeće pretplate i fakture se ne menjaju.
 - Za migracije pre `060` nema down skripti (`plan`/`down` to odbijaju i upućuju na restore).
 - Lokalno isto: `npm run migrate:down -- --to <verzija> [--dry-run]` u `atina-platform/atina`.
 

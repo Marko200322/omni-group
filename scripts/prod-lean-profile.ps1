@@ -42,6 +42,8 @@ function Get-ProdLeanAtinaEnvLines() {
     'LEAD_DATABASE_ENABLED=false',
     'LEAD_DATABASE_ROLLOUT_PHASE=F0',
     'LEAD_ENRICH_ON_HUNT=false',
+    'LEAD_LIVE_HARVEST_ON_KICKOFF=false',
+    'LEAD_MACHINE_CONTINUOUS=false',
     'CURSOR_EVOLUTION_ENABLED=false',
     'CURSOR_AGENT_ENABLED=false',
     'CRAFTOR_USE_REAL_SCRAPER=false',

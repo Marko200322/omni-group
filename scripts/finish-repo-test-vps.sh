@@ -3,7 +3,7 @@
 set -euo pipefail
 LOG="${LOG:-/var/log/omni-finish-repo-test.log}"
 REPO="${REPO:-/opt/omni-group-ci-verify}"
-BRANCH="${BRANCH:-feat/phase10-outreach-send-enabled}"
+BRANCH="${BRANCH:-main}"
 NODE_IMAGE="${NODE_IMAGE:-node:20-bookworm}"
 PROD_ENV="${PROD_ENV:-/opt/omni-group/atina-platform/atina/.env}"
 

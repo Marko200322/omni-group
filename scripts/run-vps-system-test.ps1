@@ -12,7 +12,7 @@
 param(
   [switch]$FollowLog,
   [switch]$RunProdAudit,
-  [string]$Branch = 'feat/phase10-outreach-send-enabled'
+  [string]$Branch = 'main'
 )
 
 $ErrorActionPreference = 'Stop'

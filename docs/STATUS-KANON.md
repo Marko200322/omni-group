@@ -1,12 +1,12 @@
 ﻿# STATUS-KANON — jedna lista za ceo projekat
 
-**Datum:** 2026-12-10 (PR #27 merge-ovan, CI 6/6 zeleno, lokalni E2E 23/23; **produkcija ugašena** — novi server čeka)  
+**Datum:** 2027-01-01 (deploy grana = `main` posle PR #119; **produkcija ugašena** — novi server čeka)  
 **Pravilo vlasnika:** lansiranje = ručna **IBAN** uplata; firma (RS) podaci u env + PayPal/Wise = **P2**. Stripe izbačen (ne onboarduje RS firme). Sve ostalo ispod.
 
-**Realnost 2026-12-10:**
+**Realnost 2027-01-01:**
 - Produkcija: **nema**. `164.68.127.15` je namerno ugašen; novi server nije zakupljen (preporuka Contabo VPS 8 / 24 GB — [`OMNI-FACTORY.md`](./OMNI-FACTORY.md) §E). F-01…F-05 se ponovo dokazuju.
-- Kod: `feat/phase10-outreach-send-enabled` (PR #27 merge-ovan 2026-12-10). CI 6/6 zeleno, lokalni E2E 23/23 paketa. `main` zastareo.
-- Migracije: `049`–`050` **nisu** puštene na prod (prod baza ne postoji dok nema servera) — idu kroz prvi deploy.
+- Kod: **`main`** @ `e58c93a3` (PR #119 merge launch grane, 2026-12-28). `feat/phase10-outreach-send-enabled` je fast-forwardovan na isti SHA.
+- Migracije: kroz **`064`** idu na prvi deploy novog servera (prod baza ne postoji dok nema servera).
 - Novac: prva prava uplata **nije** stigla (M0 gate otvoren). Budžet **€600/mes** ([`PLAN-FINANSIRANJA.md`](./PLAN-FINANSIRANJA.md)).
 - Nemačka: outreach izgrađen (2026-06), **nikad izvršen**; cold send ostaje OFF.
 - Env za lansiranje: [`LAUNCH-ENV-CHECKLIST.md`](./LAUNCH-ENV-CHECKLIST.md).
@@ -91,7 +91,7 @@ Dokaz: [`evidence/ultimatrix-FULL-20261020.txt`](./evidence/ultimatrix-FULL-2026
 | P1-07 | **Git commit + push** svih P1 izmena | DONE | JA | — | `c9f32d9` → origin |
 | P1-08 | **Deploy** na prod | DONE | JA | — | SafeDeploy + migrate rebuild (stari server) |
 | P1-09 | Launch fixes PR #27 (security, fulfillment, migracija `050`, E2E 23/23) | DONE | JA | — | merge 2026-12-10 · CI 6/6 |
-| P1-10 | Novi server: deploy + migracije kroz **`050`** + checklist §4 smoke | BLOCKED | JA + Ti | lansiranje | čeka server (F-01) i DNS (F-02) · runbook [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md) |
+| P1-10 | Novi server: deploy **`main`** + migracije kroz **`064`** + checklist §4 smoke | BLOCKED | JA + Ti | lansiranje | čeka server (F-01) i DNS (F-02) · runbook [`DEPLOY-NEW-SERVER.md`](./DEPLOY-NEW-SERVER.md) |
 
 **P1 progress:** 9 / 10 DONE (P1-10 čeka server)
 
@@ -195,7 +195,7 @@ Clay · Salesforge · Intercom · Sierra · Make · n8n API · Ramp · Vic.ai ·
 ## Brzi redosled rada
 
 ```
-Novi server (F-01) → DNS (F-02) → deploy + migracije do 050 (F-03) → mystery shopper (F-04) → Ultimatrix (F-05)
+Novi server (F-01) → DNS (F-02) → deploy `main` + migracije do 064 (F-03) → mystery shopper (F-04) → Ultimatrix (F-05)
 → prva prava IBAN uplata (M0) → PayPal/Wise (P2-03/04)
 Lead harvest / outreach / DE cold mejl: OFF dok nema prve uplate i pravnog mišljenja
 ```
@@ -220,4 +220,4 @@ Istorijski checkboxi mogu biti zastareli. **Kanonski status = ovaj fajl.**
 
 ---
 
-*Poslednja izmena: 2026-12-10 — produkcija ugašena (novi server čeka); PR #27 merge-ovan, CI 6/6, E2E 23/23; migracija 050 čeka prod; budžet €600; Stripe izbačen.*
+*Poslednja izmena: 2027-01-01 — deploy grana `main` (PR #119); migracije kroz `064` čekaju prvi deploy; F-01…F-05 i dalje otvoreni; budžet €600; Stripe izbačen.*
